@@ -1,0 +1,11 @@
+{
+  "episodeTypes": [
+    {
+      "id": "zero-weights",
+      "name": "全零权重普通话型卡",
+      "load": 1,
+      "dimensionWeights": {},
+      "requiredCharacters": 0
+    }
+  ]
+}

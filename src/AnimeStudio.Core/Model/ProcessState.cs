@@ -23,6 +23,12 @@ public sealed class ProcessState
     /// <summary>工序质量 0～100，W4 产能/质量公式接入时写入。</summary>
     public double Quality { get; set; }
 
+    /// <summary>ProcessWaiting 事件是否已发过（上游未完成属于正常情况，只报一次；W3 支持重排后重置）。</summary>
+    public bool WaitingNotified { get; set; }
+
+    /// <summary>ProcessBlocked 事件是否已发过（上游完成但无人可做，才是瓶颈；W3 支持重排后重置）。</summary>
+    public bool BlockedNotified { get; set; }
+
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
     /// <summary>完成度 0～1，强行交片判定（70% 阈值）与 UI 进度条用。</summary>

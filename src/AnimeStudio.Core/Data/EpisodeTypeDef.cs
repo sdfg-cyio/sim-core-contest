@@ -23,4 +23,7 @@ public sealed class EpisodeTypeDef
 
     /// <summary>效果标签（如 character-focus、god-episode-candidate），软规则与效果系统 W4～W5 接入。</summary>
     public List<string> Tags { get; set; } = new();
+
+    /// <summary>该话型不参与质量计算（总集篇）。允许维度权重全 0，W4 归一化时跳过。</summary>
+    public bool NoQuality { get; set; }
 }

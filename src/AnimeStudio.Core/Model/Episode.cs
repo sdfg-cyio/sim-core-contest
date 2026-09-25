@@ -17,6 +17,9 @@ public sealed class Episode
     /// <summary>本话主角色 ID：角色回 1 人、关系回 2 人，其余为空。</summary>
     public List<int> CharacterIds { get; } = new();
 
-    /// <summary>各工序状态，键为工序 ID（processes.json），按 order 有序写入。</summary>
-    public Dictionary<string, ProcessState> Processes { get; } = new();
+    /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
+    public List<ProcessState> Processes { get; } = new();
+
+    /// <summary>EpisodeCompleted 事件是否已发过（防止每周重复发）。</summary>
+    public bool CompletedNotified { get; set; }
 }

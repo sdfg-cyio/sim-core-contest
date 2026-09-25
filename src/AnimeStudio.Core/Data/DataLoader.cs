@@ -8,7 +8,8 @@ namespace AnimeStudio.Core.Data;
 /// <summary>
 /// JSON 配置加载与结构校验。
 /// 路径通过参数注入（Core 不硬编码路径；Console/Tools 从命令行取，Unity 从 StreamingAssets 取）。
-/// 校验规则：ID 引用、数值范围、必填字段。Tools validate 复用本类，另附加开发专用检查。
+/// 校验规则：ID 引用（含跨文件）、数值范围、必填字段、依赖无环。
+/// Tools validate 复用本类，另附加开发专用检查。
 /// 所有错误一次性收集返回，方便改一次 JSON 看全所有问题。
 /// </summary>
 public static class DataLoader
@@ -26,6 +27,10 @@ public static class DataLoader
             Path.Combine(dataPath, "episode_types.json"), "episode_types", errors);
         ProcessesFile? processesFile = LoadFile<ProcessesFile>(
             Path.Combine(dataPath, "processes.json"), "processes", errors);
+        JobsFile? jobsFile = LoadFile<JobsFile>(
+            Path.Combine(dataPath, "jobs.json"), "jobs", errors);
+        BalanceDef? balance = LoadFile<BalanceDef>(
+            Path.Combine(dataPath, "balance.json"), "balance", errors);
 
         var data = new GameData();
         if (episodeTypesFile?.EpisodeTypes is not null)
@@ -38,8 +43,21 @@ public static class DataLoader
             data.Processes.AddRange(processesFile.Processes);
         }
 
+        if (jobsFile?.Jobs is not null)
+        {
+            data.Jobs.AddRange(jobsFile.Jobs);
+        }
+
+        if (balance is not null)
+        {
+            data.Balance = balance;
+        }
+
         ValidateEpisodeTypes(data.EpisodeTypes, errors);
         ValidateProcesses(data.Processes, errors);
+        ValidateJobs(data.Jobs, data.Processes, errors);
+        ValidateBalance(data.Balance, data.Jobs, data.Processes, errors);
+        ValidateCrossReferences(data.Processes, data.Jobs, errors);
 
         if (errors.Count > 0)
         {
@@ -50,16 +68,19 @@ public static class DataLoader
         return DataLoadResult.Success(data);
     }
 
-    /// <summary>JSON 根对象：{"episodeTypes": [...]}</summary>
     private sealed class EpisodeTypesFile
     {
         public List<EpisodeTypeDef>? EpisodeTypes { get; set; }
     }
 
-    /// <summary>JSON 根对象：{"processes": [...]}</summary>
     private sealed class ProcessesFile
     {
         public List<ProcessDef>? Processes { get; set; }
+    }
+
+    private sealed class JobsFile
+    {
+        public List<JobDef>? Jobs { get; set; }
     }
 
     private static T? LoadFile<T>(string filePath, string displayName, List<string> errors)
@@ -132,6 +153,7 @@ public static class DataLoader
                 errors.Add($"{where}({def.Id}) requiredCharacters 必须在 0～2，当前 {def.RequiredCharacters}。");
             }
 
+            bool hasNonZeroWeight = false;
             foreach (KeyValuePair<string, int> weight in def.DimensionWeights)
             {
                 if (!Dimensions.IsValid(weight.Key))
@@ -144,6 +166,17 @@ public static class DataLoader
                 {
                     errors.Add($"{where}({def.Id}) dimensionWeights[{weight.Key}] 必须在 0～2，当前 {weight.Value}。");
                 }
+
+                if (weight.Value > 0)
+                {
+                    hasNonZeroWeight = true;
+                }
+            }
+
+            // 总集篇等 noQuality 卡允许全 0；普通卡全 0 会在 W4 权重归一化时除零。
+            if (!def.NoQuality && !hasNonZeroWeight)
+            {
+                errors.Add($"{where}({def.Id}) 普通话型卡 dimensionWeights 不能全为 0（总集篇等请显式标记 noQuality: true）。");
             }
         }
     }
@@ -188,7 +221,7 @@ public static class DataLoader
             }
         }
 
-        // order 必须从 1 连续编号（工序依赖按 order 串行推进）。
+        // order 只用于显示排序，仍要求从 1 连续编号（约定俗成，避免 UI 排序歧义）。
         for (int i = 0; i < defs.Count; i++)
         {
             if (defs[i].Order != i + 1)
@@ -196,5 +229,229 @@ public static class DataLoader
                 errors.Add($"[processes[{i}]]({defs[i].Id}) order 必须从 1 连续编号，当前第 {i} 项 order = {defs[i].Order}。");
             }
         }
+    }
+
+    private static void ValidateJobs(List<JobDef> defs, List<ProcessDef> processes, List<string> errors)
+    {
+        if (defs.Count == 0)
+        {
+            errors.Add("[jobs] 至少需要一个职种。");
+            return;
+        }
+
+        var processIds = new HashSet<string>();
+        foreach (ProcessDef process in processes)
+        {
+            if (!string.IsNullOrWhiteSpace(process.Id))
+            {
+                processIds.Add(process.Id);
+            }
+        }
+
+        var seenIds = new HashSet<string>();
+        for (int i = 0; i < defs.Count; i++)
+        {
+            JobDef def = defs[i];
+            string where = $"[jobs[{i}]]";
+
+            if (string.IsNullOrWhiteSpace(def.Id))
+            {
+                errors.Add($"{where} 缺少 id。");
+            }
+            else if (!seenIds.Add(def.Id))
+            {
+                errors.Add($"{where} 职种 id 重复：{def.Id}");
+            }
+
+            if (string.IsNullOrWhiteSpace(def.Name))
+            {
+                errors.Add($"{where}({def.Id}) 缺少 name。");
+            }
+
+            foreach (string processId in def.Processes)
+            {
+                if (!processIds.Contains(processId))
+                {
+                    errors.Add($"{where}({def.Id}) processes 引用了不存在的工序 id：{processId}");
+                }
+            }
+        }
+    }
+
+    private static void ValidateBalance(
+        BalanceDef balance, List<JobDef> jobs, List<ProcessDef> processes, List<string> errors)
+    {
+        // 速度曲线：至少 2 个点、x 严格递增、y 为正。
+        ValidateCurve(balance.SpeedCurve, "balance.speedCurve", errors);
+        ValidateCurve(balance.FatigueCurve, "balance.fatigueCurve", errors);
+
+        if (balance.LoadMultipliers.Count != 5)
+        {
+            errors.Add($"[balance] loadMultipliers 必须恰好 5 项（负担 0～4），当前 {balance.LoadMultipliers.Count} 项。");
+        }
+        else
+        {
+            foreach (double multiplier in balance.LoadMultipliers)
+            {
+                if (multiplier <= 0)
+                {
+                    errors.Add($"[balance] loadMultipliers 每项必须为正数，当前含 {multiplier}。");
+                    break;
+                }
+            }
+        }
+
+        // jobs.json 里每个职种都必须有基础产能（可为 0，如制作进行）。
+        foreach (JobDef job in jobs)
+        {
+            if (!string.IsNullOrWhiteSpace(job.Id) && !balance.BaseWeeklyCapacity.ContainsKey(job.Id))
+            {
+                errors.Add($"[balance] baseWeeklyCapacity 缺少职种 {job.Id} 的条目（不产出可填 0）。");
+            }
+        }
+
+        foreach (KeyValuePair<string, int> pair in balance.BaseWeeklyCapacity)
+        {
+            if (pair.Value < 0)
+            {
+                errors.Add($"[balance] baseWeeklyCapacity[{pair.Key}] 不能为负，当前 {pair.Value}。");
+            }
+        }
+
+        // 纯外包工序（allowedJobs 为空）必须有正的外包周产能。
+        foreach (ProcessDef process in processes)
+        {
+            if (process.AllowedJobs.Count == 0 && !string.IsNullOrWhiteSpace(process.Id))
+            {
+                if (!balance.OutsourcedWeeklyCapacity.TryGetValue(process.Id, out int capacity) || capacity <= 0)
+                {
+                    errors.Add($"[balance] 工序 {process.Id} 无可参与职种（纯外包），outsourcedWeeklyCapacity 必须为正。");
+                }
+            }
+        }
+
+        if (balance.FatiguePerWorkWeek < 0 || balance.FatigueRecoveryPerIdleWeek < 0)
+        {
+            errors.Add("[balance] 疲劳参数不能为负。");
+        }
+
+        if (balance.OvertimeMultiplier < 1.0)
+        {
+            errors.Add($"[balance] overtimeMultiplier 必须 ≥ 1，当前 {balance.OvertimeMultiplier}。");
+        }
+    }
+
+    private static void ValidateCurve(List<CurvePoint> curve, string name, List<string> errors)
+    {
+        if (curve.Count < 2)
+        {
+            errors.Add($"[{name}] 至少需要 2 个控制点。");
+            return;
+        }
+
+        for (int i = 0; i < curve.Count; i++)
+        {
+            if (curve[i].Y <= 0)
+            {
+                errors.Add($"[{name}] 控制点的 y（倍率）必须为正数，第 {i} 项 y = {curve[i].Y}。");
+            }
+
+            if (i > 0 && curve[i].X <= curve[i - 1].X)
+            {
+                errors.Add($"[{name}] 控制点的 x 必须严格递增，第 {i} 项 x = {curve[i].X}。");
+            }
+        }
+    }
+
+    /// <summary>跨文件引用与依赖图校验：allowedJobs 引用 jobs.json；dependsOn 引用 processes.json 且无环。</summary>
+    private static void ValidateCrossReferences(List<ProcessDef> processes, List<JobDef> jobs, List<string> errors)
+    {
+        var jobIds = new HashSet<string>();
+        foreach (JobDef job in jobs)
+        {
+            if (!string.IsNullOrWhiteSpace(job.Id))
+            {
+                jobIds.Add(job.Id);
+            }
+        }
+
+        var processIds = new HashSet<string>();
+        var dependencies = new Dictionary<string, List<string>>();
+        foreach (ProcessDef process in processes)
+        {
+            if (string.IsNullOrWhiteSpace(process.Id))
+            {
+                continue;
+            }
+
+            processIds.Add(process.Id);
+            dependencies[process.Id] = process.DependsOn;
+
+            foreach (string jobId in process.AllowedJobs)
+            {
+                if (!jobIds.Contains(jobId))
+                {
+                    errors.Add($"[processes]({process.Id}) allowedJobs 引用了不存在的职种 id：{jobId}");
+                }
+            }
+        }
+
+        // dependsOn 引用检查（全集收集完毕后）。
+        foreach (ProcessDef process in processes)
+        {
+            foreach (string upstream in process.DependsOn)
+            {
+                if (!processIds.Contains(upstream))
+                {
+                    errors.Add($"[processes]({process.Id}) dependsOn 引用了不存在的工序 id：{upstream}");
+                }
+            }
+        }
+
+        // 环检测：DFS，三色标记。
+        var color = new Dictionary<string, int>(); // 0 未访问 1 访问中 2 完成
+        foreach (string id in processIds)
+        {
+            color[id] = 0;
+        }
+
+        foreach (string id in processIds)
+        {
+            if (color[id] == 0)
+            {
+                Dfs(id, dependencies, color, processIds, errors);
+            }
+        }
+    }
+
+    private static void Dfs(
+        string id,
+        Dictionary<string, List<string>> dependencies,
+        Dictionary<string, int> color,
+        HashSet<string> processIds,
+        List<string> errors)
+    {
+        color[id] = 1;
+        if (dependencies.TryGetValue(id, out List<string>? upstreams))
+        {
+            foreach (string upstream in upstreams)
+            {
+                if (!processIds.Contains(upstream))
+                {
+                    continue; // 引用不存在已单独报错
+                }
+
+                if (color[upstream] == 1)
+                {
+                    errors.Add($"[processes] 依赖成环：{id} → {upstream} → … → {id}");
+                }
+                else if (color[upstream] == 0)
+                {
+                    Dfs(upstream, dependencies, color, processIds, errors);
+                }
+            }
+        }
+
+        color[id] = 2;
     }
 }

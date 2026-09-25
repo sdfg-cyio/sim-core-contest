@@ -32,7 +32,7 @@ public class DeterminismTests
 
     private static string RunWeeks(ulong seed, int weeks)
     {
-        var state = new GameState(2003, seed);
+        var state = new GameState(2003, seed, TestEnv.LoadRealData());
         var sim = new Simulation(state);
 
         for (int i = 0; i < weeks; i++)

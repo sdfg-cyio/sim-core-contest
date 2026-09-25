@@ -1,0 +1,18 @@
+{
+  "speedCurve": [
+    { "x": 0.5, "y": 0.6 },
+    { "x": 1.0, "y": 1.0 }
+  ],
+  "fatigueCurve": [
+    { "x": 0.0, "y": 1.0 },
+    { "x": 1.0, "y": 0.5 }
+  ],
+  "loadMultipliers": [ 0.15, 0.85, 1.0, 1.25, 1.5 ],
+  "baseWeeklyCapacity": {
+    "screenwriter": 100
+  },
+  "outsourcedWeeklyCapacity": {},
+  "fatiguePerWorkWeek": 0.08,
+  "fatigueRecoveryPerIdleWeek": 0.15,
+  "overtimeMultiplier": 1.4
+}

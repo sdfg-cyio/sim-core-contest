@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    { "id": "screenwriter", "name": "编剧", "processes": [ "script" ] },
+    { "id": "key-animator", "name": "原画师", "processes": [ "animation" ] },
+    { "id": "inbetweener", "name": "动画师", "processes": [ "animation" ] },
+    { "id": "producer", "name": "制作进行", "processes": [] }
+  ]
+}

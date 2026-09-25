@@ -30,6 +30,18 @@ public class DataLoaderTests
         Assert.NotNull(result.Data);
         Assert.Equal(11, result.Data!.EpisodeTypes.Count);
         Assert.Equal(5, result.Data.Processes.Count);
+        Assert.Equal(8, result.Data.Jobs.Count);
+        Assert.Equal(5, result.Data.Balance.LoadMultipliers.Count);
+
+        // 总集篇必须显式 noQuality（权重全 0）。
+        EpisodeTypeDef recap = result.Data.GetEpisodeType("recap")!;
+        Assert.True(recap.NoQuality);
+
+        // 工序按 order 有序。
+        for (int i = 0; i < result.Data.Processes.Count; i++)
+        {
+            Assert.Equal(i + 1, result.Data.Processes[i].Order);
+        }
     }
 
     [Fact]
@@ -45,8 +57,10 @@ public class DataLoaderTests
         // 索引可用
         Assert.NotNull(data.GetEpisodeType("intro"));
         Assert.NotNull(data.GetProcess("script"));
+        Assert.NotNull(data.GetJob("screenwriter"));
         Assert.Null(data.GetEpisodeType("nonexistent"));
         Assert.Null(data.GetProcess("nonexistent"));
+        Assert.Null(data.GetJob("nonexistent"));
     }
 
     [Fact]
@@ -85,6 +99,19 @@ public class DataLoaderTests
     }
 
     [Fact]
+    public void BrokenDeps_CycleMissingRefsAndZeroWeightsAreReported()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-broken-deps"));
+
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, e => e.Contains("成环"));
+        Assert.Contains(result.Errors, e => e.Contains("ghost"));
+        Assert.Contains(result.Errors, e => e.Contains("ninja"));
+        Assert.Contains(result.Errors, e => e.Contains("全为 0"));
+        Assert.Contains(result.Errors, e => e.Contains("outsourcedWeeklyCapacity"));
+    }
+
+    [Fact]
     public void MissingFiles_AreReported()
     {
         DataLoadResult result = DataLoader.Load(FixturePath("data-missing"));
@@ -92,6 +119,8 @@ public class DataLoaderTests
         Assert.False(result.Ok);
         Assert.Contains(result.Errors, e => e.Contains("episode_types"));
         Assert.Contains(result.Errors, e => e.Contains("processes"));
+        Assert.Contains(result.Errors, e => e.Contains("jobs"));
+        Assert.Contains(result.Errors, e => e.Contains("balance"));
     }
 
     private static string FixturePath(string name) => Path.Combine(FindRepoRoot(), "tests", "fixtures", name);

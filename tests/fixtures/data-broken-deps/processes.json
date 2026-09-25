@@ -1,0 +1,8 @@
+{
+  "processes": [
+    { "id": "script", "name": "脚本", "order": 1, "skillDimension": "script", "workloadPerEpisode": 100, "dependsOn": [ "dubbing" ], "allowedJobs": [ "screenwriter" ] },
+    { "id": "animation", "name": "作画", "order": 2, "skillDimension": "animation", "workloadPerEpisode": 400, "dependsOn": [ "script" ], "allowedJobs": [ "ninja" ] },
+    { "id": "dubbing", "name": "配音", "order": 3, "skillDimension": "sound", "workloadPerEpisode": 80, "dependsOn": [ "animation" ], "allowedJobs": [] },
+    { "id": "visual", "name": "画面", "order": 4, "skillDimension": "visual", "workloadPerEpisode": 200, "dependsOn": [ "ghost" ], "allowedJobs": [ "artist" ] }
+  ]
+}
