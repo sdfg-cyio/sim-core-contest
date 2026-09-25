@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 命名空间避开 Console（与 System.Console 冲突），程序集名保持 AnimeStudio.Console -->
+    <RootNamespace>AnimeStudio.ConsoleDriver</RootNamespace>
+    <AssemblyName>AnimeStudio.Console</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AnimeStudio.Core\AnimeStudio.Core.csproj" />
+  </ItemGroup>
+
+</Project>

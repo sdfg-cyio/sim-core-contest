@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Unity（W9 起）
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Uu]ser[Ss]ettings/
+MemoryCaptures/
+*.pidb.meta
+# Unity 生成的解决方案与工程文件不入库
+AnimeStudio.Unity/*.sln
+AnimeStudio.Unity/*.csproj
