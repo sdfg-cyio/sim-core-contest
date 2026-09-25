@@ -1,0 +1,24 @@
+{
+  "episodeTypes": [
+    {
+      "id": "intro",
+      "name": "引入",
+      "load": 2,
+      "dimensionWeights": { "direction": 2 },
+      "requiredCharacters": 0
+    },
+    {
+      "id": "intro",
+      "name": "引入（重复 id）",
+      "load": 2,
+      "dimensionWeights": { "direction": 2 },
+      "requiredCharacters": 0
+    },
+    {
+      "name": "缺少 id 的卡",
+      "load": 1,
+      "dimensionWeights": { },
+      "requiredCharacters": 0
+    }
+  ]
+}

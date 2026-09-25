@@ -1,0 +1,25 @@
+{
+  "episodeTypes": [
+    {
+      "id": "bad-load",
+      "name": "负担越界",
+      "load": 9,
+      "dimensionWeights": { "script": 1 },
+      "requiredCharacters": 0
+    },
+    {
+      "id": "bad-dimension",
+      "name": "未知维度键",
+      "load": 1,
+      "dimensionWeights": { "moe": 2 },
+      "requiredCharacters": 0
+    },
+    {
+      "id": "bad-weight",
+      "name": "权重越界",
+      "load": 1,
+      "dimensionWeights": { "script": 7 },
+      "requiredCharacters": 3
+    }
+  ]
+}

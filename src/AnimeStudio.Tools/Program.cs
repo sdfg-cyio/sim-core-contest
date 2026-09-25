@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
 
 namespace AnimeStudio.Tools;
 
@@ -29,8 +31,7 @@ internal static class Program
                 return 0;
 
             case "validate":
-                Console.WriteLine("数据校验器：随 JSON 加载器实现（W1～W2）。预期用法 validate <data 路径>");
-                return 0;
+                return RunValidate(args);
 
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
@@ -39,11 +40,32 @@ internal static class Program
         }
     }
 
+    /// <summary>validate [data 路径]（默认 ./data）。结构校验走 Core/Data 加载器。</summary>
+    private static int RunValidate(string[] args)
+    {
+        string dataPath = args.Length > 1 ? args[1] : "data";
+        DataLoadResult result = DataLoader.Load(dataPath);
+
+        if (result.Ok)
+        {
+            Console.WriteLine($"数据校验通过：{result.Data!.EpisodeTypes.Count} 张话型卡，{result.Data.Processes.Count} 道工序。");
+            return 0;
+        }
+
+        Console.WriteLine($"数据校验失败（{result.Errors.Count} 个错误）：");
+        foreach (string error in result.Errors)
+        {
+            Console.WriteLine($"  - {error}");
+        }
+
+        return 1;
+    }
+
     private static void PrintHelp()
     {
         Console.WriteLine("AnimeStudio.Tools 子命令：");
         Console.WriteLine("  simulate  批量模拟器（W8）");
         Console.WriteLine("  preview   评论区预览器（W7）");
-        Console.WriteLine("  validate  数据校验器（W1～W2）");
+        Console.WriteLine("  validate  数据校验器：validate [data 路径]");
     }
 }

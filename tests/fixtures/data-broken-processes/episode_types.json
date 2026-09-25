@@ -1,0 +1,11 @@
+{
+  "episodeTypes": [
+    {
+      "id": "intro",
+      "name": "引入",
+      "load": 2,
+      "dimensionWeights": { "direction": 2 },
+      "requiredCharacters": 0
+    }
+  ]
+}

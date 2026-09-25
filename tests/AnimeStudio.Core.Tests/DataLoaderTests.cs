@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using AnimeStudio.Core.Data;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace AnimeStudio.Core.Tests;
+
+public class DataLoaderTests
+{
+    private readonly ITestOutputHelper _output;
+
+    public DataLoaderTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
+    /// <summary>守护测试：仓库里的真实 data/ 必须始终通过结构校验。</summary>
+    [Fact]
+    public void RealData_PassesValidation()
+    {
+        DataLoadResult result = DataLoader.Load(Path.Combine(FindRepoRoot(), "data"));
+
+        foreach (string error in result.Errors)
+        {
+            _output.WriteLine(error);
+        }
+
+        Assert.True(result.Ok);
+        Assert.NotNull(result.Data);
+        Assert.Equal(11, result.Data!.EpisodeTypes.Count);
+        Assert.Equal(5, result.Data.Processes.Count);
+    }
+
+    [Fact]
+    public void ValidFixtures_LoadAndIndex()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-valid"));
+
+        Assert.True(result.Ok);
+        GameData data = result.Data!;
+        Assert.Equal(2, data.EpisodeTypes.Count);
+        Assert.Equal(2, data.Processes.Count);
+
+        // 索引可用
+        Assert.NotNull(data.GetEpisodeType("intro"));
+        Assert.NotNull(data.GetProcess("script"));
+        Assert.Null(data.GetEpisodeType("nonexistent"));
+        Assert.Null(data.GetProcess("nonexistent"));
+    }
+
+    [Fact]
+    public void BrokenFields_ReportAllErrors()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-broken-fields"));
+
+        Assert.False(result.Ok);
+        Assert.Null(result.Data);
+        // load 越界 + 未知维度键 + 权重越界 + requiredCharacters 越界
+        Assert.Contains(result.Errors, e => e.Contains("load"));
+        Assert.Contains(result.Errors, e => e.Contains("moe"));
+        Assert.Contains(result.Errors, e => e.Contains("dimensionWeights[script]"));
+        Assert.Contains(result.Errors, e => e.Contains("requiredCharacters"));
+    }
+
+    [Fact]
+    public void DuplicateAndMissingIds_AreReported()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-broken-ids"));
+
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, e => e.Contains("重复"));
+        Assert.Contains(result.Errors, e => e.Contains("缺少 id"));
+    }
+
+    [Fact]
+    public void BrokenProcesses_OrderDimensionWorkloadAreReported()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-broken-processes"));
+
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, e => e.Contains("order"));
+        Assert.Contains(result.Errors, e => e.Contains("painting"));
+        Assert.Contains(result.Errors, e => e.Contains("workloadPerEpisode"));
+    }
+
+    [Fact]
+    public void MissingFiles_AreReported()
+    {
+        DataLoadResult result = DataLoader.Load(FixturePath("data-missing"));
+
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, e => e.Contains("episode_types"));
+        Assert.Contains(result.Errors, e => e.Contains("processes"));
+    }
+
+    private static string FixturePath(string name) => Path.Combine(FindRepoRoot(), "tests", "fixtures", name);
+
+    /// <summary>从测试程序集目录向上找仓库根（含 AnimeStudio.sln 的目录）。</summary>
+    private static string FindRepoRoot()
+    {
+        string? dir = AppContext.BaseDirectory;
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir, "AnimeStudio.sln")))
+            {
+                return dir;
+            }
+
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        throw new InvalidOperationException("未找到仓库根目录（AnimeStudio.sln）。");
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "processes": [
+    { "id": "script", "name": "脚本", "order": 1, "skillDimension": "script", "workloadPerEpisode": 100 },
+    { "id": "animation", "name": "作画", "order": 3, "skillDimension": "animation", "workloadPerEpisode": 400 },
+    { "id": "dubbing", "name": "配音", "order": 5, "skillDimension": "sound", "workloadPerEpisode": 0 },
+    { "id": "visual", "name": "画面", "order": 2, "skillDimension": "painting", "workloadPerEpisode": 200 }
+  ]
+}

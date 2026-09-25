@@ -1,0 +1,20 @@
+{
+  "episodeTypes": [
+    {
+      "id": "intro",
+      "name": "引入",
+      "load": 2,
+      "dimensionWeights": { "direction": 2, "animation": 1 },
+      "requiredCharacters": 0,
+      "tags": [ "series-structure" ]
+    },
+    {
+      "id": "character",
+      "name": "角色回",
+      "load": 2,
+      "dimensionWeights": { "script": 2, "animation": 1 },
+      "requiredCharacters": 1,
+      "tags": [ "character-focus" ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "processes": [
+    { "id": "script", "name": "脚本", "order": 1, "skillDimension": "script", "workloadPerEpisode": 100 },
+    { "id": "animation", "name": "作画", "order": 2, "skillDimension": "animation", "workloadPerEpisode": 400 }
+  ]
+}
