@@ -262,6 +262,9 @@ public sealed class SpecialBroadcastEvent : GameEvent
 /// <summary>作品全部播出后结算综合评价（v0.7）。</summary>
 public sealed class WorkEvaluatedEvent : GameEvent
 {
+	/// <summary>作品 Id（v0.9，事件 workAcclaim 用）。</summary>
+	public int WorkId { get; }
+
 	public string WorkTitle { get; }
 
 	public int Evaluation { get; }
@@ -270,9 +273,10 @@ public sealed class WorkEvaluatedEvent : GameEvent
 
 	public IReadOnlyList<string> SoftRuleIds { get; }
 
-	public WorkEvaluatedEvent(int weekIndex, string workTitle, int evaluation, int animationStability, IReadOnlyList<string> softRuleIds)
+	public WorkEvaluatedEvent(int weekIndex, int workId, string workTitle, int evaluation, int animationStability, IReadOnlyList<string> softRuleIds)
 		: base(weekIndex)
 	{
+		WorkId = workId;
 		WorkTitle = workTitle;
 		Evaluation = evaluation;
 		AnimationStability = animationStability;

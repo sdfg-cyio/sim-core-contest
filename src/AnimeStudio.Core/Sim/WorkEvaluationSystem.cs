@@ -56,8 +56,9 @@ public static class WorkEvaluationSystem
 
         Evaluate(state.Data.Balance, work);
         state.PendingEvents.Add(new WorkEvaluatedEvent(
-            state.WeekIndex, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
+            state.WeekIndex, work.Id, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
         AudienceSystem.Generate(state, work);
+        EconomySystem.OnWorkEvaluated(state, work);
     }
 
     /// <summary>计算并写入评价字段（纯函数式，不看播出状态）。测试可直接调用。</summary>

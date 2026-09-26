@@ -76,6 +76,7 @@ public sealed class ScheduleSystem
                 Emit(new EpisodeAiredEvent(
                     _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
                 PopularitySystem.OnEpisodeAired(_state, work, episode);
+                EconomySystem.OnEpisodeAired(_state, work, episode);
             }
         }
 

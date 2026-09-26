@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -50,6 +50,9 @@ public static class SnapshotMigrations
                     break;
                 case 5:
                     MigrateV5ToV6(snapshot);
+                    break;
+                case 6:
+                    MigrateV6ToV7(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -293,5 +296,18 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 6;
+    }
+
+    /// <summary>
+    /// v6（v0.8）→ v7（v0.9 经济）：
+    ///   - 资金补为 3000 万日元（v0.9 发布时 balance.startingFunds，写死）；
+    ///   - 员工周薪为 0：第一次发薪时按当时配置的市价补定（EconomySystem.RunWeek）；
+    ///   - 作品成本 / 收入从 0 开始记账，已播出的话不补算授权费，已评价作品没有完结收益；
+    ///   - Episode.PolishBonus = 0（在制话从下周起开始累积）。
+    /// </summary>
+    private static void MigrateV6ToV7(GameSnapshot snapshot)
+    {
+        snapshot.Funds = 3000;
+        snapshot.SchemaVersion = 7;
     }
 }

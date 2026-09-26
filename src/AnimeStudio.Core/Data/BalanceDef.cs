@@ -161,6 +161,50 @@ public sealed class BalanceDef
     /// </summary>
     public string CardLockProcessId { get; set; } = string.Empty;
 
+    // ---- v0.9 经济（金额单位：万日元，整数；比例参数为千分比）。----
+
+    /// <summary>开局资金。</summary>
+    public int StartingFunds { get; set; } = 3000;
+
+    /// <summary>职种 → 基础周薪。缺省的职种周薪为 0（旧测试数据可以不配）。</summary>
+    public Dictionary<string, int> BaseWeeklySalary { get; set; } = new();
+
+    /// <summary>技能溢价曲线：员工五维最高技能 → 周薪倍率‰。为空时恒 1000。</summary>
+    public List<CurvePoint> SalarySkillCurve { get; set; } = new();
+
+    /// <summary>加班那周的工资倍率‰（加班费）。</summary>
+    public int OvertimePayMultiplier { get; set; } = 1250;
+
+    /// <summary>房租：每个团队每周 = 房间容量 × 此值。</summary>
+    public int RentPerSeat { get; set; }
+
+    /// <summary>纯外包工序（配音）每话费用：工序 ID → 金额，该话播出时结算。</summary>
+    public Dictionary<string, int> OutsourceCostPerEpisode { get; set; } = new();
+
+    /// <summary>每播出一话正片的授权费基础额。</summary>
+    public int LicenseFeeBase { get; set; }
+
+    /// <summary>授权费质量曲线：单话总质量 → 倍率‰。为空时恒 1000。</summary>
+    public List<CurvePoint> LicenseQualityCurve { get; set; } = new();
+
+    /// <summary>完结收益曲线：作品评价 0～100 → 金额（BD、周边）。为空时为 0。</summary>
+    public List<CurvePoint> CompletionRevenueCurve { get; set; } = new();
+
+    /// <summary>完结收益人气加成：本作人气第 1 的角色每点人气 × 此值 ÷ 1000。</summary>
+    public int CompletionRevenuePerPopularity { get; set; }
+
+    /// <summary>完结收益分几周到账（≥ 1）。</summary>
+    public int CompletionRevenueWeeks { get; set; } = 8;
+
+    /// <summary>余裕打磨：全部工序完成后、交片前每周总质量 +N。</summary>
+    public int PolishPerWeek { get; set; }
+
+    /// <summary>余裕打磨上限。</summary>
+    public int PolishCap { get; set; }
+
+    /// <summary>士气曲线：士气 0～1000 → 产能倍率‰。为空时恒 1000。</summary>
+    public List<CurvePoint> MoraleCurve { get; set; } = new();
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

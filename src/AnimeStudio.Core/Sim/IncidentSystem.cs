@@ -175,6 +175,7 @@ public sealed class IncidentSystem
             IncidentTriggers.LowLoyalty => LowLoyaltyCandidates(t),
             IncidentTriggers.LowMoralePair => LowMoralePairCandidates(t),
             IncidentTriggers.FanDemand => FanDemandCandidates(t),
+            IncidentTriggers.WorkAcclaim => WorkAcclaimCandidates(t),
             _ => new List<PendingIncident>(),
         };
     }
@@ -249,6 +250,80 @@ public sealed class IncidentSystem
                 Cause = "composition",
                 Reason = $"{top.Name} 人气 {top.Popularity}，《{work.Title}》演员第 1，但之后的话没有 {top.Name} 的戏份；" +
                     $"第 {pick.EpisodeNo} 话（{pickType?.Name ?? pick.EpisodeTypeId}）分镜未开工，还可以换卡（系列构成）",
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// workAcclaim（v0.9）：本周刚完结（本周 WorkEvaluatedEvent）且评价 ≥ threshold 的作品，
+    /// 对象 = 本作所有工序贡献点数合计最多的在队员工（社长除外，同分取 Id 小）。追溯码 staffing。
+    /// </summary>
+    private List<PendingIncident> WorkAcclaimCandidates(IncidentTriggerDef t)
+    {
+        var result = new List<PendingIncident>();
+        foreach (Common.GameEvent gameEvent in _state.PendingEvents)
+        {
+            if (gameEvent is not WorkEvaluatedEvent evaluated
+                || evaluated.WeekIndex != _state.WeekIndex
+                || evaluated.Evaluation < t.Threshold)
+            {
+                continue;
+            }
+
+            AnimeWork? work = _state.Works.Find(w => w.Id == evaluated.WorkId);
+            if (work is null)
+            {
+                continue;
+            }
+
+            // 贡献合计：按员工 Id 升序累加，取最大（同分 Id 小者优先）。
+            Employee? top = null;
+            long topPoints = 0;
+            foreach (Employee e in ActiveEmployees())
+            {
+                if (e.JobId == "president")
+                {
+                    continue;
+                }
+
+                long points = 0;
+                foreach (Episode episode in work.Episodes)
+                {
+                    foreach (ProcessState process in episode.Processes)
+                    {
+                        foreach (Contribution c in process.Contributions)
+                        {
+                            if (c.EmployeeId == e.Id)
+                            {
+                                points += c.Points;
+                            }
+                        }
+                    }
+                }
+
+                if (points > topPoints)
+                {
+                    top = e;
+                    topPoints = points;
+                }
+            }
+
+            if (top is null)
+            {
+                continue;
+            }
+
+            result.Add(new PendingIncident
+            {
+                EmployeeId = top.Id,
+                TeamId = top.TeamId,
+                WorkId = work.Id,
+                TargetKey = $"acclaim:{work.Id}",
+                Value = work.Evaluation,
+                Cause = "staffing",
+                Reason = $"《{work.Title}》评价 {work.Evaluation}，{top.Name} 是本作贡献最多的人（{topPoints} 点），要求把周薪从 {top.WeeklySalary} 万日元往上调",
             });
         }
 
@@ -739,6 +814,20 @@ public sealed class IncidentSystem
                     break;
                 case "fatigue":
                     e.Fatigue = Clamp(e.Fatigue + effect.Value, 0, maxFatigue);
+                    break;
+                case "salary":
+                    if (e.WeeklySalary <= 0)
+                    {
+                        e.WeeklySalary = EconomySystem.MarketSalary(state.Data.Balance, e);
+                    }
+
+                    int delta = (int)((long)e.WeeklySalary * effect.Value / 1000);
+                    if (delta == 0 && effect.Value != 0)
+                    {
+                        delta = effect.Value > 0 ? 1 : -1;
+                    }
+
+                    e.WeeklySalary = Math.Max(1, e.WeeklySalary + delta);
                     break;
             }
         }

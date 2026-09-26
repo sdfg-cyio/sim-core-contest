@@ -84,9 +84,15 @@ public static class IncidentTriggers
     /// </summary>
     public const string FanDemand = "fanDemand";
 
+    /// <summary>
+    /// 作品本周完结且评价 ≥ threshold（v0.9）。对象：本作贡献点数最多的在队员工（社长除外，同分取 Id 小）。
+    /// 用于「涨薪要求」：作品好评，主力要求加薪。
+    /// </summary>
+    public const string WorkAcclaim = "workAcclaim";
+
     public static readonly IReadOnlyList<string> All = new[]
     {
-        FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair, FanDemand,
+        FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair, FanDemand, WorkAcclaim,
     };
 
     /// <summary>该触发类型下效果可用的目标。</summary>
@@ -98,6 +104,7 @@ public static class IncidentTriggers
         SoloProcess => new[] { "employee", "team" },
         LowProcessQuality => new[] { "process", "team" },
         FanDemand => new[] { "episode", "character", "team" },
+        WorkAcclaim => new[] { "employee", "team" },
         _ => new string[0],
     };
 }
@@ -111,7 +118,8 @@ public static class IncidentTriggers
 /// </summary>
 public static class IncidentEffects
 {
-    public static readonly IReadOnlyList<string> PersonVerbs = new[] { "leave", "overtime", "morale", "loyalty", "fatigue" };
+    /// <summary>salary:±N（v0.9）：周薪按千分比调整（+200 = 涨 20%），至少变动 1 万日元，最低 1。</summary>
+    public static readonly IReadOnlyList<string> PersonVerbs = new[] { "leave", "overtime", "morale", "loyalty", "fatigue", "salary" };
 
     public static readonly IReadOnlyList<string> ProcessVerbs = new[] { "retake", "bonus" };
 

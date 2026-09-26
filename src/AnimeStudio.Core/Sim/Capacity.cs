@@ -51,6 +51,12 @@ public static class Capacity
         int speedFactor = Interpolate(balance.SpeedCurve, employee.Speed);
         int fatigueFactor = Interpolate(balance.FatigueCurve, employee.Fatigue);
         long output = (long)baseCapacity * speedFactor * fatigueFactor / 1_000_000;
+
+        // v0.9：士气系数（曲线为空时 ×1.0）。默认士气 500 在默认曲线上为 1000，锚点场景不受影响。
+        if (balance.MoraleCurve.Count >= 2)
+        {
+            output = output * Interpolate(balance.MoraleCurve, employee.Morale) / 1000;
+        }
         if (isOvertime)
         {
             output = output * balance.OvertimeMultiplier / 1000;

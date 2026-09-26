@@ -33,6 +33,15 @@ public sealed class ScheduleForecast
 
     /// <summary>预计命中的软规则。</summary>
     public List<string> SoftRuleIds { get; } = new();
+
+    /// <summary>预计本作成本（万日元，v0.9）：到全部播出为止。</summary>
+    public long Cost { get; set; }
+
+    /// <summary>预计利润（含尚未到账的完结收益）。</summary>
+    public long ProjectedProfit { get; set; }
+
+    /// <summary>试跑期间资金最低点（&lt; 0 = 会出现资金缺口）。</summary>
+    public long LowestFunds { get; set; }
 }
 
 /// <summary>
@@ -63,10 +72,12 @@ public static class ForecastSystem
             forecast.BankedAtAirStart = CountCompleted(work);
         }
 
+        long lowestFunds = copy.Funds;
         for (int i = 0; i < maxWeeks && !AllAired(work); i++)
         {
             sim.AdvanceWeek();
             copy.PendingEvents.Clear();
+            lowestFunds = Math.Min(lowestFunds, copy.Funds);
             forecast.WeeksSimulated++;
             if (copy.WeekIndex == work.AirStartWeekIndex)
             {
@@ -100,6 +111,9 @@ public static class ForecastSystem
             forecast.SoftRuleIds.AddRange(work.SoftRuleIds);
         }
 
+        forecast.Cost = work.Cost;
+        forecast.ProjectedProfit = EconomySystem.ProjectedProfit(work);
+        forecast.LowestFunds = lowestFunds;
         return forecast;
     }
 

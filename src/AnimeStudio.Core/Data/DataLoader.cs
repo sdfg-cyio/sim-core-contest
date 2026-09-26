@@ -583,6 +583,45 @@ public static partial class DataLoader
             errors.Add($"[balance] cardLockProcessId 引用了不存在的工序：\"{balance.CardLockProcessId}\"。");
         }
 
+        // v0.9 经济参数（金额为万日元整数）。
+        CheckRange("startingFunds", balance.StartingFunds, 0, 1000000);
+        CheckRange("overtimePayMultiplier", balance.OvertimePayMultiplier, 1000, 5000);
+        CheckRange("rentPerSeat", balance.RentPerSeat, 0, 10000);
+        CheckRange("licenseFeeBase", balance.LicenseFeeBase, 0, 100000);
+        CheckRange("completionRevenuePerPopularity", balance.CompletionRevenuePerPopularity, 0, 1000000);
+        CheckRange("completionRevenueWeeks", balance.CompletionRevenueWeeks, 1, 52);
+        CheckRange("polishPerWeek", balance.PolishPerWeek, 0, 100);
+        CheckRange("polishCap", balance.PolishCap, 0, 100);
+        foreach (KeyValuePair<string, int> pair in balance.BaseWeeklySalary)
+        {
+            if (pair.Value < 0 || !jobs.Exists(j => j.Id == pair.Key))
+            {
+                errors.Add($"[balance] baseWeeklySalary[{pair.Key}] 必须是已有职种且不为负，当前 {pair.Value}。");
+            }
+        }
+
+        foreach (KeyValuePair<string, int> pair in balance.OutsourceCostPerEpisode)
+        {
+            if (pair.Value < 0 || !processes.Exists(p => p.Id == pair.Key))
+            {
+                errors.Add($"[balance] outsourceCostPerEpisode[{pair.Key}] 必须是已有工序且不为负，当前 {pair.Value}。");
+            }
+        }
+
+        foreach ((List<CurvePoint> curve, string name) in new[]
+                 {
+                     (balance.SalarySkillCurve, "salarySkillCurve"),
+                     (balance.LicenseQualityCurve, "licenseQualityCurve"),
+                     (balance.CompletionRevenueCurve, "completionRevenueCurve"),
+                     (balance.MoraleCurve, "moraleCurve"),
+                 })
+        {
+            if (curve.Count > 0)
+            {
+                ValidateCurve(curve, "balance." + name, errors);
+            }
+        }
+
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)
         {

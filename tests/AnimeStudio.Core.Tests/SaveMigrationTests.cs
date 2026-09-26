@@ -132,6 +132,42 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV7_Loads_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v7.json");
+        Assert.Equal(7, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+
+        // v7：资金与周薪随档保存（第 20 周，已发过 20 周工资，作品已有成本）。
+        Assert.NotEqual(3000, snapshot.Funds);
+        Assert.All(snapshot.Employees, e => Assert.True(e.WeeklySalary > 0));
+        Assert.True(Assert.Single(snapshot.Works).Cost > 0);
+        AssertSingleDefaultTeam(snapshot);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void V6Fixture_MigratesWithStartingFunds_AndSalariesAreFilledOnFirstPayday()
+    {
+        GameSnapshot snapshot = LoadFixture("v6.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(3000, snapshot.Funds);
+
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.All(state.Employees, e => Assert.Equal(0, e.WeeklySalary));
+        var sim = new Simulation(state);
+        while (state.PendingDecisions.Count > 0)
+        {
+            sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+        }
+
+        sim.AdvanceWeek();
+        Assert.All(state.Employees, e => Assert.True(e.WeeklySalary > 0));
+        Assert.True(state.Funds < 3000);
+    }
+
+    [Fact]
     public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
     {
         for (int version = 1; version <= 4; version++)

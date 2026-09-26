@@ -40,6 +40,12 @@ public sealed class Episode
     /// <summary>换卡次数（v0.8，CardSystem.Swap）。</summary>
     public int CardSwaps { get; set; }
 
+    /// <summary>余裕打磨加成（v0.9）：全部工序完成后、交片前每过一周 +polishPerWeek，封顶 polishCap；交片时加到总质量。</summary>
+    public int PolishBonus { get; set; }
+
+    /// <summary>本话已计入的收支（万日元，v0.9）：授权费 / 外包费在播出时结算一次。</summary>
+    public bool EconomySettled { get; set; }
+
     /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
     public List<ProcessState> Processes { get; } = new();
 

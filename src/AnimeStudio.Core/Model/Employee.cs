@@ -53,6 +53,12 @@ public sealed class Employee
     /// <summary>疲劳 ≥ maxFatigue×90% 的连续周数（v0.7，fatigueStreak 触发用）。</summary>
     public int HighFatigueWeeks { get; set; }
 
+    /// <summary>
+    /// 周薪（万日元，v0.9）。入职时按市价（EconomySystem.MarketSalary）确定，之后只随事件（涨薪）变化。
+    /// 0 = 尚未定薪（旧档 / 直接构造的员工）：第一次发薪时按市价补定。
+    /// </summary>
+    public int WeeklySalary { get; set; }
+
     /// <summary>风格标签（萌系、动作、机甲……），与题材匹配用。有序、去重由加载/创建侧保证。</summary>
     public List<string> StyleTags { get; } = new();
 

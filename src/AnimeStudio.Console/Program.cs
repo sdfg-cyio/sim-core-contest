@@ -316,6 +316,10 @@ internal static class Program
                     (swapped.DiscardedWork > 0 ? $"（脚本作废 {swapped.DiscardedWork} 点，重写）" : string.Empty) +
                     (swapped.DisappointedCharacterIds.Count > 0 ? $"（{string.Join("、", swapped.DisappointedCharacterIds.Select(id => state.GetCharacter(id)?.Name))} 的粉丝失望）" : string.Empty),
                 AudienceReactionEvent reaction => $"  观众印象：{Notes(state, reaction.Impressions)}\n  期待清单：{Notes(state, reaction.Expectations)}",
+                EpisodeIncomeEvent income => $"  收入：第{income.EpisodeNo}话授权费 ¥{income.LicenseFee}万（配音外包 −¥{income.OutsourceCost}万）",
+                WeeklyFinanceEvent finance => $"  资金：¥{finance.FundsAfter:N0}万（工资 −{finance.Salaries}、房租 −{finance.Rent}" +
+                    (finance.CompletionRevenue > 0 ? $"、完结收益 +{finance.CompletionRevenue}" : string.Empty) + "）",
+                FundsNegativeEvent negative => $"  事件：💸 资金跌破 0（¥{negative.Funds:N0}万）",
                 _ => null,
             };
 
@@ -422,6 +426,9 @@ internal static class Program
             $"强行交片 {EpisodeList(forecast.ForcedEpisodeNos)}，" +
             $"预计评价 {forecast.Evaluation}" +
             (forecast.SoftRuleIds.Count > 0 ? $"（软规则：{string.Join("、", forecast.SoftRuleIds)}）" : string.Empty));
+        Console.WriteLine(
+            $"  预计成本 ¥{forecast.Cost:N0}万，预计利润 ¥{forecast.ProjectedProfit:N0}万，资金最低 ¥{forecast.LowestFunds:N0}万" +
+            (forecast.LowestFunds < 0 ? " ⚠ 会出现资金缺口" : string.Empty));
     }
 
     private static void PrintSummary(GameState state, AnimeWork work, int bankedAtStart, List<int> dropEpisodes)
@@ -485,9 +492,13 @@ internal static class Program
             }
         }
 
+        Console.WriteLine(
+            $"收支：成本 ¥{work.Cost:N0}万，已到账收入 ¥{work.Revenue:N0}万，完结收益 ¥{work.CompletionRevenueTotal:N0}万" +
+            $"（已到账 ¥{work.CompletionRevenuePaid:N0}万），预计利润 ¥{EconomySystem.ProjectedProfit(work):N0}万；资金 ¥{state.Funds:N0}万");
+
         if (work.Cast.Count > 0)
         {
-            Console.WriteLine("角色人气（关注度 + 长期喜爱）：" + string.Join("、", PopularitySystem.RankCast(state, work).Select(c =>
+            Console.WriteLine("角色人气（关注度 + 长期喜爱）："+ string.Join("、", PopularitySystem.RankCast(state, work).Select(c =>
                 $"{c.Name} {c.Popularity}（{c.Attention}+{c.Affection}，主角色 {c.FeaturedEpisodes} 话）")));
             if (work.Evaluated)
             {

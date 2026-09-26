@@ -1,0 +1,65 @@
+using AnimeStudio.Core.Common;
+
+namespace AnimeStudio.Core.Model;
+
+/// <summary>每周收支（v0.9，万日元）。授权费另见 EpisodeIncomeEvent。</summary>
+public sealed class WeeklyFinanceEvent : GameEvent
+{
+    public long Salaries { get; }
+
+    public long Rent { get; }
+
+    /// <summary>本周到账的完结收益。</summary>
+    public long CompletionRevenue { get; }
+
+    /// <summary>不属于任何作品的开销（待命员工、没有进行中作品的团队）。</summary>
+    public long StudioOverhead { get; }
+
+    public long FundsAfter { get; }
+
+    public WeeklyFinanceEvent(int weekIndex, long salaries, long rent, long completionRevenue, long studioOverhead, long fundsAfter)
+        : base(weekIndex)
+    {
+        Salaries = salaries;
+        Rent = rent;
+        CompletionRevenue = completionRevenue;
+        StudioOverhead = studioOverhead;
+        FundsAfter = fundsAfter;
+    }
+}
+
+/// <summary>一话正片播出的授权费与外包费（v0.9）。</summary>
+public sealed class EpisodeIncomeEvent : GameEvent
+{
+    public string WorkTitle { get; }
+
+    public int EpisodeId { get; }
+
+    public int EpisodeNo { get; }
+
+    public long LicenseFee { get; }
+
+    public long OutsourceCost { get; }
+
+    public EpisodeIncomeEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, long licenseFee, long outsourceCost)
+        : base(weekIndex)
+    {
+        WorkTitle = workTitle;
+        EpisodeId = episodeId;
+        EpisodeNo = episodeNo;
+        LicenseFee = licenseFee;
+        OutsourceCost = outsourceCost;
+    }
+}
+
+/// <summary>资金从 ≥ 0 跌到 &lt; 0（v0.9）。允许继续经营，破产结局待定。</summary>
+public sealed class FundsNegativeEvent : GameEvent
+{
+    public long Funds { get; }
+
+    public FundsNegativeEvent(int weekIndex, long funds)
+        : base(weekIndex)
+    {
+        Funds = funds;
+    }
+}

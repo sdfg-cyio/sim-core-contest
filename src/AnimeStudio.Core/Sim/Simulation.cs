@@ -7,9 +7,10 @@ namespace AnimeStudio.Core.Sim;
 /// <summary>
 /// 驱动一局模拟：按周推进 GameState，产生的所有事件进入 PendingEvents 队列。
 /// 每周顺序：
-/// 0 角色关注度衰减（PopularitySystem.DecayWeekly，v0.8）
+/// 0 角色关注度衰减（PopularitySystem.DecayWeekly，v0.8）；余裕打磨累积（EconomySystem.AccruePolish，v0.9）
 /// 1 流水线推进（PipelineSystem：人员池 + EDF + 状态机 + 疲劳结算）
-/// 2 档期结算（ScheduleSystem：截止预警、交片判定、播出 → 人气、特番、作品评价 → 观众印象）
+/// 2 档期结算（ScheduleSystem：截止预警、交片判定、播出 → 人气 + 授权费、特番、作品评价 → 观众印象 + 完结收益总额）
+/// 2.5 每周收支（EconomySystem.RunWeek，v0.9：工资、房租、完结收益分期）
 /// 3 事件检查（IncidentSystem：按 incidents.json 触发生产事件，进入 PendingIncidents）
 /// 存在 PendingDecision 时 AdvanceWeek 拒绝推进（玩家必须先三选一）。
 /// 未处理的 PendingIncident 不阻塞：推进前按各事件的默认选项自动结算。
@@ -44,8 +45,10 @@ public sealed class Simulation
         State.PendingEvents.Add(
             new WeekPassedEvent(State.WeekIndex, GameClock.GetDate(State.WeekIndex, State.StartYear)));
         PopularitySystem.DecayWeekly(State);
+        EconomySystem.AccruePolish(State);
         _pipeline.RunWeek();
         _schedule.RunWeek();
+        EconomySystem.RunWeek(State);
         _incidents.RunWeek();
     }
 

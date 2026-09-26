@@ -45,4 +45,23 @@ public sealed class AnimeWork
 
     /// <summary>期待清单（v0.8，完结时生成；续作读取）。</summary>
     public List<AudienceNote> Expectations { get; } = new();
+
+    /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
+    public long Cost { get; set; }
+
+    /// <summary>累计收入（万日元，v0.9）：授权费 + 已到账的完结收益。</summary>
+    public long Revenue { get; set; }
+
+    /// <summary>完结收益总额（评价后确定，v0.9）。</summary>
+    public long CompletionRevenueTotal { get; set; }
+
+    /// <summary>完结收益已到账部分。</summary>
+    public long CompletionRevenuePaid { get; set; }
+
+    /// <summary>完结收益剩余到账周数（每周到账 剩余 ÷ 剩余周数）。</summary>
+    public int CompletionWeeksLeft { get; set; }
+
+    /// <summary>利润 = 收入 − 成本（派生，不进快照）。</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public long Profit => Revenue - Cost;
 }

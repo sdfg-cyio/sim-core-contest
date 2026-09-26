@@ -67,6 +67,9 @@ public sealed class GameState
     /// <summary>事件冷却（v0.7）。</summary>
     public List<IncidentCooldown> IncidentCooldowns { get; } = new();
 
+    /// <summary>资金（万日元，v0.9）。允许为负：跌破 0 时发 FundsNegativeEvent，破产结局待定。</summary>
+    public long Funds { get; internal set; }
+
     /// <summary>角色（v0.8，跨作品保留），按 Id 升序。</summary>
     public List<Character> Characters { get; } = new();
 
@@ -83,6 +86,7 @@ public sealed class GameState
         PipelineRng = new Rng(seed, StreamPipeline);
         EventRng = new Rng(seed, StreamEvents);
         ContentRng = new Rng(seed, StreamContent);
+        Funds = data.Balance.StartingFunds;
         Teams.Add(new Team
         {
             Id = Team.StartingTeamId,
@@ -122,6 +126,11 @@ public sealed class GameState
                 throw new ArgumentException(
                     $"团队 {team.Id}（{team.Name}）房间已满（容量 {team.RoomCapacity}），员工 {employee.Id} 无法入队。", nameof(employee));
             }
+        }
+
+        if (employee.WeeklySalary <= 0)
+        {
+            employee.WeeklySalary = EconomySystem.MarketSalary(Data.Balance, employee);
         }
 
         Employees.Add(employee);
@@ -266,6 +275,7 @@ public sealed class GameState
             IncidentCooldowns = IncidentCooldowns,
             Characters = Characters,
             Relationships = Relationships,
+            Funds = Funds,
         };
     }
 
@@ -282,6 +292,7 @@ public sealed class GameState
         var state = new GameState(snapshot.StartYear, data ?? throw new ArgumentNullException(nameof(data)))
         {
             WeekIndex = snapshot.WeekIndex,
+            Funds = snapshot.Funds,
             PipelineRng = Rng.FromState(snapshot.PipelineRng),
             EventRng = Rng.FromState(snapshot.EventRng),
             ContentRng = Rng.FromState(snapshot.ContentRng),

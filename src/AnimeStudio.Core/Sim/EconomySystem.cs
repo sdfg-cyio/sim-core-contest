@@ -1,0 +1,301 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>
+/// 最小经济系统（v0.9，金额单位万日元，全程整数，不抽随机数）。设计 §10.1：人越多开销越大。
+///
+/// 每周（AdvanceWeek，在流水线与档期之后）：
+///   工资：在职员工每人每周 WeeklySalary；本周加班（员工级或所做工序开了加班、且在队未休假）× overtimePayMultiplier‰；
+///         待命员工（不在团队）也照发。
+///   房租：每个团队 RoomCapacity × rentPerSeat。
+///   分摊：团队的工资和房租平均分给本队「进行中」（还有话未播出）的作品，余数给 Id 最小的作品；
+///         团队没有进行中的作品、待命员工的工资计入工作室开销（不属于任何作品）。
+///   完结收益：已评价作品按剩余周数分期到账（剩余 ÷ 剩余周数）。
+/// 每话正片播出时（ScheduleSystem 调用 OnEpisodeAired）：授权费 = licenseFeeBase × licenseQualityCurve(总质量)；
+///   外包工序费用（配音）在这时一起结算。总集篇没有授权费，也不付外包费。
+/// 作品评价后（OnWorkEvaluated）：完结收益总额 = completionRevenueCurve(评价) + 人气第 1 角色人气 × completionRevenuePerPopularity ÷ 1000。
+/// 资金允许为负：从 ≥ 0 跌到 &lt; 0 时发 FundsNegativeEvent。
+///
+/// 余裕打磨（AccruePolish，AdvanceWeek 开头）：周初已全部完成、仍在制作中（未交片）的正片，PolishBonus += polishPerWeek，封顶 polishCap。
+/// </summary>
+public static class EconomySystem
+{
+    /// <summary>市价周薪 = 职种基础周薪 × 技能溢价曲线(五维最高技能) ÷ 1000，至少 1（有基础周薪时）。</summary>
+    public static int MarketSalary(BalanceDef balance, Employee employee)
+    {
+        if (!balance.BaseWeeklySalary.TryGetValue(employee.JobId, out int baseSalary) || baseSalary <= 0)
+        {
+            return 0;
+        }
+
+        int multiplier = balance.SalarySkillCurve.Count >= 2
+            ? Capacity.Interpolate(balance.SalarySkillCurve, TopSkill(employee))
+            : 1000;
+        return Math.Max(1, (int)((long)baseSalary * multiplier / 1000));
+    }
+
+    public static void AccruePolish(GameState state)
+    {
+        BalanceDef balance = state.Data.Balance;
+        if (balance.PolishPerWeek <= 0 || balance.PolishCap <= 0)
+        {
+            return;
+        }
+
+        foreach (AnimeWork work in state.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction || !AllCompleted(episode))
+                {
+                    continue;
+                }
+
+                episode.PolishBonus = Math.Min(balance.PolishCap, episode.PolishBonus + balance.PolishPerWeek);
+            }
+        }
+    }
+
+    public static void RunWeek(GameState state)
+    {
+        BalanceDef balance = state.Data.Balance;
+        long before = state.Funds;
+        long salaries = 0;
+        long rent = 0;
+        long completion = 0;
+
+        // 工资：按团队汇总（团队 0 = 待命）。
+        var teamPayroll = new List<long>();
+        foreach (Team team in state.Teams)
+        {
+            teamPayroll.Add(0);
+        }
+
+        long studioOverhead = 0;
+        foreach (Employee employee in state.Employees)
+        {
+            if (employee.WeeklySalary <= 0)
+            {
+                employee.WeeklySalary = MarketSalary(balance, employee);
+            }
+
+            long pay = employee.WeeklySalary;
+            if (IsWorkingOvertime(state, employee))
+            {
+                pay = pay * balance.OvertimePayMultiplier / 1000;
+            }
+
+            salaries += pay;
+            int teamIndex = state.Teams.FindIndex(t => t.Id == employee.TeamId);
+            if (teamIndex >= 0)
+            {
+                teamPayroll[teamIndex] += pay;
+            }
+            else
+            {
+                studioOverhead += pay;
+            }
+        }
+
+        for (int i = 0; i < state.Teams.Count; i++)
+        {
+            Team team = state.Teams[i];
+            long teamRent = (long)team.RoomCapacity * balance.RentPerSeat;
+            rent += teamRent;
+            if (!Allocate(state, team.Id, teamPayroll[i] + teamRent))
+            {
+                studioOverhead += teamPayroll[i] + teamRent;
+            }
+        }
+
+        // 完结收益分期到账。
+        foreach (AnimeWork work in state.Works)
+        {
+            if (work.CompletionWeeksLeft <= 0)
+            {
+                continue;
+            }
+
+            long remaining = work.CompletionRevenueTotal - work.CompletionRevenuePaid;
+            long payment = remaining / work.CompletionWeeksLeft;
+            work.CompletionWeeksLeft--;
+            if (work.CompletionWeeksLeft == 0)
+            {
+                payment = remaining;
+            }
+
+            work.CompletionRevenuePaid += payment;
+            work.Revenue += payment;
+            completion += payment;
+        }
+
+        state.Funds += completion - salaries - rent;
+        state.PendingEvents.Add(new WeeklyFinanceEvent(state.WeekIndex, salaries, rent, completion, studioOverhead, state.Funds));
+        CheckNegative(state, before);
+    }
+
+    /// <summary>正片播出：授权费 + 外包费，一次（EconomySettled）。</summary>
+    public static void OnEpisodeAired(GameState state, AnimeWork work, Episode episode)
+    {
+        if (episode.EconomySettled)
+        {
+            return;
+        }
+
+        episode.EconomySettled = true;
+        if (episode.EpisodeNo <= 0)
+        {
+            return; // 总集篇：没有授权费，也没有外包费
+        }
+
+        BalanceDef balance = state.Data.Balance;
+        long before = state.Funds;
+        int multiplier = balance.LicenseQualityCurve.Count >= 2
+            ? Capacity.Interpolate(balance.LicenseQualityCurve, episode.OverallQuality)
+            : 1000;
+        long license = (long)balance.LicenseFeeBase * multiplier / 1000;
+
+        long outsource = 0;
+        foreach (ProcessDef def in state.Data.Processes)
+        {
+            if (def.AllowedJobs.Count == 0 && balance.OutsourceCostPerEpisode.TryGetValue(def.Id, out int cost))
+            {
+                outsource += cost;
+            }
+        }
+
+        work.Revenue += license;
+        work.Cost += outsource;
+        state.Funds += license - outsource;
+        state.PendingEvents.Add(new EpisodeIncomeEvent(state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, license, outsource));
+        CheckNegative(state, before);
+    }
+
+    /// <summary>作品评价后确定完结收益总额，下周起分 completionRevenueWeeks 周到账。</summary>
+    public static void OnWorkEvaluated(GameState state, AnimeWork work)
+    {
+        BalanceDef balance = state.Data.Balance;
+        long total = balance.CompletionRevenueCurve.Count >= 2
+            ? Capacity.Interpolate(balance.CompletionRevenueCurve, work.Evaluation)
+            : 0;
+        List<Character> ranked = PopularitySystem.RankCast(state, work);
+        if (ranked.Count > 0)
+        {
+            total += (long)ranked[0].Popularity * balance.CompletionRevenuePerPopularity / 1000;
+        }
+
+        work.CompletionRevenueTotal = total;
+        work.CompletionRevenuePaid = 0;
+        work.CompletionWeeksLeft = total > 0 ? Math.Max(1, balance.CompletionRevenueWeeks) : 0;
+    }
+
+    /// <summary>作品预计利润 = 已发生收入 − 成本 + 尚未到账的完结收益。</summary>
+    public static long ProjectedProfit(AnimeWork work) =>
+        work.Revenue - work.Cost + (work.CompletionRevenueTotal - work.CompletionRevenuePaid);
+
+    /// <summary>把一个团队本周的开销平均分给本队进行中的作品（余数给 Id 最小的）。没有进行中的作品返回 false。</summary>
+    private static bool Allocate(GameState state, int teamId, long amount)
+    {
+        var active = new List<AnimeWork>();
+        foreach (AnimeWork work in state.Works)
+        {
+            if (work.TeamId == teamId && IsActive(work))
+            {
+                active.Add(work);
+            }
+        }
+
+        if (active.Count == 0)
+        {
+            return false;
+        }
+
+        active.Sort((a, b) => a.Id.CompareTo(b.Id));
+        long share = amount / active.Count;
+        long remainder = amount - share * active.Count;
+        for (int i = 0; i < active.Count; i++)
+        {
+            active[i].Cost += share + (i == 0 ? remainder : 0);
+        }
+
+        return true;
+    }
+
+    private static bool IsActive(AnimeWork work)
+    {
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.DeliveryStatus != DeliveryStatus.Aired)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsWorkingOvertime(GameState state, Employee employee)
+    {
+        if (employee.TeamId == Team.NoTeam || employee.LeaveWeeks > 0)
+        {
+            return false;
+        }
+
+        if (employee.IsOvertime)
+        {
+            return true;
+        }
+
+        JobDef? job = state.Data.GetJob(employee.JobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        foreach (string processId in state.OvertimeProcessIds)
+        {
+            if (job.Processes.Contains(processId))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void CheckNegative(GameState state, long before)
+    {
+        if (before >= 0 && state.Funds < 0)
+        {
+            state.PendingEvents.Add(new FundsNegativeEvent(state.WeekIndex, state.Funds));
+        }
+    }
+
+    private static bool AllCompleted(Episode episode)
+    {
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (!process.IsCompleted)
+            {
+                return false;
+            }
+        }
+
+        return episode.Processes.Count > 0;
+    }
+
+    private static int TopSkill(Employee employee)
+    {
+        int top = 0;
+        foreach (string dimension in Dimensions.All)
+        {
+            top = Math.Max(top, employee.Skills.Get(dimension));
+        }
+
+        return top;
+    }
+}

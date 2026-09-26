@@ -16,7 +16,8 @@ namespace AnimeStudio.Core.Sim;
 ///
 /// 单话质量（交片时结算，一次）：
 ///   维度质量 = 对应工序质量；未完成工序现算质量再 × 完成度‰ 折算；
-///   总质量 = Σ(话型权重 × 维度质量) ÷ Σ权重，强行交片 −forcedDeliveryPenalty，未完成版 −unfinishedPenalty；
+///   总质量 = Σ(话型权重 × 维度质量) ÷ Σ权重，强行交片 −forcedDeliveryPenalty，未完成版 −unfinishedPenalty，
+///            余裕打磨 +PolishBonus（v0.9，EconomySystem 每周累积）；
 ///   崩坏：总质量 &lt; breakdownThreshold 必崩；强行/未完成时再按概率判定（负担 ≥ breakdownHighLoad 用高负担概率）；
 ///   崩坏后作画 × breakdownAnimationFactor‰ 并重算总质量；
 ///   神作画：作画 ≥ godAnimationThreshold 且未崩坏。
@@ -92,8 +93,10 @@ public static class QualitySystem
             episode.Quality.Add(DimensionQuality(state, work, episode, dimension));
         }
 
+        // 余裕打磨（v0.9）：只有全部完成的话才会积累 PolishBonus，这里作为负惩罚并入。
         int penalty = (episode.ForcedDelivery ? balance.ForcedDeliveryPenalty : 0)
-            + (episode.Unfinished ? balance.UnfinishedPenalty : 0);
+            + (episode.Unfinished ? balance.UnfinishedPenalty : 0)
+            - episode.PolishBonus;
         episode.OverallQuality = Overall(type, episode.Quality, penalty);
 
         bool breakdown = episode.OverallQuality < balance.BreakdownThreshold;
