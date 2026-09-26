@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>
+/// 作品综合评价（v0.7，全程整数，不消耗随机数）。作品全部话播出后结算一次（AnimeWork.Evaluated）。
+///
+/// 正片 = EpisodeNo &gt; 0 的话（总集篇不参与质量统计，但占播出档）；按 EpisodeNo 排序后判定。
+///
+/// 软规则（系列构成，设计 §7.4；每条命中扣 softRulePenalty）：
+///   no_turning_before_climax —— 有高潮回，但第一个高潮回之前没有转折回；
+///   ep3_daily                —— 第 3 话是日常；
+///   three_dailies_in_a_row   —— 连续 3 话日常（「这番在水」）；
+///   no_character_episode     —— 整季没有角色回（v0.7 简化：角色系统上线前不区分核心角色）。
+///
+/// 作画稳定度（作品属性，设计 §10）：
+///   MAD = 各正片作画质量与均值的平均绝对偏差；稳定度 = clamp(100 − MAD × animationStabilityScale ÷ 1000, 0, 100)。
+///
+/// 综合评价（设计 §12.2）：
+///   基础 = (关键话均值 × evaluationKeyWeight + 全季均值 × (1000 − evaluationKeyWeight)) ÷ 1000，关键话 = 第 1、3、最终话；
+///   − 最差 evaluationWorstCount 话惩罚 = (全季均值 − 最差几话均值) × evaluationWorstPenalty ÷ 1000；
+///   − 作画波动惩罚 = (100 − 稳定度) × animationVolatilityPenalty ÷ 1000；
+///   − 软规则扣分；钳制 0～100。
+/// </summary>
+public static class WorkEvaluationSystem
+{
+    public const string NoTurningBeforeClimax = "no_turning_before_climax";
+    public const string Ep3Daily = "ep3_daily";
+    public const string ThreeDailiesInARow = "three_dailies_in_a_row";
+    public const string NoCharacterEpisode = "no_character_episode";
+
+    /// <summary>作品全部话已播出且未评价时结算评价并发出 WorkEvaluatedEvent。</summary>
+    public static void EvaluateIfFinished(GameState state, AnimeWork work)
+    {
+        if (work.Evaluated || work.Episodes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.DeliveryStatus != DeliveryStatus.Aired)
+            {
+                return;
+            }
+        }
+
+        Evaluate(state.Data.Balance, work);
+        state.PendingEvents.Add(new WorkEvaluatedEvent(
+            state.WeekIndex, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
+    }
+
+    /// <summary>计算并写入评价字段（纯函数式，不看播出状态）。测试可直接调用。</summary>
+    public static void Evaluate(BalanceDef balance, AnimeWork work)
+    {
+        List<Episode> regular = RegularEpisodes(work);
+
+        work.SoftRuleIds.Clear();
+        work.SoftRuleIds.AddRange(SoftRules(regular));
+        work.AnimationStability = AnimationStability(balance, regular);
+        work.Evaluation = Score(balance, regular, work.AnimationStability, work.SoftRuleIds.Count);
+        work.Evaluated = true;
+    }
+
+    /// <summary>按季构成（话型 ID，按 EpisodeNo 顺序）判定软规则，结果顺序固定。</summary>
+    public static List<string> SoftRules(IReadOnlyList<string> episodeTypeIds)
+    {
+        var hits = new List<string>();
+
+        int firstClimax = -1;
+        for (int i = 0; i < episodeTypeIds.Count; i++)
+        {
+            if (episodeTypeIds[i] == "climax")
+            {
+                firstClimax = i;
+                break;
+            }
+        }
+
+        if (firstClimax >= 0)
+        {
+            bool turning = false;
+            for (int i = 0; i < firstClimax; i++)
+            {
+                if (episodeTypeIds[i] == "turning")
+                {
+                    turning = true;
+                    break;
+                }
+            }
+
+            if (!turning)
+            {
+                hits.Add(NoTurningBeforeClimax);
+            }
+        }
+
+        if (episodeTypeIds.Count >= 3 && episodeTypeIds[2] == "daily")
+        {
+            hits.Add(Ep3Daily);
+        }
+
+        int run = 0;
+        foreach (string type in episodeTypeIds)
+        {
+            run = type == "daily" ? run + 1 : 0;
+            if (run >= 3)
+            {
+                hits.Add(ThreeDailiesInARow);
+                break;
+            }
+        }
+
+        bool hasCharacter = false;
+        foreach (string type in episodeTypeIds)
+        {
+            if (type == "character")
+            {
+                hasCharacter = true;
+                break;
+            }
+        }
+
+        if (!hasCharacter)
+        {
+            hits.Add(NoCharacterEpisode);
+        }
+
+        return hits;
+    }
+
+    private static List<string> SoftRules(List<Episode> regular)
+    {
+        var types = new List<string>(regular.Count);
+        foreach (Episode episode in regular)
+        {
+            types.Add(episode.EpisodeTypeId);
+        }
+
+        return SoftRules(types);
+    }
+
+    private static int AnimationStability(BalanceDef balance, List<Episode> regular)
+    {
+        int animationIndex = AnimationIndex();
+        var values = new List<int>();
+        foreach (Episode episode in regular)
+        {
+            if (episode.Quality.Count > animationIndex)
+            {
+                values.Add(episode.Quality[animationIndex]);
+            }
+        }
+
+        if (values.Count == 0)
+        {
+            return 100;
+        }
+
+        long sum = 0;
+        foreach (int value in values)
+        {
+            sum += value;
+        }
+
+        // 偏差用 ×count 的整数形式避免均值截断：MAD = Σ|v×n − Σ| ÷ n²。
+        long n = values.Count;
+        long deviation = 0;
+        foreach (int value in values)
+        {
+            deviation += Math.Abs(value * n - sum);
+        }
+
+        long madTimesScale = deviation * balance.AnimationStabilityScale / (n * n * 1000);
+        return Clamp(100 - (int)Math.Min(madTimesScale, 100), 0, 100);
+    }
+
+    private static int Score(BalanceDef balance, List<Episode> regular, int stability, int softRuleHits)
+    {
+        var scored = new List<Episode>();
+        foreach (Episode episode in regular)
+        {
+            if (episode.Quality.Count > 0)
+            {
+                scored.Add(episode);
+            }
+        }
+
+        if (scored.Count == 0)
+        {
+            return 0;
+        }
+
+        long total = 0;
+        foreach (Episode episode in scored)
+        {
+            total += episode.OverallQuality;
+        }
+
+        int average = (int)(total / scored.Count);
+
+        // 关键话：第 1、3、最终话（去重；缺失则跳过）。
+        var keys = new List<Episode>();
+        AddKey(keys, scored, 1);
+        AddKey(keys, scored, 3);
+        AddKey(keys, scored, scored[scored.Count - 1].EpisodeNo);
+        long keySum = 0;
+        foreach (Episode episode in keys)
+        {
+            keySum += episode.OverallQuality;
+        }
+
+        int keyAverage = keys.Count == 0 ? average : (int)(keySum / keys.Count);
+        int baseScore = (keyAverage * balance.EvaluationKeyWeight + average * (1000 - balance.EvaluationKeyWeight)) / 1000;
+
+        // 最差几话：按总质量升序、EpisodeNo 升序（全序）。
+        var sorted = new List<Episode>(scored);
+        sorted.Sort((a, b) => a.OverallQuality != b.OverallQuality
+            ? a.OverallQuality.CompareTo(b.OverallQuality)
+            : a.EpisodeNo.CompareTo(b.EpisodeNo));
+        int worstCount = Math.Min(balance.EvaluationWorstCount, sorted.Count);
+        int worstPenalty = 0;
+        if (worstCount > 0)
+        {
+            long worstSum = 0;
+            for (int i = 0; i < worstCount; i++)
+            {
+                worstSum += sorted[i].OverallQuality;
+            }
+
+            int worstAverage = (int)(worstSum / worstCount);
+            worstPenalty = (average - worstAverage) * balance.EvaluationWorstPenalty / 1000;
+        }
+
+        int volatilityPenalty = (100 - stability) * balance.AnimationVolatilityPenalty / 1000;
+        int softPenalty = softRuleHits * balance.SoftRulePenalty;
+
+        return Clamp(baseScore - worstPenalty - volatilityPenalty - softPenalty, 0, 100);
+    }
+
+    private static void AddKey(List<Episode> keys, List<Episode> scored, int episodeNo)
+    {
+        foreach (Episode episode in scored)
+        {
+            if (episode.EpisodeNo == episodeNo)
+            {
+                if (!keys.Contains(episode))
+                {
+                    keys.Add(episode);
+                }
+
+                return;
+            }
+        }
+    }
+
+    private static List<Episode> RegularEpisodes(AnimeWork work)
+    {
+        var regular = new List<Episode>();
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.EpisodeNo > 0)
+            {
+                regular.Add(episode);
+            }
+        }
+
+        regular.Sort((a, b) => a.EpisodeNo != b.EpisodeNo
+            ? a.EpisodeNo.CompareTo(b.EpisodeNo)
+            : a.EpisodeId.CompareTo(b.EpisodeId));
+        return regular;
+    }
+
+    private static int AnimationIndex()
+    {
+        for (int i = 0; i < Dimensions.All.Count; i++)
+        {
+            if (Dimensions.All[i] == Dimensions.Animation)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException("缺少作画维度。");
+    }
+
+    private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+}

@@ -102,6 +102,26 @@ public sealed class BalanceDef
     /// <summary>作画维度质量 ≥ 此值且未崩坏 → 神作画标记。</summary>
     public int GodAnimationThreshold { get; set; } = 85;
 
+    // ---- v0.7 作品评价（评价为 0～100 整数；比例参数为千分比）。----
+
+    /// <summary>关键话（第 1、3、最终话）在基础分中的权重（千分比），其余为全季均值。</summary>
+    public int EvaluationKeyWeight { get; set; } = 400;
+
+    /// <summary>最差几话惩罚统计的话数。</summary>
+    public int EvaluationWorstCount { get; set; } = 2;
+
+    /// <summary>最差几话惩罚系数（千分比）：扣 (全季均值 − 最差几话均值) × 此值 ÷ 1000。</summary>
+    public int EvaluationWorstPenalty { get; set; } = 300;
+
+    /// <summary>作画稳定度缩放（千分比）：稳定度 = 100 − 作画平均绝对偏差 × 此值 ÷ 1000。</summary>
+    public int AnimationStabilityScale { get; set; } = 3000;
+
+    /// <summary>作画波动惩罚系数（千分比）：扣 (100 − 稳定度) × 此值 ÷ 1000。</summary>
+    public int AnimationVolatilityPenalty { get; set; } = 200;
+
+    /// <summary>每命中一条软规则扣分（点）。</summary>
+    public int SoftRulePenalty { get; set; } = 5;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

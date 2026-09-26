@@ -258,3 +258,69 @@ public sealed class SpecialBroadcastEvent : GameEvent
 		WorkTitle = workTitle;
 	}
 }
+
+/// <summary>作品全部播出后结算综合评价（v0.7）。</summary>
+public sealed class WorkEvaluatedEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	public int Evaluation { get; }
+
+	public int AnimationStability { get; }
+
+	public IReadOnlyList<string> SoftRuleIds { get; }
+
+	public WorkEvaluatedEvent(int weekIndex, string workTitle, int evaluation, int animationStability, IReadOnlyList<string> softRuleIds)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		Evaluation = evaluation;
+		AnimationStability = animationStability;
+		SoftRuleIds = new List<string>(softRuleIds);
+	}
+}
+
+/// <summary>事件触发（v0.7）。Reason 追溯到触发它的玩家决定。</summary>
+public sealed class IncidentTriggeredEvent : GameEvent
+{
+	public int PendingId { get; }
+
+	public string IncidentId { get; }
+
+	public string IncidentName { get; }
+
+	public string Reason { get; }
+
+	public IncidentTriggeredEvent(int weekIndex, int pendingId, string incidentId, string incidentName, string reason)
+		: base(weekIndex)
+	{
+		PendingId = pendingId;
+		IncidentId = incidentId;
+		IncidentName = incidentName;
+		Reason = reason;
+	}
+}
+
+/// <summary>事件已处理（v0.7）。AutoResolved = 推进时自动走 default。</summary>
+public sealed class IncidentResolvedEvent : GameEvent
+{
+	public int PendingId { get; }
+
+	public string IncidentId { get; }
+
+	public string ChoiceId { get; }
+
+	public string ChoiceName { get; }
+
+	public bool AutoResolved { get; }
+
+	public IncidentResolvedEvent(int weekIndex, int pendingId, string incidentId, string choiceId, string choiceName, bool autoResolved)
+		: base(weekIndex)
+	{
+		PendingId = pendingId;
+		IncidentId = incidentId;
+		ChoiceId = choiceId;
+		ChoiceName = choiceName;
+		AutoResolved = autoResolved;
+	}
+}

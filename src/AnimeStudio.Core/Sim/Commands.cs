@@ -90,6 +90,23 @@ public sealed class ResolveDeadlineCommand : Command
     }
 }
 
+/// <summary>处理生产事件：选择 incidents.json 中该事件的某个选项。不处理则下次推进时走默认选项。</summary>
+public sealed class ResolveIncidentCommand : Command
+{
+    public int IncidentId { get; set; }
+
+    public string ChoiceId { get; set; } = string.Empty;
+
+    public override string Name => "resolve-incident";
+
+    public override void Apply(GameState state)
+    {
+        PendingIncident incident = state.PendingIncidents.FirstOrDefault(i => i.Id == IncidentId)
+            ?? throw new ArgumentException($"事件实例不存在：{IncidentId}");
+        IncidentSystem.Resolve(state, incident, ChoiceId, autoResolved: false);
+    }
+}
+
 /// <summary>新建团队（开一间新房间）。新团队 Id = 现有最大 Id + 1，初始无成员、无作品。</summary>
 public sealed class CreateTeamCommand : Command
 {

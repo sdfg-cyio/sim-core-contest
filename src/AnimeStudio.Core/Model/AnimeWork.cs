@@ -24,4 +24,16 @@ public sealed class AnimeWork
 
     /// <summary>延期时空出的播出周（改播特番）。持久化，播出后移除。</summary>
     public List<int> SpecialBroadcastWeeks { get; } = new();
+
+    /// <summary>综合评价是否已结算（v0.7；全部话播出后一次）。</summary>
+    public bool Evaluated { get; set; }
+
+    /// <summary>综合评价 0～100（见 WorkEvaluationSystem）。</summary>
+    public int Evaluation { get; set; }
+
+    /// <summary>作画稳定度 0～100（作品属性，各话作画质量越平稳越高）。</summary>
+    public int AnimationStability { get; set; }
+
+    /// <summary>命中的软规则 ID（系列构成问题），顺序固定。</summary>
+    public List<string> SoftRuleIds { get; } = new();
 }

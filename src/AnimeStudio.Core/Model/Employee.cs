@@ -47,6 +47,12 @@ public sealed class Employee
     /// <summary>加班开关（员工级；工序级加班见 GameState.OvertimeProcessIds）。</summary>
     public bool IsOvertime { get; set; }
 
+    /// <summary>剩余休假周数（v0.7 事件 leave）。&gt; 0 时不进任何工序人员池，按空闲恢复疲劳。</summary>
+    public int LeaveWeeks { get; set; }
+
+    /// <summary>疲劳 ≥ maxFatigue×90% 的连续周数（v0.7，fatigueStreak 触发用）。</summary>
+    public int HighFatigueWeeks { get; set; }
+
     /// <summary>风格标签（萌系、动作、机甲……），与题材匹配用。有序、去重由加载/创建侧保证。</summary>
     public List<string> StyleTags { get; } = new();
 

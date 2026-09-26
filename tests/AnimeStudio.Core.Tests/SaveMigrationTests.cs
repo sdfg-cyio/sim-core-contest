@@ -91,6 +91,22 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV5_Loads_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v5.json");
+        Assert.Equal(5, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+
+        // v5：事件日志随档保存，每条都带追溯码。
+        Assert.NotEmpty(snapshot.IncidentLog);
+        Assert.All(snapshot.IncidentLog, i => Assert.False(string.IsNullOrEmpty(i.Cause)));
+        AssertSingleDefaultTeam(snapshot);
+        ContinueRunning(snapshot, 4);
+    }
+
     /// <summary>v3→v4：员工有非零技能；已交片/已播出的话标记已结算；在制话已完工工序有回填质量。</summary>
     private static void AssertQualityBackfilled(GameSnapshot snapshot)
     {

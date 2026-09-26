@@ -58,6 +58,15 @@ public sealed class GameState
     /// <summary>开启加班的工序 ID 列表（工序级加班；员工级见 Employee.IsOvertime）。有序 List，无字典。</summary>
     public List<string> OvertimeProcessIds { get; } = new();
 
+    /// <summary>待处理事件（v0.7）。不阻塞推进：推进时自动按 default 结算。</summary>
+    public List<PendingIncident> PendingIncidents { get; } = new();
+
+    /// <summary>已处理事件记录（v0.7），按处理顺序。</summary>
+    public List<PendingIncident> IncidentLog { get; } = new();
+
+    /// <summary>事件冷却（v0.7）。</summary>
+    public List<IncidentCooldown> IncidentCooldowns { get; } = new();
+
     /// <summary>命令日志（含周序号），调试回放用。不进快照。</summary>
     public List<CommandLogEntry> CommandLog { get; } = new();
 
@@ -183,6 +192,9 @@ public sealed class GameState
             Works = Works,
             PendingDecisions = PendingDecisions,
             OvertimeProcessIds = OvertimeProcessIds,
+            PendingIncidents = PendingIncidents,
+            IncidentLog = IncidentLog,
+            IncidentCooldowns = IncidentCooldowns,
         };
     }
 
@@ -208,6 +220,9 @@ public sealed class GameState
         state.Works.AddRange(snapshot.Works);
         state.PendingDecisions.AddRange(snapshot.PendingDecisions);
         state.OvertimeProcessIds.AddRange(snapshot.OvertimeProcessIds);
+        state.PendingIncidents.AddRange(snapshot.PendingIncidents);
+        state.IncidentLog.AddRange(snapshot.IncidentLog);
+        state.IncidentCooldowns.AddRange(snapshot.IncidentCooldowns);
         return state;
     }
 }

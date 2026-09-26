@@ -22,6 +22,11 @@ public sealed class GameData
     private readonly Dictionary<string, ProcessDef> _processById = new();
     private readonly Dictionary<string, JobDef> _jobById = new();
 
+    /// <summary>事件定义（v0.7，文件顺序即检查顺序）。incidents.json 缺失时为空。</summary>
+    public List<IncidentDef> Incidents { get; } = new();
+
+    private readonly Dictionary<string, IncidentDef> _incidentById = new();
+
     /// <summary>加载完成后由 DataLoader 调用，构建索引并保证工序按 Order 有序。重复 ID 在校验阶段已拦截。</summary>
     internal void BuildIndexes()
     {
@@ -43,7 +48,15 @@ public sealed class GameData
         {
             _jobById[def.Id] = def;
         }
+
+        foreach (IncidentDef def in Incidents)
+        {
+            _incidentById[def.Id] = def;
+        }
     }
+
+    public IncidentDef? GetIncident(string id) =>
+        _incidentById.TryGetValue(id, out IncidentDef? def) ? def : null;
 
     public EpisodeTypeDef? GetEpisodeType(string id) =>
         _episodeTypeById.TryGetValue(id, out EpisodeTypeDef? def) ? def : null;

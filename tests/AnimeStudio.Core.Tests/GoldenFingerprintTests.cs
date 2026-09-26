@@ -18,10 +18,10 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class GoldenFingerprintTests
 {
-    // v0.6：质量系统每人每道工序抽一次波动 → Rng 与 Snapshot 变更；曲线不变。
-    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
+    // v0.7：事件系统每周消耗 EventRng 抽触发、快照新增事件字段与作品评价 → Rng 与 Snapshot 变更；曲线不变。
+    private const string ExpectedRng = "dc3ec800b22b858005ff39421734a4e282a9fb01c36a5e78ace1e63455e90163";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
-    private const string ExpectedSnapshot = "3b9898c481c141a1ba9a38abda118f899e5bf35c21319db73c81320fc285863c";
+    private const string ExpectedSnapshot = "44b913b4712df928f888cb258b59a5b1e8ae79aadb59e6ca25820621a58ee0a9";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

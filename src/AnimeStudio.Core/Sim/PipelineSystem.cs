@@ -159,7 +159,7 @@ public sealed class PipelineSystem
                 var pool = new List<Employee>();
                 foreach (Employee employee in _state.Employees)
                 {
-                    if (employee.TeamId != team.Id)
+                    if (employee.TeamId != team.Id || employee.LeaveWeeks > 0)
                     {
                         continue;
                     }
@@ -324,7 +324,8 @@ public sealed class PipelineSystem
                 Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
             case ProcessPhase.Completed:
-                process.Quality = QualitySystem.ProcessQuality(_state, work, process, def);
+                process.Quality = Math.Min(100, QualitySystem.ProcessQuality(_state, work, process, def) + process.PendingQualityBonus);
+                process.PendingQualityBonus = 0;
                 Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
         }

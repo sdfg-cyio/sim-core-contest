@@ -131,6 +131,7 @@ internal static class Program
             $"种子 {seed} | 团队 {(team == "std" ? "标准" : "最小")} {state.Employees.Count} 人 | 开播前 {preweeks} 周 | " +
             $"落下策略 {dropOption} | 加班 {(overtime ? "全程" : "关")}");
         Console.WriteLine($"作品《{work.Title}》12 话 | 员工 {state.Employees.Count} 人 | 开播周 W{work.AirStartWeekIndex}");
+        PrintForecast(ForecastSystem.Run(state, work.Id, dropOption));
         Console.WriteLine();
 
         int bankedAtStart = -1;
@@ -291,6 +292,11 @@ internal static class Program
                     $"（剧本/演出/作画/美术/声音 {string.Join("/", quality.Quality)}）" +
                     (quality.Breakdown ? " 作画崩坏" : quality.GodAnimation ? " 神作画" : string.Empty),
                 SpecialBroadcastEvent special => $"  事件：📺 特番播出（《{special.WorkTitle}》延期空出的档期）",
+                WorkEvaluatedEvent evaluated => $"  事件：《{evaluated.WorkTitle}》综合评价 {evaluated.Evaluation}（作画稳定度 {evaluated.AnimationStability}）" +
+                    (evaluated.SoftRuleIds.Count > 0 ? $" 软规则：{string.Join("、", evaluated.SoftRuleIds)}" : string.Empty),
+                IncidentTriggeredEvent triggered => $"  事件：❗ #{triggered.PendingId} {triggered.IncidentName}——{triggered.Reason}",
+                IncidentResolvedEvent resolved => $"  事件：#{resolved.PendingId} 处理为「{resolved.ChoiceName}」" +
+                    (resolved.AutoResolved ? "（未处理，默认选项）" : string.Empty),
                 _ => null,
             };
 
@@ -357,6 +363,18 @@ internal static class Program
         return flags + schedule;
     }
 
+    /// <summary>定档预测（副本试跑，不影响本局）。</summary>
+    private static void PrintForecast(ScheduleForecast forecast)
+    {
+        Console.WriteLine(
+            $"定档预测（试跑 {forecast.WeeksSimulated} 周{(forecast.Completed ? string.Empty : "，未播完")}）：" +
+            $"开播存稿 {Math.Max(0, forecast.BankedAtAirStart)} 话，" +
+            $"落下 {(forecast.DroppedEpisodeNos.Count > 0 ? string.Join("、", forecast.DroppedEpisodeNos) : "无")}，" +
+            $"强行交片 {(forecast.ForcedEpisodeNos.Count > 0 ? string.Join("、", forecast.ForcedEpisodeNos) : "无")}，" +
+            $"预计评价 {forecast.Evaluation}" +
+            (forecast.SoftRuleIds.Count > 0 ? $"（软规则：{string.Join("、", forecast.SoftRuleIds)}）" : string.Empty));
+    }
+
     private static void PrintSummary(GameState state, AnimeWork work, int bankedAtStart, List<int> dropEpisodes)
     {
         Console.WriteLine("=== 结算 ===");
@@ -405,6 +423,17 @@ internal static class Program
         if (dropEpisodes.Count > 0)
         {
             Console.WriteLine($"落下（<70% 待决）话数：{string.Join("、", dropEpisodes)}");
+        }
+
+        if (state.IncidentLog.Count > 0)
+        {
+            Console.WriteLine($"生产事件 {state.IncidentLog.Count} 件（追溯码 → 选项）：");
+            foreach (PendingIncident incident in state.IncidentLog)
+            {
+                Console.WriteLine(
+                    $"  W{incident.WeekIndex} #{incident.Id} {incident.IncidentId} [{incident.Cause}] → {incident.ChoiceId}" +
+                    (incident.AutoResolved ? "（默认）" : string.Empty));
+            }
         }
 
         Employee? maxFatigue = null;

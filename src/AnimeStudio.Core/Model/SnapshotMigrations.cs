@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -44,6 +44,9 @@ public static class SnapshotMigrations
                     break;
                 case 3:
                     MigrateV3ToV4(snapshot);
+                    break;
+                case 4:
+                    MigrateV4ToV5(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -254,5 +257,15 @@ public static class SnapshotMigrations
         }
 
         return points <= 0 ? 50 : (int)(weighted / points);
+    }
+
+    /// <summary>
+    /// v4（v0.6）→ v5（v0.7 事件系统）：新增字段全部取默认值——
+    /// PendingIncidents / IncidentLog / IncidentCooldowns 为空；Employee.LeaveWeeks / HighFatigueWeeks = 0；
+    /// ProcessState.PendingQualityBonus = 0。
+    /// </summary>
+    private static void MigrateV4ToV5(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 5;
     }
 }

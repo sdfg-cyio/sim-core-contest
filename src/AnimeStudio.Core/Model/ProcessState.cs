@@ -31,6 +31,9 @@ public sealed class ProcessState
     /// <summary>工序质量 0～100，完工时由 QualitySystem.ProcessQuality 写入（一次）；未完工为 0。</summary>
     public int Quality { get; set; }
 
+    /// <summary>待叠加的质量加成（v0.7 事件 process.bonus，返修中时暂存，完工写质量时叠加并清零）。</summary>
+    public int PendingQualityBonus { get; set; }
+
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
     /// <summary>完成度 0～1000（千分比，向下取整），UI 进度条用。交片判定走 ScheduleSystem 的整数加权公式。</summary>

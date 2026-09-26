@@ -54,11 +54,23 @@ public static class DataLoader
             data.Balance = balance;
         }
 
+        // v0.7：事件配置可选（缺文件 = 无事件）。
+        string incidentsPath = Path.Combine(dataPath, "incidents.json");
+        if (File.Exists(incidentsPath))
+        {
+            IncidentsFile? incidentsFile = LoadFile<IncidentsFile>(incidentsPath, "incidents", errors);
+            if (incidentsFile?.Incidents is not null)
+            {
+                data.Incidents.AddRange(incidentsFile.Incidents);
+            }
+        }
+
         ValidateEpisodeTypes(data.EpisodeTypes, errors);
         ValidateProcesses(data.Processes, errors);
         ValidateJobs(data.Jobs, data.Processes, errors);
         ValidateBalance(data.Balance, data.Jobs, data.Processes, errors);
         ValidateCrossReferences(data.Processes, data.Jobs, errors);
+        ValidateIncidents(data.Incidents, data.Processes, errors);
 
         if (errors.Count > 0)
         {
@@ -82,6 +94,126 @@ public static class DataLoader
     private sealed class JobsFile
     {
         public List<JobDef>? Jobs { get; set; }
+    }
+
+    private sealed class IncidentsFile
+    {
+        public List<IncidentDef>? Incidents { get; set; }
+    }
+
+    private static void ValidateIncidents(List<IncidentDef> defs, List<ProcessDef> processes, List<string> errors)
+    {
+        var processIds = new HashSet<string>();
+        foreach (ProcessDef process in processes)
+        {
+            if (!string.IsNullOrWhiteSpace(process.Id))
+            {
+                processIds.Add(process.Id);
+            }
+        }
+
+        var seenIds = new HashSet<string>();
+        for (int i = 0; i < defs.Count; i++)
+        {
+            IncidentDef def = defs[i];
+            string where = $"[incidents[{i}]]({def.Id})";
+
+            if (string.IsNullOrWhiteSpace(def.Id))
+            {
+                errors.Add($"[incidents[{i}]] 缺少 id。");
+            }
+            else if (!seenIds.Add(def.Id))
+            {
+                errors.Add($"[incidents[{i}]] 事件 id 重复：{def.Id}");
+            }
+
+            if (string.IsNullOrWhiteSpace(def.Name))
+            {
+                errors.Add($"{where} 缺少 name。");
+            }
+
+            string type = def.Trigger?.Type ?? string.Empty;
+            bool typeKnown = false;
+            foreach (string known in IncidentTriggers.All)
+            {
+                if (known == type)
+                {
+                    typeKnown = true;
+                }
+            }
+
+            if (!typeKnown)
+            {
+                errors.Add($"{where} trigger.type \"{type}\" 不合法（合法：{string.Join("/", IncidentTriggers.All)}）。");
+            }
+
+            if (def.Trigger is not null)
+            {
+                if (type is IncidentTriggers.SoloProcess or IncidentTriggers.LowProcessQuality
+                    && !processIds.Contains(def.Trigger.ProcessId))
+                {
+                    errors.Add($"{where} trigger.processId 引用了不存在的工序：\"{def.Trigger.ProcessId}\"。");
+                }
+
+                if (def.Trigger.Threshold < 0 || def.Trigger.Weeks < 0)
+                {
+                    errors.Add($"{where} trigger.threshold / weeks 不能为负。");
+                }
+            }
+
+            if (def.Chance is < 0 or > 1000)
+            {
+                errors.Add($"{where} chance 必须在 [0, 1000]，当前 {def.Chance}。");
+            }
+
+            if (def.CooldownWeeks < 0)
+            {
+                errors.Add($"{where} cooldownWeeks 不能为负，当前 {def.CooldownWeeks}。");
+            }
+
+            if (def.Choices.Count == 0)
+            {
+                errors.Add($"{where} 至少需要一个选项。");
+            }
+
+            IReadOnlyList<string> targets = IncidentTriggers.Targets(type);
+            var choiceIds = new HashSet<string>();
+            foreach (IncidentChoiceDef choice in def.Choices)
+            {
+                if (string.IsNullOrWhiteSpace(choice.Id) || !choiceIds.Add(choice.Id))
+                {
+                    errors.Add($"{where} 选项 id 为空或重复：\"{choice.Id}\"。");
+                }
+
+                foreach (string effect in choice.Effects)
+                {
+                    if (!IncidentEffects.TryParse(effect, out IncidentEffects.Parsed parsed, out string reason))
+                    {
+                        errors.Add($"{where} 选项 {choice.Id} 效果 \"{effect}\" 非法：{reason}。");
+                        continue;
+                    }
+
+                    bool targetOk = false;
+                    foreach (string target in targets)
+                    {
+                        if (target == parsed.Target)
+                        {
+                            targetOk = true;
+                        }
+                    }
+
+                    if (!targetOk)
+                    {
+                        errors.Add($"{where} 选项 {choice.Id} 效果 \"{effect}\" 的目标在 {type} 下不可用（可用：{string.Join("/", targets)}）。");
+                    }
+                }
+            }
+
+            if (!choiceIds.Contains(def.Default))
+            {
+                errors.Add($"{where} default \"{def.Default}\" 不是已有选项。");
+            }
+        }
     }
 
     private static T? LoadFile<T>(string filePath, string displayName, List<string> errors)
@@ -410,6 +542,12 @@ public static class DataLoader
         CheckRange("breakdownHighLoad", balance.BreakdownHighLoad, 0, 4);
         CheckRange("breakdownAnimationFactor", balance.BreakdownAnimationFactor, 0, 1000);
         CheckRange("godAnimationThreshold", balance.GodAnimationThreshold, 0, 101);
+        CheckRange("evaluationKeyWeight", balance.EvaluationKeyWeight, 0, 1000);
+        CheckRange("evaluationWorstCount", balance.EvaluationWorstCount, 0, 12);
+        CheckRange("evaluationWorstPenalty", balance.EvaluationWorstPenalty, 0, 1000);
+        CheckRange("animationStabilityScale", balance.AnimationStabilityScale, 0, 10000);
+        CheckRange("animationVolatilityPenalty", balance.AnimationVolatilityPenalty, 0, 1000);
+        CheckRange("softRulePenalty", balance.SoftRulePenalty, 0, 100);
 
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)

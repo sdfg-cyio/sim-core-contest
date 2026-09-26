@@ -35,4 +35,13 @@ public sealed class GameSnapshot
     public List<PendingDecision> PendingDecisions { get; set; } = new();
 
     public List<string> OvertimeProcessIds { get; set; } = new();
+
+    /// <summary>待处理事件（v5 起）。</summary>
+    public List<PendingIncident> PendingIncidents { get; set; } = new();
+
+    /// <summary>已处理事件记录（v5 起）。</summary>
+    public List<PendingIncident> IncidentLog { get; set; } = new();
+
+    /// <summary>事件冷却（v5 起）。</summary>
+    public List<IncidentCooldown> IncidentCooldowns { get; set; } = new();
 }

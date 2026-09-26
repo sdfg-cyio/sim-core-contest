@@ -76,6 +76,8 @@ public sealed class ScheduleSystem
                     _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
             }
         }
+
+        WorkEvaluationSystem.EvaluateIfFinished(_state, work);
     }
 
     private void CheckDeadline(AnimeWork work, Episode episode)
