@@ -90,9 +90,16 @@ public static class IncidentTriggers
     /// </summary>
     public const string WorkAcclaim = "workAcclaim";
 
+    /// <summary>播出类（v0.10）：本周播出的正片作画崩坏。对象：某话（团队 = 作品团队）。强行 / 未完成 → schedule，否则 staffing。</summary>
+    public const string AiredBreakdown = "airedBreakdown";
+
+    /// <summary>播出类（v0.10）：本周播出后，本作最近 weeks 话正片总质量都 ≥ threshold。对象：作品。追溯码 staffing。</summary>
+    public const string AiredStreak = "airedStreak";
+
     public static readonly IReadOnlyList<string> All = new[]
     {
         FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair, FanDemand, WorkAcclaim,
+        AiredBreakdown, AiredStreak,
     };
 
     /// <summary>该触发类型下效果可用的目标。</summary>
@@ -105,6 +112,7 @@ public static class IncidentTriggers
         LowProcessQuality => new[] { "process", "team" },
         FanDemand => new[] { "episode", "character", "team" },
         WorkAcclaim => new[] { "employee", "team" },
+        AiredBreakdown or AiredStreak => new[] { "work", "team" },
         _ => new string[0],
     };
 }
@@ -126,6 +134,9 @@ public static class IncidentEffects
     public static readonly IReadOnlyList<string> EpisodeVerbs = new[] { "swap" };
 
     public static readonly IReadOnlyList<string> CharacterVerbs = new[] { "attention", "affection" };
+
+    /// <summary>作品目标（v0.10）：funds:±N（资金增减，记入本作收入 / 成本）、castAttention:±N（本作全体演员当前关注度 ±N‰）。</summary>
+    public static readonly IReadOnlyList<string> WorkVerbs = new[] { "funds", "castAttention" };
 
     public readonly struct Parsed
     {
@@ -153,6 +164,7 @@ public static class IncidentEffects
         "process" => ProcessVerbs,
         "episode" => EpisodeVerbs,
         "character" => CharacterVerbs,
+        "work" => WorkVerbs,
         _ => PersonVerbs,
     };
 

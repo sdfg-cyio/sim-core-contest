@@ -148,6 +148,34 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV8_Loads_WithElements_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v8.json");
+        Assert.Equal(8, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+
+        AnimeWork work = Assert.Single(snapshot.Works);
+        Assert.Equal(new[] { "core:jk", "core:dinosaur" }, work.ElementIds);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void V7Fixture_MigratesWithoutElements_AndCommentsStillGenerate()
+    {
+        GameSnapshot snapshot = LoadFixture("v7.json");
+        SnapshotMigrations.Migrate(snapshot);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = Assert.Single(state.Works);
+        Assert.Empty(work.ElementIds);
+
+        Episode aired = work.Episodes.Find(e => e.DeliveryStatus == DeliveryStatus.Aired)!;
+        Content.CommentFeed feed = Content.CommentGenerator.ForEpisode(state, work, aired);
+        Assert.NotEmpty(feed.Danmaku);
+        Assert.All(feed.All(), c => Assert.DoesNotContain("{", c.Text));
+    }
+
+    [Fact]
     public void V6Fixture_MigratesWithStartingFunds_AndSalariesAreFilledOnFirstPayday()
     {
         GameSnapshot snapshot = LoadFixture("v6.json");

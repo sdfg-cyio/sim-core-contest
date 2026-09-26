@@ -176,6 +176,8 @@ public sealed class IncidentSystem
             IncidentTriggers.LowMoralePair => LowMoralePairCandidates(t),
             IncidentTriggers.FanDemand => FanDemandCandidates(t),
             IncidentTriggers.WorkAcclaim => WorkAcclaimCandidates(t),
+            IncidentTriggers.AiredBreakdown => AiredCandidates(t, streak: false),
+            IncidentTriggers.AiredStreak => AiredCandidates(t, streak: true),
             _ => new List<PendingIncident>(),
         };
     }
@@ -324,6 +326,97 @@ public sealed class IncidentSystem
                 Value = work.Evaluation,
                 Cause = "staffing",
                 Reason = $"《{work.Title}》评价 {work.Evaluation}，{top.Name} 是本作贡献最多的人（{topPoints} 点），要求把周薪从 {top.WeeklySalary} 万日元往上调",
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 播出类（v0.10）：只看本周 EpisodeAiredEvent 的正片（按事件顺序）。
+    ///   airedBreakdown：该话作画崩坏。对象 = 该话，冷却键 ep:&lt;id&gt;。
+    ///   airedStreak：本作最近 weeks 话已播出正片（按 AirSlot）总质量都 ≥ threshold。对象 = 作品，冷却键 streak:&lt;作品&gt;。
+    /// </summary>
+    private List<PendingIncident> AiredCandidates(IncidentTriggerDef t, bool streak)
+    {
+        var result = new List<PendingIncident>();
+        var seenWorks = new List<int>();
+        foreach (Common.GameEvent gameEvent in _state.PendingEvents)
+        {
+            if (gameEvent is not EpisodeAiredEvent aired
+                || aired.WeekIndex != _state.WeekIndex
+                || !TryFindEpisode(aired.EpisodeId, out AnimeWork work, out Episode episode)
+                || episode.EpisodeNo <= 0)
+            {
+                continue;
+            }
+
+            if (!streak)
+            {
+                if (!episode.Breakdown)
+                {
+                    continue;
+                }
+
+                bool rushed = episode.ForcedDelivery || episode.Unfinished;
+                result.Add(new PendingIncident
+                {
+                    TeamId = work.TeamId,
+                    WorkId = work.Id,
+                    EpisodeId = episode.EpisodeId,
+                    TargetKey = $"ep:{episode.EpisodeId}",
+                    Value = episode.OverallQuality,
+                    Cause = rushed ? "schedule" : "staffing",
+                    Reason = $"《{work.Title}》第 {episode.EpisodeNo} 话播出后作画崩坏上了热搜（总质量 {episode.OverallQuality}，" +
+                        (rushed ? "赶工交片：定档太紧" : "团队人员配置") + "）",
+                });
+                continue;
+            }
+
+            if (seenWorks.Contains(work.Id))
+            {
+                continue;
+            }
+
+            seenWorks.Add(work.Id);
+            var airedRegular = new List<Episode>();
+            foreach (Episode ep in work.Episodes)
+            {
+                if (ep.EpisodeNo > 0 && ep.DeliveryStatus == DeliveryStatus.Aired && ep.Quality.Count > 0)
+                {
+                    airedRegular.Add(ep);
+                }
+            }
+
+            int need = Math.Max(1, t.Weeks);
+            if (airedRegular.Count < need)
+            {
+                continue;
+            }
+
+            airedRegular.Sort((a, b) => a.AirSlot.CompareTo(b.AirSlot));
+            bool allHigh = true;
+            int lowest = 100;
+            for (int i = airedRegular.Count - need; i < airedRegular.Count; i++)
+            {
+                lowest = Math.Min(lowest, airedRegular[i].OverallQuality);
+                allHigh &= airedRegular[i].OverallQuality >= t.Threshold;
+            }
+
+            if (!allHigh)
+            {
+                continue;
+            }
+
+            result.Add(new PendingIncident
+            {
+                TeamId = work.TeamId,
+                WorkId = work.Id,
+                EpisodeId = episode.EpisodeId,
+                TargetKey = $"streak:{work.Id}",
+                Value = lowest,
+                Cause = "staffing",
+                Reason = $"《{work.Title}》连续 {need} 话质量都在 {t.Threshold} 以上（最低 {lowest}），平台想加推广，也想要特典",
             });
         }
 
@@ -741,6 +834,42 @@ public sealed class IncidentSystem
             if (CardSystem.TryFind(state, incident.EpisodeId, out AnimeWork work, out Episode episode))
             {
                 CardSystem.TrySwap(state, work, episode, effect.Text, new[] { incident.CharacterId });
+            }
+
+            return;
+        }
+
+        if (effect.Target == "work")
+        {
+            AnimeWork? target = state.Works.Find(w => w.Id == incident.WorkId);
+            if (target is null)
+            {
+                return;
+            }
+
+            if (effect.Verb == "funds")
+            {
+                // 收入记入作品收入，支出记入作品成本（每部作品的账都能看到事件的代价）。
+                state.Funds += effect.Value;
+                if (effect.Value >= 0)
+                {
+                    target.Revenue += effect.Value;
+                }
+                else
+                {
+                    target.Cost -= effect.Value;
+                }
+            }
+            else if (effect.Verb == "castAttention")
+            {
+                foreach (CastMember member in target.Cast)
+                {
+                    Character? c = state.GetCharacter(member.CharacterId);
+                    if (c is not null)
+                    {
+                        c.Attention = Math.Max(0, c.Attention + (int)((long)c.Attention * effect.Value / 1000));
+                    }
+                }
             }
 
             return;

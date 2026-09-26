@@ -239,7 +239,7 @@ public class IncidentTests
     {
         GameData data = TestEnv.LoadRealData();
 
-        Assert.Equal(8, data.Incidents.Count);
+        Assert.Equal(10, data.Incidents.Count);
         foreach (IncidentDef def in data.Incidents)
         {
             Assert.Contains(def.Choices, c => c.Id == def.Default);

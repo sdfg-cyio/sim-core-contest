@@ -39,6 +39,21 @@ public sealed class GameData
     /// <summary>已加载的数据包命名空间，按叠加顺序（第一个为基础包）。</summary>
     public List<string> Namespaces { get; } = new();
 
+    /// <summary>题材元素（v0.10）。elements.json 缺失时为空。</summary>
+    public List<ElementDef> Elements { get; } = new();
+
+    /// <summary>评论模板（v0.10，内容层，不影响模拟）。comment_templates.json 缺失时为空。</summary>
+    public List<CommentTemplateDef> CommentTemplates { get; } = new();
+
+    /// <summary>文本表（v0.10）：各包 lang/zh-CN.json 叠加。</summary>
+    public TextTable Text { get; } = new();
+
+    public ElementDef? GetElement(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Elements.Find(e => e.Id == qualified);
+    }
+
     /// <summary>加载完成后由 DataLoader 调用，构建索引并保证工序按 Order 有序。重复 ID 在校验阶段已拦截。</summary>
     internal void BuildIndexes()
     {

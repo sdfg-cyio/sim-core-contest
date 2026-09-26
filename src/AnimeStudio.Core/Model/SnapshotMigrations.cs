@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -53,6 +53,9 @@ public static class SnapshotMigrations
                     break;
                 case 6:
                     MigrateV6ToV7(snapshot);
+                    break;
+                case 7:
+                    MigrateV7ToV8(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -309,5 +312,14 @@ public static class SnapshotMigrations
     {
         snapshot.Funds = 3000;
         snapshot.SchemaVersion = 7;
+    }
+
+    /// <summary>
+    /// v7（v0.9）→ v8（v0.10 评论）：只改版本号。AnimeWork.ElementIds 为空（旧作品没有题材，
+    /// 评论只用不依赖题材素材的模板）。评论本身不进快照（由状态 + ContentRng 派生，随时可重算）。
+    /// </summary>
+    private static void MigrateV7ToV8(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 8;
     }
 }

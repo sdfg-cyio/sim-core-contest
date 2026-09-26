@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -290,6 +291,11 @@ internal static class Program
 
         foreach (GameEvent e in state.PendingEvents)
         {
+            if (e is EpisodeAiredEvent airedForComments)
+            {
+                PrintComments(state, work, airedForComments.EpisodeId);
+            }
+
             string? line = e switch
             {
                 ProcessStartedEvent started => $"  事件：[{started.ProcessName}] 开工（第{started.EpisodeNo}话）",
@@ -389,6 +395,32 @@ internal static class Program
     /// <summary>话号列表 → "第 4、5 话（2 话）"；空列表 → "无"。</summary>
     private static string EpisodeList(List<int> episodeNos) =>
         episodeNos.Count == 0 ? "无" : $"第 {string.Join("、", episodeNos)} 话（{episodeNos.Count} 话）";
+
+    /// <summary>播出那周的 cilicili（v0.10）：名场面 + 热搜第一 + 最热两条评论。不推进任何随机流。</summary>
+    private static void PrintComments(GameState state, AnimeWork work, int episodeId)
+    {
+        Episode? episode = work.Episodes.Find(ep => ep.EpisodeId == episodeId);
+        if (episode is null || state.Data.CommentTemplates.Count == 0)
+        {
+            return;
+        }
+
+        CommentFeed feed = CommentGenerator.ForEpisode(state, work, episode);
+        if (feed.Scene.Length > 0)
+        {
+            Console.WriteLine($"  cilicili：名场面「{feed.Scene}」");
+        }
+
+        if (feed.Trends.Count > 0)
+        {
+            Console.WriteLine($"  cilicili：热搜 {feed.Trends[0].Text}");
+        }
+
+        foreach (Comment comment in feed.Comments.Take(2))
+        {
+            Console.WriteLine($"  cilicili：▲{comment.Likes} {comment.Text}");
+        }
+    }
 
     private static string RankMove(PopularityEntry entry) =>
         entry.Rank < entry.PreviousRank ? "▲" : entry.Rank > entry.PreviousRank ? "▼" : string.Empty;

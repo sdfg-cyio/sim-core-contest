@@ -119,8 +119,20 @@ public static class ScenarioSetup
             AssignFeatured(state, work);
         }
 
+        // v0.10：默认题材「JK × 恐龙」（与作品名《放学后，霸王龙在天台等我》一致），数据里没有时跳过。
+        foreach (string elementId in DefaultElements)
+        {
+            if (state.Data.GetElement(elementId) is not null)
+            {
+                work.ElementIds.Add(elementId);
+            }
+        }
+
         return work;
     }
+
+    /// <summary>默认题材元素（v0.10）。</summary>
+    public static readonly string[] DefaultElements = { "core:jk", "core:dinosaur" };
 
     /// <summary>默认演员表（v0.8）：主角、主要角色各 1，配角 2。原型见 archetypes.json。</summary>
     public static readonly (string Name, string ArchetypeId, CastRole Role)[] DefaultCast =

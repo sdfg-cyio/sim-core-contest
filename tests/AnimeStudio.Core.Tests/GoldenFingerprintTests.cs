@@ -25,7 +25,8 @@ public class GoldenFingerprintTests
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
-    private const string ExpectedSnapshot = "e0a27ff1538b62e8421ff9ec185dd403465f6dcd09f2ef3fa2ea770f73c49709";
+    // v0.10：快照新增作品题材 ElementIds → 仅 Snapshot 变更（评论不进快照、不推进 ContentRng；此场景没有播出类事件）。
+    private const string ExpectedSnapshot = "232feefb4dfdd5564759fb3bd88b032b7d0d374c725714a2cd183043406973cc";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

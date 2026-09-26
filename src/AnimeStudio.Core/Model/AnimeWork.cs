@@ -46,6 +46,9 @@ public sealed class AnimeWork
     /// <summary>期待清单（v0.8，完结时生成；续作读取）。</summary>
     public List<AudienceNote> Expectations { get; } = new();
 
+    /// <summary>题材元素 ID（v0.10，1～2 个，带命名空间）。评论与名场面的素材来源。</summary>
+    public List<string> ElementIds { get; } = new();
+
     /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
     public long Cost { get; set; }
 

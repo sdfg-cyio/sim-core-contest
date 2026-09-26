@@ -104,6 +104,24 @@ public static partial class DataLoader
         ValidateArchetypes(data.Archetypes, errors);
         ValidateAudienceNotes(data.AudienceNotes, data.EpisodeTypes, errors);
 
+        // v0.10：题材元素、评论模板、语言文件（内容层；缺文件 = 没有该类内容）。
+        ElementsFile? elementsFile = LoadMerged<ElementsFile>(
+            packs, "elements", "elements", required: false, QualifyIdOnly, errors);
+        if (elementsFile?.Elements is not null)
+        {
+            data.Elements.AddRange(elementsFile.Elements);
+        }
+
+        CommentTemplatesFile? templatesFile = LoadMerged<CommentTemplatesFile>(
+            packs, "comment_templates", "commentTemplates", required: false, QualifyCommentTemplate, errors);
+        if (templatesFile?.CommentTemplates is not null)
+        {
+            data.CommentTemplates.AddRange(templatesFile.CommentTemplates);
+        }
+
+        LoadText(packs, data.Text, errors);
+        ValidateContent(data, errors);
+
         if (errors.Count > 0)
         {
             return DataLoadResult.Failure(errors);
@@ -141,6 +159,16 @@ public static partial class DataLoader
     private sealed class AudienceNotesFile
     {
         public List<AudienceNoteDef>? AudienceNotes { get; set; }
+    }
+
+    private sealed class ElementsFile
+    {
+        public List<ElementDef>? Elements { get; set; }
+    }
+
+    private sealed class CommentTemplatesFile
+    {
+        public List<CommentTemplateDef>? CommentTemplates { get; set; }
     }
 
     private static void ValidateIncidents(

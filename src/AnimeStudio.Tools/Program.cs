@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -38,8 +39,7 @@ internal static class Program
                 return RunSweep(args);
 
             case "preview":
-                Console.WriteLine("评论区预览器：W7 实现。预期用法 preview --elements jk,dinosaur");
-                return 0;
+                return RunPreview(args);
 
             case "validate":
                 return RunValidate(args);
@@ -405,6 +405,162 @@ internal static class Program
         return work.Episodes.Count > 0 && work.Episodes.All(e => e.DeliveryStatus == DeliveryStatus.Aired);
     }
 
+    /// <summary>
+    /// preview（v0.10）：用指定题材跑一季（默认标准团队、JK × 恐龙），打印选定话的评论区与完结总评。
+    ///   --elements a,b   题材元素（不带命名空间视为 core）
+    ///   --team std|min   团队（min 会有赶工、崩坏类评论）
+    ///   --episodes 4,6   要看的话（默认：第 1 话、所有角色回 / 关系回、高潮回、最终话）
+    ///   --refresh N      每话刷新 N 次，只统计「不重复文字数」和追溯是否全部成立（打磨素材用），并打印第一次的结果
+    /// 评论生成不推进任何随机流，模拟结果与不看评论时完全相同。
+    /// </summary>
+    private static int RunPreview(string[] args)
+    {
+        Dictionary<string, string> options = ParseArgs(args);
+        ulong seed = options.TryGetValue("seed", out string? s) && ulong.TryParse(s, out ulong sv) ? sv : 20260926UL;
+        int refresh = options.TryGetValue("refresh", out string? r) && int.TryParse(r, out int rv) ? Math.Max(1, rv) : 1;
+        bool min = options.TryGetValue("team", out string? t) && t == "min";
+        DataLoadResult loadResult = DataLoader.Load(options.TryGetValue("data", out string? dataPath) ? dataPath : "data");
+        if (!loadResult.Ok)
+        {
+            Console.WriteLine($"数据加载失败：{string.Join("\n", loadResult.Errors)}");
+            return 1;
+        }
+
+        GameData data = loadResult.Data!;
+        var state = new GameState(2003, seed, data);
+        if (min)
+        {
+            ScenarioSetup.AddMinimumTeam(state);
+        }
+        else
+        {
+            ScenarioSetup.AddStandardTeam(state);
+        }
+
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "放学后，霸王龙在天台等我", min ? 12 : ScenarioSetup.StandardPreweeks);
+        if (options.ContainsKey("overtime"))
+        {
+            state.Employees.ForEach(e => e.IsOvertime = true);
+        }
+        if (options.TryGetValue("elements", out string? elementsText) && !string.IsNullOrWhiteSpace(elementsText))
+        {
+            work.ElementIds.Clear();
+            foreach (string id in elementsText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                ElementDef? def = data.GetElement(id);
+                if (def is null)
+                {
+                    Console.WriteLine($"未知题材元素：{id}（可用：{string.Join("、", data.Elements.Select(e => e.Id))}）");
+                    return 1;
+                }
+
+                work.ElementIds.Add(def.Id);
+            }
+        }
+
+        var sim = new Simulation(state);
+        for (int i = 0; i < 120 && !work.Evaluated; i++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            while (state.PendingDecisions.Count > 0)
+            {
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+        }
+
+        var episodeNos = new List<int>();
+        if (options.TryGetValue("episodes", out string? epText) && !string.IsNullOrWhiteSpace(epText))
+        {
+            episodeNos.AddRange(epText.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.Parse(x.Trim())));
+        }
+        else
+        {
+            foreach (Episode e in work.Episodes)
+            {
+                EpisodeTypeDef? type = data.GetEpisodeType(e.EpisodeTypeId);
+                if (e.EpisodeNo == 1 || e.CharacterIds.Count > 0 || e.GodAnimation || e.Breakdown
+                    || (type is not null && type.Tags.Contains("god-episode-candidate")) || e.EpisodeNo == 12)
+                {
+                    episodeNos.Add(e.EpisodeNo);
+                }
+            }
+        }
+
+        Console.WriteLine($"=== 评论区预览：《{work.Title}》｜题材 {string.Join(" × ", work.ElementIds.Select(id => data.Text.Name("element", id, data.GetElement(id)!.Name)))}" +
+            $"｜{(min ? "最小团队" : "标准团队")}｜评价 {work.Evaluation} ===");
+        int totalComments = 0;
+        int untraceable = 0;
+        foreach (int no in episodeNos.Distinct())
+        {
+            Episode? episode = work.Episodes.Find(e => e.EpisodeNo == no);
+            if (episode is null)
+            {
+                continue;
+            }
+
+            CommentFeed feed = CommentGenerator.ForEpisode(state, work, episode);
+            Console.WriteLine();
+            Console.WriteLine($"── 第 {no} 话 {data.GetEpisodeType(episode.EpisodeTypeId)?.Name}" +
+                (episode.CharacterIds.Count > 0 ? "·" + string.Join("×", episode.CharacterIds.Select(id => state.GetCharacter(id)?.Name)) : string.Empty) +
+                $"｜质量 {episode.OverallQuality}{(episode.GodAnimation ? " ✨神作画" : string.Empty)}{(episode.Breakdown ? " 💥崩坏" : string.Empty)}" +
+                $"{(episode.ForcedDelivery ? " [强行]" : string.Empty)} ──");
+            if (feed.Scene.Length > 0)
+            {
+                Console.WriteLine($"  名场面：{feed.Scene}");
+            }
+
+            PrintFeed(feed);
+            var unique = new HashSet<string>();
+            for (int salt = 0; salt < refresh; salt++)
+            {
+                foreach (Comment c in CommentGenerator.ForEpisode(state, work, episode, salt).All())
+                {
+                    unique.Add(c.Text);
+                    totalComments++;
+                    if (c.Facts.Count == 0 || c.Facts.Any(f => !CommentGenerator.IsResolvable(state, f)))
+                    {
+                        untraceable++;
+                    }
+                }
+            }
+
+            if (refresh > 1)
+            {
+                Console.WriteLine($"  （刷新 {refresh} 次：不重复文字 {unique.Count} 条）");
+            }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("── 完结总评 ──");
+        PrintFeed(CommentGenerator.ForWork(state, work));
+        Console.WriteLine();
+        Console.WriteLine($"追溯检查：共 {totalComments} 条评论，{(untraceable == 0 ? "全部能追溯到模拟事实" : $"{untraceable} 条追溯失败")}");
+        return untraceable == 0 ? 0 : 1;
+    }
+
+    private static void PrintFeed(CommentFeed feed)
+    {
+        if (feed.Trends.Count > 0)
+        {
+            Console.WriteLine("  热搜：" + string.Join("  ", feed.Trends.Select(c => $"{c.Text} {FormatLikes(c.Likes)}")));
+        }
+
+        if (feed.Danmaku.Count > 0)
+        {
+            Console.WriteLine("  弹幕：" + string.Join(" ／ ", feed.Danmaku.Select(c => c.Text)));
+        }
+
+        foreach (Comment c in feed.Comments)
+        {
+            Console.WriteLine($"  ▲{FormatLikes(c.Likes),-6} {c.Text}");
+        }
+    }
+
+    /// <summary>显示用：12345 → 1.2万。</summary>
+    private static string FormatLikes(int likes) =>
+        likes >= 10000 ? $"{likes / 10000}.{likes % 10000 / 1000}万" : likes >= 1000 ? $"{likes / 1000}千" : likes.ToString();
+
     /// <summary>validate [data 路径]（默认 ./data）。结构校验走 Core/Data 加载器。</summary>
     private static int RunValidate(string[] args)
     {
@@ -465,7 +621,7 @@ internal static class Program
         Console.WriteLine("AnimeStudio.Tools 子命令：");
         Console.WriteLine("  simulate  场景模拟器：simulate --team min|std --preweeks N --on-drop delay --report bottleneck");
         Console.WriteLine("  sweep     参数扫描：原画×前置二维表 + 加班 1～12 周盈亏（等价 simulate --sweep）");
-        Console.WriteLine("  preview   评论区预览器（W7）");
+        Console.WriteLine("  preview   评论区预览器：preview --elements jk,dinosaur --team std|min --episodes 4,6,10 --refresh 50 --seed N");
         Console.WriteLine("  validate  数据校验器：validate [基础目录] [叠加目录…]");
     }
 }
