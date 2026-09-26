@@ -78,6 +78,7 @@ public static class ProductionSetup
         episode.EpisodeNo = 0;
         episode.CompletedNotified = true;
         episode.DeadlineWarningNotified = true;
+        episode.QualitySettled = type.NoQuality;
         foreach (ProcessState process in episode.Processes)
         {
             process.WorkloadDone = process.WorkloadTotal;

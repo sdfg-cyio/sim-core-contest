@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Model;
@@ -162,7 +162,7 @@ public sealed class DeadlineApproachingEvent : GameEvent
 	}
 }
 
-/// <summary>交片周完成度 70～99%，强行交片（W4 质量惩罚）。</summary>
+/// <summary>交片周完成度 70～99%，强行交片（质量扣分，可能崩坏）。</summary>
 public sealed class EpisodeForcedDeliveryEvent : GameEvent
 {
 	public string WorkTitle { get; }
@@ -209,6 +209,41 @@ public sealed class EpisodeAiredEvent : GameEvent
 		EpisodeNo = episodeNo;
 		Forced = forced;
 		Unfinished = unfinished;
+	}
+}
+
+/// <summary>交片时单话质量结算完成（v0.6）。总集篇不发。</summary>
+public sealed class EpisodeQualitySettledEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用）。</summary>
+	public int EpisodeNo { get; }
+
+	/// <summary>五维质量 0～100，按 Dimensions.All 顺序（副本）。</summary>
+	public IReadOnlyList<int> Quality { get; }
+
+	public int OverallQuality { get; }
+
+	public bool Breakdown { get; }
+
+	public bool GodAnimation { get; }
+
+	public EpisodeQualitySettledEvent(
+		int weekIndex, string workTitle, int episodeId, int episodeNo,
+		IReadOnlyList<int> quality, int overallQuality, bool breakdown, bool godAnimation)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
+		Quality = new List<int>(quality);
+		OverallQuality = overallQuality;
+		Breakdown = breakdown;
+		GodAnimation = godAnimation;
 	}
 }
 

@@ -4,13 +4,12 @@ using System.Text;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// v0.4.2 黄金指纹：固定种子 + 固定场景（min 团队、前置 12 周、落下选 Delay）跑完整季，
+/// 黄金指纹（v0.4.2 引入）：固定种子 + 固定场景（min 团队、前置 12 周、落下选 Delay）跑完整季，
 /// 与 Console `--fingerprint` 同算法的三层 sha256 必须等于记录值。
 /// 任何改动了数值结果的提交都会在这里红——这是预期：确认改动有意后，
 /// 用 Console `--team min --preweeks 12 --fingerprint` 重新取值并更新下方常量，
@@ -19,10 +18,10 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class GoldenFingerprintTests
 {
-    private const string ExpectedRng = "fe73c762e6339c8a8bf37b7273cc062515306c2dd574f2420c712ca14528493e";
+    // v0.6：质量系统每人每道工序抽一次波动 → Rng 与 Snapshot 变更；曲线不变。
+    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
-    // v0.5：快照新增 Teams / TeamId 字段导致变更（模拟结果不变，见 StrippedOfTeamFields 测试）。
-    private const string ExpectedSnapshot = "eb6b43e619da87acc304acdd364878ff79dcce1278118cae189719e00cb31165";
+    private const string ExpectedSnapshot = "3b9898c481c141a1ba9a38abda118f899e5bf35c21319db73c81320fc285863c";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
@@ -32,31 +31,6 @@ public class GoldenFingerprintTests
         Assert.Equal(ExpectedCurves, CurveFingerprint(state));
         Assert.Equal(ExpectedRng, RngFingerprint(state));
         Assert.Equal(ExpectedSnapshot, Sha256(JsonConvert.SerializeObject(state.Capture())));
-    }
-
-    /// <summary>
-    /// v0.5 按团队分池不得改变单团队结果：去掉 v3 新增字段（Teams、Employee/AnimeWork.TeamId）、
-    /// 版本号改回 2 后，快照必须与 v0.4.2 指纹逐字节一致。
-    /// </summary>
-    [Fact]
-    public void MinTeamSeason_StrippedOfTeamFields_MatchesV042Fingerprint()
-    {
-        const string v042Snapshot = "1017d6a16a4e1b29157c5865b880d444c7ca661d7524f9b137553fc2ef87ec47";
-        GameState state = RunGoldenScenario();
-        JObject json = JObject.FromObject(state.Capture());
-        json["SchemaVersion"] = 2;
-        json.Remove("Teams");
-        foreach (JToken employee in json["Employees"]!)
-        {
-            ((JObject)employee).Remove("TeamId");
-        }
-
-        foreach (JToken work in json["Works"]!)
-        {
-            ((JObject)work).Remove("TeamId");
-        }
-
-        Assert.Equal(v042Snapshot, Sha256(json.ToString(Formatting.None)));
     }
 
     /// <summary>与 Console 主循环一致：每周推进后按 Delay 决断全部待决，全部播完即停。</summary>

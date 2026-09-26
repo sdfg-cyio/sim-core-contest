@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -41,6 +41,9 @@ public static class SnapshotMigrations
                     break;
                 case 2:
                     MigrateV2ToV3(snapshot);
+                    break;
+                case 3:
+                    MigrateV3ToV4(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -162,5 +165,94 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 3;
+    }
+
+    /// <summary>v0.6 发布时的职种 → 技能维度映射（写死，迁移结果不随配置变化）。</summary>
+    private static readonly (string JobId, string Dimension)[] V4JobDimensions =
+    {
+        ("screenwriter", "script"),
+        ("director", "direction"),
+        ("key-animator", "animation"),
+        ("inbetweener", "animation"),
+        ("artist", "visual"),
+        ("finisher", "visual"),
+        ("cg-artist", "visual"),
+    };
+
+    /// <summary>
+    /// v3（v0.5）→ v4（v0.6 质量系统）：
+    ///   - 五维技能全 0 的员工（v0.6 前场景未设技能）：按职种把对应维度补为 60（v0.6 场景默认技能，写死）；
+    ///   - 已交片 / 已播出的话标记 QualitySettled（质量为空，不补算）；
+    ///   - 在制话中已完工且 Quality 为 0 的工序：确定性回填（见 V4BackfillQuality），避免交片时该维度为 0；
+    ///   - 其余新字段（Episode.Quality / OverallQuality / Breakdown / GodAnimation）取反序列化默认值。
+    /// </summary>
+    private static void MigrateV3ToV4(GameSnapshot snapshot)
+    {
+        foreach (Employee employee in snapshot.Employees)
+        {
+            SkillSet s = employee.Skills;
+            if (s.Script != 0 || s.Direction != 0 || s.Animation != 0 || s.Visual != 0 || s.Sound != 0)
+            {
+                continue;
+            }
+
+            foreach ((string jobId, string dimension) in V4JobDimensions)
+            {
+                if (employee.JobId == jobId)
+                {
+                    s.Set(dimension, 60);
+                }
+            }
+        }
+
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.DeliveryStatus != DeliveryStatus.InProduction)
+                {
+                    episode.QualitySettled = true;
+                    continue;
+                }
+
+                foreach (ProcessState process in episode.Processes)
+                {
+                    if (process.IsCompleted && process.Quality == 0)
+                    {
+                        process.Quality = V4BackfillQuality(snapshot, process);
+                    }
+                }
+            }
+        }
+
+        snapshot.SchemaVersion = 4;
+    }
+
+    /// <summary>
+    /// 在制话中已完工工序的质量回填（不抽随机数、不含班长拉动）：
+    /// 贡献者按点数加权的「最高技能」平均；无贡献（外包 / 总集篇）取 50（v0.6 outsourcedQuality，写死）。
+    /// </summary>
+    private static int V4BackfillQuality(GameSnapshot snapshot, ProcessState process)
+    {
+        long weighted = 0;
+        long points = 0;
+        foreach (Contribution contribution in process.Contributions)
+        {
+            int skill = 0;
+            foreach (Employee employee in snapshot.Employees)
+            {
+                if (employee.Id == contribution.EmployeeId)
+                {
+                    SkillSet s = employee.Skills;
+                    skill = Math.Max(Math.Max(Math.Max(s.Script, s.Direction), Math.Max(s.Animation, s.Visual)), s.Sound);
+                    break;
+                }
+            }
+
+            weighted += (long)skill * contribution.Points;
+            points += contribution.Points;
+        }
+
+        return points <= 0 ? 50 : (int)(weighted / points);
     }
 }

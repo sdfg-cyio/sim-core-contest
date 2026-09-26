@@ -26,6 +26,8 @@ namespace AnimeStudio.Core.Sim;
 /// 疲劳在产能计算之后结算：加班 +overtimeNetFatiguePerWeek；正常工时 +normalNetFatiguePerWeek
 /// （封顶 normalFatigueCap，可长期维持；高于封顶时每周 −normalFatigueDeclinePerWeek 逐步回落）；
 /// 空闲 −fatigueRecoveryPerIdleWeek。
+///
+/// 质量（v0.6）：工序迁移到 Completed 时由 QualitySystem.ProcessQuality 写入 ProcessState.Quality（一次，消耗 PipelineRng）。
 /// </summary>
 public sealed class PipelineSystem
 {
@@ -322,6 +324,7 @@ public sealed class PipelineSystem
                 Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
             case ProcessPhase.Completed:
+                process.Quality = QualitySystem.ProcessQuality(_state, work, process, def);
                 Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
         }

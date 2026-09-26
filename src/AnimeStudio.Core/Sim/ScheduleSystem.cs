@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Data;
@@ -14,6 +14,7 @@ namespace AnimeStudio.Core.Sim;
 ///     低于阈值创建 PendingDecision 并阻塞 Tick（三选一：延期/总集篇/未完成版）。
 ///   播出：到达播出周时发出 EpisodeAired（带强行/未完成标记）。
 ///   特番：延期空出的原播出周改播特番（SpecialBroadcastWeeks）。
+///   质量（v0.6）：正常交片 / 强行交片 / 未完成版三处交片点调用 QualitySystem.SettleEpisode 结算单话五维质量。
 /// </summary>
 public sealed class ScheduleSystem
 {
@@ -82,6 +83,7 @@ public sealed class ScheduleSystem
         if (AllCompleted(episode))
         {
             episode.DeliveryStatus = DeliveryStatus.Delivered;
+            QualitySystem.SettleEpisode(_state, work, episode);
             return;
         }
 
@@ -94,6 +96,7 @@ public sealed class ScheduleSystem
             episode.DeliveryStatus = DeliveryStatus.Delivered;
             episode.ForcedDelivery = true;
             Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, (int)(weighted / weightSum)));
+            QualitySystem.SettleEpisode(_state, work, episode);
             return;
         }
 
@@ -202,6 +205,7 @@ public sealed class ScheduleSystem
             case DropOption.Unfinished:
                 episode.Unfinished = true;
                 episode.DeliveryStatus = DeliveryStatus.Delivered;
+                QualitySystem.SettleEpisode(state, work, episode);
                 break;
 
             default:

@@ -1,0 +1,1417 @@
+{
+  "SchemaVersion": 4,
+  "WeekIndex": 20,
+  "StartYear": 2003,
+  "PipelineRng": {
+    "State": 2016450244374701864,
+    "Increment": 3
+  },
+  "EventRng": {
+    "State": 11981664376853647564,
+    "Increment": 5
+  },
+  "ContentRng": {
+    "State": 6263192750837681960,
+    "Increment": 7
+  },
+  "Teams": [
+    {
+      "Id": 1,
+      "Name": "一号团队",
+      "RoomCapacity": 20,
+      "LeaderId": 0
+    }
+  ],
+  "Employees": [
+    {
+      "Id": 1,
+      "TeamId": 1,
+      "Name": "宫森",
+      "JobId": "screenwriter",
+      "Skills": {
+        "Script": 60,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 2,
+      "TeamId": 1,
+      "Name": "铃木",
+      "JobId": "director",
+      "Skills": {
+        "Script": 0,
+        "Direction": 60,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 3,
+      "TeamId": 1,
+      "Name": "小林",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 300,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 4,
+      "TeamId": 1,
+      "Name": "佐佐木",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 300,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 5,
+      "TeamId": 1,
+      "Name": "田中",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 300,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 6,
+      "TeamId": 1,
+      "Name": "山本",
+      "JobId": "inbetweener",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 300,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 7,
+      "TeamId": 1,
+      "Name": "中村",
+      "JobId": "inbetweener",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 300,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    },
+    {
+      "Id": 8,
+      "TeamId": 1,
+      "Name": "井上",
+      "JobId": "finisher",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 60,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 500,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "StyleTags": [],
+      "Traits": []
+    }
+  ],
+  "Works": [
+    {
+      "Id": 1,
+      "Title": "v4 存档",
+      "TeamId": 1,
+      "Episodes": [
+        {
+          "EpisodeId": 1,
+          "EpisodeNo": 1,
+          "AirSlot": 1,
+          "EpisodeTypeId": "intro",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 67,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 54,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 1300,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 320
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 297
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 297
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 193
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 193
+                }
+              ],
+              "Quality": 62,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 450,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 8,
+                  "Points": 450
+                }
+              ],
+              "Quality": 63,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 80,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 50,
+              "IsCompleted": true,
+              "Completion": 1000
+            }
+          ],
+          "BroadcastWeekIndex": 13,
+          "DeliveryStatus": 2,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [
+            67,
+            54,
+            62,
+            63,
+            50
+          ],
+          "OverallQuality": 56,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": true,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": true
+        },
+        {
+          "EpisodeId": 2,
+          "EpisodeNo": 2,
+          "AirSlot": 2,
+          "EpisodeTypeId": "daily",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 85,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 85
+                }
+              ],
+              "Quality": 60,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 85,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 85
+                }
+              ],
+              "Quality": 63,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1105,
+              "WorkloadDone": 1105,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 269
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 292
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 292
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 126
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 126
+                }
+              ],
+              "Quality": 59,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 382,
+              "WorkloadDone": 382,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 8,
+                  "Points": 382
+                }
+              ],
+              "Quality": 70,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 68,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 14,
+          "DeliveryStatus": 2,
+          "ForcedDelivery": true,
+          "Unfinished": false,
+          "Quality": [
+            60,
+            63,
+            59,
+            70,
+            0
+          ],
+          "OverallQuality": 52,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": true,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 3,
+          "EpisodeNo": 3,
+          "AirSlot": 3,
+          "EpisodeTypeId": "event",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 63,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 70,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 1300,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 286
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 286
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 286
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 248
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 194
+                }
+              ],
+              "Quality": 59,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 197,
+              "Phase": 3,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 8,
+                  "Points": 197
+                }
+              ],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 437
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 15,
+          "DeliveryStatus": 2,
+          "ForcedDelivery": true,
+          "Unfinished": false,
+          "Quality": [
+            63,
+            70,
+            59,
+            27,
+            0
+          ],
+          "OverallQuality": 55,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": true,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 4,
+          "EpisodeNo": 4,
+          "AirSlot": 4,
+          "EpisodeTypeId": "character",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 51,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 52,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 1300,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 320
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 281
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 281
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 182
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 236
+                }
+              ],
+              "Quality": 59,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 17,
+          "DeliveryStatus": 2,
+          "ForcedDelivery": true,
+          "Unfinished": false,
+          "Quality": [
+            51,
+            52,
+            59,
+            0,
+            0
+          ],
+          "OverallQuality": 43,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": true,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 5,
+          "EpisodeNo": 5,
+          "AirSlot": 5,
+          "EpisodeTypeId": "daily",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 85,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 85
+                }
+              ],
+              "Quality": 51,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 85,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 85
+                }
+              ],
+              "Quality": 67,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1105,
+              "WorkloadDone": 1105,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 236
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 275
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 275
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 178
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 141
+                }
+              ],
+              "Quality": 64,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 382,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 68,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 19,
+          "DeliveryStatus": 2,
+          "ForcedDelivery": true,
+          "Unfinished": false,
+          "Quality": [
+            51,
+            67,
+            64,
+            0,
+            0
+          ],
+          "OverallQuality": 51,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": true,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 6,
+          "EpisodeNo": 6,
+          "AirSlot": 6,
+          "EpisodeTypeId": "relationship",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 64,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 64,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 1210,
+              "Phase": 3,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 3,
+                  "Points": 273
+                },
+                {
+                  "EmployeeId": 4,
+                  "Points": 273
+                },
+                {
+                  "EmployeeId": 5,
+                  "Points": 273
+                },
+                {
+                  "EmployeeId": 6,
+                  "Points": 177
+                },
+                {
+                  "EmployeeId": 7,
+                  "Points": 214
+                }
+              ],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 930
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 22,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 7,
+          "EpisodeNo": 7,
+          "AirSlot": 7,
+          "EpisodeTypeId": "event",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 50,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 59,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 23,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 8,
+          "EpisodeNo": 8,
+          "AirSlot": 8,
+          "EpisodeTypeId": "turning",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 125,
+              "WorkloadDone": 125,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 125
+                }
+              ],
+              "Quality": 60,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 125,
+              "WorkloadDone": 125,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 125
+                }
+              ],
+              "Quality": 64,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1625,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 562,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 24,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 9,
+          "EpisodeNo": 9,
+          "AirSlot": 9,
+          "EpisodeTypeId": "swimsuit",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 51,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 55,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 25,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 10,
+          "EpisodeNo": 10,
+          "AirSlot": 10,
+          "EpisodeTypeId": "climax",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 150,
+              "WorkloadDone": 150,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 150
+                }
+              ],
+              "Quality": 59,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 150,
+              "WorkloadDone": 150,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 150
+                }
+              ],
+              "Quality": 50,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1950,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 675,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 120,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 26,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 11,
+          "EpisodeNo": 11,
+          "AirSlot": 11,
+          "EpisodeTypeId": "character",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 51,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 56,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 27,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 12,
+          "EpisodeNo": 12,
+          "AirSlot": 12,
+          "EpisodeTypeId": "finale",
+          "CharacterIds": [],
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 69,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 64,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 3,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 450,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 28,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        }
+      ],
+      "AirStartWeekIndex": 13,
+      "SpecialBroadcastWeeks": [
+        21
+      ]
+    }
+  ],
+  "PendingDecisions": [
+    {
+      "Id": 1,
+      "WeekIndex": 20,
+      "WorkId": 1,
+      "EpisodeId": 6,
+      "Completion": 672
+    }
+  ],
+  "OvertimeProcessIds": []
+}

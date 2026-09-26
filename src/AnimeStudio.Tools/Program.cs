@@ -306,7 +306,7 @@ internal static class Program
         {
             for (int i = 0; i < count; i++)
             {
-                state.AddEmployee(new Employee { Id = id, Name = $"{jobId}-{id}", JobId = jobId });
+                state.AddEmployee(ScenarioSetup.CreateEmployee(state, id, $"{jobId}-{id}", jobId));
                 id++;
             }
         }
@@ -348,7 +348,7 @@ internal static class Program
     private static (GameState, Simulation, AnimeWork) NewScriptBench(GameData data, ulong seed)
     {
         var state = new GameState(2003, seed, data);
-        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        state.AddEmployee(ScenarioSetup.CreateEmployee(state, 1, "编剧", "screenwriter"));
         var sim = new Simulation(state);
         var types = new string[60];
         Array.Fill(types, "event");

@@ -67,6 +67,41 @@ public sealed class BalanceDef
     /// <summary>开局团队 1 的房间容量（= 人数上限，含班长）。v0.5 起一个团队对应一间房。</summary>
     public int StartingRoomCapacity { get; set; } = 20;
 
+    // ---- v0.6 质量系统（质量为 0～100 整数；比例参数为千分比）。均带默认值，旧测试数据无需改动。----
+
+    /// <summary>稳定性波动幅度（技能点）：个人波动 ∈ [−a, +a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000。</summary>
+    public int QualityVariance { get; set; } = 20;
+
+    /// <summary>班长拉动（千分比）：工序质量 += (班长水平 − 工序质量) × leaderPull ÷ 1000。班长水平 = 其五维技能最高值。</summary>
+    public int LeaderPull { get; set; } = 300;
+
+    /// <summary>纯外包工序（无员工贡献）的固定质量 0～100。</summary>
+    public int OutsourcedQuality { get; set; } = 50;
+
+    /// <summary>强行交片：总质量扣分（点）。</summary>
+    public int ForcedDeliveryPenalty { get; set; } = 10;
+
+    /// <summary>未完成版：总质量扣分（点）。</summary>
+    public int UnfinishedPenalty { get; set; } = 20;
+
+    /// <summary>总质量低于此值直接判定崩坏。</summary>
+    public int BreakdownThreshold { get; set; } = 25;
+
+    /// <summary>强行交片 / 未完成版的崩坏概率（千分比）。</summary>
+    public int BreakdownChance { get; set; } = 100;
+
+    /// <summary>高负担话型（load ≥ breakdownHighLoad）强行交片 / 未完成版的崩坏概率（千分比）。</summary>
+    public int BreakdownChanceHighLoad { get; set; } = 300;
+
+    /// <summary>高负担话型的负担下限（0～4）。</summary>
+    public int BreakdownHighLoad { get; set; } = 3;
+
+    /// <summary>崩坏时作画维度质量乘数（千分比）。</summary>
+    public int BreakdownAnimationFactor { get; set; } = 500;
+
+    /// <summary>作画维度质量 ≥ 此值且未崩坏 → 神作画标记。</summary>
+    public int GodAnimationThreshold { get; set; } = 85;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

@@ -28,12 +28,35 @@ public static class ScenarioSetup
         "finale",     // 12 收尾（load 2）
     };
 
+    /// <summary>场景员工默认技能（v0.6）：职种能做的工序对应维度取此值，其余维度 0。</summary>
+    public const int DefaultSkill = 60;
+
+    /// <summary>按职种创建场景员工：职种 → 工序 → 技能维度，设为 DefaultSkill。</summary>
+    public static Employee CreateEmployee(GameState state, int id, string name, string jobId)
+    {
+        var employee = new Employee { Id = id, Name = name, JobId = jobId };
+        Data.JobDef? job = state.Data.GetJob(jobId);
+        if (job is not null)
+        {
+            foreach (string processId in job.Processes)
+            {
+                Data.ProcessDef? process = state.Data.GetProcess(processId);
+                if (process is not null)
+                {
+                    employee.Skills.Set(process.SkillDimension, DefaultSkill);
+                }
+            }
+        }
+
+        return employee;
+    }
+
     /// <summary>W2 数值锚点团队（最小团队 8 人），配音外包。</summary>
     public static void AddMinimumTeam(GameState state)
     {
         int id = 1;
         void Add(string name, string jobId) =>
-            state.AddEmployee(new Employee { Id = id++, Name = name, JobId = jobId });
+            state.AddEmployee(CreateEmployee(state, id++, name, jobId));
 
         Add("宫森", "screenwriter");
         Add("铃木", "director");
@@ -57,7 +80,7 @@ public static class ScenarioSetup
     {
         int id = 1;
         void Add(string name, string jobId) =>
-            state.AddEmployee(new Employee { Id = id++, Name = name, JobId = jobId });
+            state.AddEmployee(CreateEmployee(state, id++, name, jobId));
 
         Add("宫森", "screenwriter");
         Add("铃木", "director");

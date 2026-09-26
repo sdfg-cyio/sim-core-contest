@@ -74,7 +74,43 @@ public class SaveMigrationTests
         Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
 
         AssertSingleDefaultTeam(snapshot);
+        AssertQualityBackfilled(snapshot);
         ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void FixtureV4_Loads_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v4.json");
+        Assert.Equal(4, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+
+        AssertSingleDefaultTeam(snapshot);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v3→v4：员工有非零技能；已交片/已播出的话标记已结算；在制话已完工工序有回填质量。</summary>
+    private static void AssertQualityBackfilled(GameSnapshot snapshot)
+    {
+        Assert.All(snapshot.Employees, e => Assert.True(
+            e.Skills.Script + e.Skills.Direction + e.Skills.Animation + e.Skills.Visual + e.Skills.Sound > 0));
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.DeliveryStatus != DeliveryStatus.InProduction)
+                {
+                    Assert.True(episode.QualitySettled);
+                }
+                else
+                {
+                    Assert.All(episode.Processes, p =>
+                        Assert.True(p.Phase != ProcessPhase.Completed || p.Quality > 0));
+                }
+            }
+        }
     }
 
     /// <summary>v2→v3：补建团队 1，全体员工与作品归属团队 1，房间装得下全部员工。</summary>

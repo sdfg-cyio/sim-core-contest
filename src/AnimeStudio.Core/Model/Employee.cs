@@ -26,7 +26,7 @@ public sealed class Employee
     /// <summary>速度：单位时间产出系数，千分比（1000 = 1.0）。</summary>
     public int Speed { get; set; } = 1000;
 
-    /// <summary>稳定性 0～1000（千分比）：发挥波动；低 = 可能神回也可能崩坏。W4 接入。</summary>
+    /// <summary>稳定性 0～1000（千分比）：发挥波动；低 = 可能神回也可能崩坏。v0.6 起决定工序质量波动幅度。</summary>
     public int Stability { get; set; } = 500;
 
     /// <summary>体力 0～1000（千分比）：能扛多久加班。W4 接入。</summary>

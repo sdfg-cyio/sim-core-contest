@@ -6,7 +6,7 @@ namespace AnimeStudio.Core.Model;
 /// 第 N 话 × 某道工序 的生产进度。
 /// 工作量内部用点数，显示层换算为张数（「原画 2,840 / 3,500 张」）。
 /// Phase / BlockReason 持久化在快照中，读档后不会重复发事件；
-/// Contributions 按员工 ID 排序记录每人累计完成的点数，W4 按工作量加权计算质量用。
+/// Contributions 按员工 ID 排序记录每人累计完成的点数，质量系统（v0.6）按点数加权计算工序质量。
 /// </summary>
 public sealed class ProcessState
 {
@@ -28,7 +28,7 @@ public sealed class ProcessState
     /// <summary>按员工 ID 升序的累计贡献列表（每人一条，点数累加）。</summary>
     public List<Contribution> Contributions { get; set; } = new();
 
-    /// <summary>工序质量 0～100，W4 产能/质量公式接入时写入。</summary>
+    /// <summary>工序质量 0～100，完工时由 QualitySystem.ProcessQuality 写入（一次）；未完工为 0。</summary>
     public int Quality { get; set; }
 
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;

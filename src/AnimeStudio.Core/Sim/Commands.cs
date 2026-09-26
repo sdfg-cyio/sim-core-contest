@@ -161,7 +161,7 @@ public sealed class MoveEmployeeToTeamCommand : Command
     }
 }
 
-/// <summary>任命班长（必须是本队成员）。EmployeeId = 0 表示撤销。班长效果 v0.6 随质量系统接入。</summary>
+/// <summary>任命班长（必须是本队成员）。EmployeeId = 0 表示撤销。班长效果（v0.6）：本队作品工序质量向班长最高技能拉动 leaderPull‰。</summary>
 public sealed class SetTeamLeaderCommand : Command
 {
     public int TeamId { get; set; }

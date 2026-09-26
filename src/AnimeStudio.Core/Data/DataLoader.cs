@@ -390,6 +390,27 @@ public static class DataLoader
             errors.Add($"[balance] startingRoomCapacity 必须为正，当前 {balance.StartingRoomCapacity}。");
         }
 
+        // v0.6 质量参数。
+        void CheckRange(string name, int value, int min, int max)
+        {
+            if (value < min || value > max)
+            {
+                errors.Add($"[balance] {name} 必须在 [{min}, {max}]，当前 {value}。");
+            }
+        }
+
+        CheckRange("qualityVariance", balance.QualityVariance, 0, 100);
+        CheckRange("leaderPull", balance.LeaderPull, 0, 1000);
+        CheckRange("outsourcedQuality", balance.OutsourcedQuality, 0, 100);
+        CheckRange("forcedDeliveryPenalty", balance.ForcedDeliveryPenalty, 0, 100);
+        CheckRange("unfinishedPenalty", balance.UnfinishedPenalty, 0, 100);
+        CheckRange("breakdownThreshold", balance.BreakdownThreshold, 0, 100);
+        CheckRange("breakdownChance", balance.BreakdownChance, 0, 1000);
+        CheckRange("breakdownChanceHighLoad", balance.BreakdownChanceHighLoad, 0, 1000);
+        CheckRange("breakdownHighLoad", balance.BreakdownHighLoad, 0, 4);
+        CheckRange("breakdownAnimationFactor", balance.BreakdownAnimationFactor, 0, 1000);
+        CheckRange("godAnimationThreshold", balance.GodAnimationThreshold, 0, 101);
+
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)
         {

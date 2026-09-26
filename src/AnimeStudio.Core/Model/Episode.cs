@@ -46,11 +46,26 @@ public sealed class Episode
     /// <summary>交片/播出状态（持久化）。</summary>
     public DeliveryStatus DeliveryStatus { get; set; } = DeliveryStatus.InProduction;
 
-    /// <summary>交片周完成度 70～99% 时强行交片的标记（W4 质量惩罚用）。</summary>
+    /// <summary>交片周完成度 70～99% 时强行交片的标记（质量扣 ForcedDeliveryPenalty，可能崩坏）。</summary>
     public bool ForcedDelivery { get; set; }
 
-    /// <summary>玩家选择「播出未完成版」的标记（W4 质量惩罚用）。</summary>
+    /// <summary>玩家选择「播出未完成版」的标记（质量扣 UnfinishedPenalty，可能崩坏）。</summary>
     public bool Unfinished { get; set; }
+
+    /// <summary>五维质量（0～100），按 Dimensions.All 顺序：剧本/演出/作画/美术/声音。交片时结算；未结算或总集篇为空。</summary>
+    public List<int> Quality { get; } = new();
+
+    /// <summary>总质量（0～100）= 话型维度权重加权平均，扣除强行/未完成惩罚。</summary>
+    public int OverallQuality { get; set; }
+
+    /// <summary>崩坏标记：作画质量打折。</summary>
+    public bool Breakdown { get; set; }
+
+    /// <summary>神作画标记：作画 ≥ GodAnimationThreshold 且未崩坏。</summary>
+    public bool GodAnimation { get; set; }
+
+    /// <summary>质量是否已结算（交片时一次；总集篇 NoQuality 也置 true 但 Quality 为空）。</summary>
+    public bool QualitySettled { get; set; }
 
     /// <summary>DeadlineApproaching 事件是否已发过（一次）。</summary>
     public bool DeadlineWarningNotified { get; set; }

@@ -10,7 +10,7 @@ namespace AnimeStudio.Core.Sim;
 ///   个人周产能 = 基础产能[职种] × 速度系数‰ × 疲劳系数‰ ÷ 1000000（再按加班倍率‰ ÷1000），向下取整。
 /// 连乘先乘后除、中间量用 long，保证 .NET / Mono / IL2CPP 逐位一致（浮点在 IL2CPP→clang 下可能被 FMA 融合）。
 /// 未知职种直接抛异常（校验器应保证不发生；运行时兜底）。
-/// 质量不计算，留给 W4。
+/// 只算产能；质量见 QualitySystem（v0.6）。
 /// </summary>
 public static class Capacity
 {
