@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AnimeStudio.Core.Data;
 
@@ -95,7 +96,26 @@ public static class DataLoader
         try
         {
             string json = File.ReadAllText(filePath);
-            T? result = JsonConvert.DeserializeObject<T>(json);
+
+            // 确定性约束：配置数值一律为千分比整数。任何小数（含 1.0）直接拒绝，
+            // 不依赖 Newtonsoft 对 float→int 的隐式处理。
+            JToken root = JToken.Parse(json);
+            bool hasFloat = false;
+            foreach (JToken token in root.SelectTokens("$..*"))
+            {
+                if (token.Type == JTokenType.Float)
+                {
+                    errors.Add($"[{displayName}] 不允许小数（请用千分比整数）：{token.Path} = {token}");
+                    hasFloat = true;
+                }
+            }
+
+            if (hasFloat)
+            {
+                return null;
+            }
+
+            T? result = root.ToObject<T>();
             if (result is null)
             {
                 errors.Add($"[{displayName}] 反序列化结果为 null（JSON 根不是对象/数组？）：{filePath}");

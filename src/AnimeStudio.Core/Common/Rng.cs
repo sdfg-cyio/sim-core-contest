@@ -83,11 +83,14 @@ public sealed class Rng
     /// <summary>[0, maxValue) 均匀随机整数。</summary>
     public int Next(int maxValue) => Next(0, maxValue);
 
-    /// <summary>[0, 1) 双精度浮点。只取 24 位尾数，保证在 double 中精确表示、跨平台位级一致。</summary>
-    public double NextDouble() => (NextUInt32() >> 8) * (1.0 / (1 << 24));
+    /// <summary>
+    /// [0, 1) 双精度浮点。只取 24 位尾数，保证在 double 中精确表示、跨平台位级一致。
+    /// 仅供表现层使用；Sim/ 禁止调用（GuardTests 守护），模拟内一律用 ChancePermille。
+    /// </summary>
+    public double NextDouble() => (NextUInt32() >> 8) * (1.0 / (1 << 24)); // 允许浮点：表现层专用
 
-    /// <summary>概率判定（期望值不进入解释文本，随机只决定扰动量）。</summary>
-    public bool Chance(double probability) => NextDouble() < probability;
+    /// <summary>千分比概率判定：permille/1000 的概率返回 true（0 必假，≥1000 必真）。</summary>
+    public bool ChancePermille(int permille) => Next(1000) < permille;
 
     /// <summary>从集合中等概率挑一个。</summary>
     public T Pick<T>(IReadOnlyList<T> items)

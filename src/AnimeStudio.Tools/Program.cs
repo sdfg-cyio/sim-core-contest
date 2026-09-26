@@ -27,7 +27,15 @@ internal static class Program
         switch (args[0].ToLowerInvariant())
         {
             case "simulate":
+                if (Array.Exists(args, a => a == "--sweep"))
+                {
+                    return RunSweep(args);
+                }
+
                 return RunSimulate(args);
+
+            case "sweep":
+                return RunSweep(args);
 
             case "preview":
                 Console.WriteLine("评论区预览器：W7 实现。预期用法 preview --elements jk,dinosaur");
@@ -118,7 +126,7 @@ internal static class Program
             while (state.PendingDecisions.Count > 0)
             {
                 PendingDecision decision = state.PendingDecisions[0];
-                dropEpisodes.Add(decision.EpisodeIndex);
+                dropEpisodes.Add(work.Episodes.Single(e => e.EpisodeId == decision.EpisodeId).EpisodeNo);
                 sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = decision.Id, Option = dropOption });
             }
 
@@ -211,6 +219,185 @@ internal static class Program
         return 0;
     }
 
+    /// <summary>
+    /// sweep [--seed N] [--inb N] [--fin N] [--ka-min N] [--ka-max N] [--pw 12,13,14]
+    /// 1) 原画人数 × 前置周数二维扫描：输出 存稿/强行/落下首话（Delay 策略）。
+    /// 2) 加班 1～12 周盈亏：单编剧先加班 K 周再正常工时，直到疲劳回到平衡点（计入恢复期），
+    ///    与同周数全程正常工时的产出对比。
+    /// </summary>
+    private static int RunSweep(string[] args)
+    {
+        Dictionary<string, string> options = ParseArgs(args);
+        ulong seed = options.TryGetValue("seed", out string? s) && ulong.TryParse(s, out ulong sv) ? sv : 20260926UL;
+        int inbetweeners = options.TryGetValue("inb", out string? ib) && int.TryParse(ib, out int ibv) ? ibv : 2;
+        int finishers = options.TryGetValue("fin", out string? fn) && int.TryParse(fn, out int fnv) ? fnv : 2;
+
+        DataLoadResult loadResult = DataLoader.Load(options.TryGetValue("data", out string? dataPath) ? dataPath : "data");
+        if (!loadResult.Ok)
+        {
+            Console.WriteLine($"数据加载失败：{string.Join("\n", loadResult.Errors)}");
+            return 1;
+        }
+
+        GameData data = loadResult.Data!;
+        int[] preweekList = options.TryGetValue("pw", out string? pwList) && pwList.Length > 0
+            ? Array.ConvertAll(pwList.Split(','), int.Parse)
+            : new[] { 8, 10, 12, 14, 16, 18, 20 };
+
+        Console.WriteLine($"=== 季扫描（编剧 1、演出 1、动画 {inbetweeners}、仕上 {finishers}；Delay；种子 {seed}）===");
+        Console.WriteLine("格式：存稿/强行/首落（- 表示未落下）");
+        Console.Write($"{"原画\\前置",-10}");
+        foreach (int pw in preweekList)
+        {
+            Console.Write($"{pw,12}");
+        }
+
+        Console.WriteLine();
+        int kaMin = options.TryGetValue("ka-min", out string? kmin) && int.TryParse(kmin, out int kminv) ? kminv : 2;
+        int kaMax = options.TryGetValue("ka-max", out string? kmax) && int.TryParse(kmax, out int kmaxv) ? kmaxv : 8;
+        for (int ka = kaMin; ka <= kaMax; ka++)
+        {
+            Console.Write($"{ka,-10}");
+            foreach (int pw in preweekList)
+            {
+                SeasonResult r = RunSeasonQuiet(data, seed, ka, inbetweeners, finishers, pw);
+                string first = r.FirstDrop > 0 ? r.FirstDrop.ToString() : "-";
+                Console.Write($"{$"{r.Banked}/{r.Forced}/{first}",12}");
+            }
+
+            Console.WriteLine();
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("=== 加班盈亏（单编剧，加班 K 周后正常工时至疲劳回到平衡点）===");
+        Console.WriteLine($"{"K",4} {"总周数",6} {"加班产出",8} {"正常产出",8} {"净",6} {"峰值疲劳",8}");
+        for (int k = 1; k <= 12; k++)
+        {
+            (int horizon, int overtimeOutput, int peak) = RunOvertimeBurst(data, seed, k);
+            int normalOutput = RunNormalOutput(data, seed, horizon);
+            Console.WriteLine($"{k,4} {horizon,6} {overtimeOutput,8} {normalOutput,8} {overtimeOutput - normalOutput,6} {peak,8}");
+        }
+
+        return 0;
+    }
+
+    private readonly struct SeasonResult
+    {
+        public SeasonResult(int banked, int forced, int firstDrop)
+        {
+            Banked = banked;
+            Forced = forced;
+            FirstDrop = firstDrop;
+        }
+
+        public int Banked { get; }
+        public int Forced { get; }
+        public int FirstDrop { get; }
+    }
+
+    private static SeasonResult RunSeasonQuiet(GameData data, ulong seed, int keyAnimators, int inbetweeners, int finishers, int preweeks)
+    {
+        var state = new GameState(2003, seed, data);
+        var sim = new Simulation(state);
+        int id = 1;
+        void Add(string jobId, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                state.AddEmployee(new Employee { Id = id, Name = $"{jobId}-{id}", JobId = jobId });
+                id++;
+            }
+        }
+
+        Add("screenwriter", 1);
+        Add("director", 1);
+        Add("key-animator", keyAnimators);
+        Add("inbetweener", inbetweeners);
+        Add("finisher", finishers);
+
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "扫描", preweeks);
+        int banked = -1, firstDrop = 0;
+        for (int i = 0; i < preweeks + 80 && !AllAired(work); i++)
+        {
+            sim.AdvanceWeek();
+            if (banked < 0 && state.WeekIndex == work.AirStartWeekIndex)
+            {
+                banked = work.Episodes.Count(e => e.CompletedNotified);
+            }
+
+            while (state.PendingDecisions.Count > 0)
+            {
+                PendingDecision decision = state.PendingDecisions[0];
+                if (firstDrop == 0)
+                {
+                    firstDrop = work.Episodes.Single(e => e.EpisodeId == decision.EpisodeId).EpisodeNo;
+                }
+
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = decision.Id, Option = DropOption.Delay });
+            }
+
+            state.PendingEvents.Clear();
+        }
+
+        return new SeasonResult(Math.Max(0, banked), work.Episodes.Count(e => e.ForcedDelivery), firstDrop);
+    }
+
+    /// <summary>单编剧、足量未定档脚本，返回 (state, sim, work)。</summary>
+    private static (GameState, Simulation, AnimeWork) NewScriptBench(GameData data, ulong seed)
+    {
+        var state = new GameState(2003, seed, data);
+        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        var sim = new Simulation(state);
+        var types = new string[60];
+        Array.Fill(types, "event");
+        AnimeWork work = ProductionSetup.CreateWork(state, "盈亏", 0, types);
+        foreach (Episode episode in work.Episodes)
+        {
+            episode.BroadcastWeekIndex = 0;
+        }
+
+        return (state, sim, work);
+    }
+
+    private static int ScriptOutput(AnimeWork work) =>
+        work.Episodes.Sum(e => e.Processes.Single(p => p.ProcessId == "script").WorkloadDone);
+
+    private static (int Horizon, int Output, int Peak) RunOvertimeBurst(GameData data, ulong seed, int overtimeWeeks)
+    {
+        (GameState state, Simulation sim, AnimeWork work) = NewScriptBench(data, seed);
+        Employee writer = state.Employees[0];
+        writer.IsOvertime = true;
+        int peak = 0, weeks = 0;
+        for (; weeks < overtimeWeeks; weeks++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            peak = Math.Max(peak, writer.Fatigue);
+        }
+
+        writer.IsOvertime = false;
+        while (writer.Fatigue > data.Balance.NormalFatigueCap && weeks < 200)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            weeks++;
+        }
+
+        return (weeks, ScriptOutput(work), peak);
+    }
+
+    private static int RunNormalOutput(GameData data, ulong seed, int weeks)
+    {
+        (GameState state, Simulation sim, AnimeWork work) = NewScriptBench(data, seed);
+        for (int i = 0; i < weeks; i++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+        }
+
+        return ScriptOutput(work);
+    }
+
     private static bool AllAired(AnimeWork work)
     {
         return work.Episodes.Count > 0 && work.Episodes.All(e => e.DeliveryStatus == DeliveryStatus.Aired);
@@ -261,6 +448,7 @@ internal static class Program
     {
         Console.WriteLine("AnimeStudio.Tools 子命令：");
         Console.WriteLine("  simulate  场景模拟器：simulate --team min|std --preweeks N --on-drop delay --report bottleneck");
+        Console.WriteLine("  sweep     参数扫描：原画×前置二维表 + 加班 1～12 周盈亏（等价 simulate --sweep）");
         Console.WriteLine("  preview   评论区预览器（W7）");
         Console.WriteLine("  validate  数据校验器：validate [data 路径]");
     }

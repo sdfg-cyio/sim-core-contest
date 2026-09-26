@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Data;
@@ -59,7 +59,7 @@ public sealed class ScheduleSystem
                 {
                     episode.DeadlineWarningNotified = true;
                     Emit(new DeadlineApproachingEvent(
-                        _state.WeekIndex, work.Title, episode.Index, deadline, WeightedCompletion(episode)));
+                        _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, deadline, WeightedCompletion(episode)));
                 }
 
                 if (_state.WeekIndex >= deadline)
@@ -72,7 +72,7 @@ public sealed class ScheduleSystem
             {
                 episode.DeliveryStatus = DeliveryStatus.Aired;
                 Emit(new EpisodeAiredEvent(
-                    _state.WeekIndex, work.Title, episode.Index, episode.ForcedDelivery, episode.Unfinished));
+                    _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
             }
         }
     }
@@ -93,14 +93,14 @@ public sealed class ScheduleSystem
         {
             episode.DeliveryStatus = DeliveryStatus.Delivered;
             episode.ForcedDelivery = true;
-            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.Index, (int)(weighted / weightSum)));
+            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, (int)(weighted / weightSum)));
             return;
         }
 
         // 低于阈值：进入待决，阻塞 Tick（若已有同话待决则不重复创建）。
         foreach (PendingDecision existing in _state.PendingDecisions)
         {
-            if (existing.WorkId == work.Id && existing.EpisodeIndex == episode.Index)
+            if (existing.WorkId == work.Id && existing.EpisodeId == episode.EpisodeId)
             {
                 return;
             }
@@ -120,7 +120,7 @@ public sealed class ScheduleSystem
             Id = nextId,
             WeekIndex = _state.WeekIndex,
             WorkId = work.Id,
-            EpisodeIndex = episode.Index,
+            EpisodeId = episode.EpisodeId,
             Completion = weightSum <= 0 ? 0 : (int)(weighted / weightSum),
         });
     }
@@ -146,7 +146,7 @@ public sealed class ScheduleSystem
         Episode? episode = null;
         foreach (Episode candidate in work.Episodes)
         {
-            if (candidate.Index == decision.EpisodeIndex)
+            if (candidate.EpisodeId == decision.EpisodeId)
             {
                 episode = candidate;
                 break;
@@ -155,7 +155,7 @@ public sealed class ScheduleSystem
 
         if (episode is null)
         {
-            throw new ArgumentException($"作品 {work.Id} 不存在第 {decision.EpisodeIndex} 话。");
+            throw new ArgumentException($"作品 {work.Id} 不存在 EpisodeId = {decision.EpisodeId} 的话。");
         }
 
         switch (option)
@@ -177,7 +177,7 @@ public sealed class ScheduleSystem
 
             case DropOption.Recap:
                 // 插入一话总集篇占住原播出档：总集篇占用原话的播出槽位，
-                // 原话及后续（按播出槽位）槽位 +1、播出周 +1；正片制作编号（Index）不变。
+                // 原话及后续（按播出槽位）槽位 +1、播出周 +1；正片制作编号（EpisodeNo）不变；总集篇分配新 EpisodeId。
                 EpisodeTypeDef? recapType = state.Data.GetEpisodeType("recap");
                 if (recapType is null)
                 {

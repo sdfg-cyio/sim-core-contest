@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
-using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace AnimeStudio.Core.Tests;
@@ -23,7 +23,8 @@ public class GuardTests
     public void SimSources_ContainNoFloatingPointTokens()
     {
         var violations = new List<string>();
-        foreach (string file in SimSourceFiles())
+        // v0.4.2 起扫描整个 Core（Model/Data/Common 的浮点同样会流入 Sim）。
+        foreach (string file in CoreSourceFiles())
         {
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
@@ -36,7 +37,7 @@ public class GuardTests
 
                 // 只检查代码部分（截掉行内注释），文档注释里的 0.65 之类不算违规。
                 string code = line.Split("//", 2)[0];
-                if (Regex.IsMatch(code, @"\b(double|float|MathF)\b") || Regex.IsMatch(code, @"\d+\.\d"))
+                if (Regex.IsMatch(code, @"\b(double|float|decimal|MathF)\b") || Regex.IsMatch(code, @"\d+\.\d"))
                 {
                     violations.Add($"{Path.GetFileName(file)}:{i + 1}: {line.Trim()}");
                 }
@@ -45,7 +46,27 @@ public class GuardTests
 
         Assert.True(
             violations.Count == 0,
-            "Sim/ 出现浮点 token（跨运行时 FMA 风险）：\n" + string.Join("\n", violations));
+            "Core 出现浮点 token（跨运行时 FMA 风险）：\n" + string.Join("\n", violations));
+    }
+
+    [Fact]
+    public void SimSources_DoNotCallNextDouble()
+    {
+        // Rng.NextDouble 是白名单里唯一的浮点出口，只给表现层用。
+        var violations = new List<string>();
+        foreach (string file in SimSourceFiles())
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Split("//", 2)[0].Contains("NextDouble"))
+                {
+                    violations.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, "Sim/ 调用了 NextDouble：\n" + string.Join("\n", violations));
     }
 
     [Fact]
@@ -90,13 +111,23 @@ public class GuardTests
             state.PendingEvents.Clear();
         }
 
-        string json = JsonConvert.SerializeObject(state.Capture(), Formatting.Indented);
-        Assert.DoesNotMatch(@"\d+\.\d", json);
+        // 按 token 类型判断（字符串字段里出现 "1.5" 之类不算违规）。
+        JToken root = JToken.FromObject(state.Capture());
+        var floats = root.SelectTokens("$..*").Where(t => t.Type == JTokenType.Float).Select(t => t.Path).ToList();
+        Assert.True(floats.Count == 0, "快照含浮点字段：\n" + string.Join("\n", floats));
     }
 
     private static IEnumerable<string> SimSourceFiles()
     {
         string dir = Path.Combine(TestEnv.FindRepoRoot(), "src", "AnimeStudio.Core", "Sim");
         return Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories);
+    }
+
+    private static IEnumerable<string> CoreSourceFiles()
+    {
+        string dir = Path.Combine(TestEnv.FindRepoRoot(), "src", "AnimeStudio.Core");
+        string sep = Path.DirectorySeparatorChar.ToString();
+        return Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep));
     }
 }

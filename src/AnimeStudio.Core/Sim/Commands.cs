@@ -72,51 +72,6 @@ public sealed class SetOvertimeCommand : Command
     }
 }
 
-/// <summary>覆盖某话的排班优先级（越大越优先；相同优先级才按截止日 EDF）。</summary>
-public sealed class SetEpisodePriorityCommand : Command
-{
-    public int WorkId { get; set; }
-
-    public int EpisodeIndex { get; set; }
-
-    public int Priority { get; set; }
-
-    public override string Name => "set-episode-priority";
-
-    public override void Apply(GameState state)
-    {
-        Episode episode = CommandLookup.FindEpisode(state, WorkId, EpisodeIndex);
-        episode.Priority = Priority;
-    }
-}
-
-/// <summary>把员工固定到某道工序（覆盖自动人员池）。ProcessId 为空 = 回人员池。
-/// 注意：固定到职种不允许的工序等于让其待命（不参与任何池）。</summary>
-public sealed class ReassignStaffCommand : Command
-{
-    public int EmployeeId { get; set; }
-
-    public string ProcessId { get; set; } = string.Empty;
-
-    public override string Name => "reassign-staff";
-
-    public override void Apply(GameState state)
-    {
-        Employee? employee = state.Employees.FirstOrDefault(e => e.Id == EmployeeId);
-        if (employee is null)
-        {
-            throw new ArgumentException($"员工不存在：{EmployeeId}");
-        }
-
-        if (ProcessId.Length > 0 && state.Data.GetProcess(ProcessId) is null)
-        {
-            throw new ArgumentException($"工序不存在：{ProcessId}");
-        }
-
-        employee.OverrideProcessId = ProcessId;
-    }
-}
-
 /// <summary>处理交片日落下的待决事项（三选一：延期 / 总集篇 / 未完成版）。</summary>
 public sealed class ResolveDeadlineCommand : Command
 {
@@ -132,16 +87,5 @@ public sealed class ResolveDeadlineCommand : Command
             state.PendingDecisions.FirstOrDefault(d => d.Id == DecisionId)
             ?? throw new ArgumentException($"待决事项不存在：{DecisionId}");
         ScheduleSystem.ResolveDrop(state, decision, Option);
-    }
-}
-
-internal static class CommandLookup
-{
-    internal static Episode FindEpisode(GameState state, int workId, int episodeIndex)
-    {
-        AnimeWork? work = state.Works.FirstOrDefault(w => w.Id == workId)
-            ?? throw new ArgumentException($"作品不存在：{workId}");
-        return work.Episodes.FirstOrDefault(e => e.Index == episodeIndex)
-            ?? throw new ArgumentException($"作品 {workId} 不存在第 {episodeIndex} 话。");
     }
 }

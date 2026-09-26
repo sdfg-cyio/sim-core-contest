@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Model;
@@ -12,17 +12,22 @@ public sealed class ProcessStartedEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public string ProcessId { get; }
 
 	public string ProcessName { get; }
 
-	public ProcessStartedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+	public ProcessStartedEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, string processId, string processName)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		ProcessId = processId;
 		ProcessName = processName;
 	}
@@ -33,17 +38,22 @@ public sealed class ProcessCompletedEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public string ProcessId { get; }
 
 	public string ProcessName { get; }
 
-	public ProcessCompletedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+	public ProcessCompletedEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, string processId, string processName)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		ProcessId = processId;
 		ProcessName = processName;
 	}
@@ -54,17 +64,22 @@ public sealed class ProcessWaitingEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public string ProcessId { get; }
 
 	public string ProcessName { get; }
 
-	public ProcessWaitingEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+	public ProcessWaitingEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, string processId, string processName)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		ProcessId = processId;
 		ProcessName = processName;
 	}
@@ -75,7 +90,11 @@ public sealed class ProcessBlockedEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public string ProcessId { get; }
 
@@ -84,11 +103,12 @@ public sealed class ProcessBlockedEvent : GameEvent
 	/// <summary>NoStaff = 没人会做；Exhausted = 有人但产能为 0；Queued = 产能被更高优先级的话占用。</summary>
 	public BlockReason Reason { get; }
 
-	public ProcessBlockedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName, BlockReason reason)
+	public ProcessBlockedEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, string processId, string processName, BlockReason reason)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		ProcessId = processId;
 		ProcessName = processName;
 		Reason = reason;
@@ -100,13 +120,18 @@ public sealed class EpisodeCompletedEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
 
-	public EpisodeCompletedEvent(int weekIndex, string workTitle, int episodeIndex)
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
+
+	public EpisodeCompletedEvent(int weekIndex, string workTitle, int episodeId, int episodeNo)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 	}
 }
 
@@ -115,18 +140,23 @@ public sealed class DeadlineApproachingEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public int DeadlineWeek { get; }
 
 	/// <summary>当前加权完成度 0～1000（千分比）。</summary>
 	public int Completion { get; }
 
-	public DeadlineApproachingEvent(int weekIndex, string workTitle, int episodeIndex, int deadlineWeek, int completion)
+	public DeadlineApproachingEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, int deadlineWeek, int completion)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		DeadlineWeek = deadlineWeek;
 		Completion = completion;
 	}
@@ -137,16 +167,21 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	/// <summary>交片时加权完成度 0～1000（千分比）。</summary>
 	public int Completion { get; }
 
-	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeIndex, int completion)
+	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, int completion)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		Completion = completion;
 	}
 }
@@ -156,17 +191,22 @@ public sealed class EpisodeAiredEvent : GameEvent
 {
 	public string WorkTitle { get; }
 
-	public int EpisodeIndex { get; }
+	/// <summary>全局唯一话 ID（引用键）。</summary>
+	public int EpisodeId { get; }
+
+	/// <summary>制作编号（展示用，总集篇为 0）。</summary>
+	public int EpisodeNo { get; }
 
 	public bool Forced { get; }
 
 	public bool Unfinished { get; }
 
-	public EpisodeAiredEvent(int weekIndex, string workTitle, int episodeIndex, bool forced, bool unfinished)
+	public EpisodeAiredEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, bool forced, bool unfinished)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
-		EpisodeIndex = episodeIndex;
+		EpisodeId = episodeId;
+		EpisodeNo = episodeNo;
 		Forced = forced;
 		Unfinished = unfinished;
 	}

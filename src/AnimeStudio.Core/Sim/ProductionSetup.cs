@@ -7,8 +7,8 @@ namespace AnimeStudio.Core.Sim;
 
 /// <summary>
 /// 生产设置：从话型卡生成一话的工序状态（工作量 = workloadPerEpisode × 话型负担倍率，取整）。
-/// W3 起不再做固定排班——人员由 PipelineSystem 的人员池 + EDF 每周自动分配，
-/// ReassignStaffCommand 提供按人固定的覆盖。
+/// W3 起不再做固定排班——人员由 PipelineSystem 的人员池 + EDF 每周自动分配（v0.4.2 起无按人覆盖）。
+/// 每话创建时分配全局唯一 EpisodeId（含总集篇）。
 /// </summary>
 public static class ProductionSetup
 {
@@ -35,7 +35,8 @@ public static class ProductionSetup
             }
 
             Episode episode = CreateEpisode(state, type, broadcastStartWeekIndex + i);
-            episode.Index = i + 1;
+            episode.EpisodeId = NextEpisodeId(state, work);
+            episode.EpisodeNo = i + 1;
             episode.AirSlot = i + 1;
             work.Episodes.Add(episode);
         }
@@ -68,11 +69,13 @@ public static class ProductionSetup
     }
 
     /// <summary>生成一话「立即完成」的替换品（总集篇）：全部工序 Completed，不发事件。
-    /// Index = 0（不占制作编号）；AirSlot 由调用方（ScheduleSystem.ResolveDrop）指派。</summary>
+    /// EpisodeNo = 0（不占制作编号），分配新的 EpisodeId；AirSlot 由调用方（ScheduleSystem.ResolveDrop）指派。
+    /// 调用方须在插入 work.Episodes 前调用（ID 取全局最大值 + 1）。</summary>
     public static Episode CreateCompletedEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex)
     {
         Episode episode = CreateEpisode(state, type, broadcastWeekIndex);
-        episode.Index = 0;
+        episode.EpisodeId = NextEpisodeId(state, null);
+        episode.EpisodeNo = 0;
         episode.CompletedNotified = true;
         episode.DeadlineWarningNotified = true;
         foreach (ProcessState process in episode.Processes)
@@ -96,5 +99,36 @@ public static class ProductionSetup
         }
 
         return max + 1;
+    }
+
+    /// <summary>全局下一个 EpisodeId = 所有作品（含尚未加入 state.Works 的 pending 作品）中最大 ID + 1。
+    /// 从状态推导、不另存计数器：快照无需新增字段，读档后结果一致。</summary>
+    private static int NextEpisodeId(GameState state, AnimeWork? pending)
+    {
+        int max = 0;
+        foreach (AnimeWork work in state.Works)
+        {
+            max = MaxEpisodeId(work, max);
+        }
+
+        if (pending is not null)
+        {
+            max = MaxEpisodeId(pending, max);
+        }
+
+        return max + 1;
+    }
+
+    private static int MaxEpisodeId(AnimeWork work, int max)
+    {
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.EpisodeId > max)
+            {
+                max = episode.EpisodeId;
+            }
+        }
+
+        return max;
     }
 }

@@ -86,7 +86,7 @@ public class W3Tests
     // ── 1. EDF 排序完全确定 ─────────────────────────────────────────────
 
     [Fact]
-    public void EDF_EarliestDeadlineFirst_TieBreakByEpisodeIndex()
+    public void EDF_EarliestDeadlineFirst_TieBreakByAirSlot()
     {
         // 两话同型：编剧周产能 100 恰好一话脚本，先到的需求吃完全部产能。
         var state = NewState();
@@ -111,22 +111,6 @@ public class W3Tests
 
         Assert.True(tiedWork.Episodes[0].Processes.Single(p => p.ProcessId == "script").IsCompleted);
         Assert.Equal(0, tiedWork.Episodes[1].Processes.Single(p => p.ProcessId == "script").WorkloadDone);
-    }
-
-    [Fact]
-    public void Priority_OverridesEdf()
-    {
-        var state = NewState();
-        ScenarioSetup.AddMinimumTeam(state);
-        var sim = new Simulation(state);
-        AnimeWork work = ProductionSetup.CreateWork(state, "优先", 20, "event", "event");
-
-        // 玩家把 ep2 优先级提到 5（默认 0）：ep2 抢先。
-        sim.ApplyCommand(new SetEpisodePriorityCommand { WorkId = work.Id, EpisodeIndex = 2, Priority = 5 });
-        sim.AdvanceWeek();
-
-        Assert.True(work.Episodes[1].Processes.Single(p => p.ProcessId == "script").IsCompleted);
-        Assert.Equal(0, work.Episodes[0].Processes.Single(p => p.ProcessId == "script").WorkloadDone);
     }
 
     // ── 2. 剩余产能只在同一工序内结转 ──────────────────────────────────
@@ -162,13 +146,14 @@ public class W3Tests
     [Fact]
     public void BlockedInProgressBlocked_EmitsBlockedEventTwice()
     {
-        // 单话事件回（visual 450 点）+ 仕上被固定到脚本（待命）：
-        // wk7 visual Blocked(NoStaff) → 回岗后 InProgress（150/周，约 4 周）→
-        // 进行中再次待命 → 第二次 Blocked。同一工序实例共两次 Blocked 事件。
+        // 单话事件回 + 仕上暂离（从员工表移出）：
+        // visual Blocked(NoStaff) → 仕上回来后 InProgress →
+        // 进行中再次离开 → 第二次 Blocked。同一工序实例共两次 Blocked 事件。
+        // （v0.4.2 下线 ReassignStaff；团队实体 v0.5 引入前用增删员工制造"没人会做"。）
         var state = NewState();
         ScenarioSetup.AddMinimumTeam(state);
         Employee finisher = state.Employees.Single(e => e.JobId == "finisher");
-        finisher.OverrideProcessId = "script"; // 待命：不进任何池
+        state.Employees.Remove(finisher);
         var sim = new Simulation(state);
         AnimeWork work = ProductionSetup.CreateWork(state, "再堵塞", 0, "event");
         Unschedule(work);
@@ -191,7 +176,7 @@ public class W3Tests
         }
 
         // 阶段 2：仕上回岗 → visual InProgress（Started 事件出现，尚未完成）。
-        sim.ApplyCommand(new ReassignStaffCommand { EmployeeId = finisher.Id, ProcessId = "visual" });
+        state.Employees.Add(finisher);
         while (!events.Any(e => e is ProcessStartedEvent s && s.ProcessId == "visual"))
         {
             sim.AdvanceWeek();
@@ -200,7 +185,7 @@ public class W3Tests
         }
 
         // 阶段 3：进行中再次待命 → 下一周 visual 第二次 Blocked。
-        sim.ApplyCommand(new ReassignStaffCommand { EmployeeId = finisher.Id, ProcessId = "script" });
+        state.Employees.Remove(finisher);
         sim.AdvanceWeek();
         Drain();
 
@@ -208,7 +193,7 @@ public class W3Tests
         Assert.Equal(ProcessPhase.Blocked, visual.Phase);
         Assert.Equal(2, events.Count(e => e is ProcessBlockedEvent b
             && b.ProcessId == "visual"
-            && b.EpisodeIndex == work.Episodes[0].Index));
+            && b.EpisodeId == work.Episodes[0].EpisodeId));
     }
 
     // ── 4. 快照读档不重复发事件 ────────────────────────────────────────
@@ -324,43 +309,72 @@ public class W3Tests
     [Fact]
     public void OvertimeBalance_ShortTermGains_LongTermLoses()
     {
-        // 盈亏平衡模型（v0.4.1 数据：加班产能 ×1400、加班疲劳 +100/周）：
-        // 前 ~10 周加班周产能高于正常工时（1400×疲劳系数 > 1000×疲劳系数），累计领先 ≈ 230 点；
-        // 疲劳触顶 1000 后加班产能 70/周 &lt; 正常工时平衡产能 91/周（疲劳 300），
-        // 累计优势约第 11~12 周耗尽 → 短期加班划算，长期加班吃亏。
-        Assert.True(
-            WeeksUntilAllScriptsDone(5, overtime: true) < WeeksUntilAllScriptsDone(5, overtime: false),
-            "短期工作量（约 5 周）加班应更快完成。");
-        Assert.True(
-            WeeksUntilAllScriptsDone(60, overtime: true) > WeeksUntilAllScriptsDone(60, overtime: false),
-            "长期工作量（约 60 周）加班应更慢完成。");
+        // 盈亏模型（v0.4.2 数据：加班产能 ×1400、加班疲劳 +150/周、正常工时回落 50/周）：
+        // 加班 K 周后转正常工时，直到疲劳回到 cap；与同样周数的纯正常工时比较总产出。
+        // 恢复期计入成本 → K=2～4 净赚，K≥6 净亏（短期冲刺划算，长期加班吃亏）。
+        for (int k = 2; k <= 4; k++)
+        {
+            (int horizon, int output) = OvertimeBurstOutput(k);
+            Assert.True(output > NormalOutput(horizon), $"加班 {k} 周（含恢复期）应净赚。");
+        }
+
+        for (int k = 6; k <= 10; k++)
+        {
+            (int horizon, int output) = OvertimeBurstOutput(k);
+            Assert.True(output < NormalOutput(horizon), $"加班 {k} 周（含恢复期）应净亏。");
+        }
     }
 
-    /// <summary>单编剧做 episodeCount 话脚本（每话 100 点，未定档），返回全部脚本完成所需周数。</summary>
-    private static int WeeksUntilAllScriptsDone(int episodeCount, bool overtime)
+    /// <summary>单编剧、60 话未定档脚本的产出台。</summary>
+    private static (GameState State, Simulation Sim, AnimeWork Work) NewScriptBench()
     {
         var state = NewState();
         state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
         var sim = new Simulation(state);
-        var types = new string[episodeCount];
+        var types = new string[60];
         Array.Fill(types, "event");
         AnimeWork work = ProductionSetup.CreateWork(state, "盈亏平衡", 0, types);
         Unschedule(work);
+        return (state, sim, work);
+    }
 
-        if (overtime)
-        {
-            sim.ApplyCommand(new SetOvertimeCommand { Target = "script", On = true });
-        }
+    private static int ScriptOutput(AnimeWork work) =>
+        work.Episodes.Sum(e => e.Processes.Single(p => p.ProcessId == "script").WorkloadDone);
 
+    /// <summary>加班 K 周，再正常工时直到疲劳 ≤ cap；返回 (总周数, 总产出)。</summary>
+    private static (int Horizon, int Output) OvertimeBurstOutput(int overtimeWeeks)
+    {
+        (GameState state, Simulation sim, AnimeWork work) = NewScriptBench();
+        int cap = state.Data.Balance.NormalFatigueCap;
+        sim.ApplyCommand(new SetOvertimeCommand { Target = "script", On = true });
         int weeks = 0;
-        while (work.Episodes.Any(e => !e.Processes.Single(p => p.ProcessId == "script").IsCompleted))
+        for (; weeks < overtimeWeeks; weeks++)
         {
             sim.AdvanceWeek();
             state.PendingEvents.Clear();
-            Assert.True(++weeks < 120, "120 周内应完成全部脚本。");
         }
 
-        return weeks;
+        sim.ApplyCommand(new SetOvertimeCommand { Target = "script", On = false });
+        while (state.Employees[0].Fatigue > cap)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            Assert.True(++weeks < 200, "疲劳应在有限周数内回到 cap。");
+        }
+
+        return (weeks, ScriptOutput(work));
+    }
+
+    private static int NormalOutput(int weeks)
+    {
+        (GameState state, Simulation sim, AnimeWork work) = NewScriptBench();
+        for (int i = 0; i < weeks; i++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+        }
+
+        return ScriptOutput(work);
     }
 
     // ── 6. 完成度 70～99%：强行交片 ────────────────────────────────────
@@ -449,7 +463,7 @@ public class W3Tests
             Assert.Contains(work.SpecialBroadcastWeeks, w => w == originalBroadcast);
         }
 
-        // Recap：插入总集篇占原档。正片 Index 不重编号（1..12 不变），总集篇 Index = 0；
+        // Recap：插入总集篇占原档。正片 EpisodeNo 不重编号（1..12 不变），总集篇 EpisodeNo = 0；
         // 播出槽位 AirSlot 由总集篇占位并整体顺延（1..13 连续）。
         {
             var s = GameState.Restore(JsonConvert.DeserializeObject<GameSnapshot>(snapshotJson)!, Data());
@@ -461,26 +475,29 @@ public class W3Tests
                 Assert.Equal(i + 1, work.Episodes[i].AirSlot); // 播出槽 1..13 连续
             }
 
-            // 正片编号保持 1..12（列表里去掉总集篇后仍按 Index 升序且不重号）。
+            // 正片编号保持 1..12（列表里去掉总集篇后仍按 EpisodeNo 升序且不重号）。
             var regularIndexes = new List<int>();
             foreach (Episode ep in work.Episodes)
             {
-                if (ep.Index > 0)
+                if (ep.EpisodeNo > 0)
                 {
-                    regularIndexes.Add(ep.Index);
+                    regularIndexes.Add(ep.EpisodeNo);
                 }
             }
+
+            // EpisodeId 全局唯一（总集篇也有自己的 ID）。
+            Assert.Equal(work.Episodes.Count, work.Episodes.Select(e => e.EpisodeId).Distinct().Count());
 
             Assert.Equal(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, regularIndexes);
 
             Episode recap = work.Episodes[decisionEpisode - 1];
             Assert.Equal("recap", recap.EpisodeTypeId);
-            Assert.Equal(0, recap.Index); // 总集篇不占制作编号
+            Assert.Equal(0, recap.EpisodeNo); // 总集篇不占制作编号
             Assert.Equal(decisionEpisode, recap.AirSlot); // 但占用播出槽位
             Assert.All(recap.Processes, p => Assert.True(p.IsCompleted));
 
             Episode original = work.Episodes[decisionEpisode]; // 原话紧随总集篇
-            Assert.Equal(decisionEpisode, original.Index); // 编号不变
+            Assert.Equal(decisionEpisode, original.EpisodeNo); // 编号不变
             Assert.Equal(decisionEpisode + 1, original.AirSlot); // 槽位 +1
             Assert.Equal(originalBroadcast + 1, original.BroadcastWeekIndex);
         }
@@ -511,7 +528,8 @@ public class W3Tests
         }
 
         Assert.NotEmpty(state.PendingDecisions);
-        decisionEpisode = state.PendingDecisions[0].EpisodeIndex;
+        int decisionId = state.PendingDecisions[0].EpisodeId;
+        decisionEpisode = state.Works[0].Episodes.Single(e => e.EpisodeId == decisionId).EpisodeNo;
         originalBroadcast = state.Works[0].Episodes[decisionEpisode - 1].BroadcastWeekIndex;
         return JsonConvert.SerializeObject(state.Capture());
     }
@@ -532,9 +550,8 @@ public class W3Tests
         {
             (1, new SetOvertimeCommand { Target = "animation", On = true }),
             (4, new SetOvertimeCommand { Target = "animation", On = false }),
-            (6, new SetEpisodePriorityCommand { WorkId = work.Id, EpisodeIndex = 3, Priority = 5 }),
-            (8, new ReassignStaffCommand { EmployeeId = 8, ProcessId = "script" }), // 井上待命
-            (14, new ReassignStaffCommand { EmployeeId = 8, ProcessId = string.Empty }), // 回池
+            (6, new SetOvertimeCommand { Target = "8", On = true }), // 井上个人加班
+            (14, new SetOvertimeCommand { Target = "8", On = false }),
         };
         RunWeeks(directSim, direct, weeks, DropOption.Delay, plan);
 
@@ -576,7 +593,8 @@ public class W3Tests
         {
             if (state.PendingDecisions.Count > 0)
             {
-                firstDropEpisode = state.PendingDecisions[0].EpisodeIndex;
+                int dropId = state.PendingDecisions[0].EpisodeId;
+                firstDropEpisode = state.Works[0].Episodes.Single(e => e.EpisodeId == dropId).EpisodeNo;
                 break;
             }
 
@@ -584,19 +602,18 @@ public class W3Tests
             state.PendingEvents.Clear();
         }
 
-        // 必须落下（做不完），且首落在季中前期（第 4～6 话）。
-        Assert.InRange(firstDropEpisode, 4, 6);
+        // 必须落下（做不完），且首落在季中前期（第 3～6 话）。
+        Assert.InRange(firstDropEpisode, 3, 6);
     }
 
     [Fact]
     public void Anchor_StandardTeam_DeliversAllWithAtMostOneForced()
     {
-        // v0.4.1 校准：16 周前置（原 30 周存稿 12，无张力）。
-        // 开播存稿 2～6 话 + 最多 1 话强行 = "刚好做得完"的紧平衡。
-        const int preweeks = 16;
+        // v0.4.2 校准：话型负担恢复后，19 人标准团队 + 10 周前置。
+        // 开播存稿 2～5 话 + 最多 1 话强行 = "刚好做得完"的紧平衡。
         var state = NewState();
         ScenarioSetup.AddStandardTeam(state);
-        AnimeWork work = ScenarioSetup.CreateSeason(state, "标准", preweeks);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "标准", ScenarioSetup.StandardPreweeks);
         var sim = new Simulation(state);
 
         // 开播周（AirStartWeekIndex）已完成的話数 = 存稿。
@@ -607,9 +624,9 @@ public class W3Tests
         }
 
         int banked = work.Episodes.Count(e => e.CompletedNotified);
-        Assert.InRange(banked, 2, 6);
+        Assert.InRange(banked, 2, 5);
 
-        RunWeeks(sim, state, 48); // 16 前置 + 12 话 + 播出缓冲
+        RunWeeks(sim, state, 40); // 10 前置 + 12 话 + 播出缓冲
 
         Assert.All(work.Episodes, e => Assert.Equal(DeliveryStatus.Aired, e.DeliveryStatus));
         Assert.True(work.Episodes.Count(e => e.ForcedDelivery) <= 1, "标准团队最多 1 话强行交片。");

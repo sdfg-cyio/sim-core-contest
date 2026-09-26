@@ -12,8 +12,8 @@ namespace AnimeStudio.Core.Sim;
 /// 周为原子单位：本周只推进「周初（上周结束时）依赖已满足」的工序——
 /// 上游周中完成后，下游从下一周开工，不存在同周串联。
 ///
-/// 人员池 + EDF：按工序把职种匹配且未被 ReassignStaff 固定到别处的员工汇成池，
-/// 需求话按（优先级降序, 截止周, 作品 ID, 话数）完全确定排序；
+/// 人员池 + EDF：按工序把职种匹配的全体员工汇成池（v0.4.2 起全员视为一个团队），
+/// 需求话按（截止周, 作品 ID, 播出槽位, EpisodeId）完全确定排序；
 /// 员工产能按排序逐话分配，剩余产能可在同一工序内结转到下一话，不跨工序。
 /// 纯外包工序按 balance.outsourcedWeeklyCapacity 推进。
 ///
@@ -140,15 +140,10 @@ public sealed class PipelineSystem
         }
         else
         {
-            // 人员池：职种匹配且未固定到别处。按员工 ID 排序保证确定性。
+            // 人员池：职种匹配的全体员工（v0.4.2 起全员视为一个团队）。按员工 ID 排序保证确定性。
             var pool = new List<Employee>();
             foreach (Employee employee in _state.Employees)
             {
-                if (employee.OverrideProcessId.Length > 0 && employee.OverrideProcessId != def.Id)
-                {
-                    continue;
-                }
-
                 JobDef? job = _state.Data.GetJob(employee.JobId);
                 if (job is null || !job.Processes.Contains(def.Id))
                 {
@@ -165,7 +160,7 @@ public sealed class PipelineSystem
                 poolOutput += Capacity.WeeklyOutput(employee, _state.Data.Balance, IsOvertime(employee, def.Id));
             }
 
-            // EDF 排序完全确定：优先级降序 → 截止周 → 作品 ID → 话数。
+            // EDF 排序完全确定：截止周 → 作品 ID → 播出槽位 → EpisodeId。
             demand.Sort(CompareDemand);
 
             foreach (Employee employee in pool)
@@ -276,35 +271,29 @@ public sealed class PipelineSystem
         switch (newPhase)
         {
             case ProcessPhase.Waiting:
-                Emit(new ProcessWaitingEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                Emit(new ProcessWaitingEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
             case ProcessPhase.Blocked:
-                Emit(new ProcessBlockedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name, reason));
+                Emit(new ProcessBlockedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name, reason));
                 break;
             case ProcessPhase.InProgress:
-                Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
             case ProcessPhase.Completed:
-                Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
         }
 
         if (!episode.CompletedNotified && AllCompleted(episode))
         {
             episode.CompletedNotified = true;
-            Emit(new EpisodeCompletedEvent(_state.WeekIndex, work.Title, episode.Index));
+            Emit(new EpisodeCompletedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo));
         }
     }
 
     private int CompareDemand(Demand x, Demand y)
     {
-        int c = y.Episode.Priority.CompareTo(x.Episode.Priority);
-        if (c != 0)
-        {
-            return c;
-        }
-
-        c = DeadlineWeek(x.Episode).CompareTo(DeadlineWeek(y.Episode));
+        int c = DeadlineWeek(x.Episode).CompareTo(DeadlineWeek(y.Episode));
         if (c != 0)
         {
             return c;
@@ -316,7 +305,14 @@ public sealed class PipelineSystem
             return c;
         }
 
-        return x.Episode.Index.CompareTo(y.Episode.Index);
+        // 同作品同截止周：按播出槽位（与旧版「话数」排序在无总集篇时等价），再以 EpisodeId 兜底保证全序。
+        c = x.Episode.AirSlot.CompareTo(y.Episode.AirSlot);
+        if (c != 0)
+        {
+            return c;
+        }
+
+        return x.Episode.EpisodeId.CompareTo(y.Episode.EpisodeId);
     }
 
     /// <summary>交片周 = 播出周 − deliveryLeadWeeks；未定档排在最后。</summary>

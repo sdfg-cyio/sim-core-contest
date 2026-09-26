@@ -138,6 +138,35 @@ public class DataLoaderTests
         Assert.Contains(result.Errors, e => e.Contains("balance"));
     }
 
+    [Fact]
+    public void DecimalInBalance_IsRejected()
+    {
+        // v0.4.2：配置数值必须是千分比整数，1.0 这类小数也拒绝（不交给 Newtonsoft 隐式截断）。
+        string temp = Path.Combine(Path.GetTempPath(), "anime-decimal-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            foreach (string file in Directory.GetFiles(FixturePath("data-valid"), "*.json"))
+            {
+                File.Copy(file, Path.Combine(temp, Path.GetFileName(file)));
+            }
+
+            string balancePath = Path.Combine(temp, "balance.json");
+            var balance = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(balancePath));
+            balance["overtimeMultiplier"] = 1.4;
+            File.WriteAllText(balancePath, balance.ToString());
+
+            DataLoadResult result = DataLoader.Load(temp);
+
+            Assert.False(result.Ok);
+            Assert.Contains(result.Errors, e => e.Contains("不允许小数") && e.Contains("overtimeMultiplier"));
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
     private static string FixturePath(string name) => Path.Combine(FindRepoRoot(), "tests", "fixtures", name);
 
     /// <summary>从测试程序集目录向上找仓库根（含 AnimeStudio.sln 的目录）。</summary>

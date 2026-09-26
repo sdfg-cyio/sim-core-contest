@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -35,6 +35,9 @@ public static class SnapshotMigrations
             {
                 case 0:
                     MigrateV0ToV1(snapshot);
+                    break;
+                case 1:
+                    MigrateV1ToV2(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -65,5 +68,73 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 1;
+    }
+
+    /// <summary>
+    /// v1（v0.4.1）→ v2（v0.4.2）：
+    ///   - Episode.Index 改名 EpisodeNo：由 Episode 上的只写别名属性在反序列化时平移，此处无需处理；
+    ///   - 补 Episode.EpisodeId：按作品列表顺序、作品内 AirSlot 升序依次分配 1, 2, 3…（全局唯一，含总集篇）；
+    ///   - PendingDecision.EpisodeIndex（制作编号）→ EpisodeId：在同作品内按 EpisodeNo 查找正片
+    ///     （v1 待决事项只会指向正片；总集篇立即完成、不会落下）。
+    ///   - 已删除字段（Episode.Priority、Employee.OverrideProcessId）反序列化时被忽略。
+    /// </summary>
+    private static void MigrateV1ToV2(GameSnapshot snapshot)
+    {
+        int nextId = 1;
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            var ordered = new System.Collections.Generic.List<Episode>(work.Episodes);
+            // 稳定插入排序（AirSlot 升序）：不依赖 List.Sort 的不稳定实现。
+            for (int i = 1; i < ordered.Count; i++)
+            {
+                Episode current = ordered[i];
+                int j = i - 1;
+                while (j >= 0 && ordered[j].AirSlot > current.AirSlot)
+                {
+                    ordered[j + 1] = ordered[j];
+                    j--;
+                }
+
+                ordered[j + 1] = current;
+            }
+
+            foreach (Episode episode in ordered)
+            {
+                episode.EpisodeId = nextId++;
+            }
+        }
+
+        foreach (PendingDecision decision in snapshot.PendingDecisions)
+        {
+            if (decision.EpisodeId != 0)
+            {
+                continue;
+            }
+
+            foreach (AnimeWork work in snapshot.Works)
+            {
+                if (work.Id != decision.WorkId)
+                {
+                    continue;
+                }
+
+                foreach (Episode episode in work.Episodes)
+                {
+                    if (episode.EpisodeNo == decision.LegacyEpisodeIndex && episode.EpisodeNo > 0)
+                    {
+                        decision.EpisodeId = episode.EpisodeId;
+                        break;
+                    }
+                }
+            }
+
+            if (decision.EpisodeId == 0)
+            {
+                throw new InvalidOperationException(
+                    $"v1→v2 迁移失败：待决事项 {decision.Id} 指向的作品 {decision.WorkId} 第 {decision.LegacyEpisodeIndex} 话不存在。");
+            }
+        }
+
+        snapshot.SchemaVersion = 2;
     }
 }

@@ -20,9 +20,10 @@ namespace AnimeStudio.ConsoleDriver;
 ///                       [--preweeks N] [--on-drop delay|recap|unfinished]
 ///                       [--overtime] [--fingerprint] [--weeks N]
 /// 锚点：
-///   --team min  --preweeks 12            → 做不完，中途落下（待决/强行交片）
-///   --team std  --preweeks 16            → 12 话全部交片（存稿 6，最多 1 话强行）
-///   --team std  --preweeks 16 --overtime → 仍交片，但长期加班疲劳反噬（2 话强行）
+///   --team min  --preweeks 12            → 做不完，第 4 话起落下（待决/强行交片）
+///   --team std  （默认前置 10 周）        → 12 话全部交片（存稿 5，1 话强行）
+///   --team std  --overtime               → 存稿更多，但全程加班疲劳反噬（3 话强行）
+/// （以上为种子 20260926 实测，v0.4.2 数据。）
 /// </summary>
 internal static class Program
 {
@@ -33,7 +34,7 @@ internal static class Program
         int startYear = 2003;
         string dataPath = "data";
         string team = "min";
-        int preweeks = 12;
+        int preweeks = 0;
         string onDrop = "delay";
         bool overtime = false;
         bool fingerprintOnly = false;
@@ -82,6 +83,11 @@ internal static class Program
             maxWeeks = parsedWeeks;
         }
 
+        if (preweeks <= 0)
+        {
+            preweeks = team == "std" ? ScenarioSetup.StandardPreweeks : 12;
+        }
+
         if (maxWeeks <= 0)
         {
             maxWeeks = preweeks + 80;
@@ -122,7 +128,7 @@ internal static class Program
 
         Console.WriteLine($"=== AnimeStudio 控制台驱动（W3：12 话季番）===");
         Console.WriteLine(
-            $"种子 {seed} | 团队 {(team == "std" ? "标准 12 人" : "最小 8 人")} | 开播前 {preweeks} 周 | " +
+            $"种子 {seed} | 团队 {(team == "std" ? "标准" : "最小")} {state.Employees.Count} 人 | 开播前 {preweeks} 周 | " +
             $"落下策略 {dropOption} | 加班 {(overtime ? "全程" : "关")}");
         Console.WriteLine($"作品《{work.Title}》12 话 | 员工 {state.Employees.Count} 人 | 开播周 W{work.AirStartWeekIndex}");
         Console.WriteLine();
@@ -144,9 +150,10 @@ internal static class Program
             while (state.PendingDecisions.Count > 0)
             {
                 PendingDecision decision = state.PendingDecisions[0];
-                dropEpisodes.Add(decision.EpisodeIndex);
+                int episodeNo = FindEpisodeNo(work, decision.EpisodeId);
+                dropEpisodes.Add(episodeNo);
                 Console.WriteLine(
-                    $"  ⚠ 待决：第{decision.EpisodeIndex}话 交片周完成度 {Pct(decision.Completion)} < 70% → 自动选择 {dropOption}");
+                    $"  ⚠ 待决：第{episodeNo}话 交片周完成度 {Pct(decision.Completion)} < 70% → 自动选择 {dropOption}");
                 sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = decision.Id, Option = dropOption });
             }
 
@@ -206,6 +213,20 @@ internal static class Program
         return ComputeSha256(string.Join(",", probes));
     }
 
+    /// <summary>EpisodeId → 制作编号 EpisodeNo（仅用于显示）。</summary>
+    private static int FindEpisodeNo(AnimeWork work, int episodeId)
+    {
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.EpisodeId == episodeId)
+            {
+                return episode.EpisodeNo;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>千分比完成度 → 百分比文本（700 → "70%"）。</summary>
     private static string Pct(int permille) => $"{permille / 10}%";
 
@@ -241,7 +262,7 @@ internal static class Program
         Console.WriteLine($"第 {state.WeekIndex,3} 周  {GameClock.GetDate(state.WeekIndex, state.StartYear)}");
         foreach (Episode episode in work.Episodes)
         {
-            string label = episode.Index == 0 ? " 总集 " : $"第{episode.Index,2}话";
+            string label = episode.EpisodeNo == 0 ? " 总集 " : $"第{episode.EpisodeNo,2}话";
             Console.Write($"  {label}(槽{episode.AirSlot,2}) ");
             foreach (ProcessState process in episode.Processes)
             {
@@ -257,14 +278,14 @@ internal static class Program
         {
             string? line = e switch
             {
-                ProcessStartedEvent started => $"  事件：[{started.ProcessName}] 开工（第{started.EpisodeIndex}话）",
-                ProcessCompletedEvent completed => $"  事件：[{completed.ProcessName}] 完工（第{completed.EpisodeIndex}话）",
-                ProcessWaitingEvent waiting => $"  事件：[{waiting.ProcessName}] 等待上游（第{waiting.EpisodeIndex}话）",
-                ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞·{ReasonName(blocked.Reason)}（第{blocked.EpisodeIndex}话）",
-                EpisodeCompletedEvent done => $"  事件：第{done.EpisodeIndex}话全部完成",
-                DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeIndex}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {Pct(approaching.Completion)}）",
-                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeIndex}话强行交片（完成度 {Pct(forced.Completion)}）",
-                EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeIndex}话播出" +
+                ProcessStartedEvent started => $"  事件：[{started.ProcessName}] 开工（第{started.EpisodeNo}话）",
+                ProcessCompletedEvent completed => $"  事件：[{completed.ProcessName}] 完工（第{completed.EpisodeNo}话）",
+                ProcessWaitingEvent waiting => $"  事件：[{waiting.ProcessName}] 等待上游（第{waiting.EpisodeNo}话）",
+                ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞·{ReasonName(blocked.Reason)}（第{blocked.EpisodeNo}话）",
+                EpisodeCompletedEvent done => $"  事件：第{done.EpisodeNo}话全部完成",
+                DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeNo}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {Pct(approaching.Completion)}）",
+                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）",
+                EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeNo}话播出" +
                     (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty),
                 SpecialBroadcastEvent special => $"  事件：📺 特番播出（《{special.WorkTitle}》延期空出的档期）",
                 _ => null,
@@ -360,7 +381,7 @@ internal static class Program
                     normal++; // 已交片等待播出按正常计
                     break;
                 default:
-                    if (state.PendingDecisions.Any(d => d.EpisodeIndex == episode.Index))
+                    if (state.PendingDecisions.Any(d => d.EpisodeId == episode.EpisodeId))
                     {
                         pending++;
                     }

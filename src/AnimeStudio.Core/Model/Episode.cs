@@ -1,19 +1,34 @@
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace AnimeStudio.Core.Model;
 
 /// <summary>
 /// 单集的生产状态。模拟粒度 = 第几话 × 哪道工序（见 ProcessState）。
 /// 话型卡、角色等配置只存 ID 引用，不持对象引用，序列化和快照都简单。
+/// 三个编号各司其职：
+///   EpisodeId —— 全局唯一身份（含总集篇），Command / 事件 / 待决事项一律用它引用；
+///   EpisodeNo —— 制作编号（第几话），给玩家看，总集篇为 0；
+///   AirSlot   —— 播出顺序（第几个播出）。
 /// </summary>
 public sealed class Episode
 {
-    /// <summary>话数（制作编号），1 起（12 话季番为 1～12）。
-    /// 总集篇等「播出占位但不占制作编号」的插入话为 0；插入总集篇不重编号正片。</summary>
-    public int Index { get; set; }
+    /// <summary>全局唯一 ID（跨作品，1 起），创建时由 ProductionSetup 分配，永不复用、永不改变。</summary>
+    public int EpisodeId { get; set; }
+
+    /// <summary>制作编号（第几话），1 起（12 话季番为 1～12）。
+    /// 总集篇等「播出占位但不占制作编号」的插入话为 0；插入总集篇不重编号正片。仅用于展示，不作引用键。</summary>
+    public int EpisodeNo { get; set; }
+
+    /// <summary>schema v1 字段名兼容：v1 快照里的 "Index" 直接平移到 EpisodeNo（只写不读，v2 起不再输出）。</summary>
+    [JsonProperty("Index")]
+    private int LegacyIndex
+    {
+        set => EpisodeNo = value;
+    }
 
     /// <summary>播出槽位（第几个播出），1 起。总集篇占槽并使后续槽位 +1；延期不改槽位（特番填时间坑，不占槽）。
-    /// 与 Index 分离：总集篇插入后正片编号不变，播出顺序由本字段描述。</summary>
+    /// 与 EpisodeNo 分离：总集篇插入后正片编号不变，播出顺序由本字段描述。</summary>
     public int AirSlot { get; set; }
 
     /// <summary>话型卡 ID（episode_types.json）。</summary>
@@ -27,9 +42,6 @@ public sealed class Episode
 
     /// <summary>播出周（全局周序号）。0 = 未定档。</summary>
     public int BroadcastWeekIndex { get; set; }
-
-    /// <summary>玩家覆盖的优先级（越大越优先；相同优先级才按截止日 EDF）。</summary>
-    public int Priority { get; set; }
 
     /// <summary>交片/播出状态（持久化）。</summary>
     public DeliveryStatus DeliveryStatus { get; set; } = DeliveryStatus.InProduction;

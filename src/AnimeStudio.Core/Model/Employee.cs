@@ -4,7 +4,8 @@ namespace AnimeStudio.Core.Model;
 
 /// <summary>
 /// 员工（含社长）。朴素可变类：模拟状态本身频繁修改，且序列化最省事。
-/// 职种（会什么，长期）与职位（在这部作品里担任什么，每项目重排）分开，职位安排存在 Episode/AnimeWork 侧。
+/// 职种（会什么，长期）决定能进哪些工序的人员池；v0.4.2 起全体员工视为一个团队，
+/// 按工序自动分配（不支持按人固定工序）。团队实体（设计 v0.4）在 v0.5 引入。
 /// </summary>
 public sealed class Employee
 {
@@ -41,9 +42,6 @@ public sealed class Employee
 
     /// <summary>加班开关（员工级；工序级加班见 GameState.OvertimeProcessIds）。</summary>
     public bool IsOvertime { get; set; }
-
-    /// <summary>固定到某道工序（覆盖自动人员池）。空 = 参加人员池按 EDF 自动分配。</summary>
-    public string OverrideProcessId { get; set; } = string.Empty;
 
     /// <summary>风格标签（萌系、动作、机甲……），与题材匹配用。有序、去重由加载/创建侧保证。</summary>
     public List<string> StyleTags { get; } = new();
