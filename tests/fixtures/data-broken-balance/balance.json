@@ -1,31 +1,29 @@
 {
   "speedCurve": [
-    { "x": 0.5, "y": 0.6 },
-    { "x": 1.0, "y": 1.0 },
-    { "x": 1.5, "y": 1.4 }
+    { "x": 500, "y": 600 },
+    { "x": 1000, "y": 1000 }
   ],
   "fatigueCurve": [
-    { "x": 0.0, "y": 1.0 },
-    { "x": 0.5, "y": 0.85 },
-    { "x": 1.0, "y": 0.5 }
+    { "x": 0, "y": 1000 },
+    { "x": 1000, "y": 500 }
   ],
-  "loadMultipliers": [ 0.15, 0.85, 1.0, 1.25, 1.5 ],
+  "loadMultipliers": [ 150, 850, 1000, 1250, 1500 ],
   "baseWeeklyCapacity": {
     "screenwriter": 100,
     "key-animator": 100,
     "inbetweener": 65,
-    "trainee": 1,
     "producer": 0
   },
   "outsourcedWeeklyCapacity": {},
   "fatigueRecoveryPerIdleWeek": 150,
   "normalNetFatiguePerWeek": 20,
   "normalFatigueCap": 300,
-  "overtimeNetFatiguePerWeek": 150,
+  "normalFatigueDeclinePerWeek": 20,
+  "overtimeNetFatiguePerWeek": 100,
   "maxFatigue": 1000,
-  "overtimeMultiplier": 1.4,
+  "overtimeMultiplier": 1400,
   "deliveryLeadWeeks": 0,
   "deadlineWarningWeeks": -1,
-  "forcedDeliveryThreshold": 1.5,
-  "processWeights": { "script": 1, "storyboard": 2 }
+  "forcedDeliveryThreshold": 1500,
+  "processWeights": { "script": 1000, "storyboard": 2000 }
 }

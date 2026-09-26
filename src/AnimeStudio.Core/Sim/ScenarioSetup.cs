@@ -10,7 +10,9 @@ namespace AnimeStudio.Core.Sim;
 /// </summary>
 public static class ScenarioSetup
 {
-    /// <summary>12 话季构成（数值锚点用；混入日常回控制平均负担）。</summary>
+    /// <summary>12 话季构成（数值锚点用；混入日常回控制平均负担）。
+    /// 负载档位于 v0.4.1 校准（转折/高潮 2、泳装/收尾 1）：std 团队 16 周前置下
+    /// 存稿 6 且最多 1 话强行；原转折 3/高潮 4 使尾部话数学上必然 3+ 话强行。</summary>
     public static readonly string[] DefaultSeason =
     {
         "intro",      // 1  引入（load 2）
@@ -20,11 +22,11 @@ public static class ScenarioSetup
         "daily",      // 5  日常（load 1）
         "relationship", // 6 关系回（load 2）
         "event",      // 7  事件（load 2）
-        "turning",    // 8  转折（load 3）
-        "swimsuit",   // 9  泳装回（load 2）
-        "climax",     // 10 高潮（load 4）
+        "turning",    // 8  转折（load 2）
+        "swimsuit",   // 9  泳装回（load 1）
+        "climax",     // 10 高潮（load 2）
         "character",  // 11 角色回（load 2）
-        "finale",     // 12 收尾（load 2）
+        "finale",     // 12 收尾（load 1）
     };
 
     /// <summary>W2 数值锚点团队（最小团队 8 人），配音外包。</summary>

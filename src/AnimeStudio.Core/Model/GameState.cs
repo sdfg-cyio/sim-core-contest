@@ -96,6 +96,7 @@ public sealed class GameState
     {
         return new GameSnapshot
         {
+            SchemaVersion = SnapshotMigrations.CurrentVersion,
             WeekIndex = WeekIndex,
             StartYear = StartYear,
             PipelineRng = PipelineRng.Capture(),
@@ -108,13 +109,15 @@ public sealed class GameState
         };
     }
 
-    /// <summary>从快照恢复（快照通常来自 JSON 反序列化）。</summary>
+    /// <summary>从快照恢复（快照通常来自 JSON 反序列化）。旧版本快照先经迁移链升到当前版本。</summary>
     public static GameState Restore(GameSnapshot snapshot, GameData data)
     {
         if (snapshot is null)
         {
             throw new ArgumentNullException(nameof(snapshot));
         }
+
+        SnapshotMigrations.Migrate(snapshot);
 
         var state = new GameState(snapshot.StartYear, data ?? throw new ArgumentNullException(nameof(data)))
         {

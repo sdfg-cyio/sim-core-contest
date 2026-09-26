@@ -149,7 +149,7 @@ public class PipelineTests
 
         var state = new GameState(2003, 42, load.Data!);
         state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
-        state.AddEmployee(new Employee { Id = 2, Name = "见习生", JobId = "trainee", Speed = 0.5 });
+        state.AddEmployee(new Employee { Id = 2, Name = "见习生", JobId = "trainee", Speed = 500 });
         var sim = new Simulation(state);
         AnimeWork work = ProductionSetup.CreateWork(state, "测试作品", 0, "intro");
 

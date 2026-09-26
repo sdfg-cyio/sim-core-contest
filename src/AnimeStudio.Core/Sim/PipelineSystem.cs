@@ -22,7 +22,8 @@ namespace AnimeStudio.Core.Sim;
 /// 已交片（Delivered/Aired）的话不再投入产能。
 ///
 /// 疲劳在产能计算之后结算：加班 +overtimeNetFatiguePerWeek；正常工时 +normalNetFatiguePerWeek
-/// （封顶 normalFatigueCap，可长期维持）；空闲 −fatigueRecoveryPerIdleWeek。
+/// （封顶 normalFatigueCap，可长期维持；高于封顶时每周 −normalFatigueDeclinePerWeek 逐步回落）；
+/// 空闲 −fatigueRecoveryPerIdleWeek。
 /// </summary>
 public sealed class PipelineSystem
 {
@@ -400,6 +401,11 @@ public sealed class PipelineSystem
                 if (overtime)
                 {
                     employee.Fatigue = Math.Min(balance.MaxFatigue, employee.Fatigue + balance.OvertimeNetFatiguePerWeek);
+                }
+                else if (employee.Fatigue > balance.NormalFatigueCap)
+                {
+                    // 高于正常工时平衡点（长期加班后恢复正常工时）：逐步回落，不瞬间清空。
+                    employee.Fatigue = Math.Max(balance.NormalFatigueCap, employee.Fatigue - balance.NormalFatigueDeclinePerWeek);
                 }
                 else if (employee.Fatigue < balance.NormalFatigueCap)
                 {

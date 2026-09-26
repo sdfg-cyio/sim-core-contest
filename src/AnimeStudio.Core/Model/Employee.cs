@@ -18,25 +18,26 @@ public sealed class Employee
     /// <summary>5 维技能，0～100。</summary>
     public SkillSet Skills { get; set; } = new();
 
-    /// <summary>速度：单位时间产出系数，基准 1.0。</summary>
-    public double Speed { get; set; } = 1.0;
+    /// <summary>速度：单位时间产出系数，千分比（1000 = 1.0）。</summary>
+    public int Speed { get; set; } = 1000;
 
-    /// <summary>稳定性 0～1：发挥波动；低 = 可能神回也可能崩坏。</summary>
-    public double Stability { get; set; } = 0.5;
+    /// <summary>稳定性 0～1000（千分比）：发挥波动；低 = 可能神回也可能崩坏。W4 接入。</summary>
+    public int Stability { get; set; } = 500;
 
-    /// <summary>体力：能扛多久加班。</summary>
-    public double Stamina { get; set; } = 1.0;
+    /// <summary>体力 0～1000（千分比）：能扛多久加班。W4 接入。</summary>
+    public int Stamina { get; set; } = 1000;
 
-    /// <summary>疲劳 0～1000（整数，快照无浮点累加状态）。
-    /// 正常工时每周 +normalNetFatiguePerWeek、封顶 normalFatigueCap（可长期维持）；
+    /// <summary>疲劳 0～maxFatigue（整数，快照无浮点累加状态）。
+    /// 正常工时每周 +normalNetFatiguePerWeek、封顶 normalFatigueCap（可长期维持），
+    /// 高于封顶时每周 -normalFatigueDeclinePerWeek 逐步回落；
     /// 加班每周 +overtimeNetFatiguePerWeek；空闲每周 -fatigueRecoveryPerIdleWeek。</summary>
     public int Fatigue { get; set; }
 
-    /// <summary>士气 0～1。</summary>
-    public double Morale { get; set; } = 0.5;
+    /// <summary>士气 0～1000（千分比）。W4 接入。</summary>
+    public int Morale { get; set; } = 500;
 
-    /// <summary>忠诚 0～1。</summary>
-    public double Loyalty { get; set; } = 0.5;
+    /// <summary>忠诚 0～1000（千分比）。W4 接入。</summary>
+    public int Loyalty { get; set; } = 500;
 
     /// <summary>加班开关（员工级；工序级加班见 GameState.OvertimeProcessIds）。</summary>
     public bool IsOvertime { get; set; }

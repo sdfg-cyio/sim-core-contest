@@ -36,6 +36,7 @@ public static class ProductionSetup
 
             Episode episode = CreateEpisode(state, type, broadcastStartWeekIndex + i);
             episode.Index = i + 1;
+            episode.AirSlot = i + 1;
             work.Episodes.Add(episode);
         }
 
@@ -54,8 +55,8 @@ public static class ProductionSetup
 
         foreach (ProcessDef process in state.Data.Processes)
         {
-            double multiplier = state.Data.Balance.LoadMultipliers[type.Load];
-            int workload = (int)Math.Floor(process.WorkloadPerEpisode * multiplier);
+            int multiplier = state.Data.Balance.LoadMultipliers[type.Load];
+            int workload = (int)((long)process.WorkloadPerEpisode * multiplier / 1000);
             episode.Processes.Add(new ProcessState
             {
                 ProcessId = process.Id,
@@ -66,11 +67,12 @@ public static class ProductionSetup
         return episode;
     }
 
-    /// <summary>生成一话「立即完成」的替换品（总集篇）：全部工序 Completed，不发事件。</summary>
+    /// <summary>生成一话「立即完成」的替换品（总集篇）：全部工序 Completed，不发事件。
+    /// Index = 0（不占制作编号）；AirSlot 由调用方（ScheduleSystem.ResolveDrop）指派。</summary>
     public static Episode CreateCompletedEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex)
     {
         Episode episode = CreateEpisode(state, type, broadcastWeekIndex);
-        episode.Index = 0; // 由调用方插入后统一重编号
+        episode.Index = 0;
         episode.CompletedNotified = true;
         episode.DeadlineWarningNotified = true;
         foreach (ProcessState process in episode.Processes)

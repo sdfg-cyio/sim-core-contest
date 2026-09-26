@@ -17,6 +17,7 @@ namespace AnimeStudio.Core.Tests;
 /// 4 快照读档不重复发事件；5 正常工时疲劳长期稳定；6 完成度 70～99% 强行交片；
 /// 7 完成度 &lt;70% 产生待决并阻塞 Tick；8 三种落下选项的播出周变化；9 命令回放 == 直接运行；
 /// 10 季锚点：最小团队做不完，标准团队刚好做得完。
+/// v0.4.1 追加：11 疲劳高于平衡点逐步回落（不瞬间清空）；12 加班盈亏平衡（短期收益/长期吃亏）。
 /// </summary>
 public class W3Tests
 {
@@ -279,6 +280,89 @@ public class W3Tests
         }
     }
 
+    // ── 11. 疲劳高于平衡点：逐步回落，不瞬间清空（v0.4.1 修复） ────────
+
+    [Fact]
+    public void FatigueAboveCap_DeclinesGradually_NotInstantJump()
+    {
+        // 长期加班后恢复正常工时：疲劳 400 高于平衡点 300 → 每周 −decline 逐步回落。
+        // v0.4 的问题是直接把疲劳当 0 处理（瞬间跳回平衡点），丢失"恢复期"过程。
+        var state = NewState();
+        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        var sim = new Simulation(state);
+        var types = new string[20];
+        Array.Fill(types, "event"); // 20 话 × 100 点脚本，足够支撑多周连续工作
+        AnimeWork work = ProductionSetup.CreateWork(state, "回落", 0, types);
+        Unschedule(work);
+
+        Employee writer = state.Employees[0];
+        writer.Fatigue = 400;
+        int cap = state.Data.Balance.NormalFatigueCap;
+        int decline = state.Data.Balance.NormalFatigueDeclinePerWeek;
+
+        sim.AdvanceWeek();
+        state.PendingEvents.Clear();
+        Assert.Equal(400 - decline, writer.Fatigue); // 单周只回落 decline，不跳变
+
+        // 连续正常工作逐周回落，到平衡点后稳定。
+        int guard = 0;
+        while (writer.Fatigue > cap)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            Assert.True(++guard < 30, "疲劳应在数周内回落到平衡点。");
+        }
+
+        Assert.Equal(cap, writer.Fatigue);
+        sim.AdvanceWeek();
+        state.PendingEvents.Clear();
+        Assert.Equal(cap, writer.Fatigue); // 到平衡点后正常工时长期维持
+    }
+
+    // ── 12. 加班盈亏平衡：短期收益、长期吃亏 ──────────────────────────
+
+    [Fact]
+    public void OvertimeBalance_ShortTermGains_LongTermLoses()
+    {
+        // 盈亏平衡模型（v0.4.1 数据：加班产能 ×1400、加班疲劳 +100/周）：
+        // 前 ~10 周加班周产能高于正常工时（1400×疲劳系数 > 1000×疲劳系数），累计领先 ≈ 230 点；
+        // 疲劳触顶 1000 后加班产能 70/周 &lt; 正常工时平衡产能 91/周（疲劳 300），
+        // 累计优势约第 11~12 周耗尽 → 短期加班划算，长期加班吃亏。
+        Assert.True(
+            WeeksUntilAllScriptsDone(5, overtime: true) < WeeksUntilAllScriptsDone(5, overtime: false),
+            "短期工作量（约 5 周）加班应更快完成。");
+        Assert.True(
+            WeeksUntilAllScriptsDone(60, overtime: true) > WeeksUntilAllScriptsDone(60, overtime: false),
+            "长期工作量（约 60 周）加班应更慢完成。");
+    }
+
+    /// <summary>单编剧做 episodeCount 话脚本（每话 100 点，未定档），返回全部脚本完成所需周数。</summary>
+    private static int WeeksUntilAllScriptsDone(int episodeCount, bool overtime)
+    {
+        var state = NewState();
+        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        var sim = new Simulation(state);
+        var types = new string[episodeCount];
+        Array.Fill(types, "event");
+        AnimeWork work = ProductionSetup.CreateWork(state, "盈亏平衡", 0, types);
+        Unschedule(work);
+
+        if (overtime)
+        {
+            sim.ApplyCommand(new SetOvertimeCommand { Target = "script", On = true });
+        }
+
+        int weeks = 0;
+        while (work.Episodes.Any(e => !e.Processes.Single(p => p.ProcessId == "script").IsCompleted))
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            Assert.True(++weeks < 120, "120 周内应完成全部脚本。");
+        }
+
+        return weeks;
+    }
+
     // ── 6. 完成度 70～99%：强行交片 ────────────────────────────────────
 
     [Fact]
@@ -365,7 +449,8 @@ public class W3Tests
             Assert.Contains(work.SpecialBroadcastWeeks, w => w == originalBroadcast);
         }
 
-        // Recap：插入总集篇占原档，原话顺延重编号。
+        // Recap：插入总集篇占原档。正片 Index 不重编号（1..12 不变），总集篇 Index = 0；
+        // 播出槽位 AirSlot 由总集篇占位并整体顺延（1..13 连续）。
         {
             var s = GameState.Restore(JsonConvert.DeserializeObject<GameSnapshot>(snapshotJson)!, Data());
             new Simulation(s).ApplyCommand(new ResolveDeadlineCommand { DecisionId = 1, Option = DropOption.Recap });
@@ -373,14 +458,30 @@ public class W3Tests
             Assert.Equal(13, work.Episodes.Count);
             for (int i = 0; i < work.Episodes.Count; i++)
             {
-                Assert.Equal(i + 1, work.Episodes[i].Index); // 1..13 连续
+                Assert.Equal(i + 1, work.Episodes[i].AirSlot); // 播出槽 1..13 连续
             }
+
+            // 正片编号保持 1..12（列表里去掉总集篇后仍按 Index 升序且不重号）。
+            var regularIndexes = new List<int>();
+            foreach (Episode ep in work.Episodes)
+            {
+                if (ep.Index > 0)
+                {
+                    regularIndexes.Add(ep.Index);
+                }
+            }
+
+            Assert.Equal(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, regularIndexes);
 
             Episode recap = work.Episodes[decisionEpisode - 1];
             Assert.Equal("recap", recap.EpisodeTypeId);
+            Assert.Equal(0, recap.Index); // 总集篇不占制作编号
+            Assert.Equal(decisionEpisode, recap.AirSlot); // 但占用播出槽位
             Assert.All(recap.Processes, p => Assert.True(p.IsCompleted));
 
-            Episode original = work.Episodes[decisionEpisode]; // 原话现在是第 d+1 话
+            Episode original = work.Episodes[decisionEpisode]; // 原话紧随总集篇
+            Assert.Equal(decisionEpisode, original.Index); // 编号不变
+            Assert.Equal(decisionEpisode + 1, original.AirSlot); // 槽位 +1
             Assert.Equal(originalBroadcast + 1, original.BroadcastWeekIndex);
         }
 
@@ -490,14 +591,26 @@ public class W3Tests
     [Fact]
     public void Anchor_StandardTeam_DeliversAllWithAtMostOneForced()
     {
+        // v0.4.1 校准：16 周前置（原 30 周存稿 12，无张力）。
+        // 开播存稿 2～6 话 + 最多 1 话强行 = "刚好做得完"的紧平衡。
+        const int preweeks = 16;
         var state = NewState();
         ScenarioSetup.AddStandardTeam(state);
-        ScenarioSetup.CreateSeason(state, "标准", preweeks: 30);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "标准", preweeks);
         var sim = new Simulation(state);
 
-        RunWeeks(sim, state, 48); // 30 前置 + 12 话 + 播出缓冲
+        // 开播周（AirStartWeekIndex）已完成的話数 = 存稿。
+        while (state.WeekIndex < work.AirStartWeekIndex)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+        }
 
-        AnimeWork work = state.Works[0];
+        int banked = work.Episodes.Count(e => e.CompletedNotified);
+        Assert.InRange(banked, 2, 6);
+
+        RunWeeks(sim, state, 48); // 16 前置 + 12 话 + 播出缓冲
+
         Assert.All(work.Episodes, e => Assert.Equal(DeliveryStatus.Aired, e.DeliveryStatus));
         Assert.True(work.Episodes.Count(e => e.ForcedDelivery) <= 1, "标准团队最多 1 话强行交片。");
         Assert.Empty(state.PendingDecisions);

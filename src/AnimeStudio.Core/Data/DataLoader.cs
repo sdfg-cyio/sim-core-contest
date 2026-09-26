@@ -291,11 +291,11 @@ public static class DataLoader
         }
         else
         {
-            foreach (double multiplier in balance.LoadMultipliers)
+            foreach (int multiplier in balance.LoadMultipliers)
             {
                 if (multiplier <= 0)
                 {
-                    errors.Add($"[balance] loadMultipliers 每项必须为正数，当前含 {multiplier}。");
+                    errors.Add($"[balance] loadMultipliers 每项必须为正（千分比整数），当前含 {multiplier}。");
                     break;
                 }
             }
@@ -334,6 +334,7 @@ public static class DataLoader
             || balance.NormalNetFatiguePerWeek < 0
             || balance.OvertimeNetFatiguePerWeek < 0
             || balance.NormalFatigueCap < 0
+            || balance.NormalFatigueDeclinePerWeek < 0
             || balance.MaxFatigue <= 0)
         {
             errors.Add("[balance] 疲劳参数不能为负，maxFatigue 必须为正。");
@@ -344,9 +345,9 @@ public static class DataLoader
             errors.Add($"[balance] normalFatigueCap({balance.NormalFatigueCap}) 不能超过 maxFatigue({balance.MaxFatigue})。");
         }
 
-        if (balance.OvertimeMultiplier < 1.0)
+        if (balance.OvertimeMultiplier < 1000)
         {
-            errors.Add($"[balance] overtimeMultiplier 必须 ≥ 1，当前 {balance.OvertimeMultiplier}。");
+            errors.Add($"[balance] overtimeMultiplier 必须 ≥ 1000（千分比），当前 {balance.OvertimeMultiplier}。");
         }
 
         if (balance.DeliveryLeadWeeks < 1)
@@ -359,9 +360,9 @@ public static class DataLoader
             errors.Add($"[balance] deadlineWarningWeeks 不能为负，当前 {balance.DeadlineWarningWeeks}。");
         }
 
-        if (balance.ForcedDeliveryThreshold <= 0 || balance.ForcedDeliveryThreshold > 1)
+        if (balance.ForcedDeliveryThreshold <= 0 || balance.ForcedDeliveryThreshold > 1000)
         {
-            errors.Add($"[balance] forcedDeliveryThreshold 必须在 (0, 1]，当前 {balance.ForcedDeliveryThreshold}。");
+            errors.Add($"[balance] forcedDeliveryThreshold 必须在 (0, 1000]（千分比），当前 {balance.ForcedDeliveryThreshold}。");
         }
 
         // 完成度权重：每道工序都必须出现且为正。
@@ -372,7 +373,7 @@ public static class DataLoader
                 continue;
             }
 
-            if (!balance.ProcessWeights.TryGetValue(process.Id, out double weight))
+            if (!balance.ProcessWeights.TryGetValue(process.Id, out int weight))
             {
                 errors.Add($"[balance] processWeights 缺少工序 {process.Id} 的条目。");
             }
@@ -391,7 +392,7 @@ public static class DataLoader
             }
         }
 
-        foreach (KeyValuePair<string, double> pair in balance.ProcessWeights)
+        foreach (KeyValuePair<string, int> pair in balance.ProcessWeights)
         {
             if (!processIdsHashSet.Contains(pair.Key))
             {
@@ -412,7 +413,7 @@ public static class DataLoader
         {
             if (curve[i].Y <= 0)
             {
-                errors.Add($"[{name}] 控制点的 y（倍率）必须为正数，第 {i} 项 y = {curve[i].Y}。");
+                errors.Add($"[{name}] 控制点的 y（千分比倍率）必须为正数，第 {i} 项 y = {curve[i].Y}。");
             }
 
             if (i > 0 && curve[i].X <= curve[i - 1].X)

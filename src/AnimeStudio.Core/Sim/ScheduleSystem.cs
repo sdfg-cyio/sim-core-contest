@@ -85,12 +85,15 @@ public sealed class ScheduleSystem
             return;
         }
 
-        double completion = WeightedCompletion(episode);
-        if (completion >= _state.Data.Balance.ForcedDeliveryThreshold)
+        (long weighted, long weightSum) = WeightedSums(episode);
+
+        // 阈值判定用交叉相乘（全程整数，无除法边界）：
+        //   Σ(权重 × 完成度‰) ≥ forcedDeliveryThreshold‰ × Σ权重 → 强行交片。
+        if (weightSum > 0 && weighted >= (long)_state.Data.Balance.ForcedDeliveryThreshold * weightSum)
         {
             episode.DeliveryStatus = DeliveryStatus.Delivered;
             episode.ForcedDelivery = true;
-            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.Index, completion));
+            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.Index, (int)(weighted / weightSum)));
             return;
         }
 
@@ -118,7 +121,7 @@ public sealed class ScheduleSystem
             WeekIndex = _state.WeekIndex,
             WorkId = work.Id,
             EpisodeIndex = episode.Index,
-            Completion = completion,
+            Completion = weightSum <= 0 ? 0 : (int)(weighted / weightSum),
         });
     }
 
@@ -158,11 +161,12 @@ public sealed class ScheduleSystem
         switch (option)
         {
             case DropOption.Delay:
-                // 本话起全部播出周后移 1 周；原播出周改播特番。
+                // 本话起（按播出槽位）全部播出周后移 1 周；原播出周改播特番。
+                // 槽位本身不变：被延的话仍是第 N 个播出，特番只填时间坑、不占槽。
                 int originalBroadcast = episode.BroadcastWeekIndex;
                 foreach (Episode ep in work.Episodes)
                 {
-                    if (ep.Index >= episode.Index)
+                    if (ep.AirSlot >= episode.AirSlot)
                     {
                         ep.BroadcastWeekIndex++;
                     }
@@ -172,7 +176,8 @@ public sealed class ScheduleSystem
                 break;
 
             case DropOption.Recap:
-                // 插入一话总集篇占住原播出档，原话及后续顺延。
+                // 插入一话总集篇占住原播出档：总集篇占用原话的播出槽位，
+                // 原话及后续（按播出槽位）槽位 +1、播出周 +1；正片制作编号（Index）不变。
                 EpisodeTypeDef? recapType = state.Data.GetEpisodeType("recap");
                 if (recapType is null)
                 {
@@ -180,14 +185,15 @@ public sealed class ScheduleSystem
                 }
 
                 Episode recap = ProductionSetup.CreateCompletedEpisode(state, recapType, episode.BroadcastWeekIndex);
+                recap.AirSlot = episode.AirSlot;
                 int position = work.Episodes.IndexOf(episode);
                 work.Episodes.Insert(position, recap);
-                for (int i = position; i < work.Episodes.Count; i++)
+                foreach (Episode ep in work.Episodes)
                 {
-                    work.Episodes[i].Index = i + 1;
-                    if (i > position)
+                    if (ep.AirSlot >= recap.AirSlot && !ReferenceEquals(ep, recap))
                     {
-                        work.Episodes[i].BroadcastWeekIndex++;
+                        ep.AirSlot++;
+                        ep.BroadcastWeekIndex++;
                     }
                 }
 
@@ -205,19 +211,32 @@ public sealed class ScheduleSystem
         state.PendingDecisions.Remove(decision);
     }
 
-    /// <summary>工序加权完成度：Σ 权重×完成度 / Σ 权重（权重见 balance.processWeights）。</summary>
-    public double WeightedCompletion(Episode episode)
+    /// <summary>工序加权完成度（千分比整数）：Σ(权重 × 完成度‰) ÷ Σ权重（权重见 balance.processWeights）。</summary>
+    public int WeightedCompletion(Episode episode)
     {
-        double weightSum = 0;
-        double weighted = 0;
+        (long weighted, long weightSum) = WeightedSums(episode);
+        return weightSum <= 0 ? 0 : (int)(weighted / weightSum);
+    }
+
+    /// <summary>
+    /// 加权完成度的整数原料：每道工序完成度‰ = done×1000÷total（向下取整），
+    /// 返回 (Σ 权重×完成度‰, Σ 权重)。阈值判定用两者的交叉相乘，展示用相除。
+    /// </summary>
+    private (long Weighted, long WeightSum) WeightedSums(Episode episode)
+    {
+        long weightSum = 0;
+        long weighted = 0;
         foreach (ProcessState process in episode.Processes)
         {
-            double weight = _state.Data.Balance.ProcessWeights.TryGetValue(process.ProcessId, out double w) ? w : 0;
+            int weight = _state.Data.Balance.ProcessWeights.TryGetValue(process.ProcessId, out int w) ? w : 0;
             weightSum += weight;
-            weighted += weight * process.Completion;
+            if (weight > 0 && process.WorkloadTotal > 0)
+            {
+                weighted += (long)weight * (process.WorkloadDone * 1000 / process.WorkloadTotal);
+            }
         }
 
-        return weightSum <= 0 ? 0 : weighted / weightSum;
+        return (weighted, weightSum);
     }
 
     private static bool AllCompleted(Episode episode)

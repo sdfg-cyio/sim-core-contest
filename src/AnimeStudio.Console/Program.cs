@@ -20,9 +20,9 @@ namespace AnimeStudio.ConsoleDriver;
 ///                       [--preweeks N] [--on-drop delay|recap|unfinished]
 ///                       [--overtime] [--fingerprint] [--weeks N]
 /// 锚点：
-///   --team min  --preweeks 12          → 做不完，中途落下（待决/强行交片）
-///   --team std  --preweeks 30          → 12 话全部交片，0～1 话强行交片
-///   --team std  --preweeks 30 --overtime → 能交片，但员工进入高疲劳
+///   --team min  --preweeks 12            → 做不完，中途落下（待决/强行交片）
+///   --team std  --preweeks 16            → 12 话全部交片（存稿 6，最多 1 话强行）
+///   --team std  --preweeks 16 --overtime → 仍交片，但长期加班疲劳反噬（2 话强行）
 /// </summary>
 internal static class Program
 {
@@ -146,7 +146,7 @@ internal static class Program
                 PendingDecision decision = state.PendingDecisions[0];
                 dropEpisodes.Add(decision.EpisodeIndex);
                 Console.WriteLine(
-                    $"  ⚠ 待决：第{decision.EpisodeIndex}话 交片周完成度 {decision.Completion:P0} < 70% → 自动选择 {dropOption}");
+                    $"  ⚠ 待决：第{decision.EpisodeIndex}话 交片周完成度 {Pct(decision.Completion)} < 70% → 自动选择 {dropOption}");
                 sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = decision.Id, Option = dropOption });
             }
 
@@ -163,8 +163,10 @@ internal static class Program
         string json = JsonConvert.SerializeObject(state.Capture());
         if (fingerprintOnly)
         {
-            Console.WriteLine($"快照指纹（供 Unity 冒烟测试对照）：");
-            Console.WriteLine($"  sha256:{ComputeSha256(json)}");
+            Console.WriteLine("分层指纹（供 Unity 冒烟测试逐层对照，定位差异来源）：");
+            Console.WriteLine($"  rng:      sha256:{RngFingerprint(state)}   （三路 RNG 流状态）");
+            Console.WriteLine($"  curves:   sha256:{CurveFingerprint(state)}   （曲线整数插值探针）");
+            Console.WriteLine($"  snapshot: sha256:{ComputeSha256(json)}   （黄金场景快照）");
         }
         else
         {
@@ -174,6 +176,38 @@ internal static class Program
 
         return 0;
     }
+
+    /// <summary>三路 RNG 流状态指纹：不一致 → 差异在随机数/推进层。</summary>
+    private static string RngFingerprint(GameState state)
+    {
+        string rngJson = JsonConvert.SerializeObject(new
+        {
+            pipeline = state.PipelineRng.Capture(),
+            events = state.EventRng.Capture(),
+            content = state.ContentRng.Capture(),
+        });
+        return ComputeSha256(rngJson);
+    }
+
+    /// <summary>曲线整数插值指纹：对两条曲线做固定探针插值。不一致 → 差异在插值/数值层。</summary>
+    private static string CurveFingerprint(GameState state)
+    {
+        var probes = new List<int>();
+        for (int x = 0; x <= 1600; x += 100)
+        {
+            probes.Add(Capacity.Interpolate(state.Data.Balance.SpeedCurve, x));
+        }
+
+        for (int x = 0; x <= 1000; x += 100)
+        {
+            probes.Add(Capacity.Interpolate(state.Data.Balance.FatigueCurve, x));
+        }
+
+        return ComputeSha256(string.Join(",", probes));
+    }
+
+    /// <summary>千分比完成度 → 百分比文本（700 → "70%"）。</summary>
+    private static string Pct(int permille) => $"{permille / 10}%";
 
     private static int CountCompleted(AnimeWork work)
     {
@@ -207,7 +241,8 @@ internal static class Program
         Console.WriteLine($"第 {state.WeekIndex,3} 周  {GameClock.GetDate(state.WeekIndex, state.StartYear)}");
         foreach (Episode episode in work.Episodes)
         {
-            Console.Write($"  第{episode.Index,2}话 ");
+            string label = episode.Index == 0 ? " 总集 " : $"第{episode.Index,2}话";
+            Console.Write($"  {label}(槽{episode.AirSlot,2}) ");
             foreach (ProcessState process in episode.Processes)
             {
                 ProcessDef def = state.Data.GetProcess(process.ProcessId)!;
@@ -227,8 +262,8 @@ internal static class Program
                 ProcessWaitingEvent waiting => $"  事件：[{waiting.ProcessName}] 等待上游（第{waiting.EpisodeIndex}话）",
                 ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞·{ReasonName(blocked.Reason)}（第{blocked.EpisodeIndex}话）",
                 EpisodeCompletedEvent done => $"  事件：第{done.EpisodeIndex}话全部完成",
-                DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeIndex}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {approaching.Completion:P0}）",
-                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeIndex}话强行交片（完成度 {forced.Completion:P0}）",
+                DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeIndex}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {Pct(approaching.Completion)}）",
+                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeIndex}话强行交片（完成度 {Pct(forced.Completion)}）",
                 EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeIndex}话播出" +
                     (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty),
                 SpecialBroadcastEvent special => $"  事件：📺 特番播出（《{special.WorkTitle}》延期空出的档期）",
@@ -255,12 +290,12 @@ internal static class Program
         if (process.Phase == ProcessPhase.Blocked)
         {
             string reason = ReasonChar(process.BlockReason);
-            return process.WorkloadDone > 0 ? $"堵{reason}{process.Completion:P0}" : $"堵{reason}";
+            return process.WorkloadDone > 0 ? $"堵{reason}{Pct(process.Completion)}" : $"堵{reason}";
         }
 
         if (process.WorkloadDone > 0)
         {
-            return $"{process.Completion:P0}";
+            return Pct(process.Completion);
         }
 
         return "等";

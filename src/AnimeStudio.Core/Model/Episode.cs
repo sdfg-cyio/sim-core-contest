@@ -8,8 +8,13 @@ namespace AnimeStudio.Core.Model;
 /// </summary>
 public sealed class Episode
 {
-    /// <summary>话数，1 起（12 话季番为 1～12；插入总集篇后顺延重编号）。</summary>
+    /// <summary>话数（制作编号），1 起（12 话季番为 1～12）。
+    /// 总集篇等「播出占位但不占制作编号」的插入话为 0；插入总集篇不重编号正片。</summary>
     public int Index { get; set; }
+
+    /// <summary>播出槽位（第几个播出），1 起。总集篇占槽并使后续槽位 +1；延期不改槽位（特番填时间坑，不占槽）。
+    /// 与 Index 分离：总集篇插入后正片编号不变，播出顺序由本字段描述。</summary>
+    public int AirSlot { get; set; }
 
     /// <summary>话型卡 ID（episode_types.json）。</summary>
     public string EpisodeTypeId { get; set; } = string.Empty;

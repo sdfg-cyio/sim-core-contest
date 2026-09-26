@@ -5,12 +5,16 @@ namespace AnimeStudio.Core.Model;
 
 /// <summary>
 /// GameState 的可序列化快照（存档权威数据）。
-/// 序列化使用 Newtonsoft.Json；快照内只有有序 List（员工、作品、话、工序、待决事项），没有字典，
+/// 序列化使用 Newtonsoft.Json；快照内只有有序 List 与整数（员工、作品、话、工序、待决事项），没有字典和浮点，
 /// 序列化文本即规范化形式——双运行对比文本即可验证确定性（不用 GetHashCode）。
-/// 字段只增不改语义，保证旧档可读。
+/// 兼容性由 SchemaVersion + 迁移链保证：读档时 GameState.Restore 调用 SnapshotMigrations 逐级迁移到当前版本；
+/// 字段只增不改语义；每次提升版本时在 tests/fixtures/saves/ 新增对应版本快照（旧的永不删除）。
 /// </summary>
 public sealed class GameSnapshot
 {
+    /// <summary>快照结构版本（SnapshotMigrations.CurrentVersion）。v0.4 及以前的快照无此字段（读入为 0）。</summary>
+    public int SchemaVersion { get; set; }
+
     public int WeekIndex { get; set; }
 
     public int StartYear { get; set; }

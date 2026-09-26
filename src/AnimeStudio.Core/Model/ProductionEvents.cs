@@ -119,9 +119,10 @@ public sealed class DeadlineApproachingEvent : GameEvent
 
 	public int DeadlineWeek { get; }
 
-	public double Completion { get; }
+	/// <summary>当前加权完成度 0～1000（千分比）。</summary>
+	public int Completion { get; }
 
-	public DeadlineApproachingEvent(int weekIndex, string workTitle, int episodeIndex, int deadlineWeek, double completion)
+	public DeadlineApproachingEvent(int weekIndex, string workTitle, int episodeIndex, int deadlineWeek, int completion)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
@@ -138,9 +139,10 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 
 	public int EpisodeIndex { get; }
 
-	public double Completion { get; }
+	/// <summary>交片时加权完成度 0～1000（千分比）。</summary>
+	public int Completion { get; }
 
-	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeIndex, double completion)
+	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeIndex, int completion)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;

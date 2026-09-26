@@ -6,15 +6,20 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 产能公式（纯函数，便于单测与批量模拟复用）。
-/// 个人周产能 = 基础产能[职种] × 速度系数 × 疲劳系数 ×（加班 ? 加班倍率 : 1），向下取整。
+/// 产能公式（纯函数，便于单测与批量模拟复用）。全程整数运算：
+///   个人周产能 = 基础产能[职种] × 速度系数‰ × 疲劳系数‰ ÷ 1000000（再按加班倍率‰ ÷1000），向下取整。
+/// 连乘先乘后除、中间量用 long，保证 .NET / Mono / IL2CPP 逐位一致（浮点在 IL2CPP→clang 下可能被 FMA 融合）。
 /// 未知职种直接抛异常（校验器应保证不发生；运行时兜底）。
 /// 质量不计算，留给 W4。
 /// </summary>
 public static class Capacity
 {
-    /// <summary>分段线性插值。x 超出曲线范围时取端点值。曲线已由 DataLoader 校验（≥2 点、x 严格递增、y 为正）。</summary>
-    public static double Interpolate(List<CurvePoint> curve, double x)
+    /// <summary>
+    /// 分段线性插值（整数千分比版）。x 超出曲线范围时取端点值。
+    /// 曲线已由 DataLoader 校验（≥2 点、x 严格递增、y 为正）。段内公式 y0 + (x−x0)×(y1−y0)÷(x1−x0)，
+    /// 先乘后除（long 中间量），非负值域下即向下取整。
+    /// </summary>
+    public static int Interpolate(List<CurvePoint> curve, int x)
     {
         if (x <= curve[0].X)
         {
@@ -27,15 +32,14 @@ public static class Capacity
             {
                 CurvePoint left = curve[i - 1];
                 CurvePoint right = curve[i];
-                double t = (x - left.X) / (right.X - left.X);
-                return left.Y + t * (right.Y - left.Y);
+                return left.Y + (int)((long)(x - left.X) * (right.Y - left.Y) / (right.X - left.X));
             }
         }
 
         return curve[^1].Y;
     }
 
-    /// <summary>员工个人周产能（点数）。疲劳为 0～1000 整数，曲线输入为 fatigue/1000。</summary>
+    /// <summary>员工个人周产能（点数）。疲劳为 0～maxFatigue 整数，曲线端点自动截断超界输入。</summary>
     public static int WeeklyOutput(Employee employee, BalanceDef balance, bool isOvertime = false)
     {
         if (!balance.BaseWeeklyCapacity.TryGetValue(employee.JobId, out int baseCapacity))
@@ -44,16 +48,14 @@ public static class Capacity
                 $"未知职种 {employee.JobId}：balance.baseWeeklyCapacity 无条目（数据校验应拦截此情况）。");
         }
 
-        double speedFactor = Interpolate(balance.SpeedCurve, employee.Speed);
-        double fatigueFactor = Interpolate(balance.FatigueCurve, Clamp01(employee.Fatigue / 1000.0));
-        double output = baseCapacity * speedFactor * fatigueFactor;
+        int speedFactor = Interpolate(balance.SpeedCurve, employee.Speed);
+        int fatigueFactor = Interpolate(balance.FatigueCurve, employee.Fatigue);
+        long output = (long)baseCapacity * speedFactor * fatigueFactor / 1_000_000;
         if (isOvertime)
         {
-            output *= balance.OvertimeMultiplier;
+            output = output * balance.OvertimeMultiplier / 1000;
         }
 
-        return (int)Math.Floor(output);
+        return (int)output;
     }
-
-    private static double Clamp01(double value) => value < 0 ? 0 : (value > 1 ? 1 : value);
 }

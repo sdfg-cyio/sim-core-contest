@@ -15,6 +15,6 @@ public sealed class PendingDecision
 
     public int EpisodeIndex { get; set; }
 
-    /// <summary>交片时的加权完成度 0～1。</summary>
-    public double Completion { get; set; }
+    /// <summary>交片时的加权完成度 0～1000（千分比）。</summary>
+    public int Completion { get; set; }
 }

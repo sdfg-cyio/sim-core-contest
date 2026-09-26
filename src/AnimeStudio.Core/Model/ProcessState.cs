@@ -29,12 +29,12 @@ public sealed class ProcessState
     public List<Contribution> Contributions { get; set; } = new();
 
     /// <summary>工序质量 0～100，W4 产能/质量公式接入时写入。</summary>
-    public double Quality { get; set; }
+    public int Quality { get; set; }
 
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
-    /// <summary>完成度 0～1，强行交片判定与 UI 进度条用。</summary>
-    public double Completion => WorkloadTotal <= 0 ? 0 : (double)WorkloadDone / WorkloadTotal;
+    /// <summary>完成度 0～1000（千分比，向下取整），UI 进度条用。交片判定走 ScheduleSystem 的整数加权公式。</summary>
+    public int Completion => WorkloadTotal <= 0 ? 0 : WorkloadDone * 1000 / WorkloadTotal;
 }
 
 /// <summary>单个员工对一道工序的累计贡献（点数）。</summary>

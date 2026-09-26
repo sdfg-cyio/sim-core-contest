@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 与 Core 显式同版本锁定，避免传递引用浮动（Unity 冒烟对照的前置条件） -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="..\AnimeStudio.Core\AnimeStudio.Core.csproj" />
   </ItemGroup>
 
