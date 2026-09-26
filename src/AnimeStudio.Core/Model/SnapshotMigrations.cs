@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -38,6 +38,9 @@ public static class SnapshotMigrations
                     break;
                 case 1:
                     MigrateV1ToV2(snapshot);
+                    break;
+                case 2:
+                    MigrateV2ToV3(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -136,5 +139,28 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 2;
+    }
+
+    /// <summary>
+    /// v2（v0.4.2）→ v3（v0.5）：
+    ///   - 补 Teams：v2 全员视为一个团队，补建团队 1（「一号团队」），
+    ///     房间容量 = max(员工数, 20)（20 = v0.5 发布时 balance.startingRoomCapacity，写死以保证迁移结果不随配置变化）；
+    ///   - Employee.TeamId / AnimeWork.TeamId 字段缺失时反序列化默认值即为 1，无需处理；
+    ///   - 班长未设（LeaderId = 0）。
+    /// </summary>
+    private static void MigrateV2ToV3(GameSnapshot snapshot)
+    {
+        if (snapshot.Teams.Count == 0)
+        {
+            int capacity = snapshot.Employees.Count > 20 ? snapshot.Employees.Count : 20;
+            snapshot.Teams.Add(new Team
+            {
+                Id = Team.StartingTeamId,
+                Name = Team.StartingTeamName,
+                RoomCapacity = capacity,
+            });
+        }
+
+        snapshot.SchemaVersion = 3;
     }
 }

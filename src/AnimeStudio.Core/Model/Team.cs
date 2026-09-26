@@ -1,0 +1,29 @@
+namespace AnimeStudio.Core.Model;
+
+/// <summary>
+/// 团队（设计 §4）：一间办公室里的一群人。v0.5 起一个团队 = 一间房，房间容量即团队人数上限。
+/// 作品直接交给团队（AnimeWork.TeamId），团队只用本队成员（Employee.TeamId）排班，团队之间互不干涉。
+/// 成员关系存在员工身上（Employee.TeamId），这里不重复存成员列表，避免两处不一致。
+/// 默契系统暂缓（v0.5 决定不做）。班长只记录，效果 v0.6 随质量系统接入。
+/// </summary>
+public sealed class Team
+{
+    /// <summary>开局自带的一号团队 ID。新员工、新作品默认归属它。</summary>
+    public const int StartingTeamId = 1;
+
+    /// <summary>未分配团队（待命）：不参与任何排班。</summary>
+    public const int NoTeam = 0;
+
+    /// <summary>开局团队名（也用于 v2→v3 迁移补建的默认团队）。</summary>
+    public const string StartingTeamName = "一号团队";
+
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>房间容量：团队人数上限（含班长）。</summary>
+    public int RoomCapacity { get; set; }
+
+    /// <summary>班长员工 ID，0 = 未设。必须是本队成员。</summary>
+    public int LeaderId { get; set; }
+}

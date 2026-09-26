@@ -64,6 +64,9 @@ public sealed class BalanceDef
     /// <summary>交片周完成度达到此千分比（默认 700 = 70%）可强行交片；低于则进入待决（三选一）。</summary>
     public int ForcedDeliveryThreshold { get; set; } = 700;
 
+    /// <summary>开局团队 1 的房间容量（= 人数上限，含班长）。v0.5 起一个团队对应一间房。</summary>
+    public int StartingRoomCapacity { get; set; } = 20;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

@@ -4,12 +4,16 @@ namespace AnimeStudio.Core.Model;
 
 /// <summary>
 /// 员工（含社长）。朴素可变类：模拟状态本身频繁修改，且序列化最省事。
-/// 职种（会什么，长期）决定能进哪些工序的人员池；v0.4.2 起全体员工视为一个团队，
-/// 按工序自动分配（不支持按人固定工序）。团队实体（设计 v0.4）在 v0.5 引入。
+/// 职种（会什么，长期）决定能进哪些工序的人员池；v0.5 起人员池按团队划分（TeamId），
+/// 按工序自动分配（不支持按人固定工序）。
 /// </summary>
 public sealed class Employee
 {
     public int Id { get; set; }
+
+    /// <summary>所属团队 ID（v0.5）。默认开局一号团队；0 = 待命（不参与排班）。
+    /// v2 及以前的存档缺此字段，反序列化时取默认值（一号团队），与迁移创建的默认团队对应。</summary>
+    public int TeamId { get; set; } = Team.StartingTeamId;
 
     public string Name { get; set; } = string.Empty;
 

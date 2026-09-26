@@ -89,3 +89,100 @@ public sealed class ResolveDeadlineCommand : Command
         ScheduleSystem.ResolveDrop(state, decision, Option);
     }
 }
+
+/// <summary>新建团队（开一间新房间）。新团队 Id = 现有最大 Id + 1，初始无成员、无作品。</summary>
+public sealed class CreateTeamCommand : Command
+{
+    public string TeamName { get; set; } = string.Empty;
+
+    public int RoomCapacity { get; set; }
+
+    public override string Name => "create-team";
+
+    public override void Apply(GameState state) => state.AddTeam(TeamName, RoomCapacity);
+}
+
+/// <summary>把作品交给某个团队。TeamId = 0 表示收回（未指派，全部工序 NoStaff）。已有进度保留。</summary>
+public sealed class AssignWorkToTeamCommand : Command
+{
+    public int WorkId { get; set; }
+
+    public int TeamId { get; set; }
+
+    public override string Name => "assign-work";
+
+    public override void Apply(GameState state)
+    {
+        AnimeWork work = state.Works.FirstOrDefault(w => w.Id == WorkId)
+            ?? throw new ArgumentException($"作品不存在：{WorkId}");
+        if (TeamId != Team.NoTeam && state.GetTeam(TeamId) is null)
+        {
+            throw new ArgumentException($"团队不存在：{TeamId}");
+        }
+
+        work.TeamId = TeamId;
+    }
+}
+
+/// <summary>把员工调到某个团队（TeamId = 0 = 待命，不排班）。目标房间满员时拒绝；调走班长会清空原团队班长。</summary>
+public sealed class MoveEmployeeToTeamCommand : Command
+{
+    public int EmployeeId { get; set; }
+
+    public int TeamId { get; set; }
+
+    public override string Name => "move-employee";
+
+    public override void Apply(GameState state)
+    {
+        Employee employee = state.Employees.FirstOrDefault(e => e.Id == EmployeeId)
+            ?? throw new ArgumentException($"员工不存在：{EmployeeId}");
+        if (employee.TeamId == TeamId)
+        {
+            return;
+        }
+
+        if (TeamId != Team.NoTeam)
+        {
+            Team target = state.GetTeam(TeamId) ?? throw new ArgumentException($"团队不存在：{TeamId}");
+            if (state.CountMembers(TeamId) >= target.RoomCapacity)
+            {
+                throw new ArgumentException($"团队 {TeamId}（{target.Name}）房间已满（容量 {target.RoomCapacity}）。");
+            }
+        }
+
+        Team? source = state.GetTeam(employee.TeamId);
+        if (source is not null && source.LeaderId == employee.Id)
+        {
+            source.LeaderId = 0;
+        }
+
+        employee.TeamId = TeamId;
+    }
+}
+
+/// <summary>任命班长（必须是本队成员）。EmployeeId = 0 表示撤销。班长效果 v0.6 随质量系统接入。</summary>
+public sealed class SetTeamLeaderCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public int EmployeeId { get; set; }
+
+    public override string Name => "set-leader";
+
+    public override void Apply(GameState state)
+    {
+        Team team = state.GetTeam(TeamId) ?? throw new ArgumentException($"团队不存在：{TeamId}");
+        if (EmployeeId != 0)
+        {
+            Employee employee = state.Employees.FirstOrDefault(e => e.Id == EmployeeId)
+                ?? throw new ArgumentException($"员工不存在：{EmployeeId}");
+            if (employee.TeamId != TeamId)
+            {
+                throw new ArgumentException($"员工 {EmployeeId} 不是团队 {TeamId} 的成员。");
+            }
+        }
+
+        team.LeaderId = EmployeeId;
+    }
+}

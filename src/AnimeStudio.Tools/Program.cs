@@ -298,6 +298,8 @@ internal static class Program
     private static SeasonResult RunSeasonQuiet(GameData data, ulong seed, int keyAnimators, int inbetweeners, int finishers, int preweeks)
     {
         var state = new GameState(2003, seed, data);
+        // 扫描可能超过默认房间容量：把团队 1 的房间放大到本次人数。
+        state.Teams[0].RoomCapacity = Math.Max(state.Teams[0].RoomCapacity, 2 + keyAnimators + inbetweeners + finishers);
         var sim = new Simulation(state);
         int id = 1;
         void Add(string jobId, int count)

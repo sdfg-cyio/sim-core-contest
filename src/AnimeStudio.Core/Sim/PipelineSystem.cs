@@ -12,7 +12,9 @@ namespace AnimeStudio.Core.Sim;
 /// 周为原子单位：本周只推进「周初（上周结束时）依赖已满足」的工序——
 /// 上游周中完成后，下游从下一周开工，不存在同周串联。
 ///
-/// 人员池 + EDF：按工序把职种匹配的全体员工汇成池（v0.4.2 起全员视为一个团队），
+/// 人员池 + EDF（v0.5 按团队分池）：团队按 Id 升序各自结算，池 = 本队职种匹配的成员，
+/// 需求 = 指派给本队的作品（AnimeWork.TeamId）；团队之间互不借人。待命员工（TeamId = 0）不排班，
+/// 未指派 / 团队不存在的作品全部工序 NoStaff（外包也不推进）。
 /// 需求话按（截止周, 作品 ID, 播出槽位, EpisodeId）完全确定排序；
 /// 员工产能按排序逐话分配，剩余产能可在同一工序内结转到下一话，不跨工序。
 /// 纯外包工序按 balance.outsourcedWeeklyCapacity 推进。
@@ -112,20 +114,26 @@ public sealed class PipelineSystem
             allocated[d.Episode] = 0;
         }
 
-        bool poolEmpty = true;
-        int poolOutput = 0;
+        // 每个团队本工序的池状态（本地临时量，不进快照）。未指派 / 团队不存在的作品视为无人（NoStaff）。
+        var poolEmptyByTeam = new Dictionary<int, bool>();
+        var poolOutputByTeam = new Dictionary<int, int>();
 
         if (def.AllowedJobs.Count == 0)
         {
-            // 纯外包工序：校验器保证有正的外包周产能。
+            // 纯外包工序：每话独立按外包周产能推进（不共享池，无需按团队拆分），校验器保证产能为正。
+            // 仍要求作品已指派给存在的团队（外包需要团队发包）。
             int capacity = _state.Data.Balance.OutsourcedWeeklyCapacity.TryGetValue(def.Id, out int outsourced)
                 ? outsourced
                 : 0;
-            poolEmpty = false;
-            poolOutput = capacity;
+            foreach (Team team in _state.Teams)
+            {
+                poolEmptyByTeam[team.Id] = false;
+                poolOutputByTeam[team.Id] = capacity;
+            }
+
             foreach (Demand d in demand)
             {
-                if (!DepsReady(completedAtStart[d.Episode], def))
+                if (_state.GetTeam(d.Work.TeamId) is null || !DepsReady(completedAtStart[d.Episode], def))
                 {
                     continue;
                 }
@@ -140,68 +148,57 @@ public sealed class PipelineSystem
         }
         else
         {
-            // 人员池：职种匹配的全体员工（v0.4.2 起全员视为一个团队）。按员工 ID 排序保证确定性。
-            var pool = new List<Employee>();
-            foreach (Employee employee in _state.Employees)
-            {
-                JobDef? job = _state.Data.GetJob(employee.JobId);
-                if (job is null || !job.Processes.Contains(def.Id))
-                {
-                    continue;
-                }
-
-                pool.Add(employee);
-            }
-
-            pool.Sort((a, b) => a.Id.CompareTo(b.Id));
-            poolEmpty = pool.Count == 0;
-            foreach (Employee employee in pool)
-            {
-                poolOutput += Capacity.WeeklyOutput(employee, _state.Data.Balance, IsOvertime(employee, def.Id));
-            }
-
             // EDF 排序完全确定：截止周 → 作品 ID → 播出槽位 → EpisodeId。
             demand.Sort(CompareDemand);
 
-            foreach (Employee employee in pool)
+            // 按团队分池（团队按 Id 升序，互不干涉）：团队只用本队成员、只做指派给本队的作品。
+            foreach (Team team in _state.Teams)
             {
-                bool overtime = IsOvertime(employee, def.Id);
-                int remaining = Capacity.WeeklyOutput(employee, _state.Data.Balance, overtime);
-                if (remaining <= 0)
+                var pool = new List<Employee>();
+                foreach (Employee employee in _state.Employees)
                 {
-                    continue;
+                    if (employee.TeamId != team.Id)
+                    {
+                        continue;
+                    }
+
+                    JobDef? job = _state.Data.GetJob(employee.JobId);
+                    if (job is null || !job.Processes.Contains(def.Id))
+                    {
+                        continue;
+                    }
+
+                    pool.Add(employee);
                 }
 
+                pool.Sort((a, b) => a.Id.CompareTo(b.Id));
+                int poolOutput = 0;
+                foreach (Employee employee in pool)
+                {
+                    poolOutput += Capacity.WeeklyOutput(employee, _state.Data.Balance, IsOvertime(employee, def.Id));
+                }
+
+                poolEmptyByTeam[team.Id] = pool.Count == 0;
+                poolOutputByTeam[team.Id] = poolOutput;
+
+                var teamDemand = new List<Demand>();
                 foreach (Demand d in demand)
                 {
-                    if (remaining <= 0)
+                    if (d.Work.TeamId == team.Id)
                     {
-                        break;
+                        teamDemand.Add(d);
                     }
-
-                    if (d.Process.IsCompleted || !DepsReady(completedAtStart[d.Episode], def))
-                    {
-                        continue;
-                    }
-
-                    int alloc = Math.Min(remaining, d.Process.WorkloadTotal - d.Process.WorkloadDone);
-                    if (alloc <= 0)
-                    {
-                        continue;
-                    }
-
-                    d.Process.WorkloadDone += alloc;
-                    AddContribution(d.Process, employee.Id, alloc);
-                    allocated[d.Episode] += alloc;
-                    remaining -= alloc;
-                    worked[employee.Id] = overtime;
                 }
+
+                AllocatePool(def, pool, teamDemand, completedAtStart, allocated, worked);
             }
         }
 
         // 状态迁移与事件：按作品/话自然序遍历，事件顺序确定。
         foreach (AnimeWork work in _state.Works)
         {
+            bool poolEmpty = !poolEmptyByTeam.TryGetValue(work.TeamId, out bool empty) || empty;
+            poolOutputByTeam.TryGetValue(work.TeamId, out int poolOutput);
             foreach (Episode episode in work.Episodes)
             {
                 if (episode.DeliveryStatus != DeliveryStatus.InProduction)
@@ -219,6 +216,51 @@ public sealed class PipelineSystem
                 // 它们仍要走状态迁移（NotStarted/InProgress → Completed 的事件只发一次）。
                 allocated.TryGetValue(episode, out int episodeAllocated);
                 TransitionPhase(work, episode, process, def, completedAtStart[episode], episodeAllocated, poolEmpty, poolOutput);
+            }
+        }
+    }
+
+    /// <summary>员工按 ID 顺序、需求按 EDF 顺序逐话分配；剩余产能在同工序内结转到下一话。</summary>
+    private void AllocatePool(
+        ProcessDef def,
+        List<Employee> pool,
+        List<Demand> demand,
+        Dictionary<Episode, HashSet<string>> completedAtStart,
+        Dictionary<Episode, int> allocated,
+        Dictionary<int, bool> worked)
+    {
+        foreach (Employee employee in pool)
+        {
+            bool overtime = IsOvertime(employee, def.Id);
+            int remaining = Capacity.WeeklyOutput(employee, _state.Data.Balance, overtime);
+            if (remaining <= 0)
+            {
+                continue;
+            }
+
+            foreach (Demand d in demand)
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                if (d.Process.IsCompleted || !DepsReady(completedAtStart[d.Episode], def))
+                {
+                    continue;
+                }
+
+                int alloc = Math.Min(remaining, d.Process.WorkloadTotal - d.Process.WorkloadDone);
+                if (alloc <= 0)
+                {
+                    continue;
+                }
+
+                d.Process.WorkloadDone += alloc;
+                AddContribution(d.Process, employee.Id, alloc);
+                allocated[d.Episode] += alloc;
+                remaining -= alloc;
+                worked[employee.Id] = overtime;
             }
         }
     }

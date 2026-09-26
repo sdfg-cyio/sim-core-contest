@@ -385,6 +385,11 @@ public static class DataLoader
             errors.Add($"[balance] forcedDeliveryThreshold 必须在 (0, 1000]（千分比），当前 {balance.ForcedDeliveryThreshold}。");
         }
 
+        if (balance.StartingRoomCapacity <= 0)
+        {
+            errors.Add($"[balance] startingRoomCapacity 必须为正，当前 {balance.StartingRoomCapacity}。");
+        }
+
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)
         {

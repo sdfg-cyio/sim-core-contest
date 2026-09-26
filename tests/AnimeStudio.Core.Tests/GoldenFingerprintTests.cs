@@ -4,6 +4,7 @@ using System.Text;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace AnimeStudio.Core.Tests;
@@ -20,7 +21,8 @@ public class GoldenFingerprintTests
 {
     private const string ExpectedRng = "fe73c762e6339c8a8bf37b7273cc062515306c2dd574f2420c712ca14528493e";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
-    private const string ExpectedSnapshot = "1017d6a16a4e1b29157c5865b880d444c7ca661d7524f9b137553fc2ef87ec47";
+    // v0.5：快照新增 Teams / TeamId 字段导致变更（模拟结果不变，见 StrippedOfTeamFields 测试）。
+    private const string ExpectedSnapshot = "eb6b43e619da87acc304acdd364878ff79dcce1278118cae189719e00cb31165";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
@@ -30,6 +32,31 @@ public class GoldenFingerprintTests
         Assert.Equal(ExpectedCurves, CurveFingerprint(state));
         Assert.Equal(ExpectedRng, RngFingerprint(state));
         Assert.Equal(ExpectedSnapshot, Sha256(JsonConvert.SerializeObject(state.Capture())));
+    }
+
+    /// <summary>
+    /// v0.5 按团队分池不得改变单团队结果：去掉 v3 新增字段（Teams、Employee/AnimeWork.TeamId）、
+    /// 版本号改回 2 后，快照必须与 v0.4.2 指纹逐字节一致。
+    /// </summary>
+    [Fact]
+    public void MinTeamSeason_StrippedOfTeamFields_MatchesV042Fingerprint()
+    {
+        const string v042Snapshot = "1017d6a16a4e1b29157c5865b880d444c7ca661d7524f9b137553fc2ef87ec47";
+        GameState state = RunGoldenScenario();
+        JObject json = JObject.FromObject(state.Capture());
+        json["SchemaVersion"] = 2;
+        json.Remove("Teams");
+        foreach (JToken employee in json["Employees"]!)
+        {
+            ((JObject)employee).Remove("TeamId");
+        }
+
+        foreach (JToken work in json["Works"]!)
+        {
+            ((JObject)work).Remove("TeamId");
+        }
+
+        Assert.Equal(v042Snapshot, Sha256(json.ToString(Formatting.None)));
     }
 
     /// <summary>与 Console 主循环一致：每周推进后按 Delay 决断全部待决，全部播完即停。</summary>

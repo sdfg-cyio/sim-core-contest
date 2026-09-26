@@ -47,6 +47,7 @@ public class SaveMigrationTests
             Assert.Contains(decision.EpisodeId, ids);
         }
 
+        AssertSingleDefaultTeam(snapshot);
         ContinueRunning(snapshot, 4);
     }
 
@@ -59,15 +60,40 @@ public class SaveMigrationTests
         SnapshotMigrations.Migrate(snapshot);
         Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
 
+        AssertSingleDefaultTeam(snapshot);
         ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void FixtureV3_Loads_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v3.json");
+        Assert.Equal(3, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+
+        AssertSingleDefaultTeam(snapshot);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v2→v3：补建团队 1，全体员工与作品归属团队 1，房间装得下全部员工。</summary>
+    private static void AssertSingleDefaultTeam(GameSnapshot snapshot)
+    {
+        Team team = Assert.Single(snapshot.Teams);
+        Assert.Equal(Team.StartingTeamId, team.Id);
+        Assert.Equal(0, team.LeaderId);
+        Assert.True(team.RoomCapacity >= snapshot.Employees.Count);
+        Assert.All(snapshot.Employees, e => Assert.Equal(Team.StartingTeamId, e.TeamId));
+        Assert.All(snapshot.Works, w => Assert.Equal(Team.StartingTeamId, w.TeamId));
     }
 
     /// <summary>
     /// 生成器：min 团队 + 12 周前置季跑到第 20 周，中途经历落下待决（Delay）与强行交片。
-    /// 已存在的 fixture 拒绝覆盖（已发布快照永不重写）；需要新版本时改文件名。
+    /// 输出 v{CurrentVersion}.json；已存在的 fixture 拒绝覆盖（已发布快照永不重写）。
     /// </summary>
-    [Fact(Skip = "fixture 已生成；需要生成新版本快照时临时移除 Skip")]
-    public void GenerateFixtureV2()
+    [Fact(Skip = "fixture 已生成；升 SchemaVersion 后临时移除 Skip 生成新版本快照")]
+    public void GenerateFixtureForCurrentVersion()
     {
         string path = Path.Combine(TestEnv.FixturePath("saves"), $"v{SnapshotMigrations.CurrentVersion}.json");
         if (File.Exists(path))

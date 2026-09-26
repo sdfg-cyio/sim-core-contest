@@ -43,6 +43,9 @@ public sealed class GameState
     /// <summary>本 tick 产生的事件。驱动层在 tick 结束后统一取走并清空。</summary>
     public List<GameEvent> PendingEvents { get; } = new();
 
+    /// <summary>全部团队（一个团队对应一间房），按 Id 升序。新开局自动创建团队 1。</summary>
+    public List<Team> Teams { get; } = new();
+
     /// <summary>全部在职员工。</summary>
     public List<Employee> Employees { get; } = new();
 
@@ -65,6 +68,12 @@ public sealed class GameState
         PipelineRng = new Rng(seed, StreamPipeline);
         EventRng = new Rng(seed, StreamEvents);
         ContentRng = new Rng(seed, StreamContent);
+        Teams.Add(new Team
+        {
+            Id = Team.StartingTeamId,
+            Name = Team.StartingTeamName,
+            RoomCapacity = data.Balance.StartingRoomCapacity,
+        });
     }
 
     private GameState(int startYear, GameData data)
@@ -89,7 +98,74 @@ public sealed class GameState
             throw new ArgumentException($"未知职种：{employee.JobId}（jobs.json 无此条目）。", nameof(employee));
         }
 
+        if (employee.TeamId != Team.NoTeam)
+        {
+            Team team = GetTeam(employee.TeamId)
+                ?? throw new ArgumentException($"员工 {employee.Id} 指向不存在的团队 {employee.TeamId}。", nameof(employee));
+            if (CountMembers(team.Id) >= team.RoomCapacity)
+            {
+                throw new ArgumentException(
+                    $"团队 {team.Id}（{team.Name}）房间已满（容量 {team.RoomCapacity}），员工 {employee.Id} 无法入队。", nameof(employee));
+            }
+        }
+
         Employees.Add(employee);
+    }
+
+    /// <summary>新建团队（新房间）。Id = 现有最大 Id + 1，保持 Teams 按 Id 升序。</summary>
+    public Team AddTeam(string name, int roomCapacity)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("团队名不能为空。", nameof(name));
+        }
+
+        if (roomCapacity <= 0)
+        {
+            throw new ArgumentException($"房间容量必须为正，当前 {roomCapacity}。", nameof(roomCapacity));
+        }
+
+        int nextId = Team.StartingTeamId;
+        foreach (Team existing in Teams)
+        {
+            if (existing.Id >= nextId)
+            {
+                nextId = existing.Id + 1;
+            }
+        }
+
+        var team = new Team { Id = nextId, Name = name, RoomCapacity = roomCapacity };
+        Teams.Add(team);
+        return team;
+    }
+
+    /// <summary>按 Id 查团队；不存在返回 null。</summary>
+    public Team? GetTeam(int teamId)
+    {
+        foreach (Team team in Teams)
+        {
+            if (team.Id == teamId)
+            {
+                return team;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>团队当前人数（成员关系只存在 Employee.TeamId 上）。</summary>
+    public int CountMembers(int teamId)
+    {
+        int count = 0;
+        foreach (Employee employee in Employees)
+        {
+            if (employee.TeamId == teamId)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public GameSnapshot Capture()
@@ -102,6 +178,7 @@ public sealed class GameState
             PipelineRng = PipelineRng.Capture(),
             EventRng = EventRng.Capture(),
             ContentRng = ContentRng.Capture(),
+            Teams = Teams,
             Employees = Employees,
             Works = Works,
             PendingDecisions = PendingDecisions,
@@ -126,6 +203,7 @@ public sealed class GameState
             EventRng = Rng.FromState(snapshot.EventRng),
             ContentRng = Rng.FromState(snapshot.ContentRng),
         };
+        state.Teams.AddRange(snapshot.Teams);
         state.Employees.AddRange(snapshot.Employees);
         state.Works.AddRange(snapshot.Works);
         state.PendingDecisions.AddRange(snapshot.PendingDecisions);

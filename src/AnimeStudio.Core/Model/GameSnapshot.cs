@@ -25,6 +25,9 @@ public sealed class GameSnapshot
 
     public RngState ContentRng { get; set; }
 
+    /// <summary>团队（v3 起）。按 Id 升序。</summary>
+    public List<Team> Teams { get; set; } = new();
+
     public List<Employee> Employees { get; set; } = new();
 
     public List<AnimeWork> Works { get; set; } = new();

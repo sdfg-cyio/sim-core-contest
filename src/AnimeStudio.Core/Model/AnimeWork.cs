@@ -12,6 +12,10 @@ public sealed class AnimeWork
 
     public string Title { get; set; } = string.Empty;
 
+    /// <summary>负责团队 ID（v0.5）。默认开局一号团队；0 = 未指派（所有工序 NoStaff）。
+    /// v2 及以前的存档缺此字段，反序列化时取默认值（一号团队）。</summary>
+    public int TeamId { get; set; } = Team.StartingTeamId;
+
     /// <summary>各话状态，Index 1 起、有序。</summary>
     public List<Episode> Episodes { get; } = new();
 
