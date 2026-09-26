@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -47,6 +47,9 @@ public static class SnapshotMigrations
                     break;
                 case 4:
                     MigrateV4ToV5(snapshot);
+                    break;
+                case 5:
+                    MigrateV5ToV6(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -267,5 +270,28 @@ public static class SnapshotMigrations
     private static void MigrateV4ToV5(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 5;
+    }
+
+    /// <summary>
+    /// v5（v0.7）→ v6（v0.8 命名空间 ID + 角色）：
+    ///   - Episode.EpisodeTypeId 补 core 命名空间（"intro" → "core:intro"；v5 之前只有 core 数据，已带冒号的不动）；
+    ///   - 事件 ID 在 v0.7 已带 core: 前缀，无需处理；
+    ///   - 新字段取默认值：Characters / Relationships / 作品 Cast、Impressions、Expectations 为空，Episode.CardSwaps = 0。
+    ///     旧档的 Episode.CharacterIds 均为空（v0.8 前没有角色），没有悬空引用。
+    /// </summary>
+    private static void MigrateV5ToV6(GameSnapshot snapshot)
+    {
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.EpisodeTypeId.Length > 0 && episode.EpisodeTypeId.IndexOf(':') < 0)
+                {
+                    episode.EpisodeTypeId = "core:" + episode.EpisodeTypeId;
+                }
+            }
+        }
+
+        snapshot.SchemaVersion = 6;
     }
 }

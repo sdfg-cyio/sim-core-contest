@@ -31,13 +31,16 @@ public sealed class PendingIncident
 
     public string ProcessId { get; set; } = string.Empty;
 
+    /// <summary>对象角色（fanDemand，v0.8；无则 0）。</summary>
+    public int CharacterId { get; set; }
+
     /// <summary>冷却对象键（同 IncidentCooldown.TargetKey）。</summary>
     public string TargetKey { get; set; } = string.Empty;
 
     /// <summary>
     /// 追溯码：触发它的玩家决定。
     /// overtime:employee / overtime:process:&lt;工序&gt;（加班开关）、schedule（定档）、staffing（团队人员配置）、
-    /// incident:&lt;事件实例 Id&gt;（之前某次事件的选择）、initial（开局状态）。
+    /// incident:&lt;事件实例 Id&gt;（之前某次事件的选择）、composition（系列构成：话型卡与主角色安排，v0.8）、initial（开局状态）。
     /// </summary>
     public string Cause { get; set; } = string.Empty;
 

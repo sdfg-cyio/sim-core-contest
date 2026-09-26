@@ -15,6 +15,7 @@ namespace AnimeStudio.Core.Sim;
 ///   播出：到达播出周时发出 EpisodeAired（带强行/未完成标记）。
 ///   特番：延期空出的原播出周改播特番（SpecialBroadcastWeeks）。
 ///   质量（v0.6）：正常交片 / 强行交片 / 未完成版三处交片点调用 QualitySystem.SettleEpisode 结算单话五维质量。
+///   人气（v0.8）：每播出一话正片调用 PopularitySystem.OnEpisodeAired。
 /// </summary>
 public sealed class ScheduleSystem
 {
@@ -74,6 +75,7 @@ public sealed class ScheduleSystem
                 episode.DeliveryStatus = DeliveryStatus.Aired;
                 Emit(new EpisodeAiredEvent(
                     _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
+                PopularitySystem.OnEpisodeAired(_state, work, episode);
             }
         }
 
@@ -183,7 +185,7 @@ public sealed class ScheduleSystem
             case DropOption.Recap:
                 // 插入一话总集篇占住原播出档：总集篇占用原话的播出槽位，
                 // 原话及后续（按播出槽位）槽位 +1、播出周 +1；正片制作编号（EpisodeNo）不变；总集篇分配新 EpisodeId。
-                EpisodeTypeDef? recapType = state.Data.GetEpisodeType("recap");
+                EpisodeTypeDef? recapType = state.Data.GetEpisodeType(EpisodeTypeIds.Recap);
                 if (recapType is null)
                 {
                     throw new InvalidOperationException("缺少 recap 话型卡（episode_types.json）。");

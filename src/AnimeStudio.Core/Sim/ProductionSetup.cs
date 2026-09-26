@@ -56,16 +56,55 @@ public static class ProductionSetup
 
         foreach (ProcessDef process in state.Data.Processes)
         {
-            int multiplier = state.Data.Balance.LoadMultipliers[type.Load];
-            int workload = (int)((long)process.WorkloadPerEpisode * multiplier / 1000);
             episode.Processes.Add(new ProcessState
             {
                 ProcessId = process.Id,
-                WorkloadTotal = workload,
+                WorkloadTotal = Workload(state, process, type),
             });
         }
 
         return episode;
+    }
+
+    /// <summary>一话某工序的工作量 = workloadPerEpisode × loadMultipliers[话型负担] ÷ 1000（向下取整）。</summary>
+    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type)
+    {
+        int multiplier = state.Data.Balance.LoadMultipliers[type.Load];
+        return (int)((long)process.WorkloadPerEpisode * multiplier / 1000);
+    }
+
+    /// <summary>把角色加入作品演员表（v0.8）。角色必须存在，同一角色不能重复加入。</summary>
+    public static void AddToCast(GameState state, AnimeWork work, int characterId, CastRole role)
+    {
+        if (state.GetCharacter(characterId) is null)
+        {
+            throw new ArgumentException($"角色不存在：{characterId}");
+        }
+
+        if (work.Cast.Exists(m => m.CharacterId == characterId))
+        {
+            throw new ArgumentException($"角色 {characterId} 已在《{work.Title}》的演员表中。");
+        }
+
+        work.Cast.Add(new CastMember { CharacterId = characterId, Role = role });
+    }
+
+    /// <summary>
+    /// 立项时指定某话主角色（v0.8，不算换卡）。人数必须等于话型卡 requiredCharacters，且都是本作演员；
+    /// 播出期改主角色请用 SwapEpisodeCardCommand。
+    /// </summary>
+    public static void SetFeatured(GameState state, AnimeWork work, Episode episode, params int[] characterIds)
+    {
+        EpisodeTypeDef type = state.Data.GetEpisodeType(episode.EpisodeTypeId)
+            ?? throw new InvalidOperationException($"话型卡不存在：{episode.EpisodeTypeId}");
+        string? error = CardSystem.ValidateCharacters(work, type, characterIds);
+        if (error is not null)
+        {
+            throw new ArgumentException(error);
+        }
+
+        episode.CharacterIds.Clear();
+        episode.CharacterIds.AddRange(characterIds);
     }
 
     /// <summary>生成一话「立即完成」的替换品（总集篇）：全部工序 Completed，不发事件。

@@ -408,12 +408,26 @@ internal static class Program
     /// <summary>validate [data 路径]（默认 ./data）。结构校验走 Core/Data 加载器。</summary>
     private static int RunValidate(string[] args)
     {
-        string dataPath = args.Length > 1 && !args[1].StartsWith('-') ? args[1] : "data";
-        DataLoadResult result = DataLoader.Load(dataPath);
+        // validate [基础目录] [叠加目录…]：v0.8 起可以一次校验叠加后的结果（Mod 作者用）。
+        var dataPaths = new List<string>();
+        for (int i = 1; i < args.Length && !args[i].StartsWith('-'); i++)
+        {
+            dataPaths.Add(args[i]);
+        }
+
+        if (dataPaths.Count == 0)
+        {
+            dataPaths.Add("data");
+        }
+
+        DataLoadResult result = DataLoader.Load(dataPaths.ToArray());
 
         if (result.Ok)
         {
-            Console.WriteLine($"数据校验通过：{result.Data!.EpisodeTypes.Count} 张话型卡，{result.Data.Processes.Count} 道工序。");
+            GameData data = result.Data!;
+            Console.WriteLine(
+                $"数据校验通过（{string.Join(" + ", data.Namespaces)}）：{data.EpisodeTypes.Count} 张话型卡，{data.Processes.Count} 道工序，" +
+                $"{data.Incidents.Count} 个事件，{data.Archetypes.Count} 个角色原型，{data.AudienceNotes.Count} 条观众印象规则。");
             return 0;
         }
 
@@ -452,6 +466,6 @@ internal static class Program
         Console.WriteLine("  simulate  场景模拟器：simulate --team min|std --preweeks N --on-drop delay --report bottleneck");
         Console.WriteLine("  sweep     参数扫描：原画×前置二维表 + 加班 1～12 周盈亏（等价 simulate --sweep）");
         Console.WriteLine("  preview   评论区预览器（W7）");
-        Console.WriteLine("  validate  数据校验器：validate [data 路径]");
+        Console.WriteLine("  validate  数据校验器：validate [基础目录] [叠加目录…]");
     }
 }

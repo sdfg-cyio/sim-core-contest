@@ -67,6 +67,12 @@ public sealed class GameState
     /// <summary>事件冷却（v0.7）。</summary>
     public List<IncidentCooldown> IncidentCooldowns { get; } = new();
 
+    /// <summary>角色（v0.8，跨作品保留），按 Id 升序。</summary>
+    public List<Character> Characters { get; } = new();
+
+    /// <summary>角色关系热度（v0.8），按 (A, B) 创建顺序；A &lt; B。</summary>
+    public List<Relationship> Relationships { get; } = new();
+
     /// <summary>命令日志（含周序号），调试回放用。不进快照。</summary>
     public List<CommandLogEntry> CommandLog { get; } = new();
 
@@ -177,6 +183,69 @@ public sealed class GameState
         return count;
     }
 
+    /// <summary>新建角色（Id = 现有最大 + 1）。原型必须存在于 archetypes.json。</summary>
+    public Character AddCharacter(string name, string archetypeId, params string[] tags)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("角色名不能为空。", nameof(name));
+        }
+
+        ArchetypeDef archetype = Data.GetArchetype(archetypeId)
+            ?? throw new ArgumentException($"未知角色原型：{archetypeId}（archetypes.json 无此条目）。", nameof(archetypeId));
+
+        int nextId = 1;
+        foreach (Character existing in Characters)
+        {
+            if (existing.Id >= nextId)
+            {
+                nextId = existing.Id + 1;
+            }
+        }
+
+        var character = new Character { Id = nextId, Name = name, ArchetypeId = archetype.Id };
+        character.Tags.AddRange(tags ?? new string[0]);
+        Characters.Add(character);
+        return character;
+    }
+
+    /// <summary>按 Id 查角色；不存在返回 null。</summary>
+    public Character? GetCharacter(int characterId)
+    {
+        foreach (Character character in Characters)
+        {
+            if (character.Id == characterId)
+            {
+                return character;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>取两人的关系（顺序无关）；不存在且 create 为 true 时新建（热度 0）。</summary>
+    public Relationship? GetRelationship(int a, int b, bool create)
+    {
+        int lo = Math.Min(a, b);
+        int hi = Math.Max(a, b);
+        foreach (Relationship relationship in Relationships)
+        {
+            if (relationship.CharacterA == lo && relationship.CharacterB == hi)
+            {
+                return relationship;
+            }
+        }
+
+        if (!create)
+        {
+            return null;
+        }
+
+        var created = new Relationship { CharacterA = lo, CharacterB = hi };
+        Relationships.Add(created);
+        return created;
+    }
+
     public GameSnapshot Capture()
     {
         return new GameSnapshot
@@ -195,6 +264,8 @@ public sealed class GameState
             PendingIncidents = PendingIncidents,
             IncidentLog = IncidentLog,
             IncidentCooldowns = IncidentCooldowns,
+            Characters = Characters,
+            Relationships = Relationships,
         };
     }
 
@@ -223,6 +294,8 @@ public sealed class GameState
         state.PendingIncidents.AddRange(snapshot.PendingIncidents);
         state.IncidentLog.AddRange(snapshot.IncidentLog);
         state.IncidentCooldowns.AddRange(snapshot.IncidentCooldowns);
+        state.Characters.AddRange(snapshot.Characters);
+        state.Relationships.AddRange(snapshot.Relationships);
         return state;
     }
 }

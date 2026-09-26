@@ -18,7 +18,7 @@ namespace AnimeStudio.ConsoleDriver;
 /// 用法：
 ///   AnimeStudio.Console [--seed N] [--year N] [--data 路径] [--team min|std]
 ///                       [--preweeks N] [--on-drop delay|recap|unfinished]
-///                       [--overtime] [--fingerprint] [--weeks N]
+///                       [--overtime] [--fingerprint] [--weeks N] [--mods 目录1,目录2]
 /// 锚点：
 ///   --team min  --preweeks 12            → 做不完，第 4 话起落下（待决/强行交片）
 ///   --team std  （默认前置 10 周）        → 12 话全部交片（存稿 5，1 话强行）
@@ -53,6 +53,13 @@ internal static class Program
         if (options.TryGetValue("data", out string? path) && !string.IsNullOrWhiteSpace(path))
         {
             dataPath = path;
+        }
+
+        // v0.8：--mods 目录1,目录2 按顺序叠加在基础数据之上。
+        var dataPaths = new List<string> { dataPath };
+        if (options.TryGetValue("mods", out string? modsText) && !string.IsNullOrWhiteSpace(modsText))
+        {
+            dataPaths.AddRange(modsText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         }
 
         if (options.TryGetValue("team", out string? teamText))
@@ -93,7 +100,7 @@ internal static class Program
             maxWeeks = preweeks + 80;
         }
 
-        DataLoadResult loadResult = DataLoader.Load(dataPath);
+        DataLoadResult loadResult = DataLoader.Load(dataPaths.ToArray());
         if (!loadResult.Ok)
         {
             Console.WriteLine($"数据加载失败（{loadResult.Errors.Count} 个错误）：");
@@ -131,6 +138,12 @@ internal static class Program
             $"种子 {seed} | 团队 {(team == "std" ? "标准" : "最小")} {state.Employees.Count} 人 | 开播前 {preweeks} 周 | " +
             $"落下策略 {dropOption} | 加班 {(overtime ? "全程" : "关")}");
         Console.WriteLine($"作品《{work.Title}》12 话 | 员工 {state.Employees.Count} 人 | 开播周 W{work.AirStartWeekIndex}");
+        if (state.Data.Namespaces.Count > 1)
+        {
+            Console.WriteLine($"数据包：{string.Join(" + ", state.Data.Namespaces)}");
+        }
+
+        PrintCast(state, work);
         PrintForecast(ForecastSystem.Run(state, work.Id, dropOption));
         Console.WriteLine();
 
@@ -297,6 +310,11 @@ internal static class Program
                 IncidentTriggeredEvent triggered => $"  事件：❗ #{triggered.PendingId} {triggered.IncidentName}——{triggered.Reason}",
                 IncidentResolvedEvent resolved => $"  事件：#{resolved.PendingId} 处理为「{resolved.ChoiceName}」" +
                     (resolved.AutoResolved ? "（未处理，默认选项）" : string.Empty),
+                PopularityChangedEvent popularity => $"  人气：第{popularity.EpisodeNo}话后 " + string.Join("  ", popularity.Entries.Select(p =>
+                    $"{p.Rank}.{p.Name} {p.Popularity}(+{p.Gain}){(p.Featured ? "★" : string.Empty)}{RankMove(p)}")),
+                EpisodeCardSwappedEvent swapped => $"  事件：🔁 第{swapped.EpisodeNo}话换卡 {TypeName(state, swapped.OldTypeId)} → {TypeName(state, swapped.NewTypeId)}" +
+                    (swapped.DisappointedCharacterIds.Count > 0 ? $"（{string.Join("、", swapped.DisappointedCharacterIds.Select(id => state.GetCharacter(id)?.Name))} 的粉丝失望）" : string.Empty),
+                AudienceReactionEvent reaction => $"  观众印象：{Notes(state, reaction.Impressions)}\n  期待清单：{Notes(state, reaction.Expectations)}",
                 _ => null,
             };
 
@@ -363,14 +381,44 @@ internal static class Program
         return flags + schedule;
     }
 
+    /// <summary>话号列表 → "第 4、5 话（2 话）"；空列表 → "无"。</summary>
+    private static string EpisodeList(List<int> episodeNos) =>
+        episodeNos.Count == 0 ? "无" : $"第 {string.Join("、", episodeNos)} 话（{episodeNos.Count} 话）";
+
+    private static string RankMove(PopularityEntry entry) =>
+        entry.Rank < entry.PreviousRank ? "▲" : entry.Rank > entry.PreviousRank ? "▼" : string.Empty;
+
+    private static string TypeName(GameState state, string typeId) => state.Data.GetEpisodeType(typeId)?.Name ?? typeId;
+
+    private static string Notes(GameState state, IReadOnlyList<AudienceNote> notes) =>
+        notes.Count == 0 ? "（无）" : string.Join("；", notes.Select(n => AudienceSystem.Render(state, n)));
+
+    /// <summary>演员表与各话主角色（v0.8）。</summary>
+    private static void PrintCast(GameState state, AnimeWork work)
+    {
+        if (work.Cast.Count == 0)
+        {
+            return;
+        }
+
+        Console.WriteLine("演员：" + string.Join("、", work.Cast.Select(m =>
+        {
+            Character c = state.GetCharacter(m.CharacterId)!;
+            return $"{c.Name}（{m.Role}，{state.Data.GetArchetype(c.ArchetypeId)?.Name}）";
+        })));
+        Console.WriteLine("系列构成：" + string.Join(" ", work.Episodes.Select(e =>
+            $"{e.EpisodeNo}{TypeName(state, e.EpisodeTypeId)}" +
+            (e.CharacterIds.Count > 0 ? "·" + string.Join("×", e.CharacterIds.Select(id => state.GetCharacter(id)?.Name)) : string.Empty))));
+    }
+
     /// <summary>定档预测（副本试跑，不影响本局）。</summary>
     private static void PrintForecast(ScheduleForecast forecast)
     {
         Console.WriteLine(
             $"定档预测（试跑 {forecast.WeeksSimulated} 周{(forecast.Completed ? string.Empty : "，未播完")}）：" +
             $"开播存稿 {Math.Max(0, forecast.BankedAtAirStart)} 话，" +
-            $"落下 {(forecast.DroppedEpisodeNos.Count > 0 ? string.Join("、", forecast.DroppedEpisodeNos) : "无")}，" +
-            $"强行交片 {(forecast.ForcedEpisodeNos.Count > 0 ? string.Join("、", forecast.ForcedEpisodeNos) : "无")}，" +
+            $"落下 {EpisodeList(forecast.DroppedEpisodeNos)}，" +
+            $"强行交片 {EpisodeList(forecast.ForcedEpisodeNos)}，" +
             $"预计评价 {forecast.Evaluation}" +
             (forecast.SoftRuleIds.Count > 0 ? $"（软规则：{string.Join("、", forecast.SoftRuleIds)}）" : string.Empty));
     }
@@ -433,6 +481,17 @@ internal static class Program
                 Console.WriteLine(
                     $"  W{incident.WeekIndex} #{incident.Id} {incident.IncidentId} [{incident.Cause}] → {incident.ChoiceId}" +
                     (incident.AutoResolved ? "（默认）" : string.Empty));
+            }
+        }
+
+        if (work.Cast.Count > 0)
+        {
+            Console.WriteLine("角色人气（关注度 + 长期喜爱）：" + string.Join("、", PopularitySystem.RankCast(state, work).Select(c =>
+                $"{c.Name} {c.Popularity}（{c.Attention}+{c.Affection}，主角色 {c.FeaturedEpisodes} 话）")));
+            if (work.Evaluated)
+            {
+                Console.WriteLine($"观众印象：{Notes(state, work.Impressions)}");
+                Console.WriteLine($"期待清单：{Notes(state, work.Expectations)}");
             }
         }
 

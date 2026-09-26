@@ -6,6 +6,7 @@ namespace AnimeStudio.Core.Data;
 /// <summary>
 /// 加载完成并通过校验的全部配置。加载后只读。
 /// 遍历一律用 List（Processes 保证按 Order 有序），不做字典遍历。
+/// 内容类 ID（话型卡、事件、原型、观众印象）为 "namespace:key"；查询时不带冒号视为 core（见 ContentIds）。
 /// </summary>
 public sealed class GameData
 {
@@ -26,6 +27,17 @@ public sealed class GameData
     public List<IncidentDef> Incidents { get; } = new();
 
     private readonly Dictionary<string, IncidentDef> _incidentById = new();
+
+    /// <summary>角色原型（v0.8）。archetypes.json 缺失时为空。</summary>
+    public List<ArchetypeDef> Archetypes { get; } = new();
+
+    private readonly Dictionary<string, ArchetypeDef> _archetypeById = new();
+
+    /// <summary>观众印象 / 期待清单规则（v0.8，文件顺序即判定顺序）。audience_notes.json 缺失时为空。</summary>
+    public List<AudienceNoteDef> AudienceNotes { get; } = new();
+
+    /// <summary>已加载的数据包命名空间，按叠加顺序（第一个为基础包）。</summary>
+    public List<string> Namespaces { get; } = new();
 
     /// <summary>加载完成后由 DataLoader 调用，构建索引并保证工序按 Order 有序。重复 ID 在校验阶段已拦截。</summary>
     internal void BuildIndexes()
@@ -53,13 +65,21 @@ public sealed class GameData
         {
             _incidentById[def.Id] = def;
         }
+
+        foreach (ArchetypeDef def in Archetypes)
+        {
+            _archetypeById[def.Id] = def;
+        }
     }
 
     public IncidentDef? GetIncident(string id) =>
-        _incidentById.TryGetValue(id, out IncidentDef? def) ? def : null;
+        _incidentById.TryGetValue(ContentIds.Qualify(id), out IncidentDef? def) ? def : null;
 
     public EpisodeTypeDef? GetEpisodeType(string id) =>
-        _episodeTypeById.TryGetValue(id, out EpisodeTypeDef? def) ? def : null;
+        _episodeTypeById.TryGetValue(ContentIds.Qualify(id), out EpisodeTypeDef? def) ? def : null;
+
+    public ArchetypeDef? GetArchetype(string id) =>
+        _archetypeById.TryGetValue(ContentIds.Qualify(id), out ArchetypeDef? def) ? def : null;
 
     public ProcessDef? GetProcess(string id) =>
         _processById.TryGetValue(id, out ProcessDef? def) ? def : null;

@@ -491,7 +491,7 @@ public class W3Tests
             Assert.Equal(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, regularIndexes);
 
             Episode recap = work.Episodes[decisionEpisode - 1];
-            Assert.Equal("recap", recap.EpisodeTypeId);
+            Assert.Equal(EpisodeTypeIds.Recap, recap.EpisodeTypeId);
             Assert.Equal(0, recap.EpisodeNo); // 总集篇不占制作编号
             Assert.Equal(decisionEpisode, recap.AirSlot); // 但占用播出槽位
             Assert.All(recap.Processes, p => Assert.True(p.IsCompleted));

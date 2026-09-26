@@ -239,7 +239,7 @@ public class IncidentTests
     {
         GameData data = TestEnv.LoadRealData();
 
-        Assert.Equal(6, data.Incidents.Count);
+        Assert.Equal(7, data.Incidents.Count);
         foreach (IncidentDef def in data.Incidents)
         {
             Assert.Contains(def.Choices, c => c.Id == def.Default);
@@ -378,7 +378,7 @@ public class IncidentTests
     {
         Assert.False(string.IsNullOrEmpty(incident.Cause), $"事件 #{incident.Id} {incident.IncidentId} 缺少追溯码");
         Assert.False(string.IsNullOrEmpty(incident.Reason));
-        bool known = incident.Cause is "schedule" or "staffing" or "initial" or "overtime:employee" or "overtime:history"
+        bool known = incident.Cause is "schedule" or "staffing" or "composition" or "initial" or "overtime:employee" or "overtime:history"
             || incident.Cause.StartsWith("overtime:process:", StringComparison.Ordinal)
             || incident.Cause.StartsWith("incident:", StringComparison.Ordinal);
         Assert.True(known, $"未知追溯码：{incident.Cause}");

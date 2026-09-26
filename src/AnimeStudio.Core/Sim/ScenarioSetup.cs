@@ -1,4 +1,5 @@
-using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 
 namespace AnimeStudio.Core.Sim;
@@ -14,18 +15,18 @@ public static class ScenarioSetup
     /// 负担为 v0.4 设计值（v0.4.2 恢复，不再为凑锚点改话型卡）。</summary>
     public static readonly string[] DefaultSeason =
     {
-        "intro",      // 1  引入（load 2）
-        "daily",      // 2  日常（load 1）
-        "event",      // 3  事件（load 2）
-        "character",  // 4  角色回（load 2）
-        "daily",      // 5  日常（load 1）
-        "relationship", // 6 关系回（load 2）
-        "event",      // 7  事件（load 2）
-        "turning",    // 8  转折（load 3）
-        "swimsuit",   // 9  泳装回（load 2）
-        "climax",     // 10 高潮（load 4）
-        "character",  // 11 角色回（load 2）
-        "finale",     // 12 收尾（load 2）
+        EpisodeTypeIds.Intro,        // 1  引入（load 2）
+        EpisodeTypeIds.Daily,        // 2  日常（load 1）
+        EpisodeTypeIds.Event,        // 3  事件（load 2）
+        EpisodeTypeIds.Character,    // 4  角色回（load 2）
+        EpisodeTypeIds.Daily,        // 5  日常（load 1）
+        EpisodeTypeIds.Relationship, // 6  关系回（load 2）
+        EpisodeTypeIds.Event,        // 7  事件（load 2）
+        EpisodeTypeIds.Turning,      // 8  转折（load 3）
+        EpisodeTypeIds.Swimsuit,     // 9  泳装回（load 2）
+        EpisodeTypeIds.Climax,       // 10 高潮（load 4）
+        EpisodeTypeIds.Character,    // 11 角色回（load 2）
+        EpisodeTypeIds.Finale,       // 12 收尾（load 2）
     };
 
     /// <summary>场景员工默认技能（v0.6）：职种能做的工序对应维度取此值，其余维度 0。</summary>
@@ -103,11 +104,72 @@ public static class ScenarioSetup
         Add("林", "finisher");
     }
 
-    /// <summary>按季构成创建 12 话作品；开播周 = preweeks + 1。</summary>
+    /// <summary>
+    /// 按季构成创建 12 话作品；开播周 = preweeks + 1。
+    /// v0.8：数据里有角色原型时同时建立默认演员表（DefaultCast），并按 AssignFeatured 规则给角色回 / 关系回指定主角色。
+    /// </summary>
     public static AnimeWork CreateSeason(
         GameState state, string title, int preweeks, string[]? episodeTypeIds = null)
     {
         string[] season = episodeTypeIds ?? DefaultSeason;
-        return ProductionSetup.CreateWork(state, title, preweeks + 1, season);
+        AnimeWork work = ProductionSetup.CreateWork(state, title, preweeks + 1, season);
+        if (state.Data.Archetypes.Count > 0)
+        {
+            AddDefaultCast(state, work);
+            AssignFeatured(state, work);
+        }
+
+        return work;
+    }
+
+    /// <summary>默认演员表（v0.8）：主角、主要角色各 1，配角 2。原型见 archetypes.json。</summary>
+    public static readonly (string Name, string ArchetypeId, CastRole Role)[] DefaultCast =
+    {
+        ("纪子", "core:airhead", CastRole.Lead),
+        ("黑羽学姐", "core:kuudere", CastRole.Main),
+        ("小霸", "core:mascot", CastRole.Support),
+        ("阿绫", "core:genki", CastRole.Support),
+    };
+
+    public static void AddDefaultCast(GameState state, AnimeWork work)
+    {
+        foreach ((string name, string archetypeId, CastRole role) in DefaultCast)
+        {
+            Character character = state.AddCharacter(name, archetypeId);
+            ProductionSetup.AddToCast(state, work, character.Id, role);
+        }
+    }
+
+    /// <summary>
+    /// 默认主角色安排：角色回依次轮给核心角色（主角、主要角色……），关系回给前两名核心角色。
+    /// 默认季：第 4 话纪子、第 6 话纪子 × 学姐、第 11 话学姐——两名核心角色都有自己的角色回。
+    /// </summary>
+    public static void AssignFeatured(GameState state, AnimeWork work)
+    {
+        List<CastMember> core = PopularitySystem.CoreCast(work);
+        if (core.Count == 0)
+        {
+            return;
+        }
+
+        int next = 0;
+        foreach (Episode episode in work.Episodes)
+        {
+            Data.EpisodeTypeDef? type = state.Data.GetEpisodeType(episode.EpisodeTypeId);
+            if (type is null)
+            {
+                continue;
+            }
+
+            if (type.RequiredCharacters == 1)
+            {
+                ProductionSetup.SetFeatured(state, work, episode, core[next % core.Count].CharacterId);
+                next++;
+            }
+            else if (type.RequiredCharacters == 2 && core.Count >= 2)
+            {
+                ProductionSetup.SetFeatured(state, work, episode, core[0].CharacterId, core[1].CharacterId);
+            }
+        }
     }
 }

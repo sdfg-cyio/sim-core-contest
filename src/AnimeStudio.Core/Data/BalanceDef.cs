@@ -122,6 +122,39 @@ public sealed class BalanceDef
     /// <summary>每命中一条软规则扣分（点）。</summary>
     public int SoftRulePenalty { get; set; } = 5;
 
+    // ---- v0.8 角色人气（人气为整数点数；比例参数为千分比）。----
+
+    /// <summary>每播出一话、曝光与设定与呈现均为 1000‰ 时角色获得的关注度（点）。</summary>
+    public int PopularityBaseGain { get; set; } = 40;
+
+    /// <summary>本话主角色（角色回 / 关系回的主角色）的曝光（千分比）。</summary>
+    public int PopularityFeaturedExposure { get; set; } = 1500;
+
+    /// <summary>非本话主角色时，按演员定位的曝光（千分比）：主角 / 主要角色 / 配角。</summary>
+    public int PopularityLeadExposure { get; set; } = 600;
+
+    public int PopularityMainExposure { get; set; } = 400;
+
+    public int PopularitySupportExposure { get; set; } = 200;
+
+    /// <summary>呈现曲线：单话总质量 0～100 → 呈现系数（千分比）。为空时恒为 1000。</summary>
+    public List<CurvePoint> PopularityQualityCurve { get; set; } = new();
+
+    /// <summary>神作画话的呈现系数额外倍率（千分比）。</summary>
+    public int PopularityGodAnimationBonus { get; set; } = 1300;
+
+    /// <summary>获得的关注度中转入长期喜爱的比例（千分比，不衰减）。</summary>
+    public int AffectionRate { get; set; } = 250;
+
+    /// <summary>当前关注度每周衰减（千分比；关注度 &gt; 0 时至少 −1）。</summary>
+    public int AttentionDecay { get; set; } = 100;
+
+    /// <summary>关系回播出时两人关系热度增加（点，× 呈现系数 ÷ 1000）。</summary>
+    public int RelationshipHeatGain { get; set; } = 30;
+
+    /// <summary>开播后换卡：被撤下的原主角色失去当前关注度的比例（千分比，粉丝失望）。</summary>
+    public int SwapAttentionPenalty { get; set; } = 150;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

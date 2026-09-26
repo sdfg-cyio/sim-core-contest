@@ -104,7 +104,50 @@ public class SaveMigrationTests
         Assert.NotEmpty(snapshot.IncidentLog);
         Assert.All(snapshot.IncidentLog, i => Assert.False(string.IsNullOrEmpty(i.Cause)));
         AssertSingleDefaultTeam(snapshot);
+
+        // v5→v6：话型卡 ID 补 core 命名空间；v5 没有角色。
+        AssertEpisodeTypesQualified(snapshot);
+        Assert.Empty(snapshot.Characters);
         ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void FixtureV6_Loads_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v6.json");
+        Assert.Equal(6, snapshot.SchemaVersion);
+
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+
+        // v6：角色、演员表、主角色与人气随档保存（第 20 周已播出数话）。
+        Assert.NotEmpty(snapshot.Characters);
+        Assert.Contains(snapshot.Characters, c => c.Attention > 0);
+        AnimeWork work = Assert.Single(snapshot.Works);
+        Assert.NotEmpty(work.Cast);
+        Assert.Contains(work.Episodes, e => e.CharacterIds.Count > 0);
+        AssertEpisodeTypesQualified(snapshot);
+        AssertSingleDefaultTeam(snapshot);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
+    {
+        for (int version = 1; version <= 4; version++)
+        {
+            GameSnapshot snapshot = LoadFixture($"v{version}.json");
+            SnapshotMigrations.Migrate(snapshot);
+            AssertEpisodeTypesQualified(snapshot);
+        }
+    }
+
+    private static void AssertEpisodeTypesQualified(GameSnapshot snapshot)
+    {
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            Assert.All(work.Episodes, e => Assert.StartsWith("core:", e.EpisodeTypeId, StringComparison.Ordinal));
+        }
     }
 
     /// <summary>v3→v4：员工有非零技能；已交片/已播出的话标记已结算；在制话已完工工序有回填质量。</summary>

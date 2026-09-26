@@ -12,28 +12,46 @@ namespace AnimeStudio.Core.Data;
 /// 校验规则：ID 引用（含跨文件）、数值范围、必填字段、依赖无环。
 /// Tools validate 复用本类，另附加开发专用检查。
 /// 所有错误一次性收集返回，方便改一次 JSON 看全所有问题。
+///
+/// 多目录叠加（v0.8，见 DataLoader.Packs.cs）：Load(基础目录, 叠加目录…)。
+/// 每个目录是一个数据包，命名空间来自 pack.json（基础包缺省为 core，叠加包必须声明）。
+/// 列表文件按完整 ID 合并（同 ID 覆盖，新 ID 追加）；balance.json 按字段深度合并（数组整体替换）。
 /// </summary>
-public static class DataLoader
+public static partial class DataLoader
 {
-    public static DataLoadResult Load(string dataPath)
+    public static DataLoadResult Load(params string[] dataPaths)
     {
-        if (string.IsNullOrWhiteSpace(dataPath))
+        if (dataPaths is null || dataPaths.Length == 0)
         {
-            throw new ArgumentException("data 路径不能为空。", nameof(dataPath));
+            throw new ArgumentException("至少需要一个 data 路径。", nameof(dataPaths));
+        }
+
+        foreach (string dataPath in dataPaths)
+        {
+            if (string.IsNullOrWhiteSpace(dataPath))
+            {
+                throw new ArgumentException("data 路径不能为空。", nameof(dataPaths));
+            }
         }
 
         var errors = new List<string>();
+        List<Pack> packs = ReadPacks(dataPaths, errors);
 
-        EpisodeTypesFile? episodeTypesFile = LoadFile<EpisodeTypesFile>(
-            Path.Combine(dataPath, "episode_types.json"), "episode_types", errors);
-        ProcessesFile? processesFile = LoadFile<ProcessesFile>(
-            Path.Combine(dataPath, "processes.json"), "processes", errors);
-        JobsFile? jobsFile = LoadFile<JobsFile>(
-            Path.Combine(dataPath, "jobs.json"), "jobs", errors);
-        BalanceDef? balance = LoadFile<BalanceDef>(
-            Path.Combine(dataPath, "balance.json"), "balance", errors);
+        EpisodeTypesFile? episodeTypesFile = LoadMerged<EpisodeTypesFile>(
+            packs, "episode_types", "episodeTypes", required: true, QualifyIdOnly, errors);
+        ProcessesFile? processesFile = LoadMerged<ProcessesFile>(
+            packs, "processes", "processes", required: true, null, errors);
+        JobsFile? jobsFile = LoadMerged<JobsFile>(
+            packs, "jobs", "jobs", required: true, null, errors);
+        BalanceDef? balance = LoadMerged<BalanceDef>(
+            packs, "balance", null, required: true, null, errors);
 
         var data = new GameData();
+        foreach (Pack pack in packs)
+        {
+            data.Namespaces.Add(pack.Namespace);
+        }
+
         if (episodeTypesFile?.EpisodeTypes is not null)
         {
             data.EpisodeTypes.AddRange(episodeTypesFile.EpisodeTypes);
@@ -55,14 +73,26 @@ public static class DataLoader
         }
 
         // v0.7：事件配置可选（缺文件 = 无事件）。
-        string incidentsPath = Path.Combine(dataPath, "incidents.json");
-        if (File.Exists(incidentsPath))
+        IncidentsFile? incidentsFile = LoadMerged<IncidentsFile>(
+            packs, "incidents", "incidents", required: false, QualifyIncident, errors);
+        if (incidentsFile?.Incidents is not null)
         {
-            IncidentsFile? incidentsFile = LoadFile<IncidentsFile>(incidentsPath, "incidents", errors);
-            if (incidentsFile?.Incidents is not null)
-            {
-                data.Incidents.AddRange(incidentsFile.Incidents);
-            }
+            data.Incidents.AddRange(incidentsFile.Incidents);
+        }
+
+        // v0.8：角色原型与观众印象可选（缺文件 = 无原型 / 无印象规则）。
+        ArchetypesFile? archetypesFile = LoadMerged<ArchetypesFile>(
+            packs, "archetypes", "archetypes", required: false, QualifyIdOnly, errors);
+        if (archetypesFile?.Archetypes is not null)
+        {
+            data.Archetypes.AddRange(archetypesFile.Archetypes);
+        }
+
+        AudienceNotesFile? notesFile = LoadMerged<AudienceNotesFile>(
+            packs, "audience_notes", "audienceNotes", required: false, QualifyAudienceNote, errors);
+        if (notesFile?.AudienceNotes is not null)
+        {
+            data.AudienceNotes.AddRange(notesFile.AudienceNotes);
         }
 
         ValidateEpisodeTypes(data.EpisodeTypes, errors);
@@ -70,7 +100,9 @@ public static class DataLoader
         ValidateJobs(data.Jobs, data.Processes, errors);
         ValidateBalance(data.Balance, data.Jobs, data.Processes, errors);
         ValidateCrossReferences(data.Processes, data.Jobs, errors);
-        ValidateIncidents(data.Incidents, data.Processes, errors);
+        ValidateIncidents(data.Incidents, data.Processes, data.EpisodeTypes, errors);
+        ValidateArchetypes(data.Archetypes, errors);
+        ValidateAudienceNotes(data.AudienceNotes, data.EpisodeTypes, errors);
 
         if (errors.Count > 0)
         {
@@ -101,7 +133,18 @@ public static class DataLoader
         public List<IncidentDef>? Incidents { get; set; }
     }
 
-    private static void ValidateIncidents(List<IncidentDef> defs, List<ProcessDef> processes, List<string> errors)
+    private sealed class ArchetypesFile
+    {
+        public List<ArchetypeDef>? Archetypes { get; set; }
+    }
+
+    private sealed class AudienceNotesFile
+    {
+        public List<AudienceNoteDef>? AudienceNotes { get; set; }
+    }
+
+    private static void ValidateIncidents(
+        List<IncidentDef> defs, List<ProcessDef> processes, List<EpisodeTypeDef> episodeTypes, List<string> errors)
     {
         var processIds = new HashSet<string>();
         foreach (ProcessDef process in processes)
@@ -125,6 +168,10 @@ public static class DataLoader
             else if (!seenIds.Add(def.Id))
             {
                 errors.Add($"[incidents[{i}]] 事件 id 重复：{def.Id}");
+            }
+            else if (!ContentIds.IsValidQualified(def.Id))
+            {
+                errors.Add($"{where} id 格式不合法（应为 namespace:key，小写字母 / 数字 / - / _）。");
             }
 
             if (string.IsNullOrWhiteSpace(def.Name))
@@ -206,6 +253,19 @@ public static class DataLoader
                     {
                         errors.Add($"{where} 选项 {choice.Id} 效果 \"{effect}\" 的目标在 {type} 下不可用（可用：{string.Join("/", targets)}）。");
                     }
+
+                    if (parsed.Verb == "swap")
+                    {
+                        EpisodeTypeDef? swapType = episodeTypes.Find(t => t.Id == parsed.Text);
+                        if (swapType is null)
+                        {
+                            errors.Add($"{where} 选项 {choice.Id} 效果 \"{effect}\" 引用了不存在的话型卡。");
+                        }
+                        else if (swapType.RequiredCharacters != 1 || swapType.NoQuality)
+                        {
+                            errors.Add($"{where} 选项 {choice.Id} 效果 \"{effect}\"：换卡目标必须是只要求 1 名角色的普通话型卡。");
+                        }
+                    }
                 }
             }
 
@@ -213,57 +273,6 @@ public static class DataLoader
             {
                 errors.Add($"{where} default \"{def.Default}\" 不是已有选项。");
             }
-        }
-    }
-
-    private static T? LoadFile<T>(string filePath, string displayName, List<string> errors)
-        where T : class
-    {
-        if (!File.Exists(filePath))
-        {
-            errors.Add($"[{displayName}] 文件不存在：{filePath}");
-            return null;
-        }
-
-        try
-        {
-            string json = File.ReadAllText(filePath);
-
-            // 确定性约束：配置数值一律为千分比整数。任何小数（含 1.0）直接拒绝，
-            // 不依赖 Newtonsoft 对 float→int 的隐式处理。
-            JToken root = JToken.Parse(json);
-            bool hasFloat = false;
-            foreach (JToken token in root.SelectTokens("$..*"))
-            {
-                if (token.Type == JTokenType.Float)
-                {
-                    errors.Add($"[{displayName}] 不允许小数（请用千分比整数）：{token.Path} = {token}");
-                    hasFloat = true;
-                }
-            }
-
-            if (hasFloat)
-            {
-                return null;
-            }
-
-            T? result = root.ToObject<T>();
-            if (result is null)
-            {
-                errors.Add($"[{displayName}] 反序列化结果为 null（JSON 根不是对象/数组？）：{filePath}");
-            }
-
-            return result;
-        }
-        catch (JsonException ex)
-        {
-            errors.Add($"[{displayName}] JSON 解析失败：{ex.Message}");
-            return null;
-        }
-        catch (IOException ex)
-        {
-            errors.Add($"[{displayName}] 读取失败：{ex.Message}");
-            return null;
         }
     }
 
@@ -288,6 +297,10 @@ public static class DataLoader
             else if (!seenIds.Add(def.Id))
             {
                 errors.Add($"{where} 话型卡 id 重复：{def.Id}");
+            }
+            else if (!ContentIds.IsValidQualified(def.Id))
+            {
+                errors.Add($"{where}({def.Id}) id 格式不合法（应为 namespace:key，小写字母 / 数字 / - / _）。");
             }
 
             if (string.IsNullOrWhiteSpace(def.Name))
@@ -548,6 +561,22 @@ public static class DataLoader
         CheckRange("animationStabilityScale", balance.AnimationStabilityScale, 0, 10000);
         CheckRange("animationVolatilityPenalty", balance.AnimationVolatilityPenalty, 0, 1000);
         CheckRange("softRulePenalty", balance.SoftRulePenalty, 0, 100);
+
+        // v0.8 人气参数。
+        CheckRange("popularityBaseGain", balance.PopularityBaseGain, 0, 10000);
+        CheckRange("popularityFeaturedExposure", balance.PopularityFeaturedExposure, 0, 10000);
+        CheckRange("popularityLeadExposure", balance.PopularityLeadExposure, 0, 10000);
+        CheckRange("popularityMainExposure", balance.PopularityMainExposure, 0, 10000);
+        CheckRange("popularitySupportExposure", balance.PopularitySupportExposure, 0, 10000);
+        CheckRange("popularityGodAnimationBonus", balance.PopularityGodAnimationBonus, 1000, 10000);
+        CheckRange("affectionRate", balance.AffectionRate, 0, 1000);
+        CheckRange("attentionDecay", balance.AttentionDecay, 0, 1000);
+        CheckRange("relationshipHeatGain", balance.RelationshipHeatGain, 0, 10000);
+        CheckRange("swapAttentionPenalty", balance.SwapAttentionPenalty, 0, 1000);
+        if (balance.PopularityQualityCurve.Count > 0)
+        {
+            ValidateCurve(balance.PopularityQualityCurve, "balance.popularityQualityCurve", errors);
+        }
 
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)

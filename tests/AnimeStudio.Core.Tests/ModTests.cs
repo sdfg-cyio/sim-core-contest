@@ -1,0 +1,187 @@
+using System;
+using System.IO;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using Newtonsoft.Json.Linq;
+using Xunit;
+
+namespace AnimeStudio.Core.Tests;
+
+/// <summary>v0.8：多目录叠加加载 + 命名空间 ID（tests/fixtures/mod-sample）。</summary>
+public class ModTests
+{
+    [Fact]
+    public void RealData_IdsAreQualifiedWithCore_AndBareLookupsStillWork()
+    {
+        GameData data = TestEnv.LoadRealData();
+
+        Assert.Equal(new[] { "core" }, data.Namespaces);
+        Assert.All(data.EpisodeTypes, t => Assert.StartsWith("core:", t.Id, StringComparison.Ordinal));
+        Assert.All(data.Archetypes, a => Assert.StartsWith("core:", a.Id, StringComparison.Ordinal));
+        Assert.All(data.AudienceNotes, n => Assert.StartsWith("core:", n.Id, StringComparison.Ordinal));
+        Assert.Same(data.GetEpisodeType("core:intro"), data.GetEpisodeType("intro"));
+
+        IncidentDef fan = data.GetIncident("fan_demand")!;
+        Assert.Contains("episode.swap:core:character", fan.Choices.Find(c => c.Id == "swap")!.Effects);
+    }
+
+    [Fact]
+    public void Overlay_AddsNewContent_OverridesById_AndMergesBalanceFields()
+    {
+        DataLoadResult result = DataLoader.Load(RealDataPath(), TestEnv.FixturePath("mod-sample"));
+        Assert.True(result.Ok, string.Join("\n", result.Errors));
+        GameData data = result.Data!;
+        GameData core = TestEnv.LoadRealData();
+
+        Assert.Equal(new[] { "core", "sample" }, data.Namespaces);
+
+        // 新增：按包命名空间补全；裸 ID 查询视为 core，所以查不到 Mod 内容。
+        Assert.Equal(core.EpisodeTypes.Count + 1, data.EpisodeTypes.Count);
+        Assert.NotNull(data.GetEpisodeType("sample:dinosaur"));
+        Assert.Null(data.GetEpisodeType("dinosaur"));
+        Assert.NotNull(data.GetArchetype("sample:paleontologist"));
+
+        // 覆盖：同 ID 整条替换，位置不变。
+        Assert.Equal("日常（Mod 改）", data.GetEpisodeType("daily")!.Name);
+        Assert.Equal(core.EpisodeTypes.FindIndex(t => t.Id == EpisodeTypeIds.Daily), data.EpisodeTypes.FindIndex(t => t.Id == EpisodeTypeIds.Daily));
+        Assert.Equal(500, data.GetIncident("core:deadline_crunch")!.Chance);
+        Assert.Equal(core.Incidents.Count + 1, data.Incidents.Count);
+        Assert.Contains("episode.swap:sample:dinosaur", data.GetIncident("sample:dino_fans")!.Choices[0].Effects);
+
+        // balance：只改写出现的字段。
+        Assert.Equal(7, data.Balance.SoftRulePenalty);
+        Assert.Equal(core.Balance.OvertimeMultiplier, data.Balance.OvertimeMultiplier);
+        Assert.Equal(core.Balance.SpeedCurve.Count, data.Balance.SpeedCurve.Count);
+    }
+
+    [Fact]
+    public void ModContent_IsPlayable()
+    {
+        DataLoadResult result = DataLoader.Load(RealDataPath(), TestEnv.FixturePath("mod-sample"));
+        var state = new GameState(2003, 20260926UL, result.Data!);
+        ScenarioSetup.AddStandardTeam(state);
+        string[] season = (string[])ScenarioSetup.DefaultSeason.Clone();
+        season[3] = "sample:dinosaur";
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "恐龙", ScenarioSetup.StandardPreweeks, season);
+        Character nerd = state.AddCharacter("考据党", "sample:paleontologist");
+        ProductionSetup.AddToCast(state, work, nerd.Id, CastRole.Support);
+        ProductionSetup.SetFeatured(state, work, work.Episodes[3], nerd.Id);
+
+        ScheduleForecast forecast = ForecastSystem.Run(state, work.Id);
+
+        Assert.True(forecast.Completed);
+        Assert.Equal("sample:dinosaur", work.Episodes[3].EpisodeTypeId);
+    }
+
+    [Fact]
+    public void BadPacks_AreRejected()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "anime-packs-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string noPack = Directory.CreateDirectory(Path.Combine(root, "nopack")).FullName;
+            string dupCore = WritePack(root, "dupcore", "core");
+            string badNs = WritePack(root, "badns", "Bad NS");
+            string badRef = WritePack(root, "badref", "badref");
+            File.WriteAllText(Path.Combine(badRef, "incidents.json"), new JObject
+            {
+                ["incidents"] = new JArray(new JObject
+                {
+                    ["id"] = "x",
+                    ["name"] = "引用错",
+                    ["trigger"] = new JObject { ["type"] = "fanDemand" },
+                    ["choices"] = new JArray(new JObject
+                    {
+                        ["id"] = "swap",
+                        ["effects"] = new JArray("episode.swap:character"), // 裸 ID → badref:character，不存在
+                    }),
+                    ["default"] = "swap",
+                }),
+            }.ToString());
+            File.WriteAllText(Path.Combine(badRef, "episode_types.json"), new JObject
+            {
+                ["episodeTypes"] = new JArray(new JObject
+                {
+                    ["id"] = "Upper",
+                    ["name"] = "大写",
+                    ["load"] = 1,
+                    ["dimensionWeights"] = new JObject { ["script"] = 1 },
+                }),
+            }.ToString());
+
+            DataLoadResult result = DataLoader.Load(RealDataPath(), noPack, dupCore, badNs, badRef);
+
+            Assert.False(result.Ok);
+            Assert.Contains(result.Errors, e => e.Contains("缺少 pack.json"));
+            Assert.Contains(result.Errors, e => e.Contains("命名空间重复：core"));
+            Assert.Contains(result.Errors, e => e.Contains("命名空间不合法") && e.Contains("Bad NS"));
+            Assert.Contains(result.Errors, e => e.Contains("episode.swap:badref:character") && e.Contains("不存在的话型卡"));
+            Assert.Contains(result.Errors, e => e.Contains("badref:Upper") && e.Contains("id 格式不合法"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void BrokenCharacterData_IsRejected()
+    {
+        string temp = Path.Combine(Path.GetTempPath(), "anime-chars-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            foreach (string file in Directory.GetFiles(RealDataPath(), "*.json"))
+            {
+                File.Copy(file, Path.Combine(temp, Path.GetFileName(file)));
+            }
+
+            string archetypesPath = Path.Combine(temp, "archetypes.json");
+            var archetypes = JObject.Parse(File.ReadAllText(archetypesPath));
+            archetypes["archetypes"]![0]!["appeal"] = 0;
+            File.WriteAllText(archetypesPath, archetypes.ToString());
+
+            string notesPath = Path.Combine(temp, "audience_notes.json");
+            var notes = JObject.Parse(File.ReadAllText(notesPath));
+            var list = (JArray)notes["audienceNotes"]!;
+            list[0]!["kind"] = "rumor";
+            list[1]!["condition"]!["episodeTypeId"] = "no-such-card";
+            list[2]!["condition"]!["type"] = "moonPhase";
+            list[8]!["condition"]!["softRuleId"] = "no_such_rule";
+            File.WriteAllText(notesPath, notes.ToString());
+
+            DataLoadResult result = DataLoader.Load(temp);
+
+            Assert.False(result.Ok);
+            Assert.Contains(result.Errors, e => e.Contains("appeal"));
+            Assert.Contains(result.Errors, e => e.Contains("kind \"rumor\""));
+            Assert.Contains(result.Errors, e => e.Contains("core:no-such-card"));
+            Assert.Contains(result.Errors, e => e.Contains("moonPhase"));
+            Assert.Contains(result.Errors, e => e.Contains("no_such_rule"));
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("core:intro", true)]
+    [InlineData("my-mod:dino_2", true)]
+    [InlineData("intro", false)]
+    [InlineData("a:b:c", false)]
+    [InlineData("Core:intro", false)]
+    [InlineData(":intro", false)]
+    [InlineData("core:", false)]
+    public void QualifiedIdFormat(string id, bool valid) => Assert.Equal(valid, ContentIds.IsValidQualified(id));
+
+    private static string RealDataPath() => Path.Combine(TestEnv.FindRepoRoot(), "data");
+
+    private static string WritePack(string root, string name, string ns)
+    {
+        string dir = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+        File.WriteAllText(Path.Combine(dir, "pack.json"), new JObject { ["namespace"] = ns }.ToString());
+        return dir;
+    }
+}

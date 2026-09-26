@@ -36,4 +36,13 @@ public sealed class AnimeWork
 
     /// <summary>命中的软规则 ID（系列构成问题），顺序固定。</summary>
     public List<string> SoftRuleIds { get; } = new();
+
+    /// <summary>演员表（v0.8），按加入顺序。角色本体在 GameState.Characters。</summary>
+    public List<CastMember> Cast { get; } = new();
+
+    /// <summary>观众印象（v0.8，完结时生成，按 audience_notes.json 顺序）。</summary>
+    public List<AudienceNote> Impressions { get; } = new();
+
+    /// <summary>期待清单（v0.8，完结时生成；续作读取）。</summary>
+    public List<AudienceNote> Expectations { get; } = new();
 }

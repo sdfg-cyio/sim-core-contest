@@ -260,7 +260,7 @@ public class QualityTests
             {
                 Assert.Equal(DeliveryStatus.Aired, e.DeliveryStatus);
                 Assert.True(e.QualitySettled);
-                Assert.Equal(e.EpisodeTypeId == "recap" ? 0 : Dimensions.All.Count, e.Quality.Count);
+                Assert.Equal(e.EpisodeTypeId == EpisodeTypeIds.Recap ? 0 : Dimensions.All.Count, e.Quality.Count);
             });
         }
     }

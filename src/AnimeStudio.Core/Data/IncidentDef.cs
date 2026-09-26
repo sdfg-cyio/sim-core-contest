@@ -42,6 +42,9 @@ public sealed class IncidentTriggerDef
 
     /// <summary>工序参数（soloProcess / lowProcessQuality）。</summary>
     public string ProcessId { get; set; } = string.Empty;
+
+    /// <summary>fanDemand 用：带这些标签的话型卡不作为换卡候选（结构性话：引入、转折、高潮、收尾）。</summary>
+    public List<string> ProtectTags { get; set; } = new();
 }
 
 public sealed class IncidentChoiceDef
@@ -75,9 +78,15 @@ public static class IncidentTriggers
     /// <summary>同队两名员工士气都 &lt; threshold‰（取 Id 最小的一对）。对象：员工 + other。</summary>
     public const string LowMoralePair = "lowMoralePair";
 
+    /// <summary>
+    /// 播出中（v0.8）：本作人气第一的角色人气 ≥ threshold，未播出的话里没有她 / 他的戏份，
+    /// 且还有未锁卡（脚本未开工）、不带 protectTags 的正片。对象：某话（换卡候选）+ 角色。
+    /// </summary>
+    public const string FanDemand = "fanDemand";
+
     public static readonly IReadOnlyList<string> All = new[]
     {
-        FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair,
+        FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair, FanDemand,
     };
 
     /// <summary>该触发类型下效果可用的目标。</summary>
@@ -88,14 +97,17 @@ public static class IncidentTriggers
         DeadlineRisk => new[] { "team" },
         SoloProcess => new[] { "employee", "team" },
         LowProcessQuality => new[] { "process", "team" },
+        FanDemand => new[] { "episode", "character", "team" },
         _ => new string[0],
     };
 }
 
 /// <summary>
-/// 效果解析。格式 target.verb[:arg]。
+/// 效果解析。格式 target.verb[:arg]（arg 取第一个冒号之后的全部内容，可以是带命名空间的 ID）。
 /// 人员目标（employee/other/pair/team）可用：leave:N（休假 N 周）、overtime:on|off、morale:±N、loyalty:±N、fatigue:±N。
 /// 工序目标（process）可用：retake:N（完成量回退 N‰ 并清空质量，重做完工后重新结算）、bonus:N（该工序质量 +N，返修中则完工时再加）。
+/// 话目标（episode，v0.8）可用：swap:话型卡ID（换成该卡，主角色 = 事件角色；卡必须只要求 1 名角色）。
+/// 角色目标（character，v0.8）可用：attention:±N、affection:±N（钳制 ≥ 0）。
 /// </summary>
 public static class IncidentEffects
 {
@@ -103,13 +115,18 @@ public static class IncidentEffects
 
     public static readonly IReadOnlyList<string> ProcessVerbs = new[] { "retake", "bonus" };
 
+    public static readonly IReadOnlyList<string> EpisodeVerbs = new[] { "swap" };
+
+    public static readonly IReadOnlyList<string> CharacterVerbs = new[] { "attention", "affection" };
+
     public readonly struct Parsed
     {
-        public Parsed(string target, string verb, int value)
+        public Parsed(string target, string verb, int value, string text = "")
         {
             Target = target;
             Verb = verb;
             Value = value;
+            Text = text;
         }
 
         public string Target { get; }
@@ -118,7 +135,18 @@ public static class IncidentEffects
 
         /// <summary>数值参数；overtime 为 1（on）/ 0（off）。</summary>
         public int Value { get; }
+
+        /// <summary>文本参数（episode.swap 的话型卡 ID）；其余为空。</summary>
+        public string Text { get; }
     }
+
+    private static IReadOnlyList<string> VerbsFor(string target) => target switch
+    {
+        "process" => ProcessVerbs,
+        "episode" => EpisodeVerbs,
+        "character" => CharacterVerbs,
+        _ => PersonVerbs,
+    };
 
     /// <summary>解析并校验单条效果。失败时返回 false 并给出原因。</summary>
     public static bool TryParse(string text, out Parsed parsed, out string error)
@@ -138,12 +166,23 @@ public static class IncidentEffects
         string verb = colon < 0 ? rest : rest.Substring(0, colon);
         string? arg = colon < 0 ? null : rest.Substring(colon + 1);
 
-        bool isProcess = target == "process";
-        IReadOnlyList<string> verbs = isProcess ? ProcessVerbs : PersonVerbs;
+        IReadOnlyList<string> verbs = VerbsFor(target);
         if (!Contains(verbs, verb))
         {
             error = $"目标 {target} 不支持动作 {verb}（可用：{string.Join("/", verbs)}）";
             return false;
+        }
+
+        if (verb == "swap")
+        {
+            if (string.IsNullOrEmpty(arg))
+            {
+                error = "swap 需要话型卡 ID 参数";
+                return false;
+            }
+
+            parsed = new Parsed(target, verb, 0, arg!);
+            return true;
         }
 
         int value;

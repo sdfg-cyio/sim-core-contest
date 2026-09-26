@@ -107,6 +107,31 @@ public sealed class ResolveIncidentCommand : Command
     }
 }
 
+/// <summary>
+/// 换卡（v0.8）：给脚本未开工的正片换话型卡和 / 或主角色。EpisodeTypeId 不带命名空间视为 core。
+/// 已锁卡、总集篇、主角色人数不符 / 不是本作演员、与原卡相同时拒绝。代价见 CardSystem。
+/// </summary>
+public sealed class SwapEpisodeCardCommand : Command
+{
+    public int EpisodeId { get; set; }
+
+    public string EpisodeTypeId { get; set; } = string.Empty;
+
+    public int[] CharacterIds { get; set; } = new int[0];
+
+    public override string Name => "swap-card";
+
+    public override void Apply(GameState state)
+    {
+        if (!CardSystem.TryFind(state, EpisodeId, out AnimeWork work, out Episode episode))
+        {
+            throw new ArgumentException($"话不存在：EpisodeId = {EpisodeId}");
+        }
+
+        CardSystem.Swap(state, work, episode, EpisodeTypeId, CharacterIds ?? new int[0]);
+    }
+}
+
 /// <summary>新建团队（开一间新房间）。新团队 Id = 现有最大 Id + 1，初始无成员、无作品。</summary>
 public sealed class CreateTeamCommand : Command
 {

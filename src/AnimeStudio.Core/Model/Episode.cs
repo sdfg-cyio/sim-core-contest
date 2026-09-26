@@ -34,8 +34,11 @@ public sealed class Episode
     /// <summary>话型卡 ID（episode_types.json）。</summary>
     public string EpisodeTypeId { get; set; } = string.Empty;
 
-    /// <summary>本话主角色 ID：角色回 1 人、关系回 2 人，其余为空。</summary>
+    /// <summary>本话主角色 ID：角色回 1 人、关系回 2 人，其余为空（v0.8 起引用 GameState.Characters）。</summary>
     public List<int> CharacterIds { get; } = new();
+
+    /// <summary>换卡次数（v0.8，CardSystem.Swap）。</summary>
+    public int CardSwaps { get; set; }
 
     /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
     public List<ProcessState> Processes { get; } = new();

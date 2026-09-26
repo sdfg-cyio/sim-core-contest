@@ -13,6 +13,7 @@ namespace AnimeStudio.Core.Sim;
 ///   3 每个实例带 Cause（追溯码）+ Reason（可读原因），追溯到玩家的某个决定（加班、定档、人员配置、之前的事件选择）。
 /// 事件不阻塞推进：Simulation.AdvanceWeek 在 WeekIndex++ 之前调用 ResolvePendingWithDefaults 按 default 结算。
 /// 只消耗 EventRng，不碰 PipelineRng。
+/// v0.8：fanDemand（粉丝呼声，播出期）+ episode.swap / character.* 效果，换卡走 CardSystem。
 /// </summary>
 public sealed class IncidentSystem
 {
@@ -173,8 +174,104 @@ public sealed class IncidentSystem
             IncidentTriggers.LowProcessQuality => CompletedProcessCandidates(t, solo: false),
             IncidentTriggers.LowLoyalty => LowLoyaltyCandidates(t),
             IncidentTriggers.LowMoralePair => LowMoralePairCandidates(t),
+            IncidentTriggers.FanDemand => FanDemandCandidates(t),
             _ => new List<PendingIncident>(),
         };
+    }
+
+    /// <summary>
+    /// fanDemand（v0.8）：播出中的作品，人气第一的演员在未播出的正片里没有戏份，
+    /// 且有未锁卡、不带 protectTags 的正片可换（按播出槽位取第一个）。追溯码 composition：人气来自玩家排的话型卡。
+    /// </summary>
+    private List<PendingIncident> FanDemandCandidates(IncidentTriggerDef t)
+    {
+        var result = new List<PendingIncident>();
+        foreach (AnimeWork work in _state.Works)
+        {
+            if (work.Cast.Count == 0 || _state.GetTeam(work.TeamId) is null || !CardSystem.HasAired(work) || work.Evaluated)
+            {
+                continue;
+            }
+
+            List<Character> ranked = PopularitySystem.RankCast(_state, work);
+            if (ranked.Count == 0 || ranked[0].Popularity < t.Threshold)
+            {
+                continue;
+            }
+
+            Character top = ranked[0];
+            var upcoming = new List<Episode>();
+            bool featuredLater = false;
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.EpisodeNo <= 0 || episode.DeliveryStatus == DeliveryStatus.Aired)
+                {
+                    continue;
+                }
+
+                upcoming.Add(episode);
+                if (episode.CharacterIds.Contains(top.Id))
+                {
+                    featuredLater = true;
+                }
+            }
+
+            if (featuredLater)
+            {
+                continue;
+            }
+
+            upcoming.Sort((a, b) => a.AirSlot != b.AirSlot ? a.AirSlot.CompareTo(b.AirSlot) : a.EpisodeId.CompareTo(b.EpisodeId));
+            Episode? pick = null;
+            foreach (Episode episode in upcoming)
+            {
+                if (!CardSystem.IsLocked(episode) && !IsProtected(episode, t.ProtectTags))
+                {
+                    pick = episode;
+                    break;
+                }
+            }
+
+            if (pick is null)
+            {
+                continue;
+            }
+
+            EpisodeTypeDef? pickType = _state.Data.GetEpisodeType(pick.EpisodeTypeId);
+            result.Add(new PendingIncident
+            {
+                CharacterId = top.Id,
+                TeamId = work.TeamId,
+                WorkId = work.Id,
+                EpisodeId = pick.EpisodeId,
+                TargetKey = $"fan:{work.Id}:{top.Id}",
+                Value = top.Popularity,
+                Cause = "composition",
+                Reason = $"{top.Name} 人气 {top.Popularity}，《{work.Title}》演员第 1，但之后的话没有 {top.Name} 的戏份；" +
+                    $"第 {pick.EpisodeNo} 话（{pickType?.Name ?? pick.EpisodeTypeId}）脚本未开工，还可以换卡（系列构成）",
+            });
+        }
+
+        return result;
+    }
+
+    private bool IsProtected(Episode episode, List<string> protectTags)
+    {
+        EpisodeTypeDef? type = _state.Data.GetEpisodeType(episode.EpisodeTypeId);
+        if (type is null)
+        {
+            return true;
+        }
+
+        foreach (string tag in type.Tags)
+        {
+            if (protectTags.Contains(tag))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private List<PendingIncident> FatigueStreakCandidates(IncidentTriggerDef t)
@@ -560,6 +657,35 @@ public sealed class IncidentSystem
         if (effect.Target == "process")
         {
             ApplyProcessEffect(state, incident, effect);
+            return;
+        }
+
+        if (effect.Target == "episode")
+        {
+            // episode.swap：换成指定卡，主角色 = 事件角色。处理那一刻已开工 / 已换过则不生效。
+            if (CardSystem.TryFind(state, incident.EpisodeId, out AnimeWork work, out Episode episode))
+            {
+                CardSystem.TrySwap(state, work, episode, effect.Text, new[] { incident.CharacterId });
+            }
+
+            return;
+        }
+
+        if (effect.Target == "character")
+        {
+            Character? character = state.GetCharacter(incident.CharacterId);
+            if (character is not null)
+            {
+                if (effect.Verb == "attention")
+                {
+                    character.Attention = Math.Max(0, character.Attention + effect.Value);
+                }
+                else if (effect.Verb == "affection")
+                {
+                    character.Affection = Math.Max(0, character.Affection + effect.Value);
+                }
+            }
+
             return;
         }
 

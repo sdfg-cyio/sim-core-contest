@@ -44,4 +44,10 @@ public sealed class GameSnapshot
 
     /// <summary>事件冷却（v5 起）。</summary>
     public List<IncidentCooldown> IncidentCooldowns { get; set; } = new();
+
+    /// <summary>角色（v6 起），按 Id 升序。</summary>
+    public List<Character> Characters { get; set; } = new();
+
+    /// <summary>角色关系热度（v6 起）。</summary>
+    public List<Relationship> Relationships { get; set; } = new();
 }

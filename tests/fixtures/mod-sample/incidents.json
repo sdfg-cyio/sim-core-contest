@@ -1,0 +1,28 @@
+{
+  "incidents": [
+    {
+      "id": "core:deadline_crunch",
+      "name": "交片告急（Mod 改）",
+      "trigger": { "type": "deadlineRisk", "weeks": 3, "threshold": 600 },
+      "chance": 500,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "crunch", "name": "全组加班冲刺", "effects": [ "team.overtime:on", "team.morale:-50" ] },
+        { "id": "hold", "name": "维持现状", "effects": [] }
+      ],
+      "default": "hold"
+    },
+    {
+      "id": "dino_fans",
+      "name": "恐龙粉呼声",
+      "trigger": { "type": "fanDemand", "threshold": 60, "protectTags": [ "series-structure" ] },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "swap", "name": "改成恐龙回", "effects": [ "episode.swap:dinosaur" ] },
+        { "id": "keep", "name": "不改", "effects": [] }
+      ],
+      "default": "keep"
+    }
+  ]
+}

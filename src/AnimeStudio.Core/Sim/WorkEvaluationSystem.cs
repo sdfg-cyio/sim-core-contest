@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Sim;
 ///   no_turning_before_climax —— 有高潮回，但第一个高潮回之前没有转折回；
 ///   ep3_daily                —— 第 3 话是日常；
 ///   three_dailies_in_a_row   —— 连续 3 话日常（「这番在水」）；
-///   no_character_episode     —— 整季没有角色回（v0.7 简化：角色系统上线前不区分核心角色）。
+///   no_character_episode     —— 有核心角色没有自己的角色回（v0.8）；作品没有演员表时退化为「整季没有角色回」。
 ///
 /// 作画稳定度（作品属性，设计 §10）：
 ///   MAD = 各正片作画质量与均值的平均绝对偏差；稳定度 = clamp(100 − MAD × animationStabilityScale ÷ 1000, 0, 100)。
@@ -32,7 +32,13 @@ public static class WorkEvaluationSystem
     public const string ThreeDailiesInARow = "three_dailies_in_a_row";
     public const string NoCharacterEpisode = "no_character_episode";
 
-    /// <summary>作品全部话已播出且未评价时结算评价并发出 WorkEvaluatedEvent。</summary>
+    /// <summary>全部软规则 ID（判定顺序）。</summary>
+    public static readonly IReadOnlyList<string> AllSoftRules = new[]
+    {
+        NoTurningBeforeClimax, Ep3Daily, ThreeDailiesInARow, NoCharacterEpisode,
+    };
+
+    /// <summary>作品全部话已播出且未评价时结算评价并发出 WorkEvaluatedEvent，随后生成观众印象与期待（v0.8）。</summary>
     public static void EvaluateIfFinished(GameState state, AnimeWork work)
     {
         if (work.Evaluated || work.Episodes.Count == 0)
@@ -51,6 +57,7 @@ public static class WorkEvaluationSystem
         Evaluate(state.Data.Balance, work);
         state.PendingEvents.Add(new WorkEvaluatedEvent(
             state.WeekIndex, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
+        AudienceSystem.Generate(state, work);
     }
 
     /// <summary>计算并写入评价字段（纯函数式，不看播出状态）。测试可直接调用。</summary>
@@ -59,33 +66,96 @@ public static class WorkEvaluationSystem
         List<Episode> regular = RegularEpisodes(work);
 
         work.SoftRuleIds.Clear();
-        work.SoftRuleIds.AddRange(SoftRules(regular));
+        work.SoftRuleIds.AddRange(SoftRules(work, regular));
         work.AnimationStability = AnimationStability(balance, regular);
         work.Evaluation = Score(balance, regular, work.AnimationStability, work.SoftRuleIds.Count);
         work.Evaluated = true;
     }
 
-    /// <summary>按季构成（话型 ID，按 EpisodeNo 顺序）判定软规则，结果顺序固定。</summary>
+    /// <summary>
+    /// 只看季构成（话型 ID，按 EpisodeNo 顺序；不带命名空间视为 core）判定软规则，结果顺序固定。
+    /// 不知道演员表时，no_character_episode 退化为「整季没有角色回」。
+    /// </summary>
     public static List<string> SoftRules(IReadOnlyList<string> episodeTypeIds)
     {
-        var hits = new List<string>();
-
-        int firstClimax = -1;
-        for (int i = 0; i < episodeTypeIds.Count; i++)
+        var types = new List<string>(episodeTypeIds.Count);
+        foreach (string id in episodeTypeIds)
         {
-            if (episodeTypeIds[i] == "climax")
+            types.Add(ContentIds.Qualify(id));
+        }
+
+        List<string> hits = CompositionRules(types);
+        if (!types.Contains(EpisodeTypeIds.Character))
+        {
+            hits.Add(NoCharacterEpisode);
+        }
+
+        return hits;
+    }
+
+    /// <summary>
+    /// 作品软规则。有演员表时 no_character_episode = 有核心角色（主角 / 主要角色）没有自己的角色回（设计 §7.4「XX 就是个背景板」）；
+    /// 角色回 = 只有这一名主角色的话（关系回不算）。没有演员表时同上面的退化版。
+    /// </summary>
+    private static List<string> SoftRules(AnimeWork work, List<Episode> regular)
+    {
+        var types = new List<string>(regular.Count);
+        foreach (Episode episode in regular)
+        {
+            types.Add(episode.EpisodeTypeId);
+        }
+
+        if (work.Cast.Count == 0)
+        {
+            return SoftRules(types);
+        }
+
+        List<string> hits = CompositionRules(types);
+        if (UncoveredCoreCharacters(work).Count > 0)
+        {
+            hits.Add(NoCharacterEpisode);
+        }
+
+        return hits;
+    }
+
+    /// <summary>没有自己角色回的核心角色 Id（按演员表顺序）。</summary>
+    public static List<int> UncoveredCoreCharacters(AnimeWork work)
+    {
+        var uncovered = new List<int>();
+        foreach (CastMember member in PopularitySystem.CoreCast(work))
+        {
+            bool covered = false;
+            foreach (Episode episode in work.Episodes)
             {
-                firstClimax = i;
-                break;
+                if (episode.EpisodeNo > 0 && episode.CharacterIds.Count == 1 && episode.CharacterIds[0] == member.CharacterId)
+                {
+                    covered = true;
+                    break;
+                }
+            }
+
+            if (!covered)
+            {
+                uncovered.Add(member.CharacterId);
             }
         }
 
+        return uncovered;
+    }
+
+    /// <summary>与角色无关的三条构成规则（types 已带命名空间）。</summary>
+    private static List<string> CompositionRules(List<string> types)
+    {
+        var hits = new List<string>();
+
+        int firstClimax = types.IndexOf(EpisodeTypeIds.Climax);
         if (firstClimax >= 0)
         {
             bool turning = false;
             for (int i = 0; i < firstClimax; i++)
             {
-                if (episodeTypeIds[i] == "turning")
+                if (types[i] == EpisodeTypeIds.Turning)
                 {
                     turning = true;
                     break;
@@ -98,15 +168,15 @@ public static class WorkEvaluationSystem
             }
         }
 
-        if (episodeTypeIds.Count >= 3 && episodeTypeIds[2] == "daily")
+        if (types.Count >= 3 && types[2] == EpisodeTypeIds.Daily)
         {
             hits.Add(Ep3Daily);
         }
 
         int run = 0;
-        foreach (string type in episodeTypeIds)
+        foreach (string type in types)
         {
-            run = type == "daily" ? run + 1 : 0;
+            run = type == EpisodeTypeIds.Daily ? run + 1 : 0;
             if (run >= 3)
             {
                 hits.Add(ThreeDailiesInARow);
@@ -114,33 +184,7 @@ public static class WorkEvaluationSystem
             }
         }
 
-        bool hasCharacter = false;
-        foreach (string type in episodeTypeIds)
-        {
-            if (type == "character")
-            {
-                hasCharacter = true;
-                break;
-            }
-        }
-
-        if (!hasCharacter)
-        {
-            hits.Add(NoCharacterEpisode);
-        }
-
         return hits;
-    }
-
-    private static List<string> SoftRules(List<Episode> regular)
-    {
-        var types = new List<string>(regular.Count);
-        foreach (Episode episode in regular)
-        {
-            types.Add(episode.EpisodeTypeId);
-        }
-
-        return SoftRules(types);
     }
 
     private static int AnimationStability(BalanceDef balance, List<Episode> regular)

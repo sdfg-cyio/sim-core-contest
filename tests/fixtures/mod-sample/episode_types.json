@@ -1,0 +1,20 @@
+{
+  "episodeTypes": [
+    {
+      "id": "dinosaur",
+      "name": "恐龙回",
+      "load": 3,
+      "dimensionWeights": { "script": 1, "direction": 1, "animation": 2, "visual": 1, "sound": 0 },
+      "requiredCharacters": 1,
+      "tags": [ "character-focus", "genre-special" ]
+    },
+    {
+      "id": "core:daily",
+      "name": "日常（Mod 改）",
+      "load": 1,
+      "dimensionWeights": { "script": 2, "direction": 1, "animation": 0, "visual": 0, "sound": 0 },
+      "requiredCharacters": 0,
+      "tags": [ "low-cost", "filler-risk" ]
+    }
+  ]
+}
