@@ -6,26 +6,29 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 话型卡滚动锁定与换卡（v0.8，设计 §7.2）。
-///   锁卡：一话的任何工序有进度（脚本开工）即锁定；已交片 / 已播出、总集篇也视为锁定。
-///   换卡：未锁定的正片可以换话型卡和 / 或主角色。工作量按新卡重算（进度为 0，无需折算）。
+/// 话型卡滚动锁定与换卡（v0.8，设计 §7.2；v0.8.1 锁卡推迟到分镜开工）。
+///   锁卡：balance.cardLockProcessId（默认数据为分镜）或其后的任何工序有进度即锁定；
+///         已交片 / 已播出、总集篇也视为锁定。锁卡工序为空时退化为「任何工序有进度」。
+///   换卡：未锁定的正片可以换话型卡和 / 或主角色。工作量按新卡重算；
+///         锁卡工序之前已有的进度（脚本）作废：进度、贡献、质量清零，重新排班（改稿）。
 ///   代价（真实且可预见）：
-///     1 截止周不变——换卡越晚，留给生产的时间越少，换成高负担卡可能直接导致强行交片 / 落下（定档预测可以看到）；
+///     1 截止周不变——换卡越晚，留给生产的时间越少，脚本还要重写；换成高负担卡可能直接导致强行交片 / 落下（定档预测可以看到）；
 ///     2 开播后换卡，被撤下的原主角色失去 swapAttentionPenalty‰ 当前关注度（粉丝失望）。
-///   开播前换卡只是修改企划，不罚关注度。
+///   开播前换卡只是修改企划，不罚关注度（但脚本进度同样作废）。
 /// </summary>
 public static class CardSystem
 {
-    public static bool IsLocked(Episode episode)
+    public static bool IsLocked(GameState state, Episode episode)
     {
         if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction)
         {
             return true;
         }
 
+        int lockOrder = LockOrder(state);
         foreach (ProcessState process in episode.Processes)
         {
-            if (process.WorkloadDone > 0)
+            if (process.WorkloadDone > 0 && Order(state, process) >= lockOrder)
             {
                 return true;
             }
@@ -33,6 +36,16 @@ public static class CardSystem
 
         return false;
     }
+
+    /// <summary>锁卡工序的 order；未配置时为 0（任何工序有进度都锁）。</summary>
+    private static int LockOrder(GameState state)
+    {
+        string id = state.Data.Balance.CardLockProcessId;
+        return string.IsNullOrEmpty(id) ? 0 : state.Data.GetProcess(id)?.Order ?? 0;
+    }
+
+    private static int Order(GameState state, ProcessState process) =>
+        state.Data.GetProcess(process.ProcessId)?.Order ?? int.MaxValue;
 
     /// <summary>主角色校验：人数 = requiredCharacters，互不重复，都在本作演员表中。通过返回 null。</summary>
     public static string? ValidateCharacters(AnimeWork work, EpisodeTypeDef type, IReadOnlyList<int> characterIds)
@@ -70,9 +83,9 @@ public static class CardSystem
             return "总集篇不能换卡。";
         }
 
-        if (IsLocked(episode))
+        if (IsLocked(state, episode))
         {
-            return $"第 {episode.EpisodeNo} 话已开工（或已交片），话型卡已锁定。";
+            return $"第 {episode.EpisodeNo} 话分镜已开工（或已交片），话型卡已锁定。";
         }
 
         EpisodeTypeDef? type = state.Data.GetEpisodeType(episodeTypeId);
@@ -147,6 +160,7 @@ public static class CardSystem
         episode.EpisodeTypeId = type.Id;
         episode.CharacterIds.Clear();
         episode.CharacterIds.AddRange(newCharacters);
+        int discarded = 0;
         foreach (ProcessState process in episode.Processes)
         {
             ProcessDef? def = state.Data.GetProcess(process.ProcessId);
@@ -154,7 +168,21 @@ public static class CardSystem
             {
                 process.WorkloadTotal = ProductionSetup.Workload(state, def, type);
             }
+
+            // 锁卡工序之前的进度（脚本）作废重写；Phase 回到 NotStarted，下周由流水线重新判定并发事件。
+            if (process.WorkloadDone > 0 || process.Phase != ProcessPhase.NotStarted)
+            {
+                discarded += process.WorkloadDone;
+                process.WorkloadDone = 0;
+                process.Contributions.Clear();
+                process.Quality = 0;
+                process.PendingQualityBonus = 0;
+                process.Phase = ProcessPhase.NotStarted;
+                process.BlockReason = BlockReason.None;
+            }
         }
+
+        episode.CompletedNotified = false;
 
         episode.CardSwaps++;
 
@@ -176,7 +204,7 @@ public static class CardSystem
 
         state.PendingEvents.Add(new EpisodeCardSwappedEvent(
             state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, oldType, type.Id,
-            oldCharacters, newCharacters, disappointed));
+            oldCharacters, newCharacters, disappointed, discarded));
     }
 
     private static bool SameIds(List<int> a, IReadOnlyList<int> b)

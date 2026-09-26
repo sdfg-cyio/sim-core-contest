@@ -225,7 +225,7 @@ public sealed class IncidentSystem
             Episode? pick = null;
             foreach (Episode episode in upcoming)
             {
-                if (!CardSystem.IsLocked(episode) && !IsProtected(episode, t.ProtectTags))
+                if (!CardSystem.IsLocked(_state, episode) && !IsProtected(episode, t.ProtectTags))
                 {
                     pick = episode;
                     break;
@@ -248,7 +248,7 @@ public sealed class IncidentSystem
                 Value = top.Popularity,
                 Cause = "composition",
                 Reason = $"{top.Name} 人气 {top.Popularity}，《{work.Title}》演员第 1，但之后的话没有 {top.Name} 的戏份；" +
-                    $"第 {pick.EpisodeNo} 话（{pickType?.Name ?? pick.EpisodeTypeId}）脚本未开工，还可以换卡（系列构成）",
+                    $"第 {pick.EpisodeNo} 话（{pickType?.Name ?? pick.EpisodeTypeId}）分镜未开工，还可以换卡（系列构成）",
             });
         }
 

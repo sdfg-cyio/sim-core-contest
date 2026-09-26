@@ -100,15 +100,23 @@ public class CharacterTests
         Episode last = work.Episodes[11];
         int lead = work.Cast[0].CharacterId;
 
+        // 脚本开工不锁卡；分镜开工才锁（v0.8.1）。
         sim.AdvanceWeek();
-        Assert.True(CardSystem.IsLocked(first));
-        Assert.False(CardSystem.IsLocked(last));
+        Assert.True(Process(first, "script").WorkloadDone > 0);
+        Assert.False(CardSystem.IsLocked(state, first));
+        for (int i = 0; i < 10 && Process(first, "storyboard").WorkloadDone == 0; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        Assert.True(CardSystem.IsLocked(state, first));
+        Assert.False(CardSystem.IsLocked(state, last));
 
         void Rejected(int episodeId, string type, params int[] characters) =>
             Assert.Throws<ArgumentException>(() => sim.ApplyCommand(
                 new SwapEpisodeCardCommand { EpisodeId = episodeId, EpisodeTypeId = type, CharacterIds = characters }));
 
-        Rejected(first.EpisodeId, "daily");                   // 脚本已开工
+        Rejected(first.EpisodeId, "daily");                   // 分镜已开工
         Rejected(last.EpisodeId, "relationship", lead);       // 关系回要 2 人
         Rejected(last.EpisodeId, "character", 999);           // 不是本作演员
         Rejected(last.EpisodeId, "recap");                    // 总集篇不能主动换上
@@ -117,6 +125,42 @@ public class CharacterTests
         Rejected(99999, "daily");
         Assert.Equal(EpisodeTypeIds.Finale, last.EpisodeTypeId);
         Assert.Equal(0, last.CardSwaps);
+    }
+
+    [Fact]
+    public void Swap_AfterScriptDone_DiscardsScriptProgress_AndItGetsRewritten()
+    {
+        GameState state = NewState();
+        var sim = new Simulation(state);
+        ScenarioSetup.AddStandardTeam(state);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "改稿", ScenarioSetup.StandardPreweeks);
+        Episode target = work.Episodes[11];
+        ProcessState script = Process(target, "script");
+        for (int i = 0; i < 30 && !script.IsCompleted; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        Assert.True(script.IsCompleted);
+        Assert.False(CardSystem.IsLocked(state, target));
+        int done = script.WorkloadDone;
+        state.PendingEvents.Clear();
+
+        sim.ApplyCommand(new SwapEpisodeCardCommand { EpisodeId = target.EpisodeId, EpisodeTypeId = "daily" });
+
+        Assert.Equal(0, script.WorkloadDone);
+        Assert.Empty(script.Contributions);
+        Assert.Equal(ProcessPhase.NotStarted, script.Phase);
+        var swapped = (EpisodeCardSwappedEvent)state.PendingEvents.Find(e => e is EpisodeCardSwappedEvent)!;
+        Assert.Equal(done, swapped.DiscardedWork);
+
+        for (int i = 0; i < 10 && !script.IsCompleted; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        Assert.True(script.IsCompleted, "改稿后脚本应重新写完");
+        Assert.True(script.Quality > 0);
     }
 
     [Fact]
@@ -171,7 +215,8 @@ public class CharacterTests
     {
         (GameState state, AnimeWork work, int lead, _) = AiringState();
         state.GetCharacter(lead)!.Attention = 300;
-        Process(work.Episodes[1], "script").WorkloadDone = 1; // 第 2 话已开工 → 锁卡
+        Process(work.Episodes[1], "storyboard").WorkloadDone = 1; // 第 2 话分镜已开工 → 锁卡
+        Process(work.Episodes[2], "script").WorkloadDone = 50;    // 第 3 话只有脚本进度 → 仍可换
         var incidents = new IncidentSystem(state);
 
         incidents.RunWeek();
@@ -188,7 +233,7 @@ public class CharacterTests
         locked.GetCharacter(lockedLead)!.Attention = 300;
         foreach (Episode episode in lockedWork.Episodes)
         {
-            Process(episode, "script").WorkloadDone = Math.Max(1, Process(episode, "script").WorkloadDone);
+            Process(episode, "storyboard").WorkloadDone = Math.Max(1, Process(episode, "storyboard").WorkloadDone);
         }
 
         new IncidentSystem(locked).RunWeek();

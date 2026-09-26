@@ -578,6 +578,11 @@ public static partial class DataLoader
             ValidateCurve(balance.PopularityQualityCurve, "balance.popularityQualityCurve", errors);
         }
 
+        if (!string.IsNullOrEmpty(balance.CardLockProcessId) && !processes.Exists(p => p.Id == balance.CardLockProcessId))
+        {
+            errors.Add($"[balance] cardLockProcessId 引用了不存在的工序：\"{balance.CardLockProcessId}\"。");
+        }
+
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)
         {

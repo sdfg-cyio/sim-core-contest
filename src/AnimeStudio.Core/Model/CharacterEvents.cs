@@ -64,11 +64,15 @@ public sealed class EpisodeCardSwappedEvent : GameEvent
     /// <summary>开播后换卡时被撤下、失去关注度的原主角色。</summary>
     public IReadOnlyList<int> DisappointedCharacterIds { get; }
 
+    /// <summary>作废的已完成工作量（点数，锁卡工序之前的进度，如脚本；v0.8.1）。</summary>
+    public int DiscardedWork { get; }
+
     public EpisodeCardSwappedEvent(
         int weekIndex, string workTitle, int episodeId, int episodeNo, string oldTypeId, string newTypeId,
-        List<int> oldCharacterIds, List<int> newCharacterIds, List<int> disappointedCharacterIds)
+        List<int> oldCharacterIds, List<int> newCharacterIds, List<int> disappointedCharacterIds, int discardedWork)
         : base(weekIndex)
     {
+        DiscardedWork = discardedWork;
         WorkTitle = workTitle;
         EpisodeId = episodeId;
         EpisodeNo = episodeNo;

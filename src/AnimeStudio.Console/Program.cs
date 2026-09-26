@@ -313,6 +313,7 @@ internal static class Program
                 PopularityChangedEvent popularity => $"  人气：第{popularity.EpisodeNo}话后 " + string.Join("  ", popularity.Entries.Select(p =>
                     $"{p.Rank}.{p.Name} {p.Popularity}(+{p.Gain}){(p.Featured ? "★" : string.Empty)}{RankMove(p)}")),
                 EpisodeCardSwappedEvent swapped => $"  事件：🔁 第{swapped.EpisodeNo}话换卡 {TypeName(state, swapped.OldTypeId)} → {TypeName(state, swapped.NewTypeId)}" +
+                    (swapped.DiscardedWork > 0 ? $"（脚本作废 {swapped.DiscardedWork} 点，重写）" : string.Empty) +
                     (swapped.DisappointedCharacterIds.Count > 0 ? $"（{string.Join("、", swapped.DisappointedCharacterIds.Select(id => state.GetCharacter(id)?.Name))} 的粉丝失望）" : string.Empty),
                 AudienceReactionEvent reaction => $"  观众印象：{Notes(state, reaction.Impressions)}\n  期待清单：{Notes(state, reaction.Expectations)}",
                 _ => null,

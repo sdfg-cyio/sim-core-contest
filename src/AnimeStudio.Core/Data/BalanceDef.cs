@@ -155,6 +155,12 @@ public sealed class BalanceDef
     /// <summary>开播后换卡：被撤下的原主角色失去当前关注度的比例（千分比，粉丝失望）。</summary>
     public int SwapAttentionPenalty { get; set; } = 150;
 
+    /// <summary>
+    /// 锁卡工序（v0.8.1）：这道工序或其后（按 order）的任何工序有进度时，话型卡锁定。
+    /// 之前的工序（如脚本）即使已完成也可以换卡，换卡时这些进度作废重做。为空 = 任何工序有进度即锁定。
+    /// </summary>
+    public string CardLockProcessId { get; set; } = string.Empty;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }
