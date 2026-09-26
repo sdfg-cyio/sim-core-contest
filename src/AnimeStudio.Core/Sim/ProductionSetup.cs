@@ -6,17 +6,26 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 生产设置：从话型卡生成一话的工序状态，并做 W2 简化排班（按职种把员工固定分配到对应工序）。
-/// 每个员工每周只做一项任务；多话争抢人手与优先级留给 W3。
+/// 生产设置：从话型卡生成一话的工序状态（工作量 = workloadPerEpisode × 话型负担倍率，取整）。
+/// W3 起不再做固定排班——人员由 PipelineSystem 的人员池 + EDF 每周自动分配，
+/// ReassignStaffCommand 提供按人固定的覆盖。
 /// </summary>
 public static class ProductionSetup
 {
     /// <summary>
-    /// 创建作品并为每话初始化工序状态。工作量 = workloadPerEpisode × 话型负担倍率（取整）。
+    /// 创建作品并为每话初始化工序状态。
+    /// 第 i 话播出周 = broadcastStartWeekIndex + (i − 1)；交片周由 ScheduleSystem 按 deliveryLeadWeeks 推算。
+    /// broadcastStartWeekIndex 传 0 表示未定档（不参与档期结算）。
     /// </summary>
-    public static AnimeWork CreateWork(GameState state, string title, params string[] episodeTypeIds)
+    public static AnimeWork CreateWork(
+        GameState state, string title, int broadcastStartWeekIndex, params string[] episodeTypeIds)
     {
-        var work = new AnimeWork { Id = NextWorkId(state), Title = title };
+        if (episodeTypeIds is null || episodeTypeIds.Length == 0)
+        {
+            throw new ArgumentException("至少需要一话。", nameof(episodeTypeIds));
+        }
+
+        var work = new AnimeWork { Id = NextWorkId(state), Title = title, AirStartWeekIndex = broadcastStartWeekIndex };
         for (int i = 0; i < episodeTypeIds.Length; i++)
         {
             EpisodeTypeDef? type = state.Data.GetEpisodeType(episodeTypeIds[i]);
@@ -25,18 +34,8 @@ public static class ProductionSetup
                 throw new ArgumentException($"话型卡不存在：{episodeTypeIds[i]}", nameof(episodeTypeIds));
             }
 
-            var episode = new Episode { Index = i + 1, EpisodeTypeId = type.Id };
-            foreach (ProcessDef process in state.Data.Processes)
-            {
-                double multiplier = state.Data.Balance.LoadMultipliers[type.Load];
-                int workload = (int)Math.Floor(process.WorkloadPerEpisode * multiplier);
-                episode.Processes.Add(new ProcessState
-                {
-                    ProcessId = process.Id,
-                    WorkloadTotal = workload,
-                });
-            }
-
+            Episode episode = CreateEpisode(state, type, broadcastStartWeekIndex + i);
+            episode.Index = i + 1;
             work.Episodes.Add(episode);
         }
 
@@ -44,43 +43,43 @@ public static class ProductionSetup
         return work;
     }
 
-    /// <summary>
-    /// W2 简化排班：对每道工序，把职种允许参与的员工 ID 填进每话该工序的 AssignedEmployeeIds。
-    /// 单话场景下每人天然只有一个任务；12 话争抢与优先级 W3 处理。
-    /// </summary>
-    public static void AutoAssignStaff(GameState state, AnimeWork work)
+    /// <summary>按话型卡生成一话（总集篇等立即完成的卡由调用方处理状态）。</summary>
+    public static Episode CreateEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex)
     {
-        var byProcess = new Dictionary<string, List<int>>();
-        foreach (Employee employee in state.Employees)
+        var episode = new Episode
         {
-            JobDef? job = state.Data.GetJob(employee.JobId);
-            if (job is null)
-            {
-                continue;
-            }
+            EpisodeTypeId = type.Id,
+            BroadcastWeekIndex = broadcastWeekIndex,
+        };
 
-            foreach (string processId in job.Processes)
+        foreach (ProcessDef process in state.Data.Processes)
+        {
+            double multiplier = state.Data.Balance.LoadMultipliers[type.Load];
+            int workload = (int)Math.Floor(process.WorkloadPerEpisode * multiplier);
+            episode.Processes.Add(new ProcessState
             {
-                if (!byProcess.TryGetValue(processId, out List<int>? list))
-                {
-                    list = new List<int>();
-                    byProcess[processId] = list;
-                }
-
-                list.Add(employee.Id);
-            }
+                ProcessId = process.Id,
+                WorkloadTotal = workload,
+            });
         }
 
-        foreach (Episode episode in work.Episodes)
+        return episode;
+    }
+
+    /// <summary>生成一话「立即完成」的替换品（总集篇）：全部工序 Completed，不发事件。</summary>
+    public static Episode CreateCompletedEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex)
+    {
+        Episode episode = CreateEpisode(state, type, broadcastWeekIndex);
+        episode.Index = 0; // 由调用方插入后统一重编号
+        episode.CompletedNotified = true;
+        episode.DeadlineWarningNotified = true;
+        foreach (ProcessState process in episode.Processes)
         {
-            foreach (ProcessState process in episode.Processes)
-            {
-                if (byProcess.TryGetValue(process.ProcessId, out List<int>? employeeIds))
-                {
-                    process.AssignedEmployeeIds.AddRange(employeeIds);
-                }
-            }
+            process.WorkloadDone = process.WorkloadTotal;
+            process.Phase = ProcessPhase.Completed;
         }
+
+        return episode;
     }
 
     private static int NextWorkId(GameState state)

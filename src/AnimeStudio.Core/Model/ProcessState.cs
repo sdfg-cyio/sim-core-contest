@@ -5,6 +5,8 @@ namespace AnimeStudio.Core.Model;
 /// <summary>
 /// 第 N 话 × 某道工序 的生产进度。
 /// 工作量内部用点数，显示层换算为张数（「原画 2,840 / 3,500 张」）。
+/// Phase / BlockReason 持久化在快照中，读档后不会重复发事件；
+/// Contributions 按员工 ID 排序记录每人累计完成的点数，W4 按工作量加权计算质量用。
 /// </summary>
 public sealed class ProcessState
 {
@@ -17,20 +19,28 @@ public sealed class ProcessState
     /// <summary>已完成工作量（点数）。</summary>
     public int WorkloadDone { get; set; }
 
-    /// <summary>参与者员工 ID 列表（当前排班）。</summary>
-    public List<int> AssignedEmployeeIds { get; } = new();
+    /// <summary>当前生命周期状态（持久化；只有变化时才发事件）。</summary>
+    public ProcessPhase Phase { get; set; } = ProcessPhase.NotStarted;
+
+    /// <summary>Blocked 原因（仅 Phase == Blocked 时有意义）。</summary>
+    public BlockReason BlockReason { get; set; } = BlockReason.None;
+
+    /// <summary>按员工 ID 升序的累计贡献列表（每人一条，点数累加）。</summary>
+    public List<Contribution> Contributions { get; set; } = new();
 
     /// <summary>工序质量 0～100，W4 产能/质量公式接入时写入。</summary>
     public double Quality { get; set; }
 
-    /// <summary>ProcessWaiting 事件是否已发过（上游未完成属于正常情况，只报一次；W3 支持重排后重置）。</summary>
-    public bool WaitingNotified { get; set; }
-
-    /// <summary>ProcessBlocked 事件是否已发过（上游完成但无人可做，才是瓶颈；W3 支持重排后重置）。</summary>
-    public bool BlockedNotified { get; set; }
-
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
-    /// <summary>完成度 0～1，强行交片判定（70% 阈值）与 UI 进度条用。</summary>
+    /// <summary>完成度 0～1，强行交片判定与 UI 进度条用。</summary>
     public double Completion => WorkloadTotal <= 0 ? 0 : (double)WorkloadDone / WorkloadTotal;
+}
+
+/// <summary>单个员工对一道工序的累计贡献（点数）。</summary>
+public sealed class Contribution
+{
+    public int EmployeeId { get; set; }
+
+    public int Points { get; set; }
 }

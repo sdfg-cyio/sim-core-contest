@@ -1,0 +1,20 @@
+# 默认：文本文件自动规范化，工作区/仓库均用 LF。
+* text=auto eol=lf
+
+# Windows 专属格式
+*.sln text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.dll binary
+*.exe binary
+*.pdf binary
+*.unity binary
+*.asset binary
+*.meta text eol=lf

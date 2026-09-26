@@ -6,28 +6,50 @@ namespace AnimeStudio.Core.Sim;
 
 /// <summary>
 /// 驱动一局模拟：按周推进 GameState，产生的所有事件进入 PendingEvents 队列。
-/// 每周顺序（开发.txt 1.4 的 W2 子集）：
-/// 1 员工状态（疲劳结算，在流水线推进后按本周投入结算）
-/// 2 各工序产能计算 → 推进进度（PipelineSystem）
-/// W3 起：瓶颈与截止检查、播出结算、财务。
+/// 每周顺序：
+/// 1 流水线推进（PipelineSystem：人员池 + EDF + 状态机 + 疲劳结算）
+/// 2 档期结算（ScheduleSystem：截止预警、交片判定、播出、特番）
+/// 存在 PendingDecision 时 AdvanceWeek 拒绝推进（玩家必须先三选一）。
+/// Command 在 tick 之间通过 ApplyCommand 提交，立即应用并记入日志。
 /// </summary>
 public sealed class Simulation
 {
     public GameState State { get; }
 
     private readonly PipelineSystem _pipeline;
+    private readonly ScheduleSystem _schedule;
 
     public Simulation(GameState state)
     {
         State = state ?? throw new ArgumentNullException(nameof(state));
         _pipeline = new PipelineSystem(state);
+        _schedule = new ScheduleSystem(state);
     }
 
     public void AdvanceWeek()
     {
+        if (State.PendingDecisions.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"第 {State.WeekIndex} 周存在 {State.PendingDecisions.Count} 项未决落下事项，必须先通过 ResolveDeadlineCommand 处理。");
+        }
+
         State.WeekIndex++;
         State.PendingEvents.Add(
             new WeekPassedEvent(State.WeekIndex, GameClock.GetDate(State.WeekIndex, State.StartYear)));
         _pipeline.RunWeek();
+        _schedule.RunWeek();
+    }
+
+    /// <summary>立即应用命令并记入日志（含周序号）。校验失败抛异常，状态不受影响。</summary>
+    public void ApplyCommand(Command command)
+    {
+        if (command is null)
+        {
+            throw new ArgumentNullException(nameof(command));
+        }
+
+        command.Apply(State);
+        State.CommandLog.Add(new CommandLogEntry(State.WeekIndex, command));
     }
 }

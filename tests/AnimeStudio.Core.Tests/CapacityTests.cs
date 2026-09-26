@@ -14,6 +14,7 @@ public class CapacityTests
         SpeedCurve = { new CurvePoint { X = 0.5, Y = 0.6 }, new CurvePoint { X = 1.0, Y = 1.0 }, new CurvePoint { X = 1.5, Y = 1.4 } },
         FatigueCurve = { new CurvePoint { X = 0.0, Y = 1.0 }, new CurvePoint { X = 0.5, Y = 0.85 }, new CurvePoint { X = 1.0, Y = 0.5 } },
         BaseWeeklyCapacity = { ["screenwriter"] = 100, ["key-animator"] = 100, ["inbetweener"] = 65 },
+        OvertimeMultiplier = 1.4,
     };
 
     [Theory]
@@ -32,29 +33,47 @@ public class CapacityTests
     [Fact]
     public void WeeklyOutput_BaseCase_FullCapacity()
     {
-        var employee = new Employee { JobId = "screenwriter", Speed = 1.0, Fatigue = 0.0 };
+        var employee = new Employee { JobId = "screenwriter", Speed = 1.0, Fatigue = 0 };
         Assert.Equal(100, Capacity.WeeklyOutput(employee, Balance()));
     }
 
     [Fact]
     public void WeeklyOutput_SpeedAndFatigueMultiply()
     {
-        // speed 1.25 → 1.2；fatigue 0.25 → 0.925；100 × 1.2 × 0.925 = 111
-        var employee = new Employee { JobId = "screenwriter", Speed = 1.25, Fatigue = 0.25 };
+        // speed 1.25 → 1.2；疲劳 250/1000 → 0.925；100 × 1.2 × 0.925 = 111
+        var employee = new Employee { JobId = "screenwriter", Speed = 1.25, Fatigue = 250 };
         Assert.Equal(111, Capacity.WeeklyOutput(employee, Balance()));
     }
 
     [Fact]
     public void WeeklyOutput_FatigueIsClamped()
     {
-        var employee = new Employee { JobId = "screenwriter", Speed = 1.0, Fatigue = 2.0 };
-        Assert.Equal(50, Capacity.WeeklyOutput(employee, Balance())); // fatigue 1.0 → 0.5
+        var employee = new Employee { JobId = "screenwriter", Speed = 1.0, Fatigue = 2000 };
+        Assert.Equal(50, Capacity.WeeklyOutput(employee, Balance())); // 疲劳 1000/1000 → 0.5
     }
 
     [Fact]
-    public void WeeklyOutput_UnknownJobIsZero()
+    public void WeeklyOutput_UnknownJob_Throws()
     {
+        // 不能静默返回 0：未知职种直接抛异常（校验器应保证不发生，此为运行时兜底）。
         var employee = new Employee { JobId = "ninja", Speed = 1.0 };
-        Assert.Equal(0, Capacity.WeeklyOutput(employee, Balance()));
+        Assert.Throws<InvalidOperationException>(() => Capacity.WeeklyOutput(employee, Balance()));
+    }
+
+    [Fact]
+    public void WeeklyOutput_OvertimeMultiplies()
+    {
+        var employee = new Employee { JobId = "screenwriter", Speed = 1.0, Fatigue = 0 };
+        Assert.Equal(140, Capacity.WeeklyOutput(employee, Balance(), isOvertime: true)); // 100 × 1.4
+    }
+
+    [Fact]
+    public void WeeklyOutput_TinyBaseCanFloorToZero()
+    {
+        // 见习生基础产能 1、速度 0.5 → 1 × 0.6 = 0.6 → 取整 0（Exhausted 堵塞的来源）。
+        var balance = Balance();
+        balance.BaseWeeklyCapacity["trainee"] = 1;
+        var employee = new Employee { JobId = "trainee", Speed = 0.5, Fatigue = 0 };
+        Assert.Equal(0, Capacity.WeeklyOutput(employee, balance));
     }
 }

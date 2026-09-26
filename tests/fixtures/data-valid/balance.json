@@ -14,10 +14,21 @@
     "screenwriter": 100,
     "key-animator": 100,
     "inbetweener": 65,
+    "trainee": 1,
     "producer": 0
   },
   "outsourcedWeeklyCapacity": {},
-  "fatiguePerWorkWeek": 0.08,
-  "fatigueRecoveryPerIdleWeek": 0.15,
-  "overtimeMultiplier": 1.4
+  "fatigueRecoveryPerIdleWeek": 150,
+  "normalNetFatiguePerWeek": 20,
+  "normalFatigueCap": 300,
+  "overtimeNetFatiguePerWeek": 150,
+  "maxFatigue": 1000,
+  "overtimeMultiplier": 1.4,
+  "deliveryLeadWeeks": 2,
+  "deadlineWarningWeeks": 3,
+  "forcedDeliveryThreshold": 0.7,
+  "processWeights": {
+    "script": 1,
+    "animation": 4
+  }
 }

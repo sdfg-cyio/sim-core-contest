@@ -15,6 +15,9 @@ public sealed class AnimeWork
     /// <summary>各话状态，Index 1 起、有序。</summary>
     public List<Episode> Episodes { get; } = new();
 
-    /// <summary>开播周序号（全局周），0 = 未定档。W3 截止规则接入。</summary>
+    /// <summary>开播周序号（全局周），0 = 未定档。仅作记录；权威播出周在每话 BroadcastWeekIndex。</summary>
     public int AirStartWeekIndex { get; set; }
+
+    /// <summary>延期时空出的播出周（改播特番）。持久化，播出后移除。</summary>
+    public List<int> SpecialBroadcastWeeks { get; } = new();
 }

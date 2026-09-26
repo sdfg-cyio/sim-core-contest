@@ -112,6 +112,21 @@ public class DataLoaderTests
     }
 
     [Fact]
+    public void BrokenBalance_ScheduleAndProcessWeightsAreReported()
+    {
+        // W3 小修：档期参数越界 + processWeights 缺工序 / 含未知工序 → 校验器必须拦截
+        //（运行时未知职种静默返回 0 已改为抛异常，数据侧同样不允许漏配）。
+        DataLoadResult result = DataLoader.Load(FixturePath("data-broken-balance"));
+
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, e => e.Contains("deliveryLeadWeeks"));
+        Assert.Contains(result.Errors, e => e.Contains("deadlineWarningWeeks"));
+        Assert.Contains(result.Errors, e => e.Contains("forcedDeliveryThreshold"));
+        Assert.Contains(result.Errors, e => e.Contains("processWeights 缺少工序"));
+        Assert.Contains(result.Errors, e => e.Contains("processWeights 含未知工序 id"));
+    }
+
+    [Fact]
     public void MissingFiles_AreReported()
     {
         DataLoadResult result = DataLoader.Load(FixturePath("data-missing"));

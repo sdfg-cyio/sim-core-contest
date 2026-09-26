@@ -8,7 +8,7 @@ namespace AnimeStudio.Core.Model;
 /// </summary>
 public sealed class Episode
 {
-    /// <summary>话数，1 起（12 话季番为 1～12）。</summary>
+    /// <summary>话数，1 起（12 话季番为 1～12；插入总集篇后顺延重编号）。</summary>
     public int Index { get; set; }
 
     /// <summary>话型卡 ID（episode_types.json）。</summary>
@@ -19,6 +19,24 @@ public sealed class Episode
 
     /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
     public List<ProcessState> Processes { get; } = new();
+
+    /// <summary>播出周（全局周序号）。0 = 未定档。</summary>
+    public int BroadcastWeekIndex { get; set; }
+
+    /// <summary>玩家覆盖的优先级（越大越优先；相同优先级才按截止日 EDF）。</summary>
+    public int Priority { get; set; }
+
+    /// <summary>交片/播出状态（持久化）。</summary>
+    public DeliveryStatus DeliveryStatus { get; set; } = DeliveryStatus.InProduction;
+
+    /// <summary>交片周完成度 70～99% 时强行交片的标记（W4 质量惩罚用）。</summary>
+    public bool ForcedDelivery { get; set; }
+
+    /// <summary>玩家选择「播出未完成版」的标记（W4 质量惩罚用）。</summary>
+    public bool Unfinished { get; set; }
+
+    /// <summary>DeadlineApproaching 事件是否已发过（一次）。</summary>
+    public bool DeadlineWarningNotified { get; set; }
 
     /// <summary>EpisodeCompleted 事件是否已发过（防止每周重复发）。</summary>
     public bool CompletedNotified { get; set; }

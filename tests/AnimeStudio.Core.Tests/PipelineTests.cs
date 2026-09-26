@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using AnimeStudio.Core.Common;
@@ -13,8 +12,8 @@ using Xunit;
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// W2 流水线测试：依赖门禁、Waiting/Blocked 区分、数值锚点、确定性、RNG 流独立。
-/// 场景数值取自真实 data/（最小团队锚点：load 2 的话约 10 周，作画约占一半）。
+/// W2/W3 流水线基础测试：下一周开工规则、Blocked 原因、数值锚点、确定性、RNG 流独立。
+/// 数值锚点：真实 data/ 下，最小团队做一话标准负担（load 2）约 9～11 周。
 /// </summary>
 public class PipelineTests
 {
@@ -25,7 +24,7 @@ public class PipelineTests
     {
         int id = 1;
         void Add(string name, string jobId) =>
-            state.Employees.Add(new Employee { Id = id++, Name = name, JobId = jobId });
+            state.AddEmployee(new Employee { Id = id++, Name = name, JobId = jobId });
 
         Add("宫森", "screenwriter");
         Add("铃木", "director");
@@ -40,17 +39,18 @@ public class PipelineTests
         }
     }
 
-    private static (Simulation Sim, AnimeWork Work) StartSingleEpisode(GameState state, string episodeTypeId = "event")
+    private static (Simulation Sim, AnimeWork Work) StartSingleEpisode(
+        GameState state, string episodeTypeId = "event", int broadcastStartWeekIndex = 0)
     {
         var sim = new Simulation(state);
-        AnimeWork work = ProductionSetup.CreateWork(state, "测试作品", episodeTypeId);
-        ProductionSetup.AutoAssignStaff(state, work);
+        AnimeWork work = ProductionSetup.CreateWork(state, "测试作品", broadcastStartWeekIndex, episodeTypeId);
         return (sim, work);
     }
 
     [Fact]
-    public void DownstreamProcess_DoesNotStartBeforeUpstreamCompletes()
+    public void DownstreamProcess_StartsNextWeek_NotSameWeek()
     {
+        // 必修 1：周是原子单位——上游周中完成后，下游从下一周开工，不存在同周串联。
         var state = new GameState(2003, 42, LoadRealData());
         AddMinimumTeam(state);
         (Simulation sim, AnimeWork work) = StartSingleEpisode(state);
@@ -58,40 +58,48 @@ public class PipelineTests
         sim.AdvanceWeek();
 
         Episode episode = work.Episodes[0];
-        ProcessState script = episode.Processes.Single(p => p.ProcessId == "script");
+        Assert.True(episode.Processes.Single(p => p.ProcessId == "script").IsCompleted);   // 第 1 周脚本完成
         ProcessState storyboard = episode.Processes.Single(p => p.ProcessId == "storyboard");
-        ProcessState animation = episode.Processes.Single(p => p.ProcessId == "animation");
+        Assert.Equal(0, storyboard.WorkloadDone);                                          // 同周不得串联开工
+        Assert.Equal(ProcessPhase.Waiting, storyboard.Phase);
+        Assert.Contains(state.PendingEvents, e => e is ProcessWaitingEvent w && w.ProcessId == "storyboard");
 
-        Assert.True(script.IsCompleted);                              // 100 点 / 编剧 100 = 1 周
-        Assert.Equal(100, storyboard.WorkloadDone);                   // 上游当周完成 → 同周串联开工
-        Assert.Equal(0, animation.WorkloadDone);                      // storyboard 未完成，作画不开工
-        Assert.Contains(state.PendingEvents, e => e is ProcessWaitingEvent);
+        sim.AdvanceWeek();
+        Assert.True(storyboard.IsCompleted);                                               // 第 2 周分镜完成
     }
 
     [Fact]
-    public void BlockedIsReported_WhenUpstreamDoneButNobodyAssigned()
+    public void FixtureEpisode_CompletesInExactWeeks()
     {
-        var state = new GameState(2003, 42, LoadRealData());
-        AddMinimumTeam(state, includeFinisher: false); // 没有画面工序的人
-        (Simulation sim, AnimeWork work) = StartSingleEpisode(state);
+        // 锚点测试拆分（小修 2）：fixture 数值完全可控 → 断言精确周数。
+        // data-valid：script 100（编剧 100/周，1 周）+ animation 350（原画 100/周，疲劳微降，4 周）→ 第 5 周完成。
+        DataLoadResult load = DataLoader.Load(TestEnv.FixturePath("data-valid"));
+        Assert.True(load.Ok, string.Join("\n", load.Errors));
 
-        for (int i = 0; i < 20; i++)
+        var state = new GameState(2003, 42, load.Data!);
+        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        state.AddEmployee(new Employee { Id = 2, Name = "原画", JobId = "key-animator" });
+        var sim = new Simulation(state);
+        AnimeWork work = ProductionSetup.CreateWork(state, "测试作品", 0, "intro");
+
+        int completionWeek = 0;
+        for (int i = 0; i < 15 && completionWeek == 0; i++)
         {
             sim.AdvanceWeek();
+            if (state.PendingEvents.Any(e => e is EpisodeCompletedEvent))
+            {
+                completionWeek = state.WeekIndex;
+            }
         }
 
-        // visual 依赖完成但无人 → Blocked；同时它在上游未完成期间应报过 Waiting。
-        Assert.Contains(state.PendingEvents, e => e is ProcessBlockedEvent b && b.ProcessId == "visual");
-        // 事件只报一次
-        Assert.Single(state.PendingEvents, e => e is ProcessBlockedEvent);
-        Assert.Contains(state.PendingEvents, e => e is ProcessWaitingEvent w && w.ProcessId == "visual");
-        // 话未完成
-        Assert.False(work.Episodes[0].CompletedNotified);
+        Assert.Equal(5, completionWeek);
     }
 
     [Fact]
-    public void MinimumTeam_CompletesStandardEpisodeAroundTenWeeks()
+    public void MinimumTeam_CompletesStandardEpisodeInNineToElevenWeeks()
     {
+        // 锚点测试拆分（小修 2）：真实数据 → 断言锚点区间。
+        // 取消同周串联后：脚本 1 + 分镜 1 + 作画 4 + 画面 3 + 配音 1 ≈ 10 周（作画约占一半）。
         var state = new GameState(2003, 42, LoadRealData());
         AddMinimumTeam(state);
         (Simulation sim, AnimeWork work) = StartSingleEpisode(state);
@@ -106,8 +114,73 @@ public class PipelineTests
             }
         }
 
-        // 数值锚点：load 2 标准话，最小团队 8～12 周完成（当前 balance 约 10 周，作画约占一半）。
-        Assert.InRange(completionWeek, 8, 12);
+        Assert.InRange(completionWeek, 9, 11);
+    }
+
+    [Fact]
+    public void BlockedNoStaff_IsReportedOnceWithReason()
+    {
+        // 没有画面工序的人 → Blocked 原因 NoStaff（招人或外包才能解决）。
+        var state = new GameState(2003, 42, LoadRealData());
+        AddMinimumTeam(state, includeFinisher: false);
+        (Simulation sim, AnimeWork work) = StartSingleEpisode(state);
+
+        for (int i = 0; i < 20; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        ProcessState visual = work.Episodes[0].Processes.Single(p => p.ProcessId == "visual");
+        Assert.Equal(ProcessPhase.Blocked, visual.Phase);
+        Assert.Equal(BlockReason.NoStaff, visual.BlockReason);
+        Assert.Single(state.PendingEvents, e => e is ProcessBlockedEvent b && b.ProcessId == "visual");
+
+        var blocked = (ProcessBlockedEvent)state.PendingEvents.Single(e => e is ProcessBlockedEvent);
+        Assert.Equal(BlockReason.NoStaff, blocked.Reason);
+    }
+
+    [Fact]
+    public void BlockedExhausted_WhenPoolOutputFloorsToZero()
+    {
+        // 有人会做，但产能取整为 0 → Blocked 原因 Exhausted（让员工休息）。
+        // fixture：见习生基础产能 1、速度 0.5 → 1 × 0.6 → 取整 0。
+        DataLoadResult load = DataLoader.Load(TestEnv.FixturePath("data-valid"));
+        Assert.True(load.Ok, string.Join("\n", load.Errors));
+
+        var state = new GameState(2003, 42, load.Data!);
+        state.AddEmployee(new Employee { Id = 1, Name = "编剧", JobId = "screenwriter" });
+        state.AddEmployee(new Employee { Id = 2, Name = "见习生", JobId = "trainee", Speed = 0.5 });
+        var sim = new Simulation(state);
+        AnimeWork work = ProductionSetup.CreateWork(state, "测试作品", 0, "intro");
+
+        for (int i = 0; i < 5; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        ProcessState animation = work.Episodes[0].Processes.Single(p => p.ProcessId == "animation");
+        Assert.Equal(ProcessPhase.Blocked, animation.Phase);
+        Assert.Equal(BlockReason.Exhausted, animation.BlockReason);
+        Assert.Contains(state.PendingEvents, e => e is ProcessBlockedEvent b && b.Reason == BlockReason.Exhausted);
+    }
+
+    [Fact]
+    public void Fatigue_Integers_AccumulateWhenWorking_RecoverWhenIdle()
+    {
+        var state = new GameState(2003, 42, LoadRealData());
+        AddMinimumTeam(state);
+        (Simulation sim, _) = StartSingleEpisode(state);
+
+        Employee writer = state.Employees.Single(e => e.JobId == "screenwriter");
+        sim.AdvanceWeek();
+
+        // 第 1 周编剧工作 → 疲劳 +normalNetFatiguePerWeek（整数，无浮点累加）。
+        Assert.Equal(state.Data.Balance.NormalNetFatiguePerWeek, writer.Fatigue);
+
+        // 之后编剧空闲 → 每周 -fatigueRecoveryPerIdleWeek，触底为 0。
+        sim.AdvanceWeek();
+        sim.AdvanceWeek();
+        Assert.Equal(0, writer.Fatigue);
     }
 
     [Fact]
@@ -166,22 +239,11 @@ public class PipelineTests
     }
 
     [Fact]
-    public void Fatigue_AccumulatesWhenWorking_RecoversWhenIdle()
+    public void AddEmployee_UnknownJob_Throws()
     {
+        // 小修 1：员工的职种必须存在（员工统一走 AddEmployee 入口）。
         var state = new GameState(2003, 42, LoadRealData());
-        AddMinimumTeam(state);
-        (Simulation sim, _) = StartSingleEpisode(state);
-
-        Employee writer = state.Employees.Single(e => e.JobId == "screenwriter");
-        sim.AdvanceWeek();
-
-        // 第 1 周编剧工作 → 疲劳增加
-        Assert.Equal(state.Data.Balance.FatiguePerWorkWeek, writer.Fatigue, 10);
-
-        // 之后编剧空闲 → 疲劳恢复
-        sim.AdvanceWeek();
-        sim.AdvanceWeek();
-        double expected = Math.Max(0, state.Data.Balance.FatiguePerWorkWeek - 2 * state.Data.Balance.FatigueRecoveryPerIdleWeek);
-        Assert.Equal(expected, writer.Fatigue, 10);
+        Assert.Throws<ArgumentException>(() =>
+            state.AddEmployee(new Employee { Id = 1, Name = "忍者", JobId = "ninja" }));
     }
 }

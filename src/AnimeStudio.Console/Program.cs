@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
@@ -11,28 +14,34 @@ namespace AnimeStudio.ConsoleDriver;
 
 /// <summary>
 /// 控制台驱动：不开 Unity 跑一局。
-/// W2 场景：最小团队（1 编剧、1 演出、3 原画、2 动画、1 仕上摄影，配音外包）
-/// 制作一话标准负担（load 2），锚点约 10 周、作画约占一半。
-/// 用法：AnimeStudio.Console [--seed 12345] [--weeks 48] [--year 2003] [--data 路径]
+/// W3 场景：12 话季番，人员池 + EDF 排班，档期与截止、落下三选一（--on-drop 默认策略自动决断）。
+/// 用法：
+///   AnimeStudio.Console [--seed N] [--year N] [--data 路径] [--team min|std]
+///                       [--preweeks N] [--on-drop delay|recap|unfinished]
+///                       [--overtime] [--fingerprint] [--weeks N]
+/// 锚点：
+///   --team min  --preweeks 12          → 做不完，中途落下（待决/强行交片）
+///   --team std  --preweeks 30          → 12 话全部交片，0～1 话强行交片
+///   --team std  --preweeks 30 --overtime → 能交片，但员工进入高疲劳
 /// </summary>
 internal static class Program
 {
     private static int Main(string[] args)
     {
         Dictionary<string, string> options = ParseArgs(args);
-        ulong seed = 20260925UL;
-        int weeks = 48;
+        ulong seed = 20260926UL;
         int startYear = 2003;
         string dataPath = "data";
+        string team = "min";
+        int preweeks = 12;
+        string onDrop = "delay";
+        bool overtime = false;
+        bool fingerprintOnly = false;
+        int maxWeeks = 0;
 
         if (options.TryGetValue("seed", out string? seedText) && ulong.TryParse(seedText, out ulong parsedSeed))
         {
             seed = parsedSeed;
-        }
-
-        if (options.TryGetValue("weeks", out string? weeksText) && int.TryParse(weeksText, out int parsedWeeks))
-        {
-            weeks = parsedWeeks;
         }
 
         if (options.TryGetValue("year", out string? yearText) && int.TryParse(yearText, out int parsedYear))
@@ -43,6 +52,39 @@ internal static class Program
         if (options.TryGetValue("data", out string? path) && !string.IsNullOrWhiteSpace(path))
         {
             dataPath = path;
+        }
+
+        if (options.TryGetValue("team", out string? teamText))
+        {
+            team = teamText;
+        }
+
+        if (options.TryGetValue("preweeks", out string? preweeksText) && int.TryParse(preweeksText, out int parsedPreweeks))
+        {
+            preweeks = parsedPreweeks;
+        }
+
+        if (options.TryGetValue("on-drop", out string? dropText))
+        {
+            onDrop = dropText;
+        }
+
+        if (!Enum.TryParse(onDrop, true, out DropOption dropOption))
+        {
+            Console.WriteLine($"未知落下策略：{onDrop}（可选 delay / recap / unfinished）");
+            return 1;
+        }
+
+        overtime = options.ContainsKey("overtime");
+        fingerprintOnly = options.ContainsKey("fingerprint");
+        if (options.TryGetValue("weeks", out string? weeksText) && int.TryParse(weeksText, out int parsedWeeks))
+        {
+            maxWeeks = parsedWeeks;
+        }
+
+        if (maxWeeks <= 0)
+        {
+            maxWeeks = preweeks + 80;
         }
 
         DataLoadResult loadResult = DataLoader.Load(dataPath);
@@ -59,47 +101,105 @@ internal static class Program
 
         var state = new GameState(startYear, seed, loadResult.Data!);
         var sim = new Simulation(state);
-        SetupMinimumTeam(state);
-        AnimeWork work = ProductionSetup.CreateWork(state, "放学后，霸王龙在天台等我", "event");
-        ProductionSetup.AutoAssignStaff(state, work);
+        if (team == "std")
+        {
+            ScenarioSetup.AddStandardTeam(state);
+        }
+        else
+        {
+            ScenarioSetup.AddMinimumTeam(state);
+        }
 
-        Console.WriteLine($"=== AnimeStudio 控制台驱动（W2：单话流水线）===");
-        Console.WriteLine($"种子 {seed} | 开局 {startYear} 年 | 作品《{work.Title}》1 话 | 员工 {state.Employees.Count} 人");
+        if (overtime)
+        {
+            foreach (Employee employee in state.Employees)
+            {
+                employee.IsOvertime = true;
+            }
+        }
+
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "放学后，霸王龙在天台等我", preweeks);
+
+        Console.WriteLine($"=== AnimeStudio 控制台驱动（W3：12 话季番）===");
+        Console.WriteLine(
+            $"种子 {seed} | 团队 {(team == "std" ? "标准 12 人" : "最小 8 人")} | 开播前 {preweeks} 周 | " +
+            $"落下策略 {dropOption} | 加班 {(overtime ? "全程" : "关")}");
+        Console.WriteLine($"作品《{work.Title}》12 话 | 员工 {state.Employees.Count} 人 | 开播周 W{work.AirStartWeekIndex}");
         Console.WriteLine();
 
-        for (int i = 0; i < weeks; i++)
+        int bankedAtStart = -1;
+        var dropEpisodes = new List<int>();
+
+        for (int i = 0; i < maxWeeks; i++)
         {
             sim.AdvanceWeek();
+
+            if (bankedAtStart < 0 && state.WeekIndex == work.AirStartWeekIndex)
+            {
+                bankedAtStart = CountCompleted(work);
+            }
+
             PrintWeek(state, work);
-            if (work.Episodes[0].CompletedNotified)
+
+            while (state.PendingDecisions.Count > 0)
+            {
+                PendingDecision decision = state.PendingDecisions[0];
+                dropEpisodes.Add(decision.EpisodeIndex);
+                Console.WriteLine(
+                    $"  ⚠ 待决：第{decision.EpisodeIndex}话 交片周完成度 {decision.Completion:P0} < 70% → 自动选择 {dropOption}");
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = decision.Id, Option = dropOption });
+            }
+
+            if (AllAired(work))
             {
                 Console.WriteLine();
-                Console.WriteLine($"第 {state.WeekIndex} 周全部工序完成。");
+                Console.WriteLine($"第 {state.WeekIndex} 周全部话数播出完毕。");
                 break;
             }
         }
 
-        Console.WriteLine();
-        Console.WriteLine("快照指纹（同种子两次运行应完全一致）：");
-        Console.WriteLine(JsonConvert.SerializeObject(state.Capture(), Formatting.Indented));
+        PrintSummary(state, work, bankedAtStart, dropEpisodes);
+
+        string json = JsonConvert.SerializeObject(state.Capture());
+        if (fingerprintOnly)
+        {
+            Console.WriteLine($"快照指纹（供 Unity 冒烟测试对照）：");
+            Console.WriteLine($"  sha256:{ComputeSha256(json)}");
+        }
+        else
+        {
+            Console.WriteLine("快照（同种子两次运行应完全一致）：");
+            Console.WriteLine(JsonConvert.SerializeObject(state.Capture(), Formatting.Indented));
+        }
+
         return 0;
     }
 
-    /// <summary>W2 数值锚点团队：配音外包（dubbing 无内部职种）。</summary>
-    private static void SetupMinimumTeam(GameState state)
+    private static int CountCompleted(AnimeWork work)
     {
-        int id = 1;
-        void Add(string name, string jobId) =>
-            state.Employees.Add(new Employee { Id = id++, Name = name, JobId = jobId });
+        int count = 0;
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.CompletedNotified)
+            {
+                count++;
+            }
+        }
 
-        Add("宫森", "screenwriter");
-        Add("铃木", "director");
-        Add("小林", "key-animator");
-        Add("佐佐木", "key-animator");
-        Add("田中", "key-animator");
-        Add("山本", "inbetweener");
-        Add("中村", "inbetweener");
-        Add("井上", "finisher");
+        return count;
+    }
+
+    private static bool AllAired(AnimeWork work)
+    {
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.DeliveryStatus != DeliveryStatus.Aired)
+            {
+                return false;
+            }
+        }
+
+        return work.Episodes.Count > 0;
     }
 
     private static void PrintWeek(GameState state, AnimeWork work)
@@ -107,26 +207,32 @@ internal static class Program
         Console.WriteLine($"第 {state.WeekIndex,3} 周  {GameClock.GetDate(state.WeekIndex, state.StartYear)}");
         foreach (Episode episode in work.Episodes)
         {
-            Console.Write($"  第{episode.Index}话  ");
+            Console.Write($"  第{episode.Index,2}话 ");
             foreach (ProcessState process in episode.Processes)
             {
                 ProcessDef def = state.Data.GetProcess(process.ProcessId)!;
-                Console.Write($"{def.Name} {RenderProcess(state, process)}  ");
+                Console.Write($"{def.Name[0]}{RenderProcess(process)} ");
             }
 
+            Console.Write($" {RenderSchedule(state, episode)}");
             Console.WriteLine();
         }
 
         foreach (GameEvent e in state.PendingEvents)
         {
-            string line = e switch
+            string? line = e switch
             {
                 ProcessStartedEvent started => $"  事件：[{started.ProcessName}] 开工（第{started.EpisodeIndex}话）",
                 ProcessCompletedEvent completed => $"  事件：[{completed.ProcessName}] 完工（第{completed.EpisodeIndex}话）",
                 ProcessWaitingEvent waiting => $"  事件：[{waiting.ProcessName}] 等待上游（第{waiting.EpisodeIndex}话）",
-                ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞：无人可做（第{blocked.EpisodeIndex}话）",
-                EpisodeCompletedEvent done => $"  事件：第{done.EpisodeIndex}话全部完成 🎉",
-                _ => null!,
+                ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞·{ReasonName(blocked.Reason)}（第{blocked.EpisodeIndex}话）",
+                EpisodeCompletedEvent done => $"  事件：第{done.EpisodeIndex}话全部完成",
+                DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeIndex}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {approaching.Completion:P0}）",
+                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeIndex}话强行交片（完成度 {forced.Completion:P0}）",
+                EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeIndex}话播出" +
+                    (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty),
+                SpecialBroadcastEvent special => $"  事件：📺 特番播出（《{special.WorkTitle}》延期空出的档期）",
+                _ => null,
             };
 
             if (line is not null)
@@ -139,31 +245,157 @@ internal static class Program
         Console.WriteLine();
     }
 
-    /// <summary>工序渲染：完成 / 4 格进度条 + 点数 / 等待中 / ⚠堵塞。</summary>
-    private static string RenderProcess(GameState state, ProcessState process)
+    private static string RenderProcess(ProcessState process)
     {
         if (process.IsCompleted)
         {
-            return "完成";
+            return "✓";
         }
 
-        if (process.WorkloadDone == 0)
+        if (process.Phase == ProcessPhase.Blocked)
         {
-            return process.BlockedNotified ? "⚠堵塞" : "等待中";
+            string reason = ReasonChar(process.BlockReason);
+            return process.WorkloadDone > 0 ? $"堵{reason}{process.Completion:P0}" : $"堵{reason}";
         }
 
-        const int blocks = 4;
-        int filled = (int)Math.Floor(process.Completion * blocks + 1e-9);
-        string bars = new string('█', filled) + new string('░', blocks - filled);
-        return $"{bars} {process.WorkloadDone}/{process.WorkloadTotal}";
+        if (process.WorkloadDone > 0)
+        {
+            return $"{process.Completion:P0}";
+        }
+
+        return "等";
+    }
+
+    private static string ReasonChar(BlockReason reason) => reason switch
+    {
+        BlockReason.NoStaff => "人",
+        BlockReason.Exhausted => "疲",
+        BlockReason.Queued => "排",
+        _ => "?",
+    };
+
+    private static string ReasonName(BlockReason reason) => reason switch
+    {
+        BlockReason.NoStaff => "没人会做",
+        BlockReason.Exhausted => "产能为0（疲劳）",
+        BlockReason.Queued => "排队（产能被高优先级话占用）",
+        _ => "?",
+    };
+
+    private static string RenderSchedule(GameState state, Episode episode)
+    {
+        int deadline = episode.BroadcastWeekIndex - state.Data.Balance.DeliveryLeadWeeks;
+        string flags =
+            (episode.ForcedDelivery ? "[强行] " : string.Empty) +
+            (episode.Unfinished ? "[未完] " : string.Empty);
+        string schedule = episode.DeliveryStatus switch
+        {
+            DeliveryStatus.Aired => "已播出",
+            DeliveryStatus.Delivered => $"已交片，播出W{episode.BroadcastWeekIndex}",
+            _ when state.WeekIndex == episode.BroadcastWeekIndex => $"本周播出（交片W{deadline}）",
+            _ => $"交片W{deadline} 播出W{episode.BroadcastWeekIndex}",
+        };
+        return flags + schedule;
+    }
+
+    private static void PrintSummary(GameState state, AnimeWork work, int bankedAtStart, List<int> dropEpisodes)
+    {
+        Console.WriteLine("=== 结算 ===");
+        int normal = 0, forced = 0, unfinished = 0, pending = 0, inProduction = 0;
+        foreach (Episode episode in work.Episodes)
+        {
+            switch (episode.DeliveryStatus)
+            {
+                case DeliveryStatus.Aired:
+                    if (episode.Unfinished)
+                    {
+                        unfinished++;
+                    }
+                    else if (episode.ForcedDelivery)
+                    {
+                        forced++;
+                    }
+                    else
+                    {
+                        normal++;
+                    }
+
+                    break;
+                case DeliveryStatus.Delivered:
+                    normal++; // 已交片等待播出按正常计
+                    break;
+                default:
+                    if (state.PendingDecisions.Any(d => d.EpisodeIndex == episode.Index))
+                    {
+                        pending++;
+                    }
+                    else
+                    {
+                        inProduction++;
+                    }
+
+                    break;
+            }
+        }
+
+        Console.WriteLine(
+            $"交片 {normal + forced + unfinished}/{work.Episodes.Count} 话：正常 {normal}、强行 {forced}、未完成 {unfinished}" +
+            (pending > 0 ? $"、待决 {pending}" : string.Empty) +
+            (inProduction > 0 ? $"、仍在产 {inProduction}" : string.Empty));
+        Console.WriteLine($"存稿（开播时已完成）：{Math.Max(0, bankedAtStart)} 话");
+        if (dropEpisodes.Count > 0)
+        {
+            Console.WriteLine($"落下（<70% 待决）话数：{string.Join("、", dropEpisodes)}");
+        }
+
+        Employee? maxFatigue = null;
+        long fatigueSum = 0;
+        foreach (Employee employee in state.Employees)
+        {
+            fatigueSum += employee.Fatigue;
+            if (maxFatigue is null || employee.Fatigue > maxFatigue.Fatigue)
+            {
+                maxFatigue = employee;
+            }
+        }
+
+        if (maxFatigue is not null)
+        {
+            Console.WriteLine(
+                $"员工疲劳：最高 {maxFatigue.Name} {maxFatigue.Fatigue}/1000，平均 {fatigueSum / (double)state.Employees.Count:F0}");
+        }
+
+        Console.WriteLine();
+    }
+
+    private static string ComputeSha256(string text)
+    {
+        using SHA256 sha = SHA256.Create();
+        byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+        var builder = new StringBuilder(hash.Length * 2);
+        foreach (byte b in hash)
+        {
+            builder.Append(b.ToString("x2"));
+        }
+
+        return builder.ToString();
     }
 
     private static Dictionary<string, string> ParseArgs(string[] args)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i + 1 < args.Length; i += 2)
+        for (int i = 0; i < args.Length; i++)
         {
-            map[args[i].TrimStart('-')] = args[i + 1];
+            string key = args[i].TrimStart('-');
+            if (i + 1 < args.Length && !args[i + 1].StartsWith('-'))
+            {
+                map[key] = args[i + 1];
+                i++;
+            }
+            else
+            {
+                map[key] = string.Empty;
+            }
         }
 
         return map;

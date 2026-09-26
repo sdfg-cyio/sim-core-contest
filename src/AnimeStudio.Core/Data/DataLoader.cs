@@ -330,14 +330,73 @@ public static class DataLoader
             }
         }
 
-        if (balance.FatiguePerWorkWeek < 0 || balance.FatigueRecoveryPerIdleWeek < 0)
+        if (balance.FatigueRecoveryPerIdleWeek < 0
+            || balance.NormalNetFatiguePerWeek < 0
+            || balance.OvertimeNetFatiguePerWeek < 0
+            || balance.NormalFatigueCap < 0
+            || balance.MaxFatigue <= 0)
         {
-            errors.Add("[balance] 疲劳参数不能为负。");
+            errors.Add("[balance] 疲劳参数不能为负，maxFatigue 必须为正。");
+        }
+
+        if (balance.NormalFatigueCap > balance.MaxFatigue)
+        {
+            errors.Add($"[balance] normalFatigueCap({balance.NormalFatigueCap}) 不能超过 maxFatigue({balance.MaxFatigue})。");
         }
 
         if (balance.OvertimeMultiplier < 1.0)
         {
             errors.Add($"[balance] overtimeMultiplier 必须 ≥ 1，当前 {balance.OvertimeMultiplier}。");
+        }
+
+        if (balance.DeliveryLeadWeeks < 1)
+        {
+            errors.Add($"[balance] deliveryLeadWeeks 必须 ≥ 1，当前 {balance.DeliveryLeadWeeks}。");
+        }
+
+        if (balance.DeadlineWarningWeeks < 0)
+        {
+            errors.Add($"[balance] deadlineWarningWeeks 不能为负，当前 {balance.DeadlineWarningWeeks}。");
+        }
+
+        if (balance.ForcedDeliveryThreshold <= 0 || balance.ForcedDeliveryThreshold > 1)
+        {
+            errors.Add($"[balance] forcedDeliveryThreshold 必须在 (0, 1]，当前 {balance.ForcedDeliveryThreshold}。");
+        }
+
+        // 完成度权重：每道工序都必须出现且为正。
+        foreach (ProcessDef process in processes)
+        {
+            if (string.IsNullOrWhiteSpace(process.Id))
+            {
+                continue;
+            }
+
+            if (!balance.ProcessWeights.TryGetValue(process.Id, out double weight))
+            {
+                errors.Add($"[balance] processWeights 缺少工序 {process.Id} 的条目。");
+            }
+            else if (weight <= 0)
+            {
+                errors.Add($"[balance] processWeights[{process.Id}] 必须为正数，当前 {weight}。");
+            }
+        }
+
+        var processIdsHashSet = new HashSet<string>();
+        foreach (ProcessDef process in processes)
+        {
+            if (!string.IsNullOrWhiteSpace(process.Id))
+            {
+                processIdsHashSet.Add(process.Id);
+            }
+        }
+
+        foreach (KeyValuePair<string, double> pair in balance.ProcessWeights)
+        {
+            if (!processIdsHashSet.Contains(pair.Key))
+            {
+                errors.Add($"[balance] processWeights 含未知工序 id：{pair.Key}");
+            }
         }
     }
 
@@ -404,6 +463,30 @@ public static class DataLoader
                 if (!processIds.Contains(upstream))
                 {
                     errors.Add($"[processes]({process.Id}) dependsOn 引用了不存在的工序 id：{upstream}");
+                }
+            }
+        }
+
+        // 拓扑序校验：order 必须是合法拓扑序（所有依赖的 order 严格小于本工序）。
+        // 推进逻辑按 List 顺序遍历，此规则保证同周内先算上游、下游看到的是周初状态。
+        var orderById = new Dictionary<string, int>();
+        foreach (ProcessDef process in processes)
+        {
+            if (!string.IsNullOrWhiteSpace(process.Id))
+            {
+                orderById[process.Id] = process.Order;
+            }
+        }
+
+        foreach (ProcessDef process in processes)
+        {
+            foreach (string upstream in process.DependsOn)
+            {
+                if (orderById.TryGetValue(upstream, out int upstreamOrder)
+                    && upstreamOrder >= process.Order)
+                {
+                    errors.Add(
+                        $"[processes]({process.Id}) order 不是合法拓扑序：依赖 {upstream}(order {upstreamOrder}) 必须排在本工序(order {process.Order})之前。");
                 }
             }
         }

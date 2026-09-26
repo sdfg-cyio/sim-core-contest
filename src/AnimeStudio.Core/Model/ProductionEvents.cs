@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Model;
 
 namespace AnimeStudio.Core.Model;
 
@@ -7,98 +10,174 @@ namespace AnimeStudio.Core.Model;
 /// <summary>工序开工：第一次有产能投入时发出。</summary>
 public sealed class ProcessStartedEvent : GameEvent
 {
-    public string WorkTitle { get; }
+	public string WorkTitle { get; }
 
-    public int EpisodeIndex { get; }
+	public int EpisodeIndex { get; }
 
-    public string ProcessId { get; }
+	public string ProcessId { get; }
 
-    public string ProcessName { get; }
+	public string ProcessName { get; }
 
-    public ProcessStartedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
-        : base(weekIndex)
-    {
-        WorkTitle = workTitle;
-        EpisodeIndex = episodeIndex;
-        ProcessId = processId;
-        ProcessName = processName;
-    }
+	public ProcessStartedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		ProcessId = processId;
+		ProcessName = processName;
+	}
 }
 
 /// <summary>工序完工。</summary>
 public sealed class ProcessCompletedEvent : GameEvent
 {
-    public string WorkTitle { get; }
+	public string WorkTitle { get; }
 
-    public int EpisodeIndex { get; }
+	public int EpisodeIndex { get; }
 
-    public string ProcessId { get; }
+	public string ProcessId { get; }
 
-    public string ProcessName { get; }
+	public string ProcessName { get; }
 
-    public ProcessCompletedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
-        : base(weekIndex)
-    {
-        WorkTitle = workTitle;
-        EpisodeIndex = episodeIndex;
-        ProcessId = processId;
-        ProcessName = processName;
-    }
+	public ProcessCompletedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		ProcessId = processId;
+		ProcessName = processName;
+	}
 }
 
-/// <summary>上游未完成，本工序等待中。属于正常情况，不是瓶颈（每话只报一次）。</summary>
+/// <summary>上游未完成，本工序等待中。属于正常情况，不是瓶颈。仅状态变化时发出。</summary>
 public sealed class ProcessWaitingEvent : GameEvent
 {
-    public string WorkTitle { get; }
+	public string WorkTitle { get; }
 
-    public int EpisodeIndex { get; }
+	public int EpisodeIndex { get; }
 
-    public string ProcessId { get; }
+	public string ProcessId { get; }
 
-    public string ProcessName { get; }
+	public string ProcessName { get; }
 
-    public ProcessWaitingEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
-        : base(weekIndex)
-    {
-        WorkTitle = workTitle;
-        EpisodeIndex = episodeIndex;
-        ProcessId = processId;
-        ProcessName = processName;
-    }
+	public ProcessWaitingEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		ProcessId = processId;
+		ProcessName = processName;
+	}
 }
 
-/// <summary>上游已完成但没有分配人员（也无可参与的产能），这才是瓶颈（每话只报一次）。</summary>
+/// <summary>上游已完成但本周没有得到产能（瓶颈）。仅状态变化时发出；Blocked → InProgress → Blocked 会报两次。</summary>
 public sealed class ProcessBlockedEvent : GameEvent
 {
-    public string WorkTitle { get; }
+	public string WorkTitle { get; }
 
-    public int EpisodeIndex { get; }
+	public int EpisodeIndex { get; }
 
-    public string ProcessId { get; }
+	public string ProcessId { get; }
 
-    public string ProcessName { get; }
+	public string ProcessName { get; }
 
-    public ProcessBlockedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName)
-        : base(weekIndex)
-    {
-        WorkTitle = workTitle;
-        EpisodeIndex = episodeIndex;
-        ProcessId = processId;
-        ProcessName = processName;
-    }
+	/// <summary>NoStaff = 没人会做；Exhausted = 有人但产能为 0；Queued = 产能被更高优先级的话占用。</summary>
+	public BlockReason Reason { get; }
+
+	public ProcessBlockedEvent(int weekIndex, string workTitle, int episodeIndex, string processId, string processName, BlockReason reason)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		ProcessId = processId;
+		ProcessName = processName;
+		Reason = reason;
+	}
 }
 
 /// <summary>一话的全部工序完成。</summary>
 public sealed class EpisodeCompletedEvent : GameEvent
 {
-    public string WorkTitle { get; }
+	public string WorkTitle { get; }
 
-    public int EpisodeIndex { get; }
+	public int EpisodeIndex { get; }
 
-    public EpisodeCompletedEvent(int weekIndex, string workTitle, int episodeIndex)
-        : base(weekIndex)
-    {
-        WorkTitle = workTitle;
-        EpisodeIndex = episodeIndex;
-    }
+	public EpisodeCompletedEvent(int weekIndex, string workTitle, int episodeIndex)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+	}
+}
+
+/// <summary>交片周临近（提前 deadlineWarningWeeks 周，一次）。</summary>
+public sealed class DeadlineApproachingEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	public int EpisodeIndex { get; }
+
+	public int DeadlineWeek { get; }
+
+	public double Completion { get; }
+
+	public DeadlineApproachingEvent(int weekIndex, string workTitle, int episodeIndex, int deadlineWeek, double completion)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		DeadlineWeek = deadlineWeek;
+		Completion = completion;
+	}
+}
+
+/// <summary>交片周完成度 70～99%，强行交片（W4 质量惩罚）。</summary>
+public sealed class EpisodeForcedDeliveryEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	public int EpisodeIndex { get; }
+
+	public double Completion { get; }
+
+	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeIndex, double completion)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		Completion = completion;
+	}
+}
+
+/// <summary>一话播出（正常 / 强行交片 / 未完成版）。</summary>
+public sealed class EpisodeAiredEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	public int EpisodeIndex { get; }
+
+	public bool Forced { get; }
+
+	public bool Unfinished { get; }
+
+	public EpisodeAiredEvent(int weekIndex, string workTitle, int episodeIndex, bool forced, bool unfinished)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+		EpisodeIndex = episodeIndex;
+		Forced = forced;
+		Unfinished = unfinished;
+	}
+}
+
+/// <summary>延期后原播出周改播特番。</summary>
+public sealed class SpecialBroadcastEvent : GameEvent
+{
+	public string WorkTitle { get; }
+
+	public SpecialBroadcastEvent(int weekIndex, string workTitle)
+		: base(weekIndex)
+	{
+		WorkTitle = workTitle;
+	}
 }

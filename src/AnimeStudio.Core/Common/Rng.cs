@@ -105,8 +105,10 @@ public sealed class Rng
 public readonly struct RngState
 {
     public ulong State { get; }
+
     public ulong Increment { get; }
 
+    [Newtonsoft.Json.JsonConstructor]
     public RngState(ulong state, ulong increment)
     {
         State = state;

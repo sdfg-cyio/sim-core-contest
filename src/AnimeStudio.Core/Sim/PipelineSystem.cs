@@ -7,16 +7,22 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 工序流水线周推进（模拟核心）。
-/// 每周对每部作品的每话，按工序 order 依次：
-///   已完成 → 跳过
-///   依赖未全完成 → Waiting（正常情况，每话只报一次）
-///   依赖完成但产能为 0（无人且非外包）→ Blocked（瓶颈，每话只报一次）
-///   有产能 → 推进工作量；首次投入发 ProcessStarted；达标发 ProcessCompleted
-/// 全部工序完成 → EpisodeCompleted（一次）。
-/// 工序在周中完成时，剩余产能本周直接浪费（W2 简化，不结转）。
-/// 疲劳在产能计算之后结算：本周投入的员工 +fatiguePerWorkWeek，其余 -recovery。
-/// 遍历顺序全部是有序 List，保证确定性。
+/// 工序流水线周推进（模拟核心，W3 版）。
+///
+/// 周为原子单位：本周只推进「周初（上周结束时）依赖已满足」的工序——
+/// 上游周中完成后，下游从下一周开工，不存在同周串联。
+///
+/// 人员池 + EDF：按工序把职种匹配且未被 ReassignStaff 固定到别处的员工汇成池，
+/// 需求话按（优先级降序, 截止周, 作品 ID, 话数）完全确定排序；
+/// 员工产能按排序逐话分配，剩余产能可在同一工序内结转到下一话，不跨工序。
+/// 纯外包工序按 balance.outsourcedWeeklyCapacity 推进。
+///
+/// 状态机：每话每工序每周算出目标 Phase（Waiting/Blocked/InProgress/Completed），
+/// 只有与上周不同才发事件；Blocked 带 NoStaff/Exhausted/Queued 原因。
+/// 已交片（Delivered/Aired）的话不再投入产能。
+///
+/// 疲劳在产能计算之后结算：加班 +overtimeNetFatiguePerWeek；正常工时 +normalNetFatiguePerWeek
+/// （封顶 normalFatigueCap，可长期维持）；空闲 −fatigueRecoveryPerIdleWeek。
 /// </summary>
 public sealed class PipelineSystem
 {
@@ -27,69 +33,259 @@ public sealed class PipelineSystem
         _state = state ?? throw new ArgumentNullException(nameof(state));
     }
 
+    private sealed class Demand
+    {
+        public Demand(AnimeWork work, Episode episode, ProcessState process)
+        {
+            Work = work;
+            Episode = episode;
+            Process = process;
+        }
+
+        public AnimeWork Work { get; }
+        public Episode Episode { get; }
+        public ProcessState Process { get; }
+    }
+
     public void RunWeek()
     {
-        var workedEmployeeIds = new HashSet<int>();
+        var worked = new Dictionary<int, bool>(); // employeeId → 本周是否加班工作
 
+        // 周初完成集：本周开工资格以此判定（取消同周串联的关键）。
+        var completedAtStart = new Dictionary<Episode, HashSet<string>>();
         foreach (AnimeWork work in _state.Works)
         {
             foreach (Episode episode in work.Episodes)
             {
-                RunEpisode(work, episode, workedEmployeeIds);
+                var set = new HashSet<string>();
+                foreach (ProcessState process in episode.Processes)
+                {
+                    if (process.IsCompleted)
+                    {
+                        set.Add(process.ProcessId);
+                    }
+                }
+
+                completedAtStart[episode] = set;
             }
         }
 
-        SettleFatigue(workedEmployeeIds);
+        // Data.Processes 保证按 Order 有序，且 Order 是合法拓扑序（校验器强制）。
+        foreach (ProcessDef def in _state.Data.Processes)
+        {
+            RunProcess(def, completedAtStart, worked);
+        }
+
+        SettleFatigue(worked);
     }
 
-    private void RunEpisode(AnimeWork work, Episode episode, HashSet<int> workedEmployeeIds)
+    private void RunProcess(
+        ProcessDef def,
+        Dictionary<Episode, HashSet<string>> completedAtStart,
+        Dictionary<int, bool> worked)
     {
-        foreach (ProcessState process in episode.Processes)
+        // 收集需求：未交片、未完成的工序实例。
+        var demand = new List<Demand>();
+        foreach (AnimeWork work in _state.Works)
         {
-            ProcessDef? def = _state.Data.GetProcess(process.ProcessId);
-            if (def is null || process.IsCompleted)
+            foreach (Episode episode in work.Episodes)
             {
-                continue;
-            }
-
-            if (!DependenciesCompleted(episode, def))
-            {
-                if (!process.WaitingNotified)
+                if (episode.DeliveryStatus != DeliveryStatus.InProduction)
                 {
-                    process.WaitingNotified = true;
-                    Emit(new ProcessWaitingEvent(
-                        _state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                    continue;
                 }
 
-                continue;
-            }
-
-            int output = WeeklyOutput(process, def, workedEmployeeIds);
-            if (output <= 0)
-            {
-                if (!process.BlockedNotified)
+                ProcessState? process = FindProcess(episode, def.Id);
+                if (process is null || process.IsCompleted)
                 {
-                    process.BlockedNotified = true;
-                    Emit(new ProcessBlockedEvent(
-                        _state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                    continue;
                 }
 
-                continue;
+                demand.Add(new Demand(work, episode, process));
+            }
+        }
+
+        var allocated = new Dictionary<Episode, int>();
+        foreach (Demand d in demand)
+        {
+            allocated[d.Episode] = 0;
+        }
+
+        bool poolEmpty = true;
+        int poolOutput = 0;
+
+        if (def.AllowedJobs.Count == 0)
+        {
+            // 纯外包工序：校验器保证有正的外包周产能。
+            int capacity = _state.Data.Balance.OutsourcedWeeklyCapacity.TryGetValue(def.Id, out int outsourced)
+                ? outsourced
+                : 0;
+            poolEmpty = false;
+            poolOutput = capacity;
+            foreach (Demand d in demand)
+            {
+                if (!DepsReady(completedAtStart[d.Episode], def))
+                {
+                    continue;
+                }
+
+                int alloc = Math.Min(capacity, d.Process.WorkloadTotal - d.Process.WorkloadDone);
+                if (alloc > 0)
+                {
+                    d.Process.WorkloadDone += alloc;
+                    allocated[d.Episode] += alloc;
+                }
+            }
+        }
+        else
+        {
+            // 人员池：职种匹配且未固定到别处。按员工 ID 排序保证确定性。
+            var pool = new List<Employee>();
+            foreach (Employee employee in _state.Employees)
+            {
+                if (employee.OverrideProcessId.Length > 0 && employee.OverrideProcessId != def.Id)
+                {
+                    continue;
+                }
+
+                JobDef? job = _state.Data.GetJob(employee.JobId);
+                if (job is null || !job.Processes.Contains(def.Id))
+                {
+                    continue;
+                }
+
+                pool.Add(employee);
             }
 
-            bool justStarted = process.WorkloadDone == 0;
-            process.WorkloadDone = Math.Min(process.WorkloadTotal, process.WorkloadDone + output);
-            if (justStarted)
+            pool.Sort((a, b) => a.Id.CompareTo(b.Id));
+            poolEmpty = pool.Count == 0;
+            foreach (Employee employee in pool)
             {
-                Emit(new ProcessStartedEvent(
-                    _state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                poolOutput += Capacity.WeeklyOutput(employee, _state.Data.Balance, IsOvertime(employee, def.Id));
             }
 
-            if (process.IsCompleted)
+            // EDF 排序完全确定：优先级降序 → 截止周 → 作品 ID → 话数。
+            demand.Sort(CompareDemand);
+
+            foreach (Employee employee in pool)
             {
-                Emit(new ProcessCompletedEvent(
-                    _state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                bool overtime = IsOvertime(employee, def.Id);
+                int remaining = Capacity.WeeklyOutput(employee, _state.Data.Balance, overtime);
+                if (remaining <= 0)
+                {
+                    continue;
+                }
+
+                foreach (Demand d in demand)
+                {
+                    if (remaining <= 0)
+                    {
+                        break;
+                    }
+
+                    if (d.Process.IsCompleted || !DepsReady(completedAtStart[d.Episode], def))
+                    {
+                        continue;
+                    }
+
+                    int alloc = Math.Min(remaining, d.Process.WorkloadTotal - d.Process.WorkloadDone);
+                    if (alloc <= 0)
+                    {
+                        continue;
+                    }
+
+                    d.Process.WorkloadDone += alloc;
+                    AddContribution(d.Process, employee.Id, alloc);
+                    allocated[d.Episode] += alloc;
+                    remaining -= alloc;
+                    worked[employee.Id] = overtime;
+                }
             }
+        }
+
+        // 状态迁移与事件：按作品/话自然序遍历，事件顺序确定。
+        foreach (AnimeWork work in _state.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.DeliveryStatus != DeliveryStatus.InProduction)
+                {
+                    continue;
+                }
+
+                ProcessState? process = FindProcess(episode, def.Id);
+                if (process is null)
+                {
+                    continue;
+                }
+
+                // 已完成的工序实例不在 demand 里（无产能分配），用 TryGetValue 取 0；
+                // 它们仍要走状态迁移（NotStarted/InProgress → Completed 的事件只发一次）。
+                allocated.TryGetValue(episode, out int episodeAllocated);
+                TransitionPhase(work, episode, process, def, completedAtStart[episode], episodeAllocated, poolEmpty, poolOutput);
+            }
+        }
+    }
+
+    private void TransitionPhase(
+        AnimeWork work,
+        Episode episode,
+        ProcessState process,
+        ProcessDef def,
+        HashSet<string> completedAtStart,
+        int allocated,
+        bool poolEmpty,
+        int poolOutput)
+    {
+        ProcessPhase newPhase;
+        BlockReason reason = BlockReason.None;
+
+        if (process.IsCompleted)
+        {
+            newPhase = ProcessPhase.Completed;
+        }
+        else if (!DepsReady(completedAtStart, def))
+        {
+            newPhase = ProcessPhase.Waiting;
+        }
+        else if (allocated > 0)
+        {
+            newPhase = ProcessPhase.InProgress;
+        }
+        else
+        {
+            newPhase = ProcessPhase.Blocked;
+            reason = poolEmpty
+                ? BlockReason.NoStaff
+                : poolOutput <= 0 ? BlockReason.Exhausted : BlockReason.Queued;
+        }
+
+        if (newPhase == process.Phase)
+        {
+            if (newPhase == ProcessPhase.Blocked && process.BlockReason != reason)
+            {
+                process.BlockReason = reason; // 原因变化不算状态变化，不发事件
+            }
+
+            return;
+        }
+
+        process.Phase = newPhase;
+        process.BlockReason = reason;
+        switch (newPhase)
+        {
+            case ProcessPhase.Waiting:
+                Emit(new ProcessWaitingEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                break;
+            case ProcessPhase.Blocked:
+                Emit(new ProcessBlockedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name, reason));
+                break;
+            case ProcessPhase.InProgress:
+                Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                break;
+            case ProcessPhase.Completed:
+                Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.Index, def.Id, def.Name));
+                break;
         }
 
         if (!episode.CompletedNotified && AllCompleted(episode))
@@ -99,60 +295,82 @@ public sealed class PipelineSystem
         }
     }
 
-    /// <summary>本工序本周产能：内部员工逐人计算后求和（每人对每话只投入一项任务，由排班保证）；
-    /// 纯外包工序（allowedJobs 为空）取 balance 的外包周产能。参与产能大于 0 的员工记为本周工作。</summary>
-    private int WeeklyOutput(ProcessState process, ProcessDef def, HashSet<int> workedEmployeeIds)
+    private int CompareDemand(Demand x, Demand y)
     {
-        if (def.AllowedJobs.Count == 0)
+        int c = y.Episode.Priority.CompareTo(x.Episode.Priority);
+        if (c != 0)
         {
-            return _state.Data.Balance.OutsourcedWeeklyCapacity.TryGetValue(def.Id, out int capacity)
-                ? capacity
-                : 0;
+            return c;
         }
 
-        int total = 0;
-        foreach (int employeeId in process.AssignedEmployeeIds)
+        c = DeadlineWeek(x.Episode).CompareTo(DeadlineWeek(y.Episode));
+        if (c != 0)
         {
-            Employee? employee = FindEmployee(employeeId);
-            if (employee is null)
-            {
-                continue;
-            }
-
-            int output = Capacity.WeeklyOutput(employee, _state.Data.Balance);
-            if (output > 0)
-            {
-                total += output;
-                workedEmployeeIds.Add(employeeId);
-            }
+            return c;
         }
 
-        return total;
+        c = x.Work.Id.CompareTo(y.Work.Id);
+        if (c != 0)
+        {
+            return c;
+        }
+
+        return x.Episode.Index.CompareTo(y.Episode.Index);
     }
 
-    private Employee? FindEmployee(int id)
+    /// <summary>交片周 = 播出周 − deliveryLeadWeeks；未定档排在最后。</summary>
+    private int DeadlineWeek(Episode episode)
     {
-        foreach (Employee employee in _state.Employees)
+        return episode.BroadcastWeekIndex > 0
+            ? episode.BroadcastWeekIndex - _state.Data.Balance.DeliveryLeadWeeks
+            : int.MaxValue;
+    }
+
+    private bool IsOvertime(Employee employee, string processId)
+    {
+        return employee.IsOvertime || _state.OvertimeProcessIds.Contains(processId);
+    }
+
+    private static void AddContribution(ProcessState process, int employeeId, int points)
+    {
+        foreach (Contribution contribution in process.Contributions)
         {
-            if (employee.Id == id)
+            if (contribution.EmployeeId == employeeId)
             {
-                return employee;
+                contribution.Points += points;
+                return;
+            }
+        }
+
+        int insertAt = 0;
+        while (insertAt < process.Contributions.Count && process.Contributions[insertAt].EmployeeId < employeeId)
+        {
+            insertAt++;
+        }
+
+        process.Contributions.Insert(insertAt, new Contribution { EmployeeId = employeeId, Points = points });
+    }
+
+    private static ProcessState? FindProcess(Episode episode, string processId)
+    {
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (process.ProcessId == processId)
+            {
+                return process;
             }
         }
 
         return null;
     }
 
-    private bool DependenciesCompleted(Episode episode, ProcessDef def)
+    private static bool DepsReady(HashSet<string> completed, ProcessDef def)
     {
-        foreach (string upstreamId in def.DependsOn)
+        foreach (string upstream in def.DependsOn)
         {
-            foreach (ProcessState process in episode.Processes)
+            if (!completed.Contains(upstream))
             {
-                if (process.ProcessId == upstreamId && !process.IsCompleted)
-                {
-                    return false;
-                }
+                return false;
             }
         }
 
@@ -172,18 +390,26 @@ public sealed class PipelineSystem
         return episode.Processes.Count > 0;
     }
 
-    private void SettleFatigue(HashSet<int> workedEmployeeIds)
+    private void SettleFatigue(Dictionary<int, bool> worked)
     {
         BalanceDef balance = _state.Data.Balance;
         foreach (Employee employee in _state.Employees)
         {
-            if (workedEmployeeIds.Contains(employee.Id))
+            if (worked.TryGetValue(employee.Id, out bool overtime))
             {
-                employee.Fatigue = Math.Min(1.0, employee.Fatigue + balance.FatiguePerWorkWeek);
+                if (overtime)
+                {
+                    employee.Fatigue = Math.Min(balance.MaxFatigue, employee.Fatigue + balance.OvertimeNetFatiguePerWeek);
+                }
+                else if (employee.Fatigue < balance.NormalFatigueCap)
+                {
+                    // 正常工时的平衡点：到 normalFatigueCap 后不再累积，可长期维持。
+                    employee.Fatigue = Math.Min(balance.NormalFatigueCap, employee.Fatigue + balance.NormalNetFatiguePerWeek);
+                }
             }
             else
             {
-                employee.Fatigue = Math.Max(0.0, employee.Fatigue - balance.FatigueRecoveryPerIdleWeek);
+                employee.Fatigue = Math.Max(0, employee.Fatigue - balance.FatigueRecoveryPerIdleWeek);
             }
         }
     }
