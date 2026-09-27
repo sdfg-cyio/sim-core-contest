@@ -190,15 +190,17 @@ public static class CommentGenerator
             byChannel[i] = new List<Candidate>();
         }
 
-        foreach (CommentTemplateDef def in ctx.State.Data.CommentTemplates)
+        List<CommentTemplateDef> templates = ctx.State.Data.CommentTemplates;
+        foreach (int templateIndex in ctx.State.Data.CommentTemplateCandidates(ctx.Work.ElementIds))
         {
+            CommentTemplateDef def = templates[templateIndex];
             if (def.Scope != scope)
             {
                 continue;
             }
 
             Binding? binding = Match(ctx, def);
-            if (binding is null)
+            if (binding is null || !ConditionsHold(ctx, def, binding))
             {
                 continue;
             }
@@ -235,14 +237,14 @@ public static class CommentGenerator
             long total = 0;
             foreach (Candidate c in remaining)
             {
-                total += c.Def.Weight;
+                total += EffectiveWeight(c.Def);
             }
 
             long roll = ctx.Rng.Next((int)Math.Min(total, int.MaxValue));
             int index = 0;
             for (; index < remaining.Count - 1; index++)
             {
-                roll -= remaining[index].Def.Weight;
+                roll -= EffectiveWeight(remaining[index].Def);
                 if (roll < 0)
                 {
                     break;
@@ -350,6 +352,28 @@ public static class CommentGenerator
     }
 
     private static bool Passes(CommentTriggerDef t, int value) => t.Below ? value < t.Threshold : value >= t.Threshold;
+
+    /// <summary>规则引擎条件（v0.11）。上下文：作品、本话、{staff} 员工、{character} 角色。</summary>
+    private static bool ConditionsHold(Context ctx, CommentTemplateDef def, Binding binding)
+    {
+        if (def.Conditions.Count == 0)
+        {
+            return true;
+        }
+
+        var rule = new Rules.RuleContext(ctx.State)
+        {
+            Work = ctx.Work,
+            Episode = ctx.Episode,
+            Employee = binding.StaffId > 0 ? ctx.State.Employees.Find(e => e.Id == binding.StaffId) : null,
+            Character = ctx.State.GetCharacter(binding.Character),
+        };
+        return Rules.RuleEngine.Evaluate(rule, def.Conditions);
+    }
+
+    /// <summary>越具体越优先：权重 × (1 + 原子条件个数)。没有条件的模板权重不变。</summary>
+    private static int EffectiveWeight(CommentTemplateDef def) =>
+        def.Weight * (1 + Rules.RuleEngine.Specificity(def.Conditions));
 
     /// <summary>作画贡献最多的员工（同分 Id 小）→ {staff}。</summary>
     private static Binding StaffBinding(Context ctx)
@@ -510,6 +534,8 @@ public static class CommentGenerator
         {
             case "title":
                 return ctx.Work.Title;
+            case "lead":
+                return state.GetCharacter(LeadId(ctx.Work))?.Name;
             case "episode":
                 return ctx.Episode is null || ctx.Episode.EpisodeNo <= 0 ? null : $"第{ctx.Episode.EpisodeNo}话";
             case "character":
@@ -525,6 +551,22 @@ public static class CommentGenerator
             case "action":
                 Character? actor = state.GetCharacter(b.Character > 0 ? b.Character : LeadId(ctx.Work));
                 return actor is null ? null : Material(state, $"archetype.{actor.ArchetypeId}.action", rng);
+        }
+
+        // {elem:<题材>.<字段>}（v0.11）：指定题材的素材，作品没有这个题材时取不到。
+        if (placeholder.StartsWith("elem:", StringComparison.Ordinal))
+        {
+            int last = placeholder.LastIndexOf('.');
+            string fixedId = ContentIds.Qualify(placeholder.Substring(5, Math.Max(0, last - 5)));
+            string fixedField = placeholder.Substring(last + 1);
+            if (!ctx.Work.ElementIds.Contains(fixedId))
+            {
+                return null;
+            }
+
+            return fixedField == "name"
+                ? state.Data.Text.Name("element", fixedId, state.Data.GetElement(fixedId)?.Name ?? fixedId)
+                : Material(state, $"element.{fixedId}.{fixedField}", rng);
         }
 
         int dot = placeholder.IndexOf('.');
@@ -564,8 +606,23 @@ public static class CommentGenerator
 
     private static void AddFact(Context ctx, string placeholder, Binding b, List<string> facts)
     {
+        if (placeholder.StartsWith("elem:", StringComparison.Ordinal))
+        {
+            int last = placeholder.LastIndexOf('.');
+            facts.Add($"element:{ContentIds.Qualify(placeholder.Substring(5, Math.Max(0, last - 5)))}");
+            return;
+        }
+
         switch (placeholder)
         {
+            case "lead":
+                int lead = LeadId(ctx.Work);
+                if (lead > 0)
+                {
+                    facts.Add($"character:{lead}");
+                }
+
+                return;
             case "character":
             case "action":
                 int id = b.Character > 0 ? b.Character : LeadId(ctx.Work);

@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+
+namespace AnimeStudio.Core.Rules;
+
+/// <summary>
+/// 内置原子条件（v0.11 词汇表）。缺少所需对象（作品 / 话 / 员工 / 角色）时不成立。
+///
+/// | type | 参数 | 成立条件 |
+/// | element | id | 作品题材含 id |
+/// | castArchetype | id, role | 作品有定位为 role（lead/main/support/core/any，默认 any）且原型为 id 的演员 |
+/// | featuredArchetype | id | 本话主角色中有原型为 id 的角色 |
+/// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
+/// | episodeType | id | 本话话型卡为 id |
+/// | episodeTag | tag | 本话话型卡带 tag |
+/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown / godAnimation / recap / aired / delivered / featured / pair / swapped |
+/// | employeeTrait | id | 当前员工有特质 id |
+/// | employeeJob | id | 当前员工职种为 id |
+/// | compare | field, op, value | 数值比较（字段见 CompareFields） |
+/// </summary>
+public static class BuiltInAtoms
+{
+    public const string Element = "element";
+
+    public static readonly IReadOnlyList<string> EpisodeFlags = new[]
+    {
+        "forced", "unfinished", "breakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
+    };
+
+    public static readonly IReadOnlyList<string> Roles = new[] { "lead", "main", "support", "core", "any" };
+
+    public static readonly IReadOnlyList<string> Ops = new[] { ">=", ">", "<=", "<", "==", "!=" };
+
+    /// <summary>compare 可用字段（超出 int 的金额钳制到 int 范围）。</summary>
+    public static readonly IReadOnlyList<string> CompareFields = new[]
+    {
+        "episode.quality", "episode.no", "episode.load", "episode.polish", "episode.swaps",
+        "work.evaluation", "work.stability", "work.airedEpisodes", "work.castSize", "work.profit",
+        "studio.funds", "studio.week",
+        "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
+        "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
+    };
+
+    public static readonly IReadOnlyList<IConditionAtom> All = new IConditionAtom[]
+    {
+        new Atom(Element, true,
+            (ctx, d) => ctx.Work is not null && ctx.Work.ElementIds.Contains(d.Id),
+            (d, data) => data.GetElement(d.Id) is null ? $"题材元素不存在：{d.Id}" : null),
+        new Atom("castArchetype", true,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Cast.Exists(m => RoleMatches(m.Role, d.Role) && ArchetypeOf(ctx, m.CharacterId) == d.Id),
+            (d, data) => ArchetypeError(d, data) ?? RoleError(d)),
+        new Atom("featuredArchetype", true,
+            (ctx, d) => ctx.Episode is not null && ctx.Episode.CharacterIds.Exists(id => ArchetypeOf(ctx, id) == d.Id),
+            ArchetypeError),
+        new Atom("characterArchetype", true,
+            (ctx, d) => ctx.Character is not null && ctx.Character.ArchetypeId == d.Id,
+            ArchetypeError),
+        new Atom("episodeType", true,
+            (ctx, d) => ctx.Episode is not null && ctx.Episode.EpisodeTypeId == d.Id,
+            (d, data) => data.GetEpisodeType(d.Id) is null ? $"话型卡不存在：{d.Id}" : null),
+        new Atom("episodeTag", false,
+            (ctx, d) => ctx.Episode is not null && (ctx.State.Data.GetEpisodeType(ctx.Episode.EpisodeTypeId)?.Tags.Contains(d.Tag) ?? false),
+            (d, _) => d.Tag.Length == 0 ? "缺少 tag" : null),
+        new Atom("episodeFlag", false,
+            (ctx, d) => ctx.Episode is not null && Flag(ctx.Episode, d.Id),
+            (d, _) => Contains(EpisodeFlags, d.Id) ? null : $"未知标记 {d.Id}（可用：{string.Join("/", EpisodeFlags)}）"),
+        new Atom("employeeTrait", false,
+            (ctx, d) => ctx.Employee is not null && ctx.Employee.Traits.Contains(d.Id),
+            (d, _) => d.Id.Length == 0 ? "缺少特质 id" : null),
+        new Atom("employeeJob", false,
+            (ctx, d) => ctx.Employee is not null && ctx.Employee.JobId == d.Id,
+            (d, data) => data.GetJob(d.Id) is null ? $"职种不存在：{d.Id}" : null),
+        new Atom("compare", false,
+            (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
+            (d, _) => !Contains(CompareFields, d.Field) ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}）"
+                : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
+    };
+
+    /// <summary>需要补命名空间的原子条件名（DataLoader 用）。</summary>
+    public static bool QualifiesId(string type) => RuleEngine.GetAtom(type)?.QualifiesId ?? false;
+
+    private sealed class Atom : IConditionAtom
+    {
+        private readonly Func<RuleContext, ConditionDef, bool> _evaluate;
+        private readonly Func<ConditionDef, GameData, string?> _validate;
+
+        public Atom(string type, bool qualifiesId, Func<RuleContext, ConditionDef, bool> evaluate, Func<ConditionDef, GameData, string?> validate)
+        {
+            Type = type;
+            QualifiesId = qualifiesId;
+            _evaluate = evaluate;
+            _validate = validate;
+        }
+
+        public string Type { get; }
+
+        public bool QualifiesId { get; }
+
+        public bool Evaluate(RuleContext ctx, ConditionDef def) => _evaluate(ctx, def);
+
+        public string? Validate(ConditionDef def, GameData data) => _validate(def, data);
+    }
+
+    private static string? ArchetypeError(ConditionDef d, GameData data) =>
+        data.GetArchetype(d.Id) is null ? $"角色原型不存在：{d.Id}" : null;
+
+    private static string? RoleError(ConditionDef d) =>
+        d.Role.Length == 0 || Contains(Roles, d.Role) ? null : $"未知定位 {d.Role}（可用：{string.Join("/", Roles)}）";
+
+    private static bool RoleMatches(CastRole role, string wanted) => wanted switch
+    {
+        "" or "any" => true,
+        "lead" => role == CastRole.Lead,
+        "main" => role == CastRole.Main,
+        "support" => role == CastRole.Support,
+        "core" => role is CastRole.Lead or CastRole.Main,
+        _ => false,
+    };
+
+    private static string ArchetypeOf(RuleContext ctx, int characterId) => ctx.State.GetCharacter(characterId)?.ArchetypeId ?? string.Empty;
+
+    private static bool Flag(Episode e, string id) => id switch
+    {
+        "forced" => e.ForcedDelivery && !e.Unfinished,
+        "unfinished" => e.Unfinished,
+        "breakdown" => e.Breakdown,
+        "godAnimation" => e.GodAnimation,
+        "recap" => e.EpisodeNo == 0,
+        "aired" => e.DeliveryStatus == DeliveryStatus.Aired,
+        "delivered" => e.DeliveryStatus != DeliveryStatus.InProduction,
+        "featured" => e.CharacterIds.Count > 0,
+        "pair" => e.CharacterIds.Count == 2,
+        "swapped" => e.CardSwaps > 0,
+        _ => false,
+    };
+
+    /// <summary>字段取值；缺少对象返回 null（条件不成立）。</summary>
+    private static int? Field(RuleContext ctx, string field)
+    {
+        Episode? e = ctx.Episode;
+        AnimeWork? w = ctx.Work;
+        Employee? p = ctx.Employee;
+        Character? c = ctx.Character;
+        return field switch
+        {
+            "episode.quality" => e?.OverallQuality,
+            "episode.no" => e?.EpisodeNo,
+            "episode.load" => e is null ? null : ctx.State.Data.GetEpisodeType(e.EpisodeTypeId)?.Load,
+            "episode.polish" => e?.PolishBonus,
+            "episode.swaps" => e?.CardSwaps,
+            "work.evaluation" => w?.Evaluation,
+            "work.stability" => w?.AnimationStability,
+            "work.airedEpisodes" => w?.Episodes.FindAll(x => x.EpisodeNo > 0 && x.DeliveryStatus == DeliveryStatus.Aired).Count,
+            "work.castSize" => w?.Cast.Count,
+            "work.profit" => w is null ? null : ClampToInt(EconomySystem.ProjectedProfit(w)),
+            "studio.funds" => ClampToInt(ctx.State.Funds),
+            "studio.week" => ctx.State.WeekIndex,
+            "employee.fatigue" => p?.Fatigue,
+            "employee.morale" => p?.Morale,
+            "employee.loyalty" => p?.Loyalty,
+            "employee.salary" => p?.WeeklySalary,
+            "employee.skill" => p is null ? null : TopSkill(p),
+            "employee.stability" => p?.Stability,
+            "character.popularity" => c?.Popularity,
+            "character.attention" => c?.Attention,
+            "character.affection" => c?.Affection,
+            "character.featuredEpisodes" => c?.FeaturedEpisodes,
+            _ => null,
+        };
+    }
+
+    private static bool Compare(int left, string op, int right) => op switch
+    {
+        ">=" => left >= right,
+        ">" => left > right,
+        "<=" => left <= right,
+        "<" => left < right,
+        "==" => left == right,
+        "!=" => left != right,
+        _ => false,
+    };
+
+    private static int ClampToInt(long value) => value > int.MaxValue ? int.MaxValue : value < int.MinValue ? int.MinValue : (int)value;
+
+    private static int TopSkill(Employee p)
+    {
+        int top = 0;
+        foreach (string dimension in Dimensions.All)
+        {
+            top = Math.Max(top, p.Skills.Get(dimension));
+        }
+
+        return top;
+    }
+
+    private static bool Contains(IReadOnlyList<string> list, string value)
+    {
+        foreach (string item in list)
+        {
+            if (item == value)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

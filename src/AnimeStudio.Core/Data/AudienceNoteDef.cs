@@ -23,6 +23,9 @@ public sealed class AudienceNoteDef
 
     /// <summary>评论标签（W7 评论生成器使用）。</summary>
     public List<string> CommentTags { get; set; } = new();
+
+    /// <summary>附加条件（v0.11 规则引擎，全部成立才生成）。上下文：作品 + 规则找到的话 / 角色。</summary>
+    public List<Rules.ConditionDef> Conditions { get; set; } = new();
 }
 
 /// <summary>判定条件。参数含义随 type 变化（见 AudienceConditions）。</summary>
@@ -85,9 +88,12 @@ public static class AudienceConditions
     /// <summary>本作演员中热度最高的一对关系，热度 ≥ threshold。</summary>
     public const string TopRelationship = "topRelationship";
 
+    /// <summary>总是成立（v0.11）：配合 conditions 写任意组合（「恐龙题材 + 评价 ≥ 50」）。</summary>
+    public const string Always = "always";
+
     public static readonly IReadOnlyList<string> All = new[]
     {
         EpisodeTypeQuality, FinaleGap, AnimationStability, GodAnimation, Breakdown,
-        ForcedCount, SoftRule, CoreCharacterWithoutEpisode, TopCharacter, TopRelationship,
+        ForcedCount, SoftRule, CoreCharacterWithoutEpisode, TopCharacter, TopRelationship, Always,
     };
 }

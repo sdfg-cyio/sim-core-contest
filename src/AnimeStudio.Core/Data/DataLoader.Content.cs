@@ -21,6 +21,8 @@ public static partial class DataLoader
         {
             QualifyField(trigger, "noteId", ns);
         }
+
+        QualifyConditions(item["conditions"], ns);
     }
 
     private static void LoadText(List<Pack> packs, TextTable text, List<string> errors)
@@ -127,13 +129,49 @@ public static partial class DataLoader
             {
                 foreach (string placeholder in Placeholders(variant))
                 {
-                    if (!ContainsText(CommentPlaceholders.All, placeholder))
+                    string? error = PlaceholderError(data, placeholder);
+                    if (error is not null)
                     {
-                        errors.Add($"{where} 文字「{variant}」含未知占位符 {{{placeholder}}}。");
+                        errors.Add($"{where} 文字「{variant}」{error}");
                     }
                 }
             }
+
+            Rules.RuleEngine.Validate(def.Conditions, data, where, errors);
         }
+
+        // v0.11：事件与观众印象的附加条件（元素、原型等要等全部数据加载后才能校验引用）。
+        for (int i = 0; i < data.Incidents.Count; i++)
+        {
+            Rules.RuleEngine.Validate(data.Incidents[i].Conditions, data, $"[incidents[{i}]]({data.Incidents[i].Id})", errors);
+        }
+
+        for (int i = 0; i < data.AudienceNotes.Count; i++)
+        {
+            Rules.RuleEngine.Validate(data.AudienceNotes[i].Conditions, data, $"[audience_notes[{i}]]({data.AudienceNotes[i].Id})", errors);
+        }
+    }
+
+    private static readonly string[] ElementFields = { "name", "noun", "scene", "trivia", "fans" };
+
+    /// <summary>占位符校验：固定名，或 {elem:&lt;题材&gt;.&lt;字段&gt;}（题材存在、字段合法）。通过返回 null。</summary>
+    private static string? PlaceholderError(GameData data, string placeholder)
+    {
+        const string prefix = "elem:";
+        if (!placeholder.StartsWith(prefix, System.StringComparison.Ordinal))
+        {
+            return ContainsText(CommentPlaceholders.All, placeholder) ? null : $"含未知占位符 {{{placeholder}}}。";
+        }
+
+        int dot = placeholder.LastIndexOf('.');
+        string id = dot > prefix.Length ? placeholder.Substring(prefix.Length, dot - prefix.Length) : string.Empty;
+        string field = dot > 0 ? placeholder.Substring(dot + 1) : string.Empty;
+        if (data.GetElement(id) is null)
+        {
+            return $"的 {{{placeholder}}} 引用了不存在的题材 {ContentIds.Qualify(id)}。";
+        }
+
+        return System.Array.IndexOf(ElementFields, field) >= 0 ? null : $"的 {{{placeholder}}} 字段不合法（可用：{string.Join("/", ElementFields)}）。";
     }
 
     /// <summary>取出文字里所有 {xxx} 占位符名。</summary>

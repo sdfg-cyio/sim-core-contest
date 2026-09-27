@@ -1,0 +1,39 @@
+using System.Collections.Generic;
+
+namespace AnimeStudio.Core.Rules;
+
+/// <summary>
+/// 可组合条件（v0.11 规则引擎）。JSON 形态：
+///   { "all": [ … ] }   全部成立
+///   { "any": [ … ] }   任一成立
+///   { "not": { … } }   取反
+///   { "type": "element", "id": "dinosaur" }   原子条件（见 BuiltInAtoms）
+/// 原子条件的参数统一用这几个字段，含义随 type 变化：id / role / tag / field / op / value。
+/// 评论模板、事件、观众印象都有可选的 conditions 字段（数组 = all）。
+/// </summary>
+public sealed class ConditionDef
+{
+    public List<ConditionDef>? All { get; set; }
+
+    public List<ConditionDef>? Any { get; set; }
+
+    public ConditionDef? Not { get; set; }
+
+    public string Type { get; set; } = string.Empty;
+
+    /// <summary>内容 ID（题材、原型、话型卡；加载时补命名空间）或特质 / 标记名。</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>演员定位：lead / main / support / core（主角 + 主要角色）/ any。</summary>
+    public string Role { get; set; } = string.Empty;
+
+    public string Tag { get; set; } = string.Empty;
+
+    /// <summary>compare 用：字段路径，如 episode.quality、work.evaluation、employee.fatigue。</summary>
+    public string Field { get; set; } = string.Empty;
+
+    /// <summary>compare 用：&gt;= &gt; &lt;= &lt; == !=。</summary>
+    public string Op { get; set; } = string.Empty;
+
+    public int Value { get; set; }
+}

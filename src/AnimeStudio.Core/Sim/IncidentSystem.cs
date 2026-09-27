@@ -129,6 +129,12 @@ public sealed class IncidentSystem
             }
         }
 
+        // v0.11 规则引擎：附加条件在抽随机数之前判定，不成立时不消耗 EventRng。
+        if (def.Conditions.Count > 0 && !Rules.RuleEngine.Evaluate(ContextFor(candidate), def.Conditions))
+        {
+            return;
+        }
+
         if (!_state.EventRng.ChancePermille(def.Chance))
         {
             return;
@@ -145,6 +151,26 @@ public sealed class IncidentSystem
             ReadyWeek = _state.WeekIndex + Math.Max(1, def.CooldownWeeks),
         });
         _state.PendingEvents.Add(new IncidentTriggeredEvent(_state.WeekIndex, candidate.Id, def.Id, def.Name, candidate.Reason));
+    }
+
+    /// <summary>候选对象 → 规则上下文（作品、话、员工、角色）。</summary>
+    private Rules.RuleContext ContextFor(PendingIncident candidate)
+    {
+        AnimeWork? work = _state.Works.Find(w => w.Id == candidate.WorkId);
+        Episode? episode = null;
+        if (candidate.EpisodeId > 0 && TryFindEpisode(candidate.EpisodeId, out AnimeWork owner, out Episode found))
+        {
+            episode = found;
+            work ??= owner;
+        }
+
+        return new Rules.RuleContext(_state)
+        {
+            Work = work,
+            Episode = episode,
+            Employee = FindEmployee(_state, candidate.EmployeeId),
+            Character = _state.GetCharacter(candidate.CharacterId),
+        };
     }
 
     private int NextId()

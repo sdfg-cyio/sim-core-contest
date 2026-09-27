@@ -85,20 +85,79 @@ public sealed class GameData
         {
             _archetypeById[def.Id] = def;
         }
+
+        // 评论模板按题材建索引（v0.11）：没有 element 条件的模板对所有作品可用；
+        // 带 element 条件的只挂在第一个要求的题材下（其余条件求值时再查）。
+        for (int i = 0; i < CommentTemplates.Count; i++)
+        {
+            List<string> required = Rules.RuleEngine.RequiredElements(CommentTemplates[i].Conditions);
+            if (required.Count == 0)
+            {
+                _genericTemplates.Add(i);
+            }
+            else
+            {
+                if (!_templatesByElement.TryGetValue(required[0], out List<int>? list))
+                {
+                    list = new List<int>();
+                    _templatesByElement[required[0]] = list;
+                }
+
+                list.Add(i);
+            }
+        }
     }
 
+    private readonly List<int> _genericTemplates = new();
+    private readonly Dictionary<string, List<int>> _templatesByElement = new();
+
+    /// <summary>
+    /// 某作品可能用到的评论模板下标（升序，保持文件顺序）：通用模板 + 作品任一题材下挂的模板。
+    /// 模板上万条时也只检查相关的几百条。
+    /// </summary>
+    public List<int> CommentTemplateCandidates(IReadOnlyList<string> elementIds)
+    {
+        var result = new List<int>(_genericTemplates);
+        foreach (string id in elementIds)
+        {
+            if (_templatesByElement.TryGetValue(id, out List<int>? list))
+            {
+                foreach (int index in list)
+                {
+                    if (!result.Contains(index))
+                    {
+                        result.Add(index);
+                    }
+                }
+            }
+        }
+
+        result.Sort();
+        return result;
+    }
+
+    // 索引在校验通过后才建立；校验期间（索引为空）退回按列表查找。
     public IncidentDef? GetIncident(string id) =>
-        _incidentById.TryGetValue(ContentIds.Qualify(id), out IncidentDef? def) ? def : null;
+        Lookup(_incidentById, Incidents, ContentIds.Qualify(id), d => d.Id);
 
     public EpisodeTypeDef? GetEpisodeType(string id) =>
-        _episodeTypeById.TryGetValue(ContentIds.Qualify(id), out EpisodeTypeDef? def) ? def : null;
+        Lookup(_episodeTypeById, EpisodeTypes, ContentIds.Qualify(id), d => d.Id);
 
     public ArchetypeDef? GetArchetype(string id) =>
-        _archetypeById.TryGetValue(ContentIds.Qualify(id), out ArchetypeDef? def) ? def : null;
+        Lookup(_archetypeById, Archetypes, ContentIds.Qualify(id), d => d.Id);
 
-    public ProcessDef? GetProcess(string id) =>
-        _processById.TryGetValue(id, out ProcessDef? def) ? def : null;
+    public ProcessDef? GetProcess(string id) => Lookup(_processById, Processes, id, d => d.Id);
 
-    public JobDef? GetJob(string id) =>
-        _jobById.TryGetValue(id, out JobDef? def) ? def : null;
+    public JobDef? GetJob(string id) => Lookup(_jobById, Jobs, id, d => d.Id);
+
+    private static T? Lookup<T>(Dictionary<string, T> index, List<T> list, string id, System.Func<T, string> key)
+        where T : class
+    {
+        if (index.Count > 0)
+        {
+            return index.TryGetValue(id, out T? def) ? def : null;
+        }
+
+        return list.Find(d => key(d) == id);
+    }
 }

@@ -27,6 +27,12 @@ public sealed class IncidentDef
 
     /// <summary>评论/新闻标签（内容层用，不影响模拟）。</summary>
     public List<string> CommentTags { get; set; } = new();
+
+    /// <summary>
+    /// 附加条件（v0.11 规则引擎）：trigger 找到的候选对象还要满足这些条件才进入概率判定。
+    /// 在抽 EventRng 之前判定——不成立时不消耗随机数。上下文：候选的作品 / 话 / 员工 / 角色。
+    /// </summary>
+    public List<Rules.ConditionDef> Conditions { get; set; } = new();
 }
 
 /// <summary>触发条件。各参数含义随 type 变化（见 IncidentTriggers）。</summary>
@@ -108,7 +114,7 @@ public static class IncidentTriggers
         FatigueStreak or LowLoyalty => new[] { "employee", "team" },
         LowMoralePair => new[] { "employee", "other", "pair", "team" },
         DeadlineRisk => new[] { "team" },
-        SoloProcess => new[] { "employee", "team" },
+        SoloProcess => new[] { "employee", "process", "team" },
         LowProcessQuality => new[] { "process", "team" },
         FanDemand => new[] { "episode", "character", "team" },
         WorkAcclaim => new[] { "employee", "team" },

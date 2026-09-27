@@ -22,6 +22,22 @@ public static class AudienceSystem
             List<AudienceNote> target = def.Kind == AudienceNoteKinds.Expectation ? work.Expectations : work.Impressions;
             foreach (AudienceNote note in Evaluate(state, work, scored, def))
             {
+                // v0.11 规则引擎：附加条件，上下文为作品 + 这条印象找到的话 / 角色。
+                if (def.Conditions.Count > 0)
+                {
+                    CardSystem.TryFind(state, note.EpisodeId, out _, out Episode noteEpisode);
+                    var rule = new Rules.RuleContext(state)
+                    {
+                        Work = work,
+                        Episode = note.EpisodeId > 0 ? noteEpisode : null,
+                        Character = state.GetCharacter(note.CharacterId),
+                    };
+                    if (!Rules.RuleEngine.Evaluate(rule, def.Conditions))
+                    {
+                        continue;
+                    }
+                }
+
                 note.NoteId = def.Id;
                 target.Add(note);
             }
@@ -138,6 +154,10 @@ public static class AudienceSystem
 
                 break;
             }
+
+            case AudienceConditions.Always:
+                result.Add(new AudienceNote { Value = work.Evaluation });
+                break;
 
             case AudienceConditions.SoftRule:
                 if (work.SoftRuleIds.Contains(c.SoftRuleId))

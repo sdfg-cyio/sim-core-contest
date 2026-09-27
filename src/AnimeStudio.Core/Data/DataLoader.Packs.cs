@@ -239,6 +239,7 @@ public static partial class DataLoader
     private static void QualifyIncident(JObject item, string ns)
     {
         QualifyField(item, "id", ns);
+        QualifyConditions(item["conditions"], ns);
         if (item["choices"] is not JArray choices)
         {
             return;
@@ -276,6 +277,35 @@ public static partial class DataLoader
         if (item["condition"] is JObject condition)
         {
             QualifyField(condition, "episodeTypeId", ns);
+        }
+
+        QualifyConditions(item["conditions"], ns);
+    }
+
+    /// <summary>规则引擎条件（v0.11）：原子条件的 id 若是内容 ID（题材、原型、话型卡）则补命名空间，递归处理 all / any / not。</summary>
+    internal static void QualifyConditions(JToken? token, string ns)
+    {
+        if (token is JArray array)
+        {
+            foreach (JToken item in array)
+            {
+                QualifyConditions(item, ns);
+            }
+
+            return;
+        }
+
+        if (token is not JObject obj)
+        {
+            return;
+        }
+
+        QualifyConditions(obj["all"], ns);
+        QualifyConditions(obj["any"], ns);
+        QualifyConditions(obj["not"], ns);
+        if (obj["type"] is JValue type && type.Type == JTokenType.String && Rules.BuiltInAtoms.QualifiesId((string?)type ?? string.Empty))
+        {
+            QualifyField(obj, "id", ns);
         }
     }
 

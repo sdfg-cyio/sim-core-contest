@@ -39,6 +39,12 @@ public sealed class CommentTemplateDef
 
     /// <summary>基础热度：点赞数的量级。</summary>
     public int Heat { get; set; } = 1000;
+
+    /// <summary>
+    /// 附加条件（v0.11 规则引擎，全部成立才可用）。上下文：作品、本话、{staff} 员工、{character} 角色。
+    /// 越具体越优先：实际权重 = weight × (1 + 原子条件个数)。
+    /// </summary>
+    public List<Rules.ConditionDef> Conditions { get; set; } = new();
 }
 
 public sealed class CommentTriggerDef
@@ -122,9 +128,13 @@ public static class CommentTriggers
 /// <summary>模板文字可用的占位符。填不上（例如只有一个题材却用了 elemB）的模板本次跳过。</summary>
 public static class CommentPlaceholders
 {
+    /// <summary>
+    /// 固定占位符。另有两种带参数的（v0.11）：{lead}（主角名）、{elem:&lt;题材 ID&gt;.&lt;字段&gt;}（指定题材的素材，
+    /// 如 {elem:dinosaur.noun}，配合 element 条件写专属评论；字段为 name / noun / scene / trivia / fans）。
+    /// </summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
-        "title", "episode", "character", "other", "staff", "scene", "value",
+        "title", "episode", "character", "other", "staff", "scene", "value", "lead",
         "elemA.name", "elemA.noun", "elemA.scene", "elemA.trivia", "elemA.fans",
         "elemB.name", "elemB.noun", "elemB.scene", "elemB.trivia", "elemB.fans",
         "action",
