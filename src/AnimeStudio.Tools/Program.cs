@@ -44,6 +44,9 @@ internal static class Program
             case "validate":
                 return RunValidate(args);
 
+            case "batch":
+                return RunBatch(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -560,6 +563,76 @@ internal static class Program
     /// <summary>显示用：12345 → 1.2万。</summary>
     private static string FormatLikes(int likes) =>
         likes >= 10000 ? $"{likes / 10000}.{likes % 10000 / 1000}万" : likes >= 1000 ? $"{likes / 1000}千" : likes.ToString();
+
+    /// <summary>
+    /// batch（v0.12）：八种做法 × N 个种子（默认 20），只打印汇总表与优势矩阵。
+    ///   --seeds N   种子数
+    ///   --only a,b  只跑指定做法
+    /// </summary>
+    private static int RunBatch(string[] args)
+    {
+        Dictionary<string, string> options = ParseArgs(args);
+        int seeds = options.TryGetValue("seeds", out string? s) && int.TryParse(s, out int sv) ? Math.Max(1, sv) : 20;
+        DataLoadResult loadResult = DataLoader.Load(options.TryGetValue("data", out string? dataPath) ? dataPath : "data");
+        if (!loadResult.Ok)
+        {
+            Console.WriteLine($"数据加载失败：{string.Join("\n", loadResult.Errors)}");
+            return 1;
+        }
+
+        List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
+        if (options.TryGetValue("only", out string? only) && !string.IsNullOrWhiteSpace(only))
+        {
+            var ids = only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            strategies = strategies.Where(x => ids.Contains(x.Id)).ToList();
+        }
+
+        List<BatchRun> runs = BatchSimulation.RunAll(loadResult.Data!, seeds, strategies);
+        Console.WriteLine($"=== 批量模拟：{strategies.Count} 种做法 × {seeds} 个种子（落下一律延期，事件一律默认）===");
+        Console.WriteLine($"{"做法",-9}{"人数",4}{"评价 均/低/高",14}{"利润(万) 均/低/高",22}{"盈利率",7}{"赶工",6}{"落下",6}{"崩坏",6}{"周数",6}{"事件",6}");
+        foreach (BatchStrategy strategy in strategies)
+        {
+            List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            Console.WriteLine(
+                $"{strategy.Id,-9}{r[0].Headcount,4}" +
+                $"{$"{r.Average(x => x.Evaluation):F1}/{r.Min(x => x.Evaluation)}/{r.Max(x => x.Evaluation)}",14}" +
+                $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",22}" +
+                $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%" +
+                $"{r.Average(x => x.Forced + x.Unfinished),6:F1}{r.Average(x => x.Drops),6:F1}{r.Average(x => x.Breakdowns),6:F1}" +
+                $"{r.Average(x => x.Weeks),6:F0}{r.Average(x => x.Incidents),6:F1}" +
+                (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("优势矩阵（行压倒列的种子比例 %，同时评价与利润都不差且至少一项更好；≥90% 标 ★）：");
+        Console.WriteLine($"{"",-9}" + string.Concat(strategies.Select(x => $"{x.Id,9}")));
+        var dominant = new List<string>();
+        foreach (BatchStrategy a in strategies)
+        {
+            var line = new System.Text.StringBuilder($"{a.Id,-9}");
+            foreach (BatchStrategy b in strategies)
+            {
+                if (a.Id == b.Id)
+                {
+                    line.Append($"{"—",9}");
+                    continue;
+                }
+
+                int p = BatchSimulation.DominancePermille(runs, a.Id, b.Id);
+                line.Append($"{(p >= 900 ? "★" : string.Empty) + (p / 10).ToString(),9}");
+            }
+
+            Console.WriteLine(line);
+            if (strategies.Where(b => b.Id != a.Id).All(b => BatchSimulation.DominancePermille(runs, a.Id, b.Id) >= 900))
+            {
+                dominant.Add(a.Id);
+            }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine(dominant.Count == 0 ? "万能解检查：没有一种做法压倒所有其他做法。" : $"⚠ 万能解：{string.Join("、", dominant)} 压倒了所有其他做法。");
+        return 0;
+    }
 
     /// <summary>validate [data 路径]（默认 ./data）。结构校验走 Core/Data 加载器。</summary>
     private static int RunValidate(string[] args)

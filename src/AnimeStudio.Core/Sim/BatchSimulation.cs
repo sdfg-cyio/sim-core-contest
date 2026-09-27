@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>一种「玩家做法」：团队配置 + 定档前置 + 加班。批量模拟与优势策略检查用。</summary>
+public sealed class BatchStrategy
+{
+    public BatchStrategy(string id, string name, int preweeks, Action<GameState> team, bool overtime = false)
+    {
+        Id = id;
+        Name = name;
+        Preweeks = preweeks;
+        Team = team;
+        Overtime = overtime;
+    }
+
+    public string Id { get; }
+
+    public string Name { get; }
+
+    public int Preweeks { get; }
+
+    public Action<GameState> Team { get; }
+
+    public bool Overtime { get; }
+}
+
+/// <summary>一局（一个种子 × 一种做法）的结果。</summary>
+public sealed class BatchRun
+{
+    public string StrategyId { get; set; } = string.Empty;
+
+    public ulong Seed { get; set; }
+
+    public int Headcount { get; set; }
+
+    public int Evaluation { get; set; }
+
+    public long Cost { get; set; }
+
+    public long Profit { get; set; }
+
+    public int Forced { get; set; }
+
+    public int Unfinished { get; set; }
+
+    public int Drops { get; set; }
+
+    public int Breakdowns { get; set; }
+
+    public int Weeks { get; set; }
+
+    public int Incidents { get; set; }
+
+    public bool Completed { get; set; }
+}
+
+/// <summary>
+/// 批量模拟（v0.12，W8）。原型期小样本：默认 20 个种子。
+/// 每局：建团队 → 默认季（JK × 恐龙、默认演员表）→ 推进到作品评价；落下一律延期，事件一律默认选项。
+/// 同一种子下所有做法的初始随机流相同，差异只来自做法本身。
+/// </summary>
+public static class BatchSimulation
+{
+    public const int MaxWeeks = 150;
+
+    /// <summary>
+    /// 八种做法：覆盖「人多 / 人少」「定档早 / 晚」「加班 / 不加班」「普通 / 全明星」。
+    /// 目的不是找最优解，而是确认没有一种做法在所有维度上压倒其他做法。
+    /// </summary>
+    public static IReadOnlyList<BatchStrategy> Strategies { get; } = new[]
+    {
+        new BatchStrategy("std", "标准团队 19 人，前置 10 周", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("std-rush", "标准团队，前置 6 周（抢档期）", 6, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("std-safe", "标准团队，前置 16 周（保守）", 16, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("std-ot", "标准团队 + 全程加班", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, overtime: true),
+        new BatchStrategy("min", "最小团队 8 人，前置 12 周", 12, ScenarioSetup.AddMinimumTeam),
+        new BatchStrategy("min-safe", "最小团队，前置 30 周（慢工）", 30, ScenarioSetup.AddMinimumTeam),
+        new BatchStrategy("big", "大团队 25 人（多 6 名原画），前置 10 周", ScenarioSetup.StandardPreweeks, AddBigTeam),
+        new BatchStrategy("allstar", "全明星 19 人（技能 85），前置 10 周", ScenarioSetup.StandardPreweeks, AddAllStarTeam),
+    };
+
+    public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
+    {
+        var state = new GameState(2003, seed, data);
+        strategy.Team(state);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks);
+        if (strategy.Overtime)
+        {
+            foreach (Employee e in state.Employees)
+            {
+                e.IsOvertime = true;
+            }
+        }
+
+        var sim = new Simulation(state);
+        int drops = 0;
+        for (int i = 0; i < MaxWeeks && !work.Evaluated; i++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+            while (state.PendingDecisions.Count > 0)
+            {
+                drops++;
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+        }
+
+        var run = new BatchRun
+        {
+            StrategyId = strategy.Id,
+            Seed = seed,
+            Headcount = state.Employees.Count,
+            Evaluation = work.Evaluation,
+            Cost = work.Cost,
+            Profit = EconomySystem.ProjectedProfit(work),
+            Drops = drops,
+            Weeks = state.WeekIndex,
+            Incidents = state.IncidentLog.Count + state.PendingIncidents.Count,
+            Completed = work.Evaluated,
+        };
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.EpisodeNo <= 0)
+            {
+                continue;
+            }
+
+            run.Forced += e.ForcedDelivery && !e.Unfinished ? 1 : 0;
+            run.Unfinished += e.Unfinished ? 1 : 0;
+            run.Breakdowns += e.Breakdown ? 1 : 0;
+        }
+
+        return run;
+    }
+
+    /// <summary>种子 1..count。</summary>
+    public static List<BatchRun> RunAll(GameData data, int seeds, IReadOnlyList<BatchStrategy>? strategies = null)
+    {
+        var runs = new List<BatchRun>();
+        foreach (BatchStrategy strategy in strategies ?? Strategies)
+        {
+            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            {
+                runs.Add(Run(data, strategy, seed));
+            }
+        }
+
+        return runs;
+    }
+
+    /// <summary>
+    /// 优势关系：a 在同一种子下「评价不低于 b 且利润不低于 b，且至少一项严格更高」的种子比例（千分比）。
+    /// ≥ 900‰ 视为 a 压倒 b。
+    /// </summary>
+    public static int DominancePermille(List<BatchRun> runs, string a, string b)
+    {
+        int total = 0;
+        int wins = 0;
+        foreach (BatchRun ra in runs)
+        {
+            if (ra.StrategyId != a)
+            {
+                continue;
+            }
+
+            BatchRun? rb = runs.Find(r => r.StrategyId == b && r.Seed == ra.Seed);
+            if (rb is null)
+            {
+                continue;
+            }
+
+            total++;
+            bool notWorse = ra.Evaluation >= rb.Evaluation && ra.Profit >= rb.Profit;
+            bool better = ra.Evaluation > rb.Evaluation || ra.Profit > rb.Profit;
+            wins += notWorse && better ? 1 : 0;
+        }
+
+        return total == 0 ? 0 : wins * 1000 / total;
+    }
+
+    /// <summary>大团队：标准团队 + 6 名原画（房间扩到 30，房租随之增加）。</summary>
+    public static void AddBigTeam(GameState state)
+    {
+        state.Teams[0].RoomCapacity = 30;
+        ScenarioSetup.AddStandardTeam(state);
+        for (int i = 0; i < 6; i++)
+        {
+            state.AddEmployee(ScenarioSetup.CreateEmployee(state, 100 + i, $"原画{i + 1}", "key-animator"));
+        }
+    }
+
+    /// <summary>全明星：标准团队编制，所有技能 85（工资按技能溢价约 2 倍）。</summary>
+    public static void AddAllStarTeam(GameState state)
+    {
+        var shadow = new GameState(2003, 1UL, state.Data);
+        ScenarioSetup.AddStandardTeam(shadow);
+        foreach (Employee template in shadow.Employees)
+        {
+            Employee e = ScenarioSetup.CreateEmployee(state, template.Id, template.Name, template.JobId);
+            foreach (string dimension in Dimensions.All)
+            {
+                if (e.Skills.Get(dimension) > 0)
+                {
+                    e.Skills.Set(dimension, 85);
+                }
+            }
+
+            state.AddEmployee(e);
+        }
+    }
+}

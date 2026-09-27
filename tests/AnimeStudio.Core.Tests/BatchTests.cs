@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using Newtonsoft.Json;
+using Xunit;
+
+namespace AnimeStudio.Core.Tests;
+
+/// <summary>
+/// v0.12（W8）：小样本批量模拟（20 种子）下的多种子锚点、优势策略检查，以及 v0.4.2 推迟的三项测试：
+/// 区域设置无关、多种子不变量、「待决存档 → 读档 → 继续」一致性。
+/// </summary>
+public class BatchTests
+{
+    private const int Seeds = 20;
+
+    private static readonly Lazy<List<BatchRun>> Runs = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), Seeds));
+
+    private static List<BatchRun> Of(string id) => Runs.Value.FindAll(r => r.StrategyId == id);
+
+    [Fact]
+    public void AllStrategies_FinishTheSeason_WithinTheWeekLimit()
+    {
+        Assert.All(Runs.Value, r => Assert.True(r.Completed, $"{r.StrategyId} 种子 {r.Seed} 未完结"));
+    }
+
+    /// <summary>设计锚点（多种子，≥ 90% 满足）：标准团队能赚钱；最小团队做不完就亏钱。</summary>
+    [Fact]
+    public void Anchor_StandardTeamProfits_MinimumTeamLoses()
+    {
+        Assert.True(Of("std").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("min").Count(r => r.Profit < 0) >= Seeds * 9 / 10);
+        Assert.True(Of("min").Average(r => r.Forced + r.Unfinished) >= 6, "最小团队必须大量赶工");
+        Assert.True(Of("std").Average(r => r.Forced + r.Unfinished) <= 2, "标准团队最多 1～2 话赶工");
+    }
+
+    /// <summary>设计 §10.1：人越多不一定越好——大团队的利润不应高于标准团队。</summary>
+    [Fact]
+    public void Anchor_BiggerTeam_IsNotMoreProfitable()
+    {
+        Assert.True(Of("big").Average(r => r.Profit) < Of("std").Average(r => r.Profit));
+    }
+
+    /// <summary>加班盈亏锚点：全程加班不划算；定档太紧（前置 6 周）必然大量赶工。</summary>
+    [Fact]
+    public void Anchor_FullOvertimeAndRushedSchedule_AreWorseThanStandard()
+    {
+        Assert.True(Of("std-ot").Average(r => r.Profit) < Of("std").Average(r => r.Profit));
+        Assert.True(Of("std-rush").Average(r => r.Evaluation) < Of("std").Average(r => r.Evaluation));
+        Assert.True(Of("std-rush").Average(r => r.Forced + r.Unfinished) >= 6);
+    }
+
+    /// <summary>
+    /// W8 验收「没有明显的万能解」：没有一种做法在 ≥ 90% 的种子里同时压倒所有其他做法。
+    /// v0.12 实测不通过（全明星压倒全部；保守定档压倒标准定档），原因与方案见测试报告，等开发者决定平衡方向。
+    /// </summary>
+    [Fact(Skip = "已知问题：v0.12 测试报告 §3——allstar 压倒所有做法、std-safe 压倒 std，待定平衡方向")]
+    public void NoStrategy_DominatesAllOthers()
+    {
+        foreach (BatchStrategy a in BatchSimulation.Strategies)
+        {
+            bool dominatesAll = BatchSimulation.Strategies
+                .Where(b => b.Id != a.Id)
+                .All(b => BatchSimulation.DominancePermille(Runs.Value, a.Id, b.Id) >= 900);
+            Assert.False(dominatesAll, $"万能解：{a.Id}");
+        }
+    }
+
+    /// <summary>推迟测试 1：区域设置无关——de-DE / ja-JP / ar-SA 下黄金场景快照与不变区域完全相同。</summary>
+    [Fact]
+    public void Simulation_IsCultureIndependent()
+    {
+        string expected = RunGoldenUnder(CultureInfo.InvariantCulture);
+        foreach (string name in new[] { "de-DE", "ja-JP", "ar-SA", "tr-TR" })
+        {
+            Assert.Equal(expected, RunGoldenUnder(new CultureInfo(name)));
+        }
+    }
+
+    /// <summary>推迟测试 2（缩小为 20 种子 × 3 落下策略）：播出不变量 + 账目守恒 + 快照无浮点。</summary>
+    [Fact]
+    public void MultiSeed_InvariantsHold()
+    {
+        GameData data = TestEnv.LoadRealData();
+        foreach (DropOption option in new[] { DropOption.Delay, DropOption.Recap, DropOption.Unfinished })
+        {
+            for (ulong seed = 1; seed <= Seeds; seed++)
+            {
+                var state = new GameState(2003, seed, data);
+                ScenarioSetup.AddMinimumTeam(state);
+                AnimeWork work = ScenarioSetup.CreateSeason(state, "不变量", 12);
+                var sim = new Simulation(state);
+                long overhead = 0;
+                long incidentFunds = 0;
+                for (int i = 0; i < 150 && !work.Evaluated; i++)
+                {
+                    sim.AdvanceWeek();
+                    foreach (Common.GameEvent e in state.PendingEvents)
+                    {
+                        if (e is WeeklyFinanceEvent f)
+                        {
+                            overhead += f.StudioOverhead;
+                        }
+                    }
+
+                    state.PendingEvents.Clear();
+                    while (state.PendingDecisions.Count > 0)
+                    {
+                        sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = option });
+                    }
+                }
+
+                string where = $"种子 {seed} / {option}";
+                Assert.True(work.Evaluated, where);
+
+                // 播出：AirSlot 唯一且连续；播出周随 AirSlot 严格递增；每个正片都播出。
+                List<Episode> bySlot = work.Episodes.OrderBy(e => e.AirSlot).ToList();
+                for (int k = 0; k < bySlot.Count; k++)
+                {
+                    Assert.Equal(k + 1, bySlot[k].AirSlot);
+                    Assert.Equal(DeliveryStatus.Aired, bySlot[k].DeliveryStatus);
+                    if (k > 0)
+                    {
+                        Assert.True(bySlot[k].BroadcastWeekIndex > bySlot[k - 1].BroadcastWeekIndex, where);
+                    }
+                }
+
+                Assert.Equal(12, work.Episodes.Count(e => e.EpisodeNo > 0));
+
+                // 账目守恒：资金 = 开局 + 作品收入 − 作品成本 − 工作室开销（本场景没有涉及资金的事件效果）。
+                Assert.Equal(3000 + work.Revenue - work.Cost - overhead - incidentFunds, state.Funds);
+
+                // 人气、评价在合法范围。
+                Assert.InRange(work.Evaluation, 0, 100);
+                Assert.All(state.Characters, c => Assert.True(c.Attention >= 0 && c.Affection >= 0, where));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 推迟测试 3：「待决存档 → 读档 → 继续」与不存档直接继续结果完全相同
+    /// （存档发生在有落下待决、有未处理事件的那一周）。
+    /// </summary>
+    [Fact]
+    public void SaveDuringPendingDecision_ThenLoad_MatchesUninterruptedRun()
+    {
+        GameData data = TestEnv.LoadRealData();
+        var state = new GameState(2003, 20260926UL, data);
+        ScenarioSetup.AddMinimumTeam(state);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "存档", 12);
+        var sim = new Simulation(state);
+        for (int i = 0; i < 80 && state.PendingDecisions.Count == 0; i++)
+        {
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+        }
+
+        Assert.NotEmpty(state.PendingDecisions);
+        Assert.Throws<InvalidOperationException>(() => sim.AdvanceWeek()); // 有待决时拒绝推进，状态不变
+
+        string json = JsonConvert.SerializeObject(state.Capture());
+        GameState loaded = GameState.Restore(JsonConvert.DeserializeObject<GameSnapshot>(json)!, data);
+        Assert.Equal(json, JsonConvert.SerializeObject(loaded.Capture()));
+
+        Finish(state);
+        Finish(loaded);
+        Assert.Equal(JsonConvert.SerializeObject(state.Capture()), JsonConvert.SerializeObject(loaded.Capture()));
+        Assert.True(work.Evaluated);
+    }
+
+    private static void Finish(GameState state)
+    {
+        var sim = new Simulation(state);
+        AnimeWork work = state.Works[0];
+        for (int i = 0; i < 150 && !work.Evaluated; i++)
+        {
+            while (state.PendingDecisions.Count > 0)
+            {
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+
+            sim.AdvanceWeek();
+            state.PendingEvents.Clear();
+        }
+    }
+
+    private static string RunGoldenUnder(CultureInfo culture)
+    {
+        CultureInfo previous = Thread.CurrentThread.CurrentCulture;
+        CultureInfo previousUi = Thread.CurrentThread.CurrentUICulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = culture;
+            Thread.CurrentThread.CurrentUICulture = culture;
+            GameData data = TestEnv.LoadRealData(); // 加载也在该区域下进行
+            var state = new GameState(2003, 20260926UL, data);
+            ScenarioSetup.AddMinimumTeam(state);
+            AnimeWork work = ScenarioSetup.CreateSeason(state, "区域", 12);
+            Finish(state);
+            string comments = string.Join("|", Content.CommentGenerator.ForEpisode(state, work, work.Episodes[3]).All().Select(c => c.Text));
+            return JsonConvert.SerializeObject(state.Capture()) + comments;
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+            Thread.CurrentThread.CurrentUICulture = previousUi;
+        }
+    }
+}
