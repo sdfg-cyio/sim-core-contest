@@ -98,11 +98,42 @@ public static class ScenarioSetup
         Add("中村", "inbetweener");
         Add("松本", "inbetweener");
         Add("木村", "inbetweener");
+        // v0.13：画面组 4 人 = 美术 1 + 仕上 2 + CG 1（原为仕上 4）。对玩家都是「画面部门」。
         Add("井上", "finisher");
-        Add("阿部", "finisher");
+        Add("阿部", "artist");
         Add("清水", "finisher");
-        Add("林", "finisher");
+        Add("林", "cg-artist");
     }
+
+    /// <summary>
+    /// 小作坊 6 人（v0.13）：编剧、演出、原画 2、动画 1、仕上 1。靠外包才做得完一季（见 ApplyTinyStudioOutsourcing）。
+    /// </summary>
+    public static void AddTinyStudio(GameState state)
+    {
+        int id = 1;
+        void Add(string name, string jobId) =>
+            state.AddEmployee(CreateEmployee(state, id++, name, jobId));
+
+        Add("宫森", "screenwriter");
+        Add("铃木", "director");
+        Add("小林", "key-animator");
+        Add("田中", "key-animator");
+        Add("山本", "inbetweener");
+        Add("井上", "finisher");
+    }
+
+    /// <summary>小作坊默认前置周数（v0.13 批量校准）。</summary>
+    public const int TinyPreweeks = 16;
+
+    /// <summary>小作坊的外包方案：作画 80%、画面 70% 交给海外外包（便宜、产能大、质量偏低）。</summary>
+    public static void ApplyTinyStudioOutsourcing(GameState state, AnimeWork work)
+    {
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 800 }.Apply(state);
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "visual", OutsourcerId = "core:overseas", SharePermille = 700 }.Apply(state);
+    }
+
+    /// <summary>3 话短片（v0.13）：引入、角色回、收尾。第一局教程用。</summary>
+    public static readonly string[] ShortFilm = { EpisodeTypeIds.Intro, EpisodeTypeIds.Character, EpisodeTypeIds.Finale };
 
     /// <summary>
     /// 按季构成创建 12 话作品；开播周 = preweeks + 1。

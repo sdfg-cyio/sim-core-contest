@@ -49,6 +49,12 @@ public sealed class AnimeWork
     /// <summary>题材元素 ID（v0.10，1～2 个，带命名空间）。评论与名场面的素材来源。</summary>
     public List<string> ElementIds { get; } = new();
 
+    /// <summary>外包订单（v0.13）：每道工序最多一张（部门 × 外包公司 × 比例）。</summary>
+    public List<OutsourcingOrder> Outsourcing { get; } = new();
+
+    /// <summary>空列表不写进快照（旧档与不用外包的存档结构不变）。</summary>
+    public bool ShouldSerializeOutsourcing() => Outsourcing.Count > 0;
+
     /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
     public long Cost { get; set; }
 
@@ -67,4 +73,15 @@ public sealed class AnimeWork
     /// <summary>利润 = 收入 − 成本（派生，不进快照）。</summary>
     [Newtonsoft.Json.JsonIgnore]
     public long Profit => Revenue - Cost;
+}
+
+/// <summary>一张外包订单：把这部作品某道工序的 SharePermille‰ 交给外包公司。</summary>
+public sealed class OutsourcingOrder
+{
+    public string ProcessId { get; set; } = string.Empty;
+
+    public string OutsourcerId { get; set; } = string.Empty;
+
+    /// <summary>外包比例‰（1～1000）：外包公司在每话这道工序上最多做 总量 × 比例 的点数，其余由本社团队做。</summary>
+    public int SharePermille { get; set; }
 }

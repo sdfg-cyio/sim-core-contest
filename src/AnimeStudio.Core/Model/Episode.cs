@@ -46,6 +46,13 @@ public sealed class Episode
     /// <summary>本话已计入的收支（万日元，v0.9）：授权费 / 外包费在播出时结算一次。</summary>
     public bool EconomySettled { get; set; }
 
+    /// <summary>
+    /// 整话外包（グロス请け，v0.13）：外包公司 ID。设了之后，该公司能承接的工序全部由它做（本社团队不参与），
+    /// 每话单独一份产能。null = 没有整话外包（不写进快照）。
+    /// </summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? GrossOutsourcerId { get; set; }
+
     /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
     public List<ProcessState> Processes { get; } = new();
 

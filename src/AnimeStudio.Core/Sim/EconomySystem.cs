@@ -24,7 +24,10 @@ namespace AnimeStudio.Core.Sim;
 /// </summary>
 public static class EconomySystem
 {
-    /// <summary>市价周薪 = 职种基础周薪 × 技能溢价曲线(五维最高技能) ÷ 1000，至少 1（有基础周薪时）。</summary>
+    /// <summary>完结收益曲线按 12 话季番标定。</summary>
+    public const int StandardSeasonEpisodes = 12;
+
+    /// <summary>市价周薪 =职种基础周薪 × 技能溢价曲线(五维最高技能) ÷ 1000，至少 1（有基础周薪时）。</summary>
     public static int MarketSalary(BalanceDef balance, Employee employee)
     {
         if (!balance.BaseWeeklySalary.TryGetValue(employee.JobId, out int baseSalary) || baseSalary <= 0)
@@ -134,7 +137,24 @@ public static class EconomySystem
         }
 
         state.Funds += completion - salaries - rent;
-        state.PendingEvents.Add(new WeeklyFinanceEvent(state.WeekIndex, salaries, rent, completion, studioOverhead, state.Funds));
+        state.PendingEvents.Add(new WeeklyFinanceEvent(
+            state.WeekIndex, salaries, rent, completion, studioOverhead, state.Funds, state.WeekOutsourceSpend));
+        state.WeekOutsourceSpend = 0;
+        CheckNegative(state, before);
+    }
+
+    /// <summary>外包费（v0.13，流水线每周按外包点数调用）：计入本作成本，累加到本周外包支出。</summary>
+    public static void ChargeOutsourcing(GameState state, AnimeWork work, long amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        long before = state.Funds;
+        state.Funds -= amount;
+        state.WeekOutsourceSpend += amount;
+        work.Cost += amount;
         CheckNegative(state, before);
     }
 
@@ -186,6 +206,18 @@ public static class EconomySystem
         if (ranked.Count > 0)
         {
             total += (long)ranked[0].Popularity * balance.CompletionRevenuePerPopularity / 1000;
+        }
+
+        // v0.13：按正片话数折算（曲线按 12 话季番标定；3 话短片只有 3/12）。12 话时与 v0.12 完全相同。
+        int regular = 0;
+        foreach (Episode episode in work.Episodes)
+        {
+            regular += episode.EpisodeNo > 0 ? 1 : 0;
+        }
+
+        if (regular > 0 && regular < StandardSeasonEpisodes)
+        {
+            total = total * regular / StandardSeasonEpisodes;
         }
 
         work.CompletionRevenueTotal = total;

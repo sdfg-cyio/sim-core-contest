@@ -48,6 +48,15 @@ public sealed class GameData
     /// <summary>文本表（v0.10）：各包 lang/zh-CN.json 叠加。</summary>
     public TextTable Text { get; } = new();
 
+    /// <summary>外包公司（v0.13）。outsourcers.json 缺失时为空。</summary>
+    public List<OutsourcerDef> Outsourcers { get; } = new();
+
+    public OutsourcerDef? GetOutsourcer(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Outsourcers.Find(o => o.Id == qualified);
+    }
+
     public ElementDef? GetElement(string id)
     {
         string qualified = ContentIds.Qualify(id);

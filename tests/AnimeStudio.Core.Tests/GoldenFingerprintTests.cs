@@ -26,7 +26,8 @@ public class GoldenFingerprintTests
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
     // v0.10：快照新增作品题材 ElementIds → 仅 Snapshot 变更（评论不进快照、不推进 ContentRng；此场景没有播出类事件）。
-    private const string ExpectedSnapshot = "232feefb4dfdd5564759fb3bd88b032b7d0d374c725714a2cd183043406973cc";
+    // v0.13：只有 SchemaVersion 8 → 9（外包字段为空时不写进快照，其余内容逐字节相同）。
+    private const string ExpectedSnapshot = "6ee33fe1c1412cc6da83f4e8816070200b44e5fcffd87afc216751c090412ed9";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

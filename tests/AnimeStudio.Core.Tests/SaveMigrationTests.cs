@@ -196,6 +196,19 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV9_Loads_WithOutsourcing_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v9.json");
+        Assert.Equal(9, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        AnimeWork work = Assert.Single(snapshot.Works);
+        Assert.Equal("core:overseas", Assert.Single(work.Outsourcing).OutsourcerId);
+        Assert.Contains(work.Episodes, e => e.Processes.Exists(p => p.Contributions.Exists(c => c.OutsourcerId == "core:overseas")));
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
     public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
     {
         for (int version = 1; version <= 4; version++)
@@ -262,7 +275,10 @@ public class SaveMigrationTests
 
         var state = new GameState(2003, 20260926UL, TestEnv.LoadRealData());
         ScenarioSetup.AddMinimumTeam(state);
-        ScenarioSetup.CreateSeason(state, $"v{SnapshotMigrations.CurrentVersion} 存档", preweeks: 12);
+        AnimeWork fixtureWork = ScenarioSetup.CreateSeason(state, $"v{SnapshotMigrations.CurrentVersion} 存档", preweeks: 12);
+
+        // v9 起：fixture 带外包订单与外包贡献，守护外包字段的存档格式。
+        new SetOutsourcingCommand { WorkId = fixtureWork.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

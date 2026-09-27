@@ -40,10 +40,21 @@ public sealed class ProcessState
     public int Completion => WorkloadTotal <= 0 ? 0 : WorkloadDone * 1000 / WorkloadTotal;
 }
 
-/// <summary>单个员工对一道工序的累计贡献（点数）。</summary>
+/// <summary>
+/// 单个贡献者对一道工序的累计贡献（点数）。
+/// 员工：EmployeeId &gt; 0、OutsourcerId 为 null；外包（v0.13）：EmployeeId = 0、OutsourcerId = 外包公司 ID。
+/// 排序：外包在前（按 ID 序数），员工在后（按 Id 升序）。
+/// </summary>
 public sealed class Contribution
 {
     public int EmployeeId { get; set; }
 
     public int Points { get; set; }
+
+    /// <summary>外包公司 ID（v0.13）；员工贡献为 null（不写进快照，旧档结构不变）。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? OutsourcerId { get; set; }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public bool IsOutsourced => OutsourcerId is not null;
 }

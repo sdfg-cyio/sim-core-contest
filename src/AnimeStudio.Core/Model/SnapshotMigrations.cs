@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -56,6 +56,9 @@ public static class SnapshotMigrations
                     break;
                 case 7:
                     MigrateV7ToV8(snapshot);
+                    break;
+                case 8:
+                    MigrateV8ToV9(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -321,5 +324,14 @@ public static class SnapshotMigrations
     private static void MigrateV7ToV8(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 8;
+    }
+
+    /// <summary>
+    /// v8（v0.11）→ v9（v0.13 外包）：只改版本号。旧档没有外包：AnimeWork.Outsourcing 为空、
+    /// Episode.GrossOutsourcerId 与 Contribution.OutsourcerId 为 null（这三个字段为空时不写进快照）。
+    /// </summary>
+    private static void MigrateV8ToV9(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 9;
     }
 }

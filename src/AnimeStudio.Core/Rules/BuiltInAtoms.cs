@@ -28,6 +28,7 @@ public static class BuiltInAtoms
     public static readonly IReadOnlyList<string> EpisodeFlags = new[]
     {
         "forced", "unfinished", "breakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
+        "outsourced", "gross",
     };
 
     public static readonly IReadOnlyList<string> Roles = new[] { "lead", "main", "support", "core", "any" };
@@ -134,6 +135,8 @@ public static class BuiltInAtoms
         "featured" => e.CharacterIds.Count > 0,
         "pair" => e.CharacterIds.Count == 2,
         "swapped" => e.CardSwaps > 0,
+        "outsourced" => e.GrossOutsourcerId is not null || e.Processes.Exists(p => p.Contributions.Exists(c => c.IsOutsourced)),
+        "gross" => e.GrossOutsourcerId is not null,
         _ => false,
     };
 

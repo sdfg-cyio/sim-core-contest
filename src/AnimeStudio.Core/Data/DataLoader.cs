@@ -122,6 +122,16 @@ public static partial class DataLoader
         LoadText(packs, data.Text, errors);
         ValidateContent(data, errors);
 
+        // v0.13：外包公司（可选）。
+        OutsourcersFile? outsourcersFile = LoadMerged<OutsourcersFile>(
+            packs, "outsourcers", "outsourcers", required: false, QualifyIdOnly, errors);
+        if (outsourcersFile?.Outsourcers is not null)
+        {
+            data.Outsourcers.AddRange(outsourcersFile.Outsourcers);
+        }
+
+        ValidateOutsourcers(data, errors);
+
         if (errors.Count > 0)
         {
             return DataLoadResult.Failure(errors);
@@ -159,6 +169,45 @@ public static partial class DataLoader
     private sealed class AudienceNotesFile
     {
         public List<AudienceNoteDef>? AudienceNotes { get; set; }
+    }
+
+    private sealed class OutsourcersFile
+    {
+        public List<OutsourcerDef>? Outsourcers { get; set; }
+    }
+
+    private static void ValidateOutsourcers(GameData data, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < data.Outsourcers.Count; i++)
+        {
+            OutsourcerDef def = data.Outsourcers[i];
+            string where = $"[outsourcers[{i}]]({def.Id})";
+            CheckContentId(def.Id, where, "外包公司", seen, errors);
+            if (string.IsNullOrWhiteSpace(def.Name))
+            {
+                errors.Add($"{where} 缺少 name。");
+            }
+
+            if (def.Processes.Count == 0)
+            {
+                errors.Add($"{where} processes 不能为空。");
+            }
+
+            foreach (string processId in def.Processes)
+            {
+                ProcessDef? process = data.Processes.Find(p => p.Id == processId);
+                if (process is null || process.AllowedJobs.Count == 0)
+                {
+                    errors.Add($"{where} processes 含 \"{processId}\"：必须是已有的、由本社职种制作的工序（纯外包工序不需要再外包）。");
+                }
+            }
+
+            if (def.WeeklyCapacity <= 0 || def.Quality is < 0 or > 100 || def.Stability is < 0 or > 1000 || def.PricePer100Points < 0)
+            {
+                errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
+            }
+        }
     }
 
     private sealed class ElementsFile

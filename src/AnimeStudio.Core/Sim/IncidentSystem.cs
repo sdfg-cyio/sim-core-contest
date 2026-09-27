@@ -323,7 +323,7 @@ public sealed class IncidentSystem
                     {
                         foreach (Contribution c in process.Contributions)
                         {
-                            if (c.EmployeeId == e.Id)
+                            if (!c.IsOutsourced && c.EmployeeId == e.Id)
                             {
                                 points += c.Points;
                             }
@@ -595,12 +595,13 @@ public sealed class IncidentSystem
 
     private PendingIncident? SoloCandidate(IncidentTriggerDef t, AnimeWork work, Episode episode, ProcessState process)
     {
+        // 占比按全部点数算（含外包），「独自完成」的只能是本社员工。
         long total = 0;
         Contribution? top = null;
         foreach (Contribution c in process.Contributions)
         {
             total += c.Points;
-            if (top is null || c.Points > top.Points)
+            if (!c.IsOutsourced && (top is null || c.Points > top.Points))
             {
                 top = c;
             }

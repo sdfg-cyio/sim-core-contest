@@ -8,14 +8,24 @@ namespace AnimeStudio.Core.Sim;
 /// <summary>一种「玩家做法」：团队配置 + 定档前置 + 加班。批量模拟与优势策略检查用。</summary>
 public sealed class BatchStrategy
 {
-    public BatchStrategy(string id, string name, int preweeks, Action<GameState> team, bool overtime = false)
+    public BatchStrategy(
+        string id, string name, int preweeks, Action<GameState> team, bool overtime = false,
+        Action<GameState, AnimeWork>? setup = null, string[]? season = null)
     {
         Id = id;
         Name = name;
         Preweeks = preweeks;
         Team = team;
         Overtime = overtime;
+        Setup = setup;
+        Season = season;
     }
+
+    /// <summary>立项后的额外设置（v0.13：外包）。</summary>
+    public Action<GameState, AnimeWork>? Setup { get; }
+
+    /// <summary>季构成；null = 默认 12 话。</summary>
+    public string[]? Season { get; }
 
     public string Id { get; }
 
@@ -81,13 +91,23 @@ public static class BatchSimulation
         new BatchStrategy("min-safe", "最小团队，前置 30 周（慢工）", 30, ScenarioSetup.AddMinimumTeam),
         new BatchStrategy("big", "大团队 25 人（多 6 名原画），前置 10 周", ScenarioSetup.StandardPreweeks, AddBigTeam),
         new BatchStrategy("allstar", "全明星 19 人（技能 85），前置 10 周", ScenarioSetup.StandardPreweeks, AddAllStarTeam),
+
+        // v0.13 外包与小作坊
+        new BatchStrategy("tiny", "小作坊 6 人 + 海外外包（作画 80%、画面 70%）", ScenarioSetup.TinyPreweeks,
+            ScenarioSetup.AddTinyStudio, setup: ScenarioSetup.ApplyTinyStudioOutsourcing),
+        new BatchStrategy("tiny-solo", "小作坊 6 人，不外包", ScenarioSetup.TinyPreweeks, ScenarioSetup.AddTinyStudio),
+        new BatchStrategy("tiny-short", "小作坊 6 人做 3 话短片 + 海外外包", 10, ScenarioSetup.AddTinyStudio,
+            setup: ScenarioSetup.ApplyTinyStudioOutsourcing, season: ScenarioSetup.ShortFilm),
+        new BatchStrategy("std-vet", "标准团队 + 作画 30% 交老牌工作室", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => new SetOutsourcingCommand { WorkId = w.Id, ProcessId = "animation", OutsourcerId = "core:veteran", SharePermille = 300 }.Apply(s)),
     };
 
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
         var state = new GameState(2003, seed, data);
         strategy.Team(state);
-        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.Season);
+        strategy.Setup?.Invoke(state, work);
         if (strategy.Overtime)
         {
             foreach (Employee e in state.Employees)

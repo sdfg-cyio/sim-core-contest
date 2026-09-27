@@ -324,6 +324,7 @@ internal static class Program
                 AudienceReactionEvent reaction => $"  观众印象：{Notes(state, reaction.Impressions)}\n  期待清单：{Notes(state, reaction.Expectations)}",
                 EpisodeIncomeEvent income => $"  收入：第{income.EpisodeNo}话授权费 ¥{income.LicenseFee}万（配音外包 −¥{income.OutsourceCost}万）",
                 WeeklyFinanceEvent finance => $"  资金：¥{finance.FundsAfter:N0}万（工资 −{finance.Salaries}、房租 −{finance.Rent}" +
+                    (finance.Outsourcing > 0 ? $"、外包 −{finance.Outsourcing}" : string.Empty) +
                     (finance.CompletionRevenue > 0 ? $"、完结收益 +{finance.CompletionRevenue}" : string.Empty) + "）",
                 FundsNegativeEvent negative => $"  事件：💸 资金跌破 0（¥{negative.Funds:N0}万）",
                 _ => null,

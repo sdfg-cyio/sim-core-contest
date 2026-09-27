@@ -39,6 +39,16 @@ public class BatchTests
         Assert.True(Of("std").Average(r => r.Forced + r.Unfinished) <= 2, "标准团队最多 1～2 话赶工");
     }
 
+    /// <summary>v0.13：小作坊（6 人）靠外包能做完一季且 ≥ 90% 盈利；不外包做不完、全部亏损。</summary>
+    [Fact]
+    public void Anchor_TinyStudio_NeedsOutsourcing()
+    {
+        Assert.True(Of("tiny").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("tiny").Average(r => r.Forced + r.Unfinished) <= 4);
+        Assert.True(Of("tiny-solo").All(r => r.Profit < 0));
+        Assert.True(Of("tiny-short").All(r => r.Forced + r.Unfinished == 0), "3 话短片应当做得完");
+    }
+
     /// <summary>设计 §10.1：人越多不一定越好——大团队的利润不应高于标准团队。</summary>
     [Fact]
     public void Anchor_BiggerTeam_IsNotMoreProfitable()

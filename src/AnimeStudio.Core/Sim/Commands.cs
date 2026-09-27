@@ -132,6 +132,90 @@ public sealed class SwapEpisodeCardCommand : Command
     }
 }
 
+/// <summary>
+/// 设置外包（v0.13）：把作品某道工序的 SharePermille‰ 交给外包公司。OutsourcerId 为空 = 取消该工序的外包。
+/// 每道工序最多一张订单（再设就是改）。外包公司必须能做这道工序；比例 1～1000。已做完的进度不受影响。
+/// </summary>
+public sealed class SetOutsourcingCommand : Command
+{
+    public int WorkId { get; set; }
+
+    public string ProcessId { get; set; } = string.Empty;
+
+    public string OutsourcerId { get; set; } = string.Empty;
+
+    public int SharePermille { get; set; }
+
+    public override string Name => "set-outsourcing";
+
+    public override void Apply(GameState state)
+    {
+        AnimeWork work = state.Works.FirstOrDefault(w => w.Id == WorkId)
+            ?? throw new ArgumentException($"作品不存在：{WorkId}");
+        if (state.Data.GetProcess(ProcessId) is null)
+        {
+            throw new ArgumentException($"工序不存在：{ProcessId}");
+        }
+
+        if (string.IsNullOrEmpty(OutsourcerId))
+        {
+            work.Outsourcing.RemoveAll(o => o.ProcessId == ProcessId);
+            return;
+        }
+
+        Data.OutsourcerDef outsourcer = state.Data.GetOutsourcer(OutsourcerId)
+            ?? throw new ArgumentException($"外包公司不存在：{OutsourcerId}");
+        if (!outsourcer.Processes.Contains(ProcessId))
+        {
+            throw new ArgumentException($"{outsourcer.Name} 不接 {ProcessId} 的活。");
+        }
+
+        if (SharePermille is < 1 or > 1000)
+        {
+            throw new ArgumentException($"外包比例必须在 1～1000‰，当前 {SharePermille}。");
+        }
+
+        work.Outsourcing.RemoveAll(o => o.ProcessId == ProcessId);
+        work.Outsourcing.Add(new OutsourcingOrder { ProcessId = ProcessId, OutsourcerId = outsourcer.Id, SharePermille = SharePermille });
+    }
+}
+
+/// <summary>
+/// 整话外包（グロス请け，v0.13）：该话由外包公司承接它能做的全部工序（本社团队不再参与这些工序）。
+/// OutsourcerId 为空 = 收回。只能用于还在制作中的正片。已做的进度保留，由外包公司接着做。
+/// </summary>
+public sealed class GrossOutsourceEpisodeCommand : Command
+{
+    public int EpisodeId { get; set; }
+
+    public string OutsourcerId { get; set; } = string.Empty;
+
+    public override string Name => "gross-outsource";
+
+    public override void Apply(GameState state)
+    {
+        if (!CardSystem.TryFind(state, EpisodeId, out AnimeWork _, out Episode episode))
+        {
+            throw new ArgumentException($"话不存在：EpisodeId = {EpisodeId}");
+        }
+
+        if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction)
+        {
+            throw new ArgumentException($"只能整话外包制作中的正片。");
+        }
+
+        if (string.IsNullOrEmpty(OutsourcerId))
+        {
+            episode.GrossOutsourcerId = null;
+            return;
+        }
+
+        Data.OutsourcerDef outsourcer = state.Data.GetOutsourcer(OutsourcerId)
+            ?? throw new ArgumentException($"外包公司不存在：{OutsourcerId}");
+        episode.GrossOutsourcerId = outsourcer.Id;
+    }
+}
+
 /// <summary>新建团队（开一间新房间）。新团队 Id = 现有最大 Id + 1，初始无成员、无作品。</summary>
 public sealed class CreateTeamCommand : Command
 {

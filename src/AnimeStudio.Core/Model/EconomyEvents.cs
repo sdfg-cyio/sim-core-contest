@@ -17,9 +17,14 @@ public sealed class WeeklyFinanceEvent : GameEvent
 
     public long FundsAfter { get; }
 
-    public WeeklyFinanceEvent(int weekIndex, long salaries, long rent, long completionRevenue, long studioOverhead, long fundsAfter)
+    /// <summary>本周外包费（v0.13，流水线结算时已从资金扣除，已计入作品成本）。</summary>
+    public long Outsourcing { get; }
+
+    public WeeklyFinanceEvent(
+        int weekIndex, long salaries, long rent, long completionRevenue, long studioOverhead, long fundsAfter, long outsourcing = 0)
         : base(weekIndex)
     {
+        Outsourcing = outsourcing;
         Salaries = salaries;
         Rent = rent;
         CompletionRevenue = completionRevenue;

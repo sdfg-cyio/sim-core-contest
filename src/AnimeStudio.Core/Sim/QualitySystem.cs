@@ -31,6 +31,8 @@ public static class QualitySystem
     {
         BalanceDef balance = state.Data.Balance;
         int quality;
+        long outsourcedPoints = 0;
+        long totalPoints = 0;
         if (process.Contributions.Count == 0)
         {
             quality = def.AllowedJobs.Count == 0 ? balance.OutsourcedQuality : 0;
@@ -41,13 +43,28 @@ public static class QualitySystem
             long points = 0;
             foreach (Contribution contribution in process.Contributions)
             {
-                Employee? employee = FindEmployee(state, contribution.EmployeeId);
                 int personal = 0;
-                if (employee is not null)
+                if (contribution.IsOutsourced)
                 {
-                    int amplitude = (1000 - Clamp(employee.Stability, 0, 1000)) * balance.QualityVariance / 1000;
-                    int skill = employee.Skills.Get(def.SkillDimension);
-                    personal = Clamp(skill + state.PipelineRng.Next(-amplitude, amplitude + 1), 0, 100);
+                    // v0.13 外包：质量 = 外包公司质量均值 ± 波动（同员工的稳定性公式）。
+                    OutsourcerDef? outsourcer = state.Data.GetOutsourcer(contribution.OutsourcerId!);
+                    if (outsourcer is not null)
+                    {
+                        int amplitude = (1000 - Clamp(outsourcer.Stability, 0, 1000)) * balance.QualityVariance / 1000;
+                        personal = Clamp(outsourcer.Quality + state.PipelineRng.Next(-amplitude, amplitude + 1), 0, 100);
+                    }
+
+                    outsourcedPoints += contribution.Points;
+                }
+                else
+                {
+                    Employee? employee = FindEmployee(state, contribution.EmployeeId);
+                    if (employee is not null)
+                    {
+                        int amplitude = (1000 - Clamp(employee.Stability, 0, 1000)) * balance.QualityVariance / 1000;
+                        int skill = employee.Skills.Get(def.SkillDimension);
+                        personal = Clamp(skill + state.PipelineRng.Next(-amplitude, amplitude + 1), 0, 100);
+                    }
                 }
 
                 weighted += (long)personal * contribution.Points;
@@ -55,6 +72,7 @@ public static class QualitySystem
             }
 
             quality = points <= 0 ? 0 : (int)(weighted / points);
+            totalPoints = points;
         }
 
         Team? team = state.GetTeam(work.TeamId);
@@ -63,8 +81,15 @@ public static class QualitySystem
             Employee? leader = FindEmployee(state, team.LeaderId);
             if (leader is not null && leader.TeamId == team.Id)
             {
+                // 班长管不住外面的人：外包那部分点数只按一半的拉动算（没有外包时与 v0.6 完全相同）。
+                int pull = balance.LeaderPull;
+                if (outsourcedPoints > 0 && totalPoints > 0)
+                {
+                    pull = (int)((long)pull * (totalPoints - outsourcedPoints / 2) / totalPoints);
+                }
+
                 int level = LeaderLevel(leader);
-                quality += (level - quality) * balance.LeaderPull / 1000;
+                quality += (level - quality) * pull / 1000;
             }
         }
 

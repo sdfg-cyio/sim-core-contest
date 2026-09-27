@@ -153,6 +153,9 @@ public sealed class PipelineSystem
             // EDF 排序完全确定：截止周 → 作品 ID → 播出槽位 → EpisodeId。
             demand.Sort(CompareDemand);
 
+            // v0.13 外包：先于本社团队推进（整话外包 → 作品订单），剩下的由团队做。没有外包时这里不做任何事。
+            AllocateOutsourcing(def, demand, completedAtStart, allocated);
+
             // 按团队分池（团队按 Id 升序，互不干涉）：团队只用本队成员、只做指派给本队的作品。
             foreach (Team team in _state.Teams)
             {
@@ -186,7 +189,7 @@ public sealed class PipelineSystem
                 var teamDemand = new List<Demand>();
                 foreach (Demand d in demand)
                 {
-                    if (d.Work.TeamId == team.Id)
+                    if (d.Work.TeamId == team.Id && !IsGross(d.Episode, def.Id))
                     {
                         teamDemand.Add(d);
                     }
@@ -374,11 +377,12 @@ public sealed class PipelineSystem
         return employee.IsOvertime || _state.OvertimeProcessIds.Contains(processId);
     }
 
+    /// <summary>员工贡献：外包条目在前，员工按 Id 升序排在后面。</summary>
     private static void AddContribution(ProcessState process, int employeeId, int points)
     {
         foreach (Contribution contribution in process.Contributions)
         {
-            if (contribution.EmployeeId == employeeId)
+            if (!contribution.IsOutsourced && contribution.EmployeeId == employeeId)
             {
                 contribution.Points += points;
                 return;
@@ -386,12 +390,119 @@ public sealed class PipelineSystem
         }
 
         int insertAt = 0;
-        while (insertAt < process.Contributions.Count && process.Contributions[insertAt].EmployeeId < employeeId)
+        while (insertAt < process.Contributions.Count
+               && (process.Contributions[insertAt].IsOutsourced || process.Contributions[insertAt].EmployeeId < employeeId))
         {
             insertAt++;
         }
 
         process.Contributions.Insert(insertAt, new Contribution { EmployeeId = employeeId, Points = points });
+    }
+
+    /// <summary>外包贡献：排在员工之前，外包之间按 ID 序数排序。</summary>
+    private static void AddOutsourcedContribution(ProcessState process, string outsourcerId, int points)
+    {
+        foreach (Contribution contribution in process.Contributions)
+        {
+            if (contribution.OutsourcerId == outsourcerId)
+            {
+                contribution.Points += points;
+                return;
+            }
+        }
+
+        int insertAt = 0;
+        while (insertAt < process.Contributions.Count
+               && process.Contributions[insertAt].IsOutsourced
+               && string.CompareOrdinal(process.Contributions[insertAt].OutsourcerId, outsourcerId) < 0)
+        {
+            insertAt++;
+        }
+
+        process.Contributions.Insert(insertAt, new Contribution { OutsourcerId = outsourcerId, Points = points });
+    }
+
+    /// <summary>这一话的这道工序是否整话外包（外包公司能做这道工序）。</summary>
+    private bool IsGross(Episode episode, string processId)
+    {
+        OutsourcerDef? gross = episode.GrossOutsourcerId is null ? null : _state.Data.GetOutsourcer(episode.GrossOutsourcerId);
+        return gross is not null && gross.Processes.Contains(processId);
+    }
+
+    /// <summary>
+    /// 外包推进（v0.13），先于本社团队：
+    ///   1 整话外包：每话单独一份外包公司周产能，做满为止；
+    ///   2 作品订单：一张订单一份周产能，按 EDF 顺序分给本作各话，每话最多做到 总量 × 比例（扣掉已做的外包点数）。
+    /// 作品必须指派给存在的团队（团队负责发包）。按点数计费（EconomySystem.ChargeOutsourcing）。
+    /// </summary>
+    private void AllocateOutsourcing(
+        ProcessDef def, List<Demand> demand, Dictionary<Episode, HashSet<string>> completedAtStart, Dictionary<Episode, int> allocated)
+    {
+        foreach (Demand d in demand)
+        {
+            if (!IsGross(d.Episode, def.Id) || _state.GetTeam(d.Work.TeamId) is null || !DepsReady(completedAtStart[d.Episode], def))
+            {
+                continue;
+            }
+
+            OutsourcerDef gross = _state.Data.GetOutsourcer(d.Episode.GrossOutsourcerId!)!;
+            int alloc = Math.Min(gross.WeeklyCapacity, d.Process.WorkloadTotal - d.Process.WorkloadDone);
+            Outsource(d, gross, alloc, allocated);
+        }
+
+        foreach (AnimeWork work in _state.Works)
+        {
+            OutsourcingOrder? order = work.Outsourcing.Find(o => o.ProcessId == def.Id);
+            OutsourcerDef? outsourcer = order is null ? null : _state.Data.GetOutsourcer(order.OutsourcerId);
+            if (order is null || outsourcer is null || _state.GetTeam(work.TeamId) is null)
+            {
+                continue;
+            }
+
+            int remaining = outsourcer.WeeklyCapacity;
+            foreach (Demand d in demand)
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                if (d.Work != work || IsGross(d.Episode, def.Id) || d.Process.IsCompleted || !DepsReady(completedAtStart[d.Episode], def))
+                {
+                    continue;
+                }
+
+                int done = 0;
+                foreach (Contribution c in d.Process.Contributions)
+                {
+                    if (c.OutsourcerId == outsourcer.Id)
+                    {
+                        done += c.Points;
+                    }
+                }
+
+                int quota = (int)((long)d.Process.WorkloadTotal * order.SharePermille / 1000) - done;
+                int alloc = Math.Min(Math.Min(remaining, quota), d.Process.WorkloadTotal - d.Process.WorkloadDone);
+                if (alloc > 0)
+                {
+                    Outsource(d, outsourcer, alloc, allocated);
+                    remaining -= alloc;
+                }
+            }
+        }
+    }
+
+    private void Outsource(Demand d, OutsourcerDef outsourcer, int alloc, Dictionary<Episode, int> allocated)
+    {
+        if (alloc <= 0)
+        {
+            return;
+        }
+
+        d.Process.WorkloadDone += alloc;
+        AddOutsourcedContribution(d.Process, outsourcer.Id, alloc);
+        allocated[d.Episode] += alloc;
+        EconomySystem.ChargeOutsourcing(_state, d.Work, (long)alloc * outsourcer.PricePer100Points / 100);
     }
 
     private static ProcessState? FindProcess(Episode episode, string processId)

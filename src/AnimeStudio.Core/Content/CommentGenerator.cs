@@ -390,6 +390,11 @@ public static class CommentGenerator
             Contribution? top = null;
             foreach (Contribution c in process?.Contributions ?? new List<Contribution>())
             {
+                if (c.IsOutsourced)
+                {
+                    continue; // {staff} 只点名本社员工
+                }
+
                 if (top is null || c.Points > top.Points || (c.Points == top.Points && c.EmployeeId < top.EmployeeId))
                 {
                     top = c;

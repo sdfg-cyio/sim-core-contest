@@ -76,6 +76,9 @@ public sealed class GameState
     /// <summary>角色关系热度（v0.8），按 (A, B) 创建顺序；A &lt; B。</summary>
     public List<Relationship> Relationships { get; } = new();
 
+    /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
+    public long WeekOutsourceSpend { get; internal set; }
+
     /// <summary>命令日志（含周序号），调试回放用。不进快照。</summary>
     public List<CommandLogEntry> CommandLog { get; } = new();
 
