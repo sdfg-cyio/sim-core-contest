@@ -70,6 +70,13 @@ public sealed class AnimeWork
     /// <summary>完结收益剩余到账周数（每周到账 剩余 ÷ 剩余周数）。</summary>
     public int CompletionWeeksLeft { get; set; }
 
+    /// <summary>
+    /// 工程包带来的额外完结收益（v0.14：原创配乐的原声带、BD 修正）。评价前累积，评价时并入完结收益；
+    /// 评价后产生的直接并入并继续分期到账。0 不写进快照。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long PackageRevenueBonus { get; set; }
+
     /// <summary>利润 = 收入 − 成本（派生，不进快照）。</summary>
     [Newtonsoft.Json.JsonIgnore]
     public long Profit => Revenue - Cost;

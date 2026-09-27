@@ -209,6 +209,19 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV10_Loads_WithDepartments_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v10.json");
+        Assert.Equal(10, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        Assert.Equal(3, snapshot.Teams.FindAll(t => t.IsDepartment).Count);
+        Assert.Contains(snapshot.DepartmentJobs, j => j.PackageId == "core:art-settings" && j.Completed);
+        Assert.Contains(snapshot.DepartmentAssets, a => a.PackageId == "core:art-settings");
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
     public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
     {
         for (int version = 1; version <= 4; version++)
@@ -279,6 +292,11 @@ public class SaveMigrationTests
 
         // v9 起：fixture 带外包订单与外包贡献，守护外包字段的存档格式。
         new SetOutsourcingCommand { WorkId = fixtureWork.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);
+
+        // v10 起：fixture 带专业部门、进行中与已完成的工程包、部门资产。
+        var fixtureDepts = ScenarioSetup.AddStandardDepartments(state);
+        new StartPackageCommand { TeamId = fixtureDepts.Visual, PackageId = "art-settings", WorkId = fixtureWork.Id }.Apply(state);
+        new StartPackageCommand { TeamId = fixtureDepts.Sound, PackageId = "original-soundtrack", WorkId = fixtureWork.Id }.Apply(state);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

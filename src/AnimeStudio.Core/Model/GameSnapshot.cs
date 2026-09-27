@@ -48,6 +48,16 @@ public sealed class GameSnapshot
     /// <summary>资金（万日元，v7 起；可以为负）。</summary>
     public long Funds { get; set; }
 
+    /// <summary>工程包订单（v10 起，含已完成的记录）。空列表不写进快照。</summary>
+    public List<DepartmentJob> DepartmentJobs { get; set; } = new();
+
+    public bool ShouldSerializeDepartmentJobs() => DepartmentJobs.Count > 0;
+
+    /// <summary>部门资产（v10 起）。空列表不写进快照。</summary>
+    public List<DepartmentAsset> DepartmentAssets { get; set; } = new();
+
+    public bool ShouldSerializeDepartmentAssets() => DepartmentAssets.Count > 0;
+
     /// <summary>角色（v6 起），按 Id 升序。</summary>
     public List<Character> Characters { get; set; } = new();
 

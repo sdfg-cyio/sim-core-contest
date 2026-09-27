@@ -132,6 +132,56 @@ public static class ScenarioSetup
         new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "visual", OutsourcerId = "core:overseas", SharePermille = 700 }.Apply(state);
     }
 
+    /// <summary>
+    /// 三个专业部门（v0.14）：作画部 3 人（原画）、画面部 2 人（美术 + CG）、音响部 2 人。成员技能 60。
+    /// 员工 Id 从 200 起，避免与团队场景冲突。返回（作画部, 画面部, 音响部）的团队 Id。
+    /// </summary>
+    public static (int Animation, int Visual, int Sound) AddStandardDepartments(GameState state)
+    {
+        int Create(string type, string name, int capacity)
+        {
+            new CreateDepartmentCommand { DepartmentTypeId = type, TeamName = name, RoomCapacity = capacity }.Apply(state);
+            return state.Teams[state.Teams.Count - 1].Id;
+        }
+
+        int animation = Create("animation-dept", "作画部", 6);
+        int visual = Create("visual-dept", "画面部", 4);
+        int sound = Create("sound-dept", "音响部", 4);
+        int id = 200;
+        void Add(int teamId, string name, string jobId)
+        {
+            Employee e = CreateEmployee(state, id++, name, jobId);
+            e.TeamId = teamId;
+            if (jobId == "sound-engineer")
+            {
+                e.Skills.Set(Dimensions.Sound, DefaultSkill); // 音响职种没有流水线工序，技能单独设
+            }
+
+            state.AddEmployee(e);
+        }
+
+        Add(animation, "大塚", "key-animator");
+        Add(animation, "金田", "key-animator");
+        Add(animation, "井上俊", "key-animator");
+        Add(visual, "小林七", "artist");
+        Add(visual, "荒牧", "cg-artist");
+        Add(sound, "鹤冈", "sound-engineer");
+        Add(sound, "菅野", "sound-engineer");
+        return (animation, visual, sound);
+    }
+
+    /// <summary>
+    /// 默认工程包方案（v0.14 批量用）：开工时下单美术设定集、原创配乐、名场面冲刺（高潮回），
+    /// 以及精修画面（高潮回、最终话）。
+    /// </summary>
+    public static void ApplyStandardPackages(GameState state, AnimeWork work, (int Animation, int Visual, int Sound) depts)
+    {
+        new StartPackageCommand { TeamId = depts.Visual, PackageId = "art-settings", WorkId = work.Id }.Apply(state);
+        new StartPackageCommand { TeamId = depts.Sound, PackageId = "original-soundtrack", WorkId = work.Id }.Apply(state);
+        Episode climax = work.Episodes.Find(e => e.EpisodeTypeId == EpisodeTypeIds.Climax)!;
+        new StartPackageCommand { TeamId = depts.Animation, PackageId = "sakuga-push", WorkId = work.Id, EpisodeIds = new[] { climax.EpisodeId } }.Apply(state);
+    }
+
     /// <summary>3 话短片（v0.13）：引入、角色回、收尾。第一局教程用。</summary>
     public static readonly string[] ShortFilm = { EpisodeTypeIds.Intro, EpisodeTypeIds.Character, EpisodeTypeIds.Finale };
 

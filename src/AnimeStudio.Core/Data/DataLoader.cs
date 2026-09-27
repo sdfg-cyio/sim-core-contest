@@ -132,6 +132,23 @@ public static partial class DataLoader
 
         ValidateOutsourcers(data, errors);
 
+        // v0.14：专业部门与工程包（可选）。
+        DepartmentsFile? departmentsFile = LoadMerged<DepartmentsFile>(
+            packs, "departments", "departments", required: false, QualifyIdOnly, errors);
+        if (departmentsFile?.Departments is not null)
+        {
+            data.Departments.AddRange(departmentsFile.Departments);
+        }
+
+        PackagesFile? packagesFile = LoadMerged<PackagesFile>(
+            packs, "packages", "packages", required: false, QualifyPackage, errors);
+        if (packagesFile?.Packages is not null)
+        {
+            data.Packages.AddRange(packagesFile.Packages);
+        }
+
+        ValidateDepartments(data, errors);
+
         if (errors.Count > 0)
         {
             return DataLoadResult.Failure(errors);
@@ -206,6 +223,100 @@ public static partial class DataLoader
             if (def.WeeklyCapacity <= 0 || def.Quality is < 0 or > 100 || def.Stability is < 0 or > 1000 || def.PricePer100Points < 0)
             {
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
+            }
+        }
+    }
+
+    private sealed class DepartmentsFile
+    {
+        public List<DepartmentDef>? Departments { get; set; }
+    }
+
+    private sealed class PackagesFile
+    {
+        public List<PackageDef>? Packages { get; set; }
+    }
+
+    /// <summary>工程包的 department 字段引用部门类型（内容 ID），同样补命名空间。</summary>
+    private static void QualifyPackage(JObject item, string ns)
+    {
+        QualifyField(item, "id", ns);
+        QualifyField(item, "department", ns);
+    }
+
+    private static void ValidateDepartments(GameData data, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < data.Departments.Count; i++)
+        {
+            DepartmentDef def = data.Departments[i];
+            string where = $"[departments[{i}]]({def.Id})";
+            CheckContentId(def.Id, where, "部门", seen, errors);
+            if (string.IsNullOrWhiteSpace(def.Name) || def.Jobs.Count == 0)
+            {
+                errors.Add($"{where} 缺少 name 或 jobs。");
+            }
+
+            foreach (string job in def.Jobs)
+            {
+                if (!data.Jobs.Exists(j => j.Id == job))
+                {
+                    errors.Add($"{where} jobs 引用了不存在的职种：{job}");
+                }
+            }
+
+            if (!Dimensions.IsValid(def.SkillDimension))
+            {
+                errors.Add($"{where} skillDimension \"{def.SkillDimension}\" 不合法。");
+            }
+        }
+
+        seen.Clear();
+        for (int i = 0; i < data.Packages.Count; i++)
+        {
+            PackageDef def = data.Packages[i];
+            string where = $"[packages[{i}]]({def.Id})";
+            CheckContentId(def.Id, where, "工程包", seen, errors);
+            if (string.IsNullOrWhiteSpace(def.Name))
+            {
+                errors.Add($"{where} 缺少 name。");
+            }
+
+            if (!data.Departments.Exists(d => d.Id == def.Department))
+            {
+                errors.Add($"{where} department 引用了不存在的部门：\"{def.Department}\"。");
+            }
+
+            if (!ContainsText(PackagePhases.All, def.Phase) || !ContainsText(PackageTargets.All, def.Target))
+            {
+                errors.Add($"{where} phase / target 不合法（phase：{string.Join("/", PackagePhases.All)}；target：{string.Join("/", PackageTargets.All)}）。");
+            }
+
+            if (def.BeforeProcess.Length > 0 && !data.Processes.Exists(p => p.Id == def.BeforeProcess))
+            {
+                errors.Add($"{where} beforeProcess 引用了不存在的工序：{def.BeforeProcess}");
+            }
+
+            if (def.Cost < 0 || def.Weeks < 1 || def.Staff < 1 || def.MaxTargets < 1 || def.VolatilityPermille is < 0 or > 5000)
+            {
+                errors.Add($"{where} cost ≥ 0、weeks ≥ 1、staff ≥ 1、maxTargets ≥ 1、volatilityPermille ∈ [0,5000]。");
+            }
+
+            if (def.Effects.Count == 0)
+            {
+                errors.Add($"{where} 至少需要一个效果。");
+            }
+
+            foreach (string effect in def.Effects)
+            {
+                if (!PackageEffects.TryParse(effect, out PackageEffects.Parsed parsed, out string reason))
+                {
+                    errors.Add($"{where} 效果 \"{effect}\" 非法：{reason}。");
+                }
+                else if (parsed.ProcessId.Length > 0 && !data.Processes.Exists(p => p.Id == parsed.ProcessId))
+                {
+                    errors.Add($"{where} 效果 \"{effect}\" 引用了不存在的工序。");
+                }
             }
         }
     }

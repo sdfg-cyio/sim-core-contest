@@ -57,6 +57,66 @@ public sealed class EpisodeIncomeEvent : GameEvent
     }
 }
 
+/// <summary>工程包开工（v0.14）。</summary>
+public sealed class PackageStartedEvent : GameEvent
+{
+    public int JobId { get; }
+
+    public string PackageId { get; }
+
+    public string PackageName { get; }
+
+    public string DepartmentName { get; }
+
+    public string WorkTitle { get; }
+
+    public int Cost { get; }
+
+    public int Weeks { get; }
+
+    public PackageStartedEvent(int weekIndex, int jobId, string packageId, string packageName, string departmentName, string workTitle, int cost, int weeks)
+        : base(weekIndex)
+    {
+        JobId = jobId;
+        PackageId = packageId;
+        PackageName = packageName;
+        DepartmentName = departmentName;
+        WorkTitle = workTitle;
+        Cost = cost;
+        Weeks = weeks;
+    }
+}
+
+/// <summary>工程包完成（v0.14）。Power = 成功度‰；Applied = 实际生效的话数（收益类为 1 / 0，BD 修正为崩坏话数）。</summary>
+public sealed class PackageCompletedEvent : GameEvent
+{
+    public int JobId { get; }
+
+    public string PackageId { get; }
+
+    public string PackageName { get; }
+
+    public string DepartmentName { get; }
+
+    public string WorkTitle { get; }
+
+    public int Power { get; }
+
+    public int Applied { get; }
+
+    public PackageCompletedEvent(int weekIndex, int jobId, string packageId, string packageName, string departmentName, string workTitle, int power, int applied)
+        : base(weekIndex)
+    {
+        JobId = jobId;
+        PackageId = packageId;
+        PackageName = packageName;
+        DepartmentName = departmentName;
+        WorkTitle = workTitle;
+        Power = power;
+        Applied = applied;
+    }
+}
+
 /// <summary>资金从 ≥ 0 跌到 &lt; 0（v0.9）。允许继续经营，破产结局待定。</summary>
 public sealed class FundsNegativeEvent : GameEvent
 {

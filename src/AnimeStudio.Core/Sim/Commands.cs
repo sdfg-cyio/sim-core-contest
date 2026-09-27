@@ -228,6 +228,46 @@ public sealed class CreateTeamCommand : Command
     public override void Apply(GameState state) => state.AddTeam(TeamName, RoomCapacity);
 }
 
+/// <summary>新建专业部门（v0.14）：一间新房间，类型为 departments.json 的某一种。部门不接作品，只做工程包。</summary>
+public sealed class CreateDepartmentCommand : Command
+{
+    public string DepartmentTypeId { get; set; } = string.Empty;
+
+    public string TeamName { get; set; } = string.Empty;
+
+    public int RoomCapacity { get; set; }
+
+    public override string Name => "create-department";
+
+    public override void Apply(GameState state)
+    {
+        Data.DepartmentDef def = state.Data.GetDepartment(DepartmentTypeId)
+            ?? throw new ArgumentException($"部门类型不存在：{DepartmentTypeId}");
+        Team team = state.AddTeam(TeamName, RoomCapacity);
+        team.DepartmentTypeId = def.Id;
+    }
+}
+
+/// <summary>
+/// 下单工程包（v0.14）：部门为作品做一件具体的活。付清预算（同题材有资产时打折）、占用部门成员若干周。
+/// EpisodeIds：episodes 目标的包要指定 1～maxTargets 话；work 目标的包留空。校验见 DepartmentSystem.Validate。
+/// </summary>
+public sealed class StartPackageCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public string PackageId { get; set; } = string.Empty;
+
+    public int WorkId { get; set; }
+
+    public int[] EpisodeIds { get; set; } = new int[0];
+
+    public override string Name => "start-package";
+
+    public override void Apply(GameState state) =>
+        DepartmentSystem.Start(state, TeamId, PackageId, WorkId, EpisodeIds ?? new int[0]);
+}
+
 /// <summary>把作品交给某个团队。TeamId = 0 表示收回（未指派，全部工序 NoStaff）。已有进度保留。</summary>
 public sealed class AssignWorkToTeamCommand : Command
 {
@@ -241,9 +281,15 @@ public sealed class AssignWorkToTeamCommand : Command
     {
         AnimeWork work = state.Works.FirstOrDefault(w => w.Id == WorkId)
             ?? throw new ArgumentException($"作品不存在：{WorkId}");
-        if (TeamId != Team.NoTeam && state.GetTeam(TeamId) is null)
+        Team? team = TeamId == Team.NoTeam ? null : state.GetTeam(TeamId);
+        if (TeamId != Team.NoTeam && team is null)
         {
             throw new ArgumentException($"团队不存在：{TeamId}");
+        }
+
+        if (team is not null && team.IsDepartment)
+        {
+            throw new ArgumentException($"{team.Name} 是专业部门，不接整部作品；请下单工程包（start-package）。");
         }
 
         work.TeamId = TeamId;
@@ -268,12 +314,23 @@ public sealed class MoveEmployeeToTeamCommand : Command
             return;
         }
 
+        if (DepartmentSystem.IsBusy(state, employee.Id))
+        {
+            throw new ArgumentException($"{employee.Name} 正在做工程包，做完才能调动。");
+        }
+
         if (TeamId != Team.NoTeam)
         {
             Team target = state.GetTeam(TeamId) ?? throw new ArgumentException($"团队不存在：{TeamId}");
             if (state.CountMembers(TeamId) >= target.RoomCapacity)
             {
                 throw new ArgumentException($"团队 {TeamId}（{target.Name}）房间已满（容量 {target.RoomCapacity}）。");
+            }
+
+            Data.DepartmentDef? department = target.DepartmentTypeId is null ? null : state.Data.GetDepartment(target.DepartmentTypeId);
+            if (department is not null && !department.Jobs.Contains(employee.JobId))
+            {
+                throw new ArgumentException($"{target.Name} 只收 {string.Join("、", department.Jobs)}，{employee.Name} 是 {employee.JobId}。");
             }
         }
 

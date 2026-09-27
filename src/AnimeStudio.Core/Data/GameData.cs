@@ -51,6 +51,24 @@ public sealed class GameData
     /// <summary>外包公司（v0.13）。outsourcers.json 缺失时为空。</summary>
     public List<OutsourcerDef> Outsourcers { get; } = new();
 
+    /// <summary>专业部门类型（v0.14）。departments.json 缺失时为空。</summary>
+    public List<DepartmentDef> Departments { get; } = new();
+
+    /// <summary>工程包（v0.14）。packages.json 缺失时为空。</summary>
+    public List<PackageDef> Packages { get; } = new();
+
+    public DepartmentDef? GetDepartment(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Departments.Find(d => d.Id == qualified);
+    }
+
+    public PackageDef? GetPackage(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Packages.Find(p => p.Id == qualified);
+    }
+
     public OutsourcerDef? GetOutsourcer(string id)
     {
         string qualified = ContentIds.Qualify(id);

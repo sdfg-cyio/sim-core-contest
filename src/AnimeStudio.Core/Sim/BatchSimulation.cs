@@ -100,6 +100,10 @@ public static class BatchSimulation
             setup: ScenarioSetup.ApplyTinyStudioOutsourcing, season: ScenarioSetup.ShortFilm),
         new BatchStrategy("std-vet", "标准团队 + 作画 30% 交老牌工作室", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => new SetOutsourcingCommand { WorkId = w.Id, ProcessId = "animation", OutsourcerId = "core:veteran", SharePermille = 300 }.Apply(s)),
+
+        // v0.14 专业部门：标准团队 + 三个部门（7 人），开工时下单美术设定集、原创配乐、名场面冲刺。
+        new BatchStrategy("std-dept", "标准团队 + 作画 / 画面 / 音响部（7 人）+ 三个工程包", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))),
     };
 
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)

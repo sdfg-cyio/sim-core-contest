@@ -76,6 +76,12 @@ public sealed class GameState
     /// <summary>角色关系热度（v0.8），按 (A, B) 创建顺序；A &lt; B。</summary>
     public List<Relationship> Relationships { get; } = new();
 
+    /// <summary>工程包订单（v0.14），含已完成的记录，按 Id 升序。</summary>
+    public List<DepartmentJob> DepartmentJobs { get; } = new();
+
+    /// <summary>部门资产（v0.14）。</summary>
+    public List<DepartmentAsset> DepartmentAssets { get; } = new();
+
     /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
     public long WeekOutsourceSpend { get; internal set; }
 
@@ -279,6 +285,8 @@ public sealed class GameState
             Characters = Characters,
             Relationships = Relationships,
             Funds = Funds,
+            DepartmentJobs = DepartmentJobs,
+            DepartmentAssets = DepartmentAssets,
         };
     }
 
@@ -310,6 +318,8 @@ public sealed class GameState
         state.IncidentCooldowns.AddRange(snapshot.IncidentCooldowns);
         state.Characters.AddRange(snapshot.Characters);
         state.Relationships.AddRange(snapshot.Relationships);
+        state.DepartmentJobs.AddRange(snapshot.DepartmentJobs);
+        state.DepartmentAssets.AddRange(snapshot.DepartmentAssets);
         return state;
     }
 }

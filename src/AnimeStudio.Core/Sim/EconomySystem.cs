@@ -209,6 +209,7 @@ public static class EconomySystem
         }
 
         // v0.13：按正片话数折算（曲线按 12 话季番标定；3 话短片只有 3/12）。12 话时与 v0.12 完全相同。
+        // v0.14：工程包的额外收益（原声带等）在折算之后并入，不折算。
         int regular = 0;
         foreach (Episode episode in work.Episodes)
         {
@@ -220,8 +221,10 @@ public static class EconomySystem
             total = total * regular / StandardSeasonEpisodes;
         }
 
+        total += work.PackageRevenueBonus;
+        work.PackageRevenueBonus = 0;
         work.CompletionRevenueTotal = total;
-        work.CompletionRevenuePaid = 0;
+        work.CompletionRevenuePaid = 0; // 评价只发生一次，之后的工程包收益走 DepartmentSystem.AddRevenue
         work.CompletionWeeksLeft = total > 0 ? Math.Max(1, balance.CompletionRevenueWeeks) : 0;
     }
 

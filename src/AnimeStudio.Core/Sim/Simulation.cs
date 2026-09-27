@@ -50,6 +50,8 @@ public sealed class Simulation
         _schedule.RunWeek();
         EconomySystem.RunWeek(State);
         _incidents.RunWeek();
+        // v0.14：工程包放在最后结算（下周的流水线与交片就能看到效果）；没有订单时不做任何事、不抽随机数。
+        DepartmentSystem.RunWeek(State);
     }
 
     /// <summary>立即应用命令并记入日志（含周序号）。校验失败抛异常，状态不受影响。</summary>
