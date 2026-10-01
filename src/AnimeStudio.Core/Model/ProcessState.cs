@@ -37,6 +37,10 @@ public sealed class ProcessState
     /// <summary>待叠加的质量加成（v0.7 事件 process.bonus，返修中时暂存，完工写质量时叠加并清零）。</summary>
     public int PendingQualityBonus { get; set; }
 
+    /// <summary>玩家返工次数（v0.20.1，RetakeCommand）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int Retakes { get; set; }
+
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
     /// <summary>完成度 0～1000（千分比，向下取整），UI 进度条用。交片判定走 ScheduleSystem 的整数加权公式。</summary>

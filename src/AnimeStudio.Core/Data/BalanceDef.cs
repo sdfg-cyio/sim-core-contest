@@ -202,6 +202,9 @@ public sealed class BalanceDef
     /// <summary>余裕打磨上限。</summary>
     public int PolishCap { get; set; }
 
+    /// <summary>玩家返工（v0.20.1）回退的工作量‰：已完成量回退这么多，重做后与保留部分按点数加权重算质量。</summary>
+    public int RetakePermille { get; set; } = 500;
+
     /// <summary>士气曲线：士气 0～1000 → 产能倍率‰。为空时恒 1000。</summary>
     public List<CurvePoint> MoraleCurve { get; set; } = new();
 

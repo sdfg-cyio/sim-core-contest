@@ -294,6 +294,27 @@ namespace AnimeStudio.Unity
                     Refresh();
                 }));
                 panel.Add(Label("整话外包：这一话外包公司能做的工序全交出去，按实际做完的量计费（价格为剩余工作量的估算）。", "dim", "small", "wrap-text"));
+
+                // v0.20.1 返工：已完工的员工工序可以返工，只花工时。
+                VisualElement retakes = Row();
+                foreach (ProcessState p in ep.Processes)
+                {
+                    string pid = p.ProcessId;
+                    if (RetakeCommand.Validate(s, ep.EpisodeId, pid) != null) continue;
+                    string pname = s.Data.GetProcess(pid)?.Name ?? pid;
+                    retakes.Add(Button($"返工{pname}（质量 {p.Quality}{(p.Retakes > 0 ? $" · 已返工 {p.Retakes} 次" : "")}）", () =>
+                    {
+                        _session.Apply(new RetakeCommand { EpisodeId = ep.EpisodeId, ProcessId = pid });
+                        Refresh();
+                    }));
+                }
+
+                if (retakes.childCount > 0)
+                {
+                    panel.Add(retakes);
+                    panel.Add(Label($"返工：回退 {s.Data.Balance.RetakePermille / 10}% 工作量重做，只付正常工资，但占档期。按当前人手重算——原样再做一遍不会更好，换了更强的人或休息过才值得。",
+                        "dim", "small", "wrap-text"));
+                }
             }
 
             return panel;

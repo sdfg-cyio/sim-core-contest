@@ -615,6 +615,86 @@ public sealed class CreateWorkCommand : Command
     }
 }
 
+/// <summary>
+/// 返工（v0.20.1，retake）：已完工、还没交片的一道员工工序，已完成量回退 balance.retakePermille‰，重开。
+/// 只花工时（正常工资，不额外花钱），代价是占档期。各贡献者的点数按同比例缩减（保留部分），
+/// 重做的点数之后由当前人手补上；完工时按全部贡献（保留 + 重做）的点数加权重算分数，所以原样返工期望不变，
+/// 换了更强的人、休息过不疲劳才会更好。下游还没完工的工序回到等待；分镜返工不解锁话型卡。
+/// 不能返工：纯外包工序（配音）、整话外包的话、已交片 / 播出的话。
+/// </summary>
+public sealed class RetakeCommand : Command
+{
+    public int EpisodeId { get; set; }
+
+    public string ProcessId { get; set; } = string.Empty;
+
+    public override string Name => "retake";
+
+    /// <summary>不能返工的原因；可以返工返回 null（界面用来置灰按钮）。</summary>
+    public static string? Validate(GameState state, int episodeId, string processId)
+    {
+        if (!CardSystem.TryFind(state, episodeId, out _, out Episode episode))
+        {
+            return $"话不存在：{episodeId}";
+        }
+
+        if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction)
+        {
+            return "已经交片的话不能返工。";
+        }
+
+        if (episode.GrossOutsourcerId is not null)
+        {
+            return "整话外包的话不能返工。";
+        }
+
+        Data.ProcessDef? def = state.Data.GetProcess(processId);
+        ProcessState? process = episode.Processes.FirstOrDefault(p => p.ProcessId == processId);
+        if (def is null || process is null)
+        {
+            return $"工序不存在：{processId}";
+        }
+
+        if (def.AllowedJobs.Count == 0)
+        {
+            return $"{def.Name}是纯外包工序，不能返工。";
+        }
+
+        return process.IsCompleted ? null : $"{def.Name}还没做完，不用返工。";
+    }
+
+    public override void Apply(GameState state)
+    {
+        string? error = Validate(state, EpisodeId, ProcessId);
+        if (error is not null)
+        {
+            throw new ArgumentException(error);
+        }
+
+        CardSystem.TryFind(state, EpisodeId, out _, out Episode episode);
+        ProcessState process = episode.Processes.First(p => p.ProcessId == ProcessId);
+        int keep = process.WorkloadTotal - (int)((long)process.WorkloadTotal * state.Data.Balance.RetakePermille / 1000);
+        long before = 0;
+        foreach (Contribution c in process.Contributions)
+        {
+            before += c.Points;
+        }
+
+        // 保留部分：每人点数按同比例缩减（整数，向下取整），之后重做的点数由当前人手补。
+        foreach (Contribution c in process.Contributions)
+        {
+            c.Points = before <= 0 ? 0 : (int)((long)c.Points * keep / before);
+        }
+
+        process.Contributions.RemoveAll(c => c.Points <= 0);
+        process.WorkloadDone = Math.Min(process.WorkloadDone, keep);
+        process.Retakes++;
+        QualitySystem.ResetProcess(process);
+        process.Phase = ProcessPhase.InProgress;
+        episode.CompletedNotified = false;
+    }
+}
+
 /// <summary>做续作（v0.17，结算界面「做第二季」）：包装 ScenarioSetup.CreateSequel。声优合同不继承。</summary>
 public sealed class CreateSequelCommand : Command
 {
