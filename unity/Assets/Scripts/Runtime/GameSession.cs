@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
@@ -84,6 +85,7 @@ namespace AnimeStudio.Unity
             Sim = new Simulation(state);
             Log.Clear();
             AiredQueue.Clear();
+            LastWeekGain.Clear();
             EvaluatedQueue.Clear();
             DeferredIncidents.Clear();
         }
@@ -97,10 +99,42 @@ namespace AnimeStudio.Unity
             }
 
             DeferredIncidents.Clear();
+            var before = new Dictionary<(int, string), int>();
+            foreach (AnimeWork w in State.Works)
+            {
+                foreach (Episode e in w.Episodes)
+                {
+                    foreach (ProcessState p in e.Processes)
+                    {
+                        before[(e.EpisodeId, p.ProcessId)] = p.WorkloadDone;
+                    }
+                }
+            }
+
             Sim.AdvanceWeek();
+            LastWeekGain.Clear();
+            foreach (AnimeWork w in State.Works)
+            {
+                foreach (Episode e in w.Episodes)
+                {
+                    foreach (ProcessState p in e.Processes)
+                    {
+                        int gain = p.WorkloadDone - (before.TryGetValue((e.EpisodeId, p.ProcessId), out int b) ? b : 0);
+                        if (gain > 0) LastWeekGain[(e.EpisodeId, p.ProcessId)] = gain;
+                    }
+                }
+            }
+
             Drain();
             return true;
         }
+
+        /// <summary>上一周每话每道工序新增的工作量（看板「+N」用；只在界面层，不进存档）。</summary>
+        public readonly Dictionary<(int EpisodeId, string ProcessId), int> LastWeekGain = new Dictionary<(int, string), int>();
+
+        /// <summary>上一周某作品某道工序新增的工作量合计。</summary>
+        public int GainOf(AnimeWork work, string processId) =>
+            work.Episodes.Sum(e => LastWeekGain.TryGetValue((e.EpisodeId, processId), out int g) ? g : 0);
 
         /// <summary>连续推进直到需要玩家注意（最多 maxWeeks 周）。返回推进的周数。</summary>
         public int PlayUntilEvent(int maxWeeks = 52)

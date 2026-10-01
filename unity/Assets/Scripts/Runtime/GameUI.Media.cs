@@ -119,7 +119,7 @@ namespace AnimeStudio.Unity
                 debug.Add(Label($"《{w.Title}》", "panel-title"));
                 foreach (Episode ep in w.Episodes.OrderBy(e => e.AirSlot))
                 {
-                    string cells = string.Join("  ", ep.Processes.Select(p => $"{s.Data.GetProcess(p.ProcessId)?.Name} {p.WorkloadDone}/{p.WorkloadTotal} q{p.Quality}"));
+                    string cells = string.Join("  ", ep.Processes.Select(p => $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 质量 {(p.IsCompleted ? p.Quality.ToString() : "－")}"));
                     debug.Add(Label($"#{ep.EpisodeNo} {cells}", "small"));
                 }
             }

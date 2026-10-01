@@ -12,7 +12,20 @@ namespace AnimeStudio.Unity
     public sealed partial class GameUI
     {
         private int _pkgWorkId;
-        private readonly List<int> _pkgEpisodes = new List<int>();
+
+        /// <summary>每个（部门, 工程包）各自的选话草稿，互不串。</summary>
+        private readonly Dictionary<(int TeamId, string PackageId), List<int>> _pkgEpisodes = new Dictionary<(int, string), List<int>>();
+
+        private List<int> PackageDraft(int teamId, string packageId)
+        {
+            if (!_pkgEpisodes.TryGetValue((teamId, packageId), out List<int>? list))
+            {
+                list = new List<int>();
+                _pkgEpisodes[(teamId, packageId)] = list;
+            }
+
+            return list;
+        }
 
         private VisualElement BuildDepartment()
         {
@@ -28,7 +41,7 @@ namespace AnimeStudio.Unity
                 string name = def.Name;
                 row.Add(Button($"+ {name}", () =>
                 {
-                    _session.Apply(new CreateDepartmentCommand { DepartmentTypeId = id, TeamName = name, RoomCapacity = 6 });
+                    _session.Apply(new CreateDepartmentCommand { DepartmentTypeId = id, TeamName = RenameTeamCommand.NextFreeName(s, name), RoomCapacity = 6 });
                     Refresh();
                 }));
             }
@@ -51,6 +64,7 @@ namespace AnimeStudio.Unity
             List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
             int free = DepartmentSystem.FreeMembers(s, team).Count;
             VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人（空闲 {free}）· 口碑 {team.Reputation}");
+            panel.Add(RenameRow(team));
             if (def != null)
             {
                 panel.Add(Label($"收：{string.Join("、", def.Jobs.Select(j => s.Data.GetJob(j)?.Name ?? j))}", "dim", "small"));
@@ -96,34 +110,36 @@ namespace AnimeStudio.Unity
 
         private VisualElement BuildPackageRow(GameState s, Team team, AnimeWork work, PackageDef pkg)
         {
-            VisualElement box = Col();
-            box.style.marginBottom = 6;
-            VisualElement head = Row();
+            VisualElement box = Col("package");
             int discount = DepartmentSystem.AssetDiscount(s, team.Id, pkg, work);
             string phase = pkg.Phase == PackagePhases.PostAir ? "播出后" : "制作期";
-            head.Add(Cell(pkg.Name, 120, "left"));
-            head.Add(Cell($"{pkg.Cost - discount}万" + (discount > 0 ? $"（资产减{discount}）" : ""), 150, "left"));
-            head.Add(Cell($"{pkg.Weeks} 周 · {pkg.Staff} 人 · {phase}", 170, "left", "dim"));
-            box.Add(head);
+            List<int> draft = PackageDraft(team.Id, pkg.Id);
+            draft.RemoveAll(id => !work.Episodes.Exists(e => e.EpisodeId == id));
+            string pickInfo = pkg.Target == PackageTargets.Episodes ? $" · 选 1～{pkg.MaxTargets} 话（已选 {draft.Count}）" : " · 整部作品";
+            box.Add(Label($"{pkg.Name} · {pkg.Cost - discount} 万" + (discount > 0 ? $"（资产减 {discount}）" : "") +
+                $" · {pkg.Weeks} 周 · {pkg.Staff} 人 · {phase}{pickInfo}", "package-title"));
 
             var episodes = new List<int>();
             if (pkg.Target == PackageTargets.Episodes)
             {
+                // 一排话号小按钮：点一下选中（高亮），再点取消；满了以后没选的按钮变灰。
                 VisualElement picks = Row("wrap");
-                picks.Add(Label($"选 1～{pkg.MaxTargets} 话：", "dim", "small"));
-                foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0))
+                foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.EpisodeNo))
                 {
                     int eid = ep.EpisodeId;
-                    picks.Add(Toggle(ep.EpisodeNo.ToString(), _pkgEpisodes.Contains(eid), on =>
+                    bool on = draft.Contains(eid);
+                    Button chip = Button(ep.EpisodeNo.ToString(), () =>
                     {
-                        _pkgEpisodes.Remove(eid);
-                        if (on) _pkgEpisodes.Add(eid);
+                        if (!draft.Remove(eid)) draft.Add(eid);
                         Refresh();
-                    }));
+                    }, "chip");
+                    if (on) chip.AddToClassList("chip-on");
+                    chip.SetEnabled(on || draft.Count < pkg.MaxTargets);
+                    picks.Add(chip);
                 }
 
                 box.Add(picks);
-                episodes.AddRange(_pkgEpisodes.Where(id => work.Episodes.Exists(e => e.EpisodeId == id)));
+                episodes.AddRange(draft);
             }
 
             string? invalid = DepartmentSystem.Validate(s, team.Id, pkg.Id, work.Id, episodes);
@@ -132,7 +148,7 @@ namespace AnimeStudio.Unity
             {
                 if (_session.Apply(new StartPackageCommand { TeamId = team.Id, PackageId = pkg.Id, WorkId = work.Id, EpisodeIds = episodes.ToArray() }) == null)
                 {
-                    _pkgEpisodes.Clear();
+                    draft.Clear();
                 }
 
                 Refresh();

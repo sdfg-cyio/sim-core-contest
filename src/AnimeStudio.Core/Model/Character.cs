@@ -17,6 +17,21 @@ public enum CastRole
 }
 
 /// <summary>
+/// 角色定位（v0.18，展示用：性别 + 戏份的直观说法）。立项时由定位推出默认戏份（CastRole），玩家可以覆盖。
+/// Unspecified = v0.18 之前的角色（不写进快照）。
+/// </summary>
+public enum CharacterPosition
+{
+    Unspecified,
+    MaleLead,
+    FemaleLead,
+    MaleSupport,
+    FemaleSupport,
+    Mascot,
+    Villain,
+}
+
+/// <summary>
 /// 角色（v0.8）：长期资产，跨作品保留（续作继承），所以存在 GameState.Characters 而不是作品里。
 /// 人气 = 当前关注度（每周衰减）+ 长期喜爱（累积，不衰减）。
 /// 人气来源 = 设定（原型魅力）× 表现机会（话型卡曝光）× 呈现质量（单话总质量），见 PopularitySystem。
@@ -30,6 +45,10 @@ public sealed class Character
 
     /// <summary>角色原型 ID（archetypes.json，带命名空间）。</summary>
     public string ArchetypeId { get; set; } = string.Empty;
+
+    /// <summary>角色定位（v0.18）。Unspecified 不写进快照。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public CharacterPosition Position { get; set; }
 
     /// <summary>角色标签（内容层：只定义能被怎么表现，不直接产出人气）。</summary>
     public List<string> Tags { get; set; } = new();

@@ -29,7 +29,7 @@ namespace AnimeStudio.Unity
             VisualElement create = Panel("新开房间");
             create.Add(Button("新团队（容量 20）", () =>
             {
-                _session.Apply(new CreateTeamCommand { TeamName = $"{(char)('A' + s.Teams.Count(t => !t.IsDepartment))} 班", RoomCapacity = 20 });
+                _session.Apply(new CreateTeamCommand { TeamName = RenameTeamCommand.NextFreeName(s, "制作班"), RoomCapacity = 20 });
                 Refresh();
             }));
             create.Add(Label("专业部门在「专业部门」页新建。", "dim", "small"));
@@ -45,8 +45,14 @@ namespace AnimeStudio.Unity
             VisualElement panel = Panel(title + extra);
             if (team != null)
             {
+                panel.Add(RenameRow(team));
                 Employee? leader = s.Employees.Find(e => e.Id == team.LeaderId);
                 panel.Add(Label($"班长：{leader?.Name ?? "（无）"}", "dim"));
+                if (!team.IsDepartment)
+                {
+                    panel.Add(Label($"班长的作用：本队作品每道工序的质量，向班长最强那项技能拉近 {s.Data.Balance.LeaderPull / 10}%（外包的部分只拉一半）。" +
+                        "找一个强人当班长，能把新人的质量拉上来。", "dim", "small", "wrap-text"));
+                }
             }
 
             VisualElement hdr = Row();
@@ -70,20 +76,47 @@ namespace AnimeStudio.Unity
                 }
 
                 row.Add(Cell(e.Speed / 10 + "%", 54));
-                VisualElement fatigue = Col();
-                fatigue.style.width = 90;
-                fatigue.Add(Bar(e.Fatigue, 80, e.Fatigue > 700 ? "fill-bad" : e.Fatigue > 400 ? "fill-warn" : "fill-good"));
+                VisualElement fatigue = Row();
+                fatigue.style.width = 110;
+                fatigue.style.minWidth = 110;
+                fatigue.Add(Bar(e.Fatigue, 70, e.Fatigue > 700 ? "fill-bad" : e.Fatigue > 400 ? "fill-warn" : "fill-good"));
+                fatigue.Add(Cell((e.Fatigue / 10).ToString(), 36, e.Fatigue > 700 ? "bad" : ""));
                 row.Add(fatigue);
                 row.Add(Cell((e.Morale / 10).ToString(), 50, e.Morale < 300 ? "bad" : ""));
                 row.Add(Cell((e.Loyalty / 10).ToString(), 50, e.Loyalty < 300 ? "bad" : ""));
                 row.Add(Cell(e.WeeklySalary + "万", 54));
                 row.Add(Cell(e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周" : string.Join(" ", e.Traits.Select(t => s.Data.GetTrait(t)?.Name ?? t)), 120, "left", "small"));
                 int id = e.Id;
-                row.Add(Toggle("加班", e.IsOvertime, on => { _session.Apply(new SetOvertimeCommand { Target = id.ToString(), On = on }); Refresh(); }));
-                if (team != null && team.LeaderId != e.Id)
+
+                // 加班只在看板按工序开；这里只显示状态。事件会单独让某人加班（如「全队开始加班」），那种可以在这里停掉。
+                VisualElement overtime = Row();
+                overtime.style.width = 110;
+                overtime.style.minWidth = 110;
+                if (e.IsOvertime)
                 {
-                    row.Add(Button("当班长", () => { _session.Apply(new SetTeamLeaderCommand { TeamId = teamId, EmployeeId = id }); Refresh(); }));
+                    overtime.Add(Cell("加班中", 50, "warn"));
+                    overtime.Add(Button("停", () => { _session.Apply(new SetOvertimeCommand { Target = id.ToString(), On = false }); Refresh(); }));
                 }
+                else if (s.OvertimeProcessIds.Any(pid => s.Data.GetJob(e.JobId)?.Processes.Contains(pid) == true))
+                {
+                    overtime.Add(Cell("加班中（工序）", 110, "warn", "small"));
+                }
+
+                row.Add(overtime);
+
+                VisualElement leaderCell = Row();
+                leaderCell.style.width = 80;
+                leaderCell.style.minWidth = 80;
+                if (team != null && team.LeaderId == e.Id)
+                {
+                    leaderCell.Add(Cell("（班长）", 80, "good"));
+                }
+                else if (team != null)
+                {
+                    leaderCell.Add(Button("当班长", () => { _session.Apply(new SetTeamLeaderCommand { TeamId = teamId, EmployeeId = id }); Refresh(); }));
+                }
+
+                row.Add(leaderCell);
 
                 int current = teamId == Team.NoTeam ? targets.Count : targets.FindIndex(t => t.Id == teamId);
                 DropdownField move = Dropdown("", targetNames, current, k =>
@@ -93,6 +126,7 @@ namespace AnimeStudio.Unity
                     Refresh();
                 });
                 move.style.width = 150;
+                move.AddToClassList("move");
                 row.Add(move);
                 panel.Add(row);
             }
@@ -105,10 +139,32 @@ namespace AnimeStudio.Unity
             return panel;
         }
 
+        private readonly Dictionary<int, string> _renameDraft = new Dictionary<int, string>();
+
+        /// <summary>改名一行：输入框 + 「改名」（同名会被拒绝，原因写进日志）。</summary>
+        private VisualElement RenameRow(Team team)
+        {
+            VisualElement row = Row();
+            int tid = team.Id;
+            TextField field = Text("", _renameDraft.TryGetValue(tid, out string? draft) ? draft : team.Name, v => _renameDraft[tid] = v);
+            field.style.width = 200;
+            row.Add(field);
+            row.Add(Button("改名", () =>
+            {
+                if (_renameDraft.TryGetValue(tid, out string? name) && _session.Apply(new RenameTeamCommand { TeamId = tid, TeamName = name }) == null)
+                {
+                    _renameDraft.Remove(tid);
+                }
+
+                Refresh();
+            }));
+            return row;
+        }
+
         private static readonly (string, int)[] Columns =
         {
             ("姓名", 70), ("职种", 70), ("剧", 40), ("演", 40), ("画", 40), ("景", 40), ("音", 40),
-            ("速度", 54), ("疲劳", 90), ("士气", 50), ("忠诚", 50), ("周薪", 54), ("特质 / 状态", 120),
+            ("速度", 54), ("疲劳", 110), ("士气", 50), ("忠诚", 50), ("周薪", 54), ("特质 / 状态", 120), ("加班", 110), ("班长", 80), ("调到", 150),
         };
     }
 }

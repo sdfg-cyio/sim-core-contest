@@ -255,6 +255,59 @@ public static class EconomySystem
     public static long ProjectedProfit(AnimeWork work) =>
         work.Revenue - work.Cost + (work.CompletionRevenueTotal - work.CompletionRevenuePaid);
 
+    /// <summary>
+    /// 外包报价（v0.18，界面显示用，不改状态）：按工序外包时，各未交片正片里这道工序还没做的点数中，
+    /// 外包份额（总量 × 比例 − 已外包）× 单价 ÷ 100 的合计。自家人做得快时实际会少于报价，所以是「最多约」。
+    /// </summary>
+    public static long QuoteProcessOutsourcing(GameState state, AnimeWork work, string processId, OutsourcerDef outsourcer, int sharePermille)
+    {
+        long points = 0;
+        foreach (Episode episode in work.Episodes)
+        {
+            if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction || episode.GrossOutsourcerId is not null)
+            {
+                continue;
+            }
+
+            foreach (ProcessState process in episode.Processes)
+            {
+                if (process.ProcessId != processId || process.IsCompleted)
+                {
+                    continue;
+                }
+
+                int done = 0;
+                foreach (Contribution c in process.Contributions)
+                {
+                    if (c.OutsourcerId == outsourcer.Id)
+                    {
+                        done += c.Points;
+                    }
+                }
+
+                long quota = (long)process.WorkloadTotal * sharePermille / 1000 - done;
+                points += Math.Max(0, Math.Min(quota, process.WorkloadTotal - process.WorkloadDone));
+            }
+        }
+
+        return points * outsourcer.PricePer100Points / 100;
+    }
+
+    /// <summary>整话外包报价（v0.18）：这一话外包公司能接的工序里剩下的点数 × 单价 ÷ 100。</summary>
+    public static long QuoteGrossOutsourcing(Episode episode, OutsourcerDef outsourcer)
+    {
+        long points = 0;
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (outsourcer.Processes.Contains(process.ProcessId))
+            {
+                points += Math.Max(0, process.WorkloadTotal - process.WorkloadDone);
+            }
+        }
+
+        return points * outsourcer.PricePer100Points / 100;
+    }
+
     /// <summary>把一个团队本周的开销平均分给本队进行中的作品（余数给 Id 最小的）。没有进行中的作品返回 false。</summary>
     private static bool Allocate(GameState state, int teamId, long amount)
     {

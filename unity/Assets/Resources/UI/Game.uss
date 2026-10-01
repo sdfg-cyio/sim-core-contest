@@ -111,6 +111,13 @@ Button:disabled { color: #5d626e; }
 .clickable:hover { border-width: 1px; border-color: var(--accent); }
 .selected { background-color: #33415a; }
 
+/* v0.18 */
+.swatch { width: 10px; height: 22px; margin-right: 6px; border-radius: 2px; align-self: center; }
+.chip { width: 34px; height: 26px; margin: 2px; padding: 0; -unity-text-align: middle-center; }
+.chip-on { background-color: var(--accent); color: #10131a; -unity-font-style: bold; }
+.package { margin-bottom: 8px; padding: 6px 8px; background-color: var(--panel-2); border-radius: 4px; }
+.package-title { margin-bottom: 4px; white-space: normal; }
+
 .bar { height: 10px; background-color: #343844; border-radius: 3px; overflow: hidden; }
 .bar-fill { height: 100%; }
 .fill-good { background-color: var(--good); }

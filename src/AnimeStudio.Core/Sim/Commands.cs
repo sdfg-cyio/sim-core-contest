@@ -248,6 +248,46 @@ public sealed class CreateDepartmentCommand : Command
     }
 }
 
+/// <summary>团队 / 部门改名（v0.18）：名字去首尾空白后不能为空，不能与其他团队同名。</summary>
+public sealed class RenameTeamCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public string TeamName { get; set; } = string.Empty;
+
+    public override string Name => "rename-team";
+
+    public override void Apply(GameState state)
+    {
+        Team team = state.GetTeam(TeamId) ?? throw new ArgumentException($"团队不存在：{TeamId}");
+        string name = TeamName.Trim();
+        if (name.Length == 0)
+        {
+            throw new ArgumentException("名字不能为空。");
+        }
+
+        if (state.Teams.Any(t => t.Id != TeamId && t.Name == name))
+        {
+            throw new ArgumentException($"已经有叫「{name}」的团队了。");
+        }
+
+        team.Name = name;
+    }
+
+    /// <summary>新建时的默认名：「作画部 1」「作画部 2」……取第一个没人用的编号。</summary>
+    public static string NextFreeName(GameState state, string baseName)
+    {
+        for (int i = 1; ; i++)
+        {
+            string name = $"{baseName} {i}";
+            if (!state.Teams.Any(t => t.Name == name))
+            {
+                return name;
+            }
+        }
+    }
+}
+
 /// <summary>
 /// 下单工程包（v0.14）：部门为作品做一件具体的活。付清预算（同题材有资产时打折）、占用部门成员若干周。
 /// EpisodeIds：episodes 目标的包要指定 1～maxTargets 话；work 目标的包留空。校验见 DepartmentSystem.Validate。
@@ -434,6 +474,13 @@ public sealed class CastSpec
     public string ArchetypeId { get; set; } = string.Empty;
 
     public CastRole Role { get; set; }
+
+    /// <summary>角色定位（v0.18，展示用）；默认戏份由 DefaultRole 推出，Role 为最终生效值。</summary>
+    public CharacterPosition Position { get; set; }
+
+    /// <summary>定位 → 默认戏份：男主 / 女主为主要角色（第一名主角由界面指定），其余为配角。</summary>
+    public static CastRole DefaultRole(CharacterPosition position) =>
+        position == CharacterPosition.MaleLead || position == CharacterPosition.FemaleLead ? CastRole.Main : CastRole.Support;
 }
 
 /// <summary>
@@ -456,6 +503,9 @@ public sealed class CreateWorkCommand : Command
     public int TeamId { get; set; } = Team.StartingTeamId;
 
     public override string Name => "create-work";
+
+    /// <summary>副题材上限（v0.18）。</summary>
+    public const int MaxSubElements = 2;
 
     public static string? Validate(GameState state, CreateWorkCommand c)
     {
@@ -480,6 +530,12 @@ public sealed class CreateWorkCommand : Command
         if (c.ElementIds.Distinct().Count() != c.ElementIds.Length)
         {
             return "题材重复。";
+        }
+
+        // v0.18：ElementIds[0] 是主题材，其后最多 MaxSubElements 个副题材。
+        if (c.ElementIds.Length > 1 + MaxSubElements)
+        {
+            return $"题材最多 {1 + MaxSubElements} 个（主题材 1 个 + 副题材 {MaxSubElements} 个）。";
         }
 
         if (c.Cast.Count(m => m.Role == CastRole.Lead) != 1)
@@ -551,6 +607,7 @@ public sealed class CreateWorkCommand : Command
         foreach (CastSpec member in Cast)
         {
             Character character = state.AddCharacter(member.Name, member.ArchetypeId);
+            character.Position = member.Position;
             ProductionSetup.AddToCast(state, work, character.Id, member.Role);
         }
 

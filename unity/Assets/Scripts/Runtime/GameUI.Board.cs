@@ -65,6 +65,7 @@ namespace AnimeStudio.Unity
             }
 
             page.Add(head);
+            page.Add(BuildQualitySummary(s, work));
             page.Add(BuildGrid(s, work));
             Episode? selected = work.Episodes.Find(e => e.EpisodeId == _boardEpisodeId);
             if (selected != null)
@@ -92,7 +93,7 @@ namespace AnimeStudio.Unity
             hdr.Add(Cell("主角色", 110, "hdr"));
             foreach (ProcessDef def in s.Data.Processes)
             {
-                hdr.Add(Cell(def.Name, 74, "hdr"));
+                hdr.Add(Cell(def.Name, ProcessCellWidth, "hdr"));
             }
 
             hdr.Add(Cell("交片 / 播出", 150, "hdr"));
@@ -113,7 +114,14 @@ namespace AnimeStudio.Unity
                 foreach (ProcessState p in ep.Processes)
                 {
                     (string text, string cls) = ProcessCell(ep, p);
-                    row.Add(Cell(text, 74, cls));
+                    int gain = _session.LastWeekGain.TryGetValue((ep.EpisodeId, p.ProcessId), out int g) ? g : 0;
+                    int? q = QualitySystem.PreviewProcessQuality(s, work, p);
+                    VisualElement cell = Col();
+                    int gainPct = p.WorkloadTotal <= 0 ? 0 : gain * 100 / p.WorkloadTotal;
+                    cell.Add(Cell(text + (gain > 0 && !p.IsCompleted ? $" +{System.Math.Max(1, gainPct)}%" : ""), ProcessCellWidth, cls));
+                    cell.Add(Cell(q == null ? "" : (p.IsCompleted ? $"质 {q}" : $"质≈{q}"), ProcessCellWidth, "small", "dim"));
+                    cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal}";
+                    row.Add(cell);
                 }
 
                 row.Add(Cell(DeliveryText(s, ep), 150, "left"));
@@ -123,6 +131,61 @@ namespace AnimeStudio.Unity
             }
 
             return grid;
+        }
+
+        private const int ProcessCellWidth = 92;
+
+        private static readonly string[] DimensionNames = { "剧本", "演出", "作画", "美术", "声音" };
+
+        /// <summary>
+        /// 作品五维总览：每一维 = 各正片该维度质量的均值（已交片用结算值，未交片用预估）；
+        /// 旁边给出本作系列构成最看重的两维（各话型维度权重之和）。只读，不消耗随机数。
+        /// </summary>
+        private VisualElement BuildQualitySummary(GameState s, AnimeWork work)
+        {
+            VisualElement panel = Panel("五维质量（每一维 0～100）");
+            var weights = new int[Dimensions.All.Count];
+            foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0))
+            {
+                EpisodeTypeDef? type = s.Data.GetEpisodeType(ep.EpisodeTypeId);
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    weights[i] += type != null && type.DimensionWeights.TryGetValue(Dimensions.All[i], out int w) ? w : 0;
+                }
+            }
+
+            int[] top = Enumerable.Range(0, weights.Length).OrderByDescending(i => weights[i]).ThenBy(i => i).Take(2).ToArray();
+            for (int i = 0; i < Dimensions.All.Count; i++)
+            {
+                string dim = Dimensions.All[i];
+                var values = new List<int>();
+                foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0))
+                {
+                    if (ep.QualitySettled && ep.Quality.Count == Dimensions.All.Count)
+                    {
+                        values.Add(ep.Quality[i]);
+                        continue;
+                    }
+
+                    ProcessDef? def = s.Data.Processes.FirstOrDefault(d => d.SkillDimension == dim);
+                    ProcessState? p = def == null ? null : ep.Processes.Find(x => x.ProcessId == def.Id);
+                    int? q = p == null ? null : QualitySystem.PreviewProcessQuality(s, work, p);
+                    if (q != null) values.Add(q.Value);
+                }
+
+                VisualElement row = Row();
+                bool key = top.Contains(i);
+                row.Add(Cell(DimensionNames[i] + (key ? " ★" : ""), 70, "left", key ? "good" : ""));
+                int avg = values.Count == 0 ? 0 : (int)values.Average();
+                row.Add(Bar(avg * 10, 260, avg >= 70 ? "fill-good" : avg >= 50 ? "fill-warn" : "fill-bad"));
+                row.Add(Cell(values.Count == 0 ? "－" : avg.ToString(), 50));
+                row.Add(Cell(values.Count == 0 ? "还没开工" : $"{values.Count} 话有数据", 120, "left", "dim", "small"));
+                panel.Add(row);
+            }
+
+            panel.Add(Label($"★ = 这部作品的系列构成最看重的两维：{DimensionNames[top[0]]}、{DimensionNames[top[1]]}。" +
+                "质量看「谁在做」：参与者技能按画了多少加权，班长往上拉，外包看公司。工作量只决定做没做完。", "dim", "small", "wrap-text"));
+            return panel;
         }
 
         private static (string, string) ProcessCell(Episode ep, ProcessState p)
@@ -212,13 +275,14 @@ namespace AnimeStudio.Unity
             {
                 var outsourcers = new List<OutsourcerDef>(s.Data.Outsourcers);
                 var names = new List<string> { "本社制作" };
-                names.AddRange(outsourcers.Select(o => $"整话外包给 {o.Name}"));
+                names.AddRange(outsourcers.Select(o => $"整话外包给 {o.Name}（质量 {o.Quality} · 约 {EconomySystem.QuoteGrossOutsourcing(ep, o)} 万）"));
                 int current = ep.GrossOutsourcerId == null ? 0 : outsourcers.FindIndex(o => o.Id == ep.GrossOutsourcerId) + 1;
                 panel.Add(Dropdown("整话外包", names, current, k =>
                 {
                     _session.Apply(new GrossOutsourceEpisodeCommand { EpisodeId = ep.EpisodeId, OutsourcerId = k == 0 ? string.Empty : outsourcers[k - 1].Id });
                     Refresh();
                 }));
+                panel.Add(Label("整话外包：这一话外包公司能做的工序全交出去，按实际做完的量计费（价格为剩余工作量的估算）。", "dim", "small", "wrap-text"));
             }
 
             return panel;
@@ -253,9 +317,29 @@ namespace AnimeStudio.Unity
                 }
 
                 var names = new List<string> { "不外包" };
-                names.AddRange(candidates.Select(o => $"{o.Name}（质{o.Quality} · {o.PricePer100Points}万/百点）"));
-                row.Add(Dropdown("", names, draft.Outsourcer, k => _outsourceDraft[pid] = (k, _outsourceDraft.TryGetValue(pid, out var d0) ? d0.Share : draft.Share)));
-                row.Add(Slider("比例‰", 100, 1000, draft.Share, v => _outsourceDraft[pid] = (_outsourceDraft.TryGetValue(pid, out var d0) ? d0.Outsourcer : draft.Outsourcer, v / 100 * 100)));
+                names.AddRange(candidates.Select(o => $"{o.Name}（质量 {o.Quality}）"));
+                Label quote = Label("", "dim");
+                void UpdateQuote()
+                {
+                    (int o, int share) = _outsourceDraft.TryGetValue(pid, out var d2) ? d2 : draft;
+                    quote.text = o == 0 ? "" : $"预计最多约 {EconomySystem.QuoteProcessOutsourcing(s, work, pid, candidates[o - 1], share)} 万";
+                }
+
+                DropdownField pick = Dropdown("", names, draft.Outsourcer, k =>
+                {
+                    _outsourceDraft[pid] = (k, _outsourceDraft.TryGetValue(pid, out var d0) ? d0.Share : draft.Share);
+                    UpdateQuote();
+                });
+                pick.style.width = 180;
+                row.Add(pick);
+                SliderInt share = Slider("比例%", 10, 100, draft.Share / 10, v =>
+                {
+                    _outsourceDraft[pid] = (_outsourceDraft.TryGetValue(pid, out var d0) ? d0.Outsourcer : draft.Outsourcer, v / 10 * 100);
+                    UpdateQuote();
+                });
+                share.style.width = 260;
+                row.Add(share);
+                UpdateQuote();
                 row.Add(Button("应用", () =>
                 {
                     (int o, int share) = _outsourceDraft.TryGetValue(pid, out var d1) ? d1 : draft;
@@ -263,11 +347,14 @@ namespace AnimeStudio.Unity
                     _outsourceDraft.Remove(pid);
                     Refresh();
                 }));
+                row.Add(quote);
                 row.Add(Label(order == null ? "当前：不外包" : $"当前：{s.Data.GetOutsourcer(order.OutsourcerId)?.Name} {order.SharePermille / 10}%", "dim"));
                 panel.Add(row);
             }
 
-            panel.Add(Label("外包公司产能大、质量看公司；加班提高产能但累积疲劳。", "dim", "small"));
+            panel.Add(Label("外包不是提前备好的：外包公司和自家人走同一条时间线，每周有产能上限，按每周实际做完的量扣钱；质量看公司。" +
+                $"比例 = 每话这道工序交给外包的份额。加班在这里按工序开：参与这道工序的人都加班，产能提高、工资按 {s.Data.Balance.OvertimePayMultiplier / 10}% 发、疲劳累积。",
+                "dim", "small", "wrap-text"));
             return panel;
         }
     }

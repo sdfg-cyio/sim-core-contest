@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 
@@ -27,7 +28,31 @@ namespace AnimeStudio.Core.Sim;
 public static class QualitySystem
 {
     /// <summary>计算一道工序的质量（按当前贡献）。会消耗 PipelineRng。</summary>
-    public static int ProcessQuality(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
+    public static int ProcessQuality(GameState state, AnimeWork work, ProcessState process, ProcessDef def) =>
+        ComputeProcessQuality(state, work, process, def, state.PipelineRng);
+
+    /// <summary>
+    /// 预估质量（v0.18，看板显示用）：已完工返回已写入的质量；未完工按当前贡献现算、不加波动（技能原值），
+    /// 不消耗任何随机数，所以打开看板不会改变结果。还没有贡献的员工工序返回 null。
+    /// </summary>
+    public static int? PreviewProcessQuality(GameState state, AnimeWork work, ProcessState process)
+    {
+        if (process.IsCompleted)
+        {
+            return process.Quality;
+        }
+
+        ProcessDef? def = state.Data.GetProcess(process.ProcessId);
+        if (def is null || (process.Contributions.Count == 0 && def.AllowedJobs.Count > 0))
+        {
+            return null;
+        }
+
+        return ComputeProcessQuality(state, work, process, def, rng: null);
+    }
+
+    /// <summary>rng 为 null 时不加波动（预估）；否则逐人抽一次波动（顺序与 v0.6 相同）。</summary>
+    private static int ComputeProcessQuality(GameState state, AnimeWork work, ProcessState process, ProcessDef def, Rng? rng)
     {
         BalanceDef balance = state.Data.Balance;
         int quality;
@@ -62,7 +87,7 @@ public static class QualitySystem
                     if (outsourcer is not null)
                     {
                         int amplitude = (1000 - Clamp(outsourcer.Stability, 0, 1000)) * balance.QualityVariance / 1000;
-                        personal = Clamp(outsourcer.Quality + state.PipelineRng.Next(-amplitude, amplitude + 1), 0, 100);
+                        personal = Clamp(outsourcer.Quality + (rng?.Next(-amplitude, amplitude + 1) ?? 0), 0, 100);
                     }
 
                     outsourcedPoints += contribution.Points;
@@ -74,7 +99,7 @@ public static class QualitySystem
                     {
                         int amplitude = (1000 - Clamp(employee.Stability, 0, 1000)) * balance.QualityVariance / 1000;
                         int skill = employee.Skills.Get(def.SkillDimension);
-                        personal = Clamp(skill + state.PipelineRng.Next(-amplitude, amplitude + 1), 0, 100);
+                        personal = Clamp(skill + (rng?.Next(-amplitude, amplitude + 1) ?? 0), 0, 100);
                     }
                 }
 

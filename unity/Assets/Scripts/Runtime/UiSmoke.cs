@@ -40,8 +40,10 @@ namespace AnimeStudio.Unity
             Check(_session.Started && _session.State.Employees.Count == 19, "开局：标准工作室 19 人");
 
             Click("企划");
-            Click("试跑预测");
-            Check(_plan?.Forecast != null, "企划：试跑预测有结果");
+            Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");
+            Click("详细试跑");
+            Check(Find<Label>(l => l.text == "详细试跑") != null, "企划：展开详细试跑");
+            Check(_plan!.Cast.All(m => m.Position != CharacterPosition.Unspecified), "企划：默认角色都有定位");
             Click("开工！");
             Check(_session.State.Works.Count == 1 && _page == Page.Board, "企划：开工后建好作品并跳到看板");
             AnimeWork work = _session.State.Works[0];
@@ -64,8 +66,12 @@ namespace AnimeStudio.Unity
             Click("选角");
             string rookie = _session.Data.VoiceActors.OrderBy(v => v.Fame).First().Id;
             _voiceActorId = rookie;
-            _offerPermille = 1300;
+            _offerFee = 0;
             Refresh();
+            SliderInt offerSlider = Find<SliderInt>(x => x.label == "出价（万/话）");
+            offerSlider.value = offerSlider.highValue;
+            Check(Find<Label>(l => l.text.StartsWith("出价 ") && l.text.Contains("要价的 ") && !l.text.Contains("要价的 100%")) != null,
+                "声优：出价加价后百分比如实显示（不再被取整回 100%）");
             int logBefore = _session.Log.Count;
             Click("开谈");
             Check(_session.Log.Skip(logBefore).Any(l => l.Text.Contains("【声优】")), "声优：谈判有结果消息");
@@ -73,18 +79,21 @@ namespace AnimeStudio.Unity
             Click("专业部门");
             Click("+ 作画部");
             Team dept = _session.State.Teams.Last();
-            Check(dept.IsDepartment, "部门：新建作画部");
+            Check(dept.IsDepartment && dept.Name == "作画部 1", "部门：新建作画部，默认名「作画部 1」");
+            Click("+ 作画部");
+            Check(_session.State.Teams.Last().Name == "作画部 2", "部门：再建一个叫「作画部 2」");
             Click("团队");
             foreach (Employee e in _session.State.Employees.Where(e => e.JobId == "key-animator").Take(2).ToList())
             {
                 VisualElement member = Find<Label>(l => l.text == e.Name && l.ClassListContains("cell")).parent;
-                member.Q<DropdownField>(className: "no-label").value = dept.Name;
+                member.Q<DropdownField>(className: "move").value = dept.Name;
             }
 
             Check(_session.State.Employees.Count(e => e.TeamId == dept.Id) == 2, "团队：两名原画调进作画部");
 
             Click("专业部门");
-            Find<Toggle>(t => t.label == "12").value = true;
+            Invoke(_root.Query<Button>(className: "chip").ToList().FirstOrDefault(b => b.text == "12" && b.enabledInHierarchy), "话号 12");
+            Check(_root.Query<Button>(className: "chip-on").ToList().Count == 1, "部门：话号按钮选中后高亮，且不串到其他工程包");
             Click("下单", enabledOnly: true);
             Check(_session.State.DepartmentJobs.Count == 1, "部门：下单一个工程包");
 

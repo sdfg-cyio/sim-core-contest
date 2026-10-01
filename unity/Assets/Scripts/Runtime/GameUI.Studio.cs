@@ -114,7 +114,7 @@ namespace AnimeStudio.Unity
             int unsigned = s.Works.Where(w => !CardSystem.HasAired(w)).Sum(w => w.Cast.Count(m => m.VoiceActorId == null));
             if (incidents > 0) todo.Add(Label($"【事件】{incidents} 件事件等你处理", "lv-Alert"));
             if (offers > 0) todo.Add(Button($"【外单】{offers} 份外单待回复 →", () => Go(Page.Department)));
-            if (unsigned > 0) todo.Add(Button($"【声优】{unsigned} 名角色还没有声优（不配也能播，人气会少一些）→", () => Go(Page.Voice)));
+            if (unsigned > 0) todo.Add(Button($"【声优】{unsigned} 名角色还没签声优（开播时由免费的无名声优配音：配音质量最低，人气没有加成）→", () => Go(Page.Voice)));
             if (incidents + offers + unsigned == 0) todo.Add(Label("没有待办。按「播到有事」推进时间。", "dim"));
             page.Add(todo);
             return page;

@@ -118,9 +118,16 @@ namespace AnimeStudio.Unity
                 m.Add(Label($"{c.Name} {Stars(StarRatings.Character(s.Data.Balance, c))} 人气 {c.Popularity}"));
             }
 
+            // v0.18：结算以「回到工作室」为主；续作只是可选项之一（企划箱 / IP 见 v0.20 设计稿）。
+            VisualElement main = Row();
+            main.style.marginTop = 10;
+            main.Add(Button("回到工作室", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; Go(Page.Dashboard); }, "primary"));
+            main.Add(Button("立项新企划", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; _plan = null; Go(Page.Plan); }));
+            m.Add(main);
+
             if (_sequelTitle.Length == 0) _sequelTitle = work.Title + " 第二季";
+            m.Add(Label("也可以直接做续作：沿用角色和题材，声优要重新谈（换人粉丝会不满）。", "dim", "small"));
             VisualElement act = Row();
-            act.style.marginTop = 10;
             TextField title = Text("续作名", _sequelTitle, v => _sequelTitle = v);
             title.style.width = 330;
             act.Add(title);
@@ -136,10 +143,8 @@ namespace AnimeStudio.Unity
                 }
 
                 Refresh();
-            }, "primary"));
-            act.Add(Button("回到工作室", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; Go(Page.Dashboard); }));
+            }));
             m.Add(act);
-            m.Add(Label("续作沿用角色和题材，声优要重新谈（换人粉丝会不满）。", "dim", "small"));
             return m;
         }
 

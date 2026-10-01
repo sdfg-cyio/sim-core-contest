@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
 using UnityEngine.UIElements;
@@ -13,7 +14,10 @@ namespace AnimeStudio.Unity
         private int _voiceWorkId;
         private int _voiceCharacterId;
         private string _voiceActorId = string.Empty;
-        private int _offerPermille = 1000;
+        private int _offerFee;
+
+        /// <summary>出价上限：要价的 300%（玩家硬挖人）；报价曲线 200% 以后基本不再涨。</summary>
+        private const int MaxOfferPermille = 3000;
 
         private VisualElement BuildVoice()
         {
@@ -102,7 +106,7 @@ namespace AnimeStudio.Unity
                 }
 
                 string id = v.Id;
-                row.RegisterCallback<ClickEvent>(_ => { _voiceActorId = id; _offerPermille = 1000; Refresh(); });
+                row.RegisterCallback<ClickEvent>(_ => { _voiceActorId = id; _offerFee = 0; Refresh(); });
                 panel.Add(row);
             }
 
@@ -121,40 +125,52 @@ namespace AnimeStudio.Unity
                 return panel;
             }
 
+            // 出价直接按「万/话」选（片酬是整数万）：70%～300% 要价之间的每一个整数万都能选，
+            // 显示的百分比 = 实际出价 ÷ 要价，和同意概率的计算完全一致（v0.17 按百分比取整会把 120% 抹回 100%）。
             int ask = VoiceSystem.Ask(s, def);
-            int offer = System.Math.Max(1, ask * _offerPermille / 1000);
-            panel.Add(Label($"{def.Name} · 要价 {ask}万/话", "panel-title"));
-            Label offerLabel = Label($"出价 {offer}万/话（要价的 {_offerPermille / 10}%）");
-            panel.Add(Slider("出价‰", 700, 1500, _offerPermille, v => { _offerPermille = v / 50 * 50; }));
-            panel.Add(Button("按这个出价重新估算", Refresh));
-            panel.Add(offerLabel);
-
-            string? invalid = VoiceSystem.Validate(s, work.Id, c.Id, def.Id, offer);
-            if (invalid != null)
+            VoiceBalanceDef vb = s.Data.Balance.Voice;
+            int minOffer = System.Math.Max(1, (ask * 700 + 999) / 1000);
+            int maxOffer = System.Math.Max(minOffer + 1, ask * MaxOfferPermille / 1000);
+            if (_offerFee < minOffer || _offerFee > maxOffer) _offerFee = ask;
+            panel.Add(Label($"{def.Name} · 要价 {ask} 万/话", "panel-title"));
+            VisualElement live = Col();
+            void UpdateLive()
             {
-                panel.Add(Label(invalid, "bad"));
-            }
-            else
-            {
-                (int chance, List<ChanceFactor> factors) = VoiceSystem.Chance(s, work.Id, c.Id, def.Id, offer);
-                panel.Add(Label($"同意概率 {chance / 10}%", chance >= 700 ? "good" : chance >= 400 ? "warn" : "bad"));
-                foreach (ChanceFactor f in factors)
+                live.Clear();
+                int offer = _offerFee;
+                live.Add(Label($"出价 {offer} 万/话（要价的 {offer * 100 / ask}%）· 一季 12 话约 {offer * 12} 万"));
+                string? invalid = VoiceSystem.Validate(s, work.Id, c.Id, def.Id, offer);
+                if (invalid != null)
                 {
-                    panel.Add(Label($"  {f.Label}  {(f.Value >= 0 ? "+" : "")}{f.Value / 10}%", f.Value >= 0 ? "dim" : "warn"));
+                    live.Add(Label(invalid, "bad"));
+                    return;
                 }
 
-                panel.Add(Label("谈不成这位声优 8 周内不再接你的电话；出价低于要价 80% 会伤关系。", "dim", "small"));
-                panel.Add(Button("开谈", () =>
+                (int chance, List<ChanceFactor> factors) = VoiceSystem.Chance(s, work.Id, c.Id, def.Id, offer);
+                live.Add(Label($"同意概率 {chance / 10}%", chance >= 700 ? "good" : chance >= 400 ? "warn" : "bad"));
+                foreach (ChanceFactor f in factors)
                 {
-                    _session.Apply(new NegotiateVoiceCommand { WorkId = work.Id, CharacterId = c.Id, VoiceActorId = def.Id, OfferFee = offer });
-                    if (work.Cast.Exists(m => m.CharacterId == c.Id && m.VoiceActorId != null))
-                    {
-                        _voiceCharacterId = 0;
-                    }
+                    live.Add(Label($"  {f.Label}  {(f.Value >= 0 ? "+" : "")}{f.Value / 10}%", f.Value >= 0 ? "dim" : "warn"));
+                }
 
-                    Refresh();
-                }, "primary"));
+                string Bonus(int ratio) => $"{(Capacity.Interpolate(vb.PriceCurve, ratio) - 500) / 10:+0;-0}%";
+                live.Add(Label($"加钱有用但越加越不划算：报价 130% {Bonus(1300)}，200% {Bonus(2000)}，300% {Bonus(3000)}。" +
+                    $"谈不成这位声优 {vb.CooldownWeeks} 周内不再接你的电话；出价低于要价 {vb.LowballPermille / 10}% 会伤关系。", "dim", "small", "wrap-text"));
             }
+
+            panel.Add(Slider("出价（万/话）", minOffer, maxOffer, _offerFee, v => { _offerFee = v; UpdateLive(); }));
+            UpdateLive();
+            panel.Add(live);
+            panel.Add(Button("开谈", () =>
+            {
+                _session.Apply(new NegotiateVoiceCommand { WorkId = work.Id, CharacterId = c.Id, VoiceActorId = def.Id, OfferFee = _offerFee });
+                if (work.Cast.Exists(m => m.CharacterId == c.Id && m.VoiceActorId != null))
+                {
+                    _voiceCharacterId = 0;
+                }
+
+                Refresh();
+            }, "primary"));
 
             VoiceActorState? st = VoiceSystem.GetState(s, def.Id, create: false);
             if (st != null && st.CounterFee > 0 && st.CounterWeek == s.WeekIndex && st.CounterWorkId == work.Id && st.CounterCharacterId == c.Id)
