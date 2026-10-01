@@ -50,17 +50,20 @@ public sealed class ScoreBalanceDef
 
     // 表演层：声优。
 
-    /// <summary>演技基准：等于它时表演因子为 0。</summary>
-    public int ActingBaseline { get; set; } = 60;
+    /// <summary>
+    /// 演技 → 表演修正（‰，再乘话型表演权重；v0.19.1 起是凸曲线）：低星声优和无名声优差不多（≈ 0），
+    /// 三星起才明显，四星、五星的加成最大。y 必须为正，使用时减去 performanceCurveOffset。
+    /// </summary>
+    public List<CurvePoint> PerformanceCurve { get; set; } = new();
 
-    /// <summary>每比基准高 1 点演技，表演 +N‰（再乘话型表演权重）。</summary>
-    public int ActingPerPoint { get; set; } = 8;
+    /// <summary>performanceCurve 的 y 减去这个值才是修正（曲线 y 必须为正，所以整体抬高）。</summary>
+    public int PerformanceCurveOffset { get; set; } = 1000;
 
     /// <summary>声优擅长这个角色的原型时，演技按 +N 算。</summary>
     public int ArchetypeMatchActing { get; set; } = 10;
 
     /// <summary>没签声优（无名声优）的演技。</summary>
-    public int NamelessActing { get; set; } = 40;
+    public int NamelessActing { get; set; } = 45;
 
     // 单话企划层。
 

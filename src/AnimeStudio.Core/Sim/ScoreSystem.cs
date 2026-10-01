@@ -117,7 +117,8 @@ public static class ScoreSystem
                 acting += score.ArchetypeMatchActing;
             }
 
-            long value = (long)(acting - score.ActingBaseline) * score.ActingPerPoint * type.PerformanceWeight / 1000 / actors.Count;
+            int curve = score.PerformanceCurve.Count >= 2 ? Capacity.Interpolate(score.PerformanceCurve, acting) - score.PerformanceCurveOffset : 0;
+            long value = (long)curve * type.PerformanceWeight / 1000 / actors.Count;
             Add(into, ScoreFactorIds.Voice, ScoreLayers.Performance, (int)value, va?.Name ?? (c?.Name + "（无名声优）"));
         }
 

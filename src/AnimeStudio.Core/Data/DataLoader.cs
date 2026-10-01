@@ -939,6 +939,7 @@ public static partial class DataLoader
         foreach ((List<CurvePoint> curve, string name) in new[]
                  {
                      (score.SkillValueCurve, "score.skillValueCurve"),
+                     (score.PerformanceCurve, "score.performanceCurve"),
                      (score.RatingCurve, "score.ratingCurve"),
                      (voice.AskCurve, "voice.askCurve"),
                      (voice.PriceCurve, "voice.priceCurve"),

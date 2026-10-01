@@ -62,19 +62,25 @@ public class BatchTests
     public void Anchor_AllStar_IsBetterButNotMoreProfitable()
     {
         Assert.True(Of("allstar").Average(r => r.Evaluation) > Of("std").Average(r => r.Evaluation) + 10);
-        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful").Average(r => r.Profit));
-        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-thoughtful") < 900);
+        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful-va").Average(r => r.Profit));
+        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-thoughtful-va") < 900);
     }
 
-    /// <summary>v0.19：企划与声优的分量——同一支标准团队，随手企划比默认低 2 档左右，懂行企划 + 声优高 2 档左右；一线声优明显高于不签。</summary>
+    /// <summary>
+    /// v0.19 / v0.19.1：企划与声优的分量（同一支标准团队）。
+    /// 企划：随机 / 随手企划比默认（本身已是合理构成）低 2 档左右；懂行企划高于默认。
+    /// 声优：低星声优和无名声优差不多（不超过 1 档）；只有一线声优明显拉高。
+    /// </summary>
     [Fact]
     public void Anchor_PlanAndVoiceMatter()
     {
         double std = Of("std").Average(r => r.Evaluation);
         Assert.True(Of("std-careless").Average(r => r.Evaluation) < std - 15);
-        Assert.True(Of("std-thoughtful").Average(r => r.Evaluation) > std + 15);
-        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > std + 15);
-        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > Of("std-va-rookie").Average(r => r.Evaluation));
+        Assert.True(Of("std-random").Average(r => r.Evaluation) < std - 10);
+        Assert.True(Of("std-thoughtful").Average(r => r.Evaluation) > std);
+        double rookie = Of("std-va-rookie").Average(r => r.Evaluation);
+        Assert.True(rookie < std + 5, $"新人声优 {rookie} 不该比不签高太多（std {std}）");
+        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > rookie + 5);
     }
 
     /// <summary>v0.15：部门接外单后比不接明显更赚钱。</summary>

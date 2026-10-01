@@ -30,6 +30,9 @@ public sealed class BatchStrategy
     /// <summary>季构成；null = 默认 12 话。</summary>
     public string[]? Season { get; }
 
+    /// <summary>v0.19.1：按种子生成季构成（随机企划用；优先于 Season）。</summary>
+    public Func<ulong, string[]>? SeasonFor { get; set; }
+
     public string Id { get; }
 
     public string Name { get; }
@@ -128,8 +131,15 @@ public static class BatchSimulation
         // v0.19 企划：同一支标准团队，随手企划（异世界 × 机甲 × JK、日常扎堆）vs 懂行企划（恐龙 × 乐队、节奏完整）。
         new BatchStrategy("std-careless", "标准团队 + 随手企划", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), season: ScenarioSetup.CarelessSeason),
-        new BatchStrategy("std-thoughtful", "标准团队 + 懂行企划（同负担的构成、恐龙 × 乐队、中坚声优）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+        new BatchStrategy("std-thoughtful", "标准团队 + 懂行企划（同负担的构成、恐龙 × 乐队），不签声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SetElements(w, "core:dinosaur", "core:band"), season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("std-thoughtful-va", "懂行企划 + 中坚声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); ScenarioSetup.CastVoices(s, w, "mid", 1000); }, season: ScenarioSetup.ThoughtfulSeason),
+
+        // v0.19.1「普通玩家」的企划：每个种子随机抽 12 张话型卡（第 1 话与最终话也随机）+ 随机 1～3 个题材，不签声优。
+        // 不是某个人写的「好 / 坏」构成，而是看懂行、随手这两个手写场景落在普通企划分布的哪里。
+        new BatchStrategy("std-random", "标准团队 + 随机企划（话型卡、题材都随机）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: RandomElements) { SeasonFor = RandomSeason },
 
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
@@ -142,12 +152,52 @@ public static class BatchSimulation
         work.ElementIds.AddRange(ids);
     }
 
+    /// <summary>随机企划用的话型卡池（不含总集篇）。</summary>
+    private static readonly string[] CardPool =
+    {
+        EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character, EpisodeTypeIds.Relationship,
+        EpisodeTypeIds.Turning, EpisodeTypeIds.Climax, EpisodeTypeIds.Finale, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Concert,
+    };
+
+    /// <summary>按种子抽 12 张话型卡（独立的工具随机流，不碰模拟的三条流）。</summary>
+    private static string[] RandomSeason(ulong seed)
+    {
+        var rng = new Common.Rng(seed, 9001);
+        var season = new string[ScenarioSetup.DefaultSeason.Length];
+        for (int i = 0; i < season.Length; i++)
+        {
+            season[i] = CardPool[rng.Next(CardPool.Length)];
+        }
+
+        return season;
+    }
+
+    /// <summary>按存档种子随机选 1～3 个不重复题材（第一个为主题材）。</summary>
+    private static void RandomElements(GameState state, AnimeWork work)
+    {
+        var rng = new Common.Rng(state.WorldSeed, 9002);
+        var pool = new List<string>();
+        foreach (ElementDef e in state.Data.Elements)
+        {
+            pool.Add(e.Id);
+        }
+
+        int count = 1 + rng.Next(3);
+        work.ElementIds.Clear();
+        for (int i = 0; i < count && pool.Count > 0; i++)
+        {
+            int k = rng.Next(pool.Count);
+            work.ElementIds.Add(pool[k]);
+            pool.RemoveAt(k);
+        }
+    }
+
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
         var state = new GameState(2003, seed, data);
         long startFunds = state.Funds;
         strategy.Team(state);
-        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.Season);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
         strategy.Setup?.Invoke(state, work);
         if (strategy.Overtime)
         {

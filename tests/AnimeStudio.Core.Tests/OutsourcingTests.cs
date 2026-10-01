@@ -54,7 +54,7 @@ public class OutsourcingTests
     [Fact]
     public void OutsourcedQuality_ConvergesToTheOutsourcer_AndLeaderPullIsHalved()
     {
-        GameState state = NewState();
+        var state = new GameState(2003, Seed, TestEnv.LoadLegacyScoreData()); // 验证 v0.13 旧口径公式
         AnimeWork work = ProductionSetup.CreateWork(state, "质量", 0, EpisodeTypeIds.Climax);
         ScenarioSetup.AddStandardTeam(state);
         Employee leader = state.Employees.Find(e => e.JobId == "key-animator")!;
