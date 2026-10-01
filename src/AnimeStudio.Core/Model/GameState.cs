@@ -85,6 +85,15 @@ public sealed class GameState
     /// <summary>待接的外单邀约（v0.15），按 Id 升序。</summary>
     public List<ExternalOffer> ExternalOffers { get; } = new();
 
+    /// <summary>
+    /// 存档种子（v0.16）：开局种子，进快照。用来派生「不消耗随机数」的世界状态（别家占用的声优档期），
+    /// 这样查询、显示都不会推进任何随机流。
+    /// </summary>
+    public ulong WorldSeed { get; internal set; }
+
+    /// <summary>声优状态（v0.16），第一次接触时才建立，按建立顺序。</summary>
+    public List<VoiceActorState> VoiceActors { get; } = new();
+
     /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
     public long WeekOutsourceSpend { get; internal set; }
 
@@ -99,6 +108,7 @@ public sealed class GameState
         EventRng = new Rng(seed, StreamEvents);
         ContentRng = new Rng(seed, StreamContent);
         Funds = data.Balance.StartingFunds;
+        WorldSeed = seed;
         Teams.Add(new Team
         {
             Id = Team.StartingTeamId,
@@ -299,6 +309,8 @@ public sealed class GameState
             DepartmentJobs = DepartmentJobs,
             DepartmentAssets = DepartmentAssets,
             ExternalOffers = ExternalOffers,
+            WorldSeed = WorldSeed,
+            VoiceActors = VoiceActors,
         };
     }
 
@@ -316,6 +328,7 @@ public sealed class GameState
         {
             WeekIndex = snapshot.WeekIndex,
             Funds = snapshot.Funds,
+            WorldSeed = snapshot.WorldSeed,
             PipelineRng = Rng.FromState(snapshot.PipelineRng),
             EventRng = Rng.FromState(snapshot.EventRng),
             ContentRng = Rng.FromState(snapshot.ContentRng),
@@ -333,6 +346,7 @@ public sealed class GameState
         state.DepartmentJobs.AddRange(snapshot.DepartmentJobs);
         state.DepartmentAssets.AddRange(snapshot.DepartmentAssets);
         state.ExternalOffers.AddRange(snapshot.ExternalOffers);
+        state.VoiceActors.AddRange(snapshot.VoiceActors);
         return state;
     }
 }

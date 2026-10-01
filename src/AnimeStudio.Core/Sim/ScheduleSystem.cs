@@ -75,6 +75,7 @@ public sealed class ScheduleSystem
                 episode.DeliveryStatus = DeliveryStatus.Aired;
                 Emit(new EpisodeAiredEvent(
                     _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
+                VoiceSystem.OnEpisodeAired(_state, work, episode); // v0.16：开播热度 / 换声优反弹（没有声优时不做任何事）
                 PopularitySystem.OnEpisodeAired(_state, work, episode);
                 EconomySystem.OnEpisodeAired(_state, work, episode);
             }

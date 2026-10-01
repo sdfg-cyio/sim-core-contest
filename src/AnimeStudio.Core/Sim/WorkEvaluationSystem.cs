@@ -59,6 +59,7 @@ public static class WorkEvaluationSystem
             state.WeekIndex, work.Id, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
         AudienceSystem.Generate(state, work);
         EconomySystem.OnWorkEvaluated(state, work);
+        VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
     }
 
     /// <summary>计算并写入评价字段（纯函数式，不看播出状态）。测试可直接调用。</summary>

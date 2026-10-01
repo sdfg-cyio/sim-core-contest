@@ -111,6 +111,16 @@ public static class BatchSimulation
         new BatchStrategy("std-dept", "标准团队 + 作画 / 画面 / 音响部（7 人）+ 三个工程包", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))),
 
+        // v0.16 声优：标准团队，开工时给 4 名演员谈声优。
+        new BatchStrategy("std-va-rookie", "标准团队 + 全新人声优（按要价）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.CastVoices(s, w, "rookie", 1000)),
+        new BatchStrategy("std-va-mid", "标准团队 + 中坚声优（按要价）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.CastVoices(s, w, "mid", 1000)),
+        new BatchStrategy("std-va-top", "标准团队 + 一线声优（要价 130%）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.CastVoices(s, w, "top", 1300)),
+        new BatchStrategy("std-va-lead", "标准团队 + 主角一线（要价 130%）、其余中坚", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.CastLeadStar(s, w)),
+
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },

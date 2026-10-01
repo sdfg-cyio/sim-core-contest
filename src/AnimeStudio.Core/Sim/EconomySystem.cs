@@ -179,6 +179,16 @@ public static class EconomySystem
             : 1000;
         long license = (long)balance.LicenseFeeBase * multiplier / 1000;
 
+        // v0.16 声优流量：签约声优的名气之和带来额外授权费（没签声优时为 0）。
+        long voiceFame = 0;
+        foreach (CastMember member in work.Cast)
+        {
+            VoiceActorDef? voice = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+            voiceFame += voice is null ? 0 : VoiceSystem.Fame(state, voice);
+        }
+
+        license += voiceFame * balance.Voice.LicensePerFame / 1000;
+
         long outsource = 0;
         foreach (ProcessDef def in state.Data.Processes)
         {
@@ -187,6 +197,9 @@ public static class EconomySystem
                 outsource += cost;
             }
         }
+
+        // v0.16：声优片酬（签约价，每播一话付一次），计入外包费一栏。
+        outsource += VoiceSystem.EpisodeFees(work);
 
         work.Revenue += license;
         work.Cost += outsource;
@@ -219,6 +232,16 @@ public static class EconomySystem
         if (regular > 0 && regular < StandardSeasonEpisodes)
         {
             total = total * regular / StandardSeasonEpisodes;
+        }
+
+        // v0.16 周边：每名演员角色每比 1 星多一星，+merchPerStar 万（角色要红到一定程度才出得了周边）。
+        foreach (CastMember member in work.Cast)
+        {
+            Character? character = state.GetCharacter(member.CharacterId);
+            if (character is not null)
+            {
+                total += (long)(StarRatings.Character(balance, character) - 1) * balance.MerchPerStar;
+            }
         }
 
         total += work.PackageRevenueBonus;

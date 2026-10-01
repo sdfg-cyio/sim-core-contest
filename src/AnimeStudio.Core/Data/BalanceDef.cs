@@ -232,6 +232,20 @@ public sealed class BalanceDef
 
     public int ExternalFailPower { get; set; } = 600;
 
+    // ---- v0.16 声优与角色星级。----
+
+    /// <summary>声优相关参数（balance.json 的 voice 段）。</summary>
+    public VoiceBalanceDef Voice { get; set; } = new();
+
+    /// <summary>
+    /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
+    /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。
+    /// </summary>
+    public List<int> CharacterStarThresholds { get; set; } = new();
+
+    /// <summary>周边收益：完结时，每名演员角色每比 1 星多一星，完结收益 +merchPerStar 万。</summary>
+    public int MerchPerStar { get; set; }
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

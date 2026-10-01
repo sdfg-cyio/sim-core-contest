@@ -43,6 +43,10 @@ public sealed class Character
     /// <summary>作为主角色（角色回 / 关系回）播出的话数。</summary>
     public int FeaturedEpisodes { get; set; }
 
+    /// <summary>上一次给这个角色配音的声优（v0.16）：续作换人时粉丝反弹。null 不写进快照。</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? LastVoiceActorId { get; set; }
+
     /// <summary>人气 = Attention + Affection（派生值，不进快照）。</summary>
     [JsonIgnore]
     public int Popularity => Attention + Affection;
@@ -54,6 +58,14 @@ public sealed class CastMember
     public int CharacterId { get; set; }
 
     public CastRole Role { get; set; }
+
+    /// <summary>为这名角色配音的声优（v0.16）。null = 没签声优（配音走外包默认质量，不付片酬）。不写进快照时为 null。</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? VoiceActorId { get; set; }
+
+    /// <summary>签约片酬（万 / 话，签约时锁定）。0 不写进快照。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int ContractFee { get; set; }
 }
 
 /// <summary>两个角色之间的关系热度（CP 热度的前身）。A &lt; B，全局唯一。</summary>

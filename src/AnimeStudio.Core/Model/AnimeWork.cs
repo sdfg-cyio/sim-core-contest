@@ -49,6 +49,14 @@ public sealed class AnimeWork
     /// <summary>题材元素 ID（v0.10，1～2 个，带命名空间）。评论与名场面的素材来源。</summary>
     public List<string> ElementIds { get; } = new();
 
+    /// <summary>开播热度（声优名气带来的初始关注度、换声优反弹）是否已结算（v0.16）。false 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool VoiceBuzzApplied { get; set; }
+
+    /// <summary>音响部「声优选角」工程包的谈判加成‰（v0.16）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int VoiceCastingBonus { get; set; }
+
     /// <summary>外包订单（v0.13）：每道工序最多一张（部门 × 外包公司 × 比例）。</summary>
     public List<OutsourcingOrder> Outsourcing { get; } = new();
 

@@ -91,7 +91,7 @@ public static class PackageTargets
 /// </summary>
 public static class PackageEffects
 {
-    public static readonly IReadOnlyList<string> Verbs = new[] { "workload", "quality", "revenue", "breakdownFix" };
+    public static readonly IReadOnlyList<string> Verbs = new[] { "workload", "quality", "revenue", "breakdownFix", "castingBonus" };
 
     public readonly struct Parsed
     {
@@ -118,7 +118,7 @@ public static class PackageEffects
         bool needsProcess = verb is "workload" or "quality";
         if (!Contains(Verbs, verb) || parts.Length != (needsProcess ? 3 : 2))
         {
-            error = $"格式应为 workload:工序:N / quality:工序:N / revenue:N / breakdownFix:N";
+            error = $"格式应为 workload:工序:N / quality:工序:N / revenue:N / breakdownFix:N / castingBonus:N";
             return false;
         }
 

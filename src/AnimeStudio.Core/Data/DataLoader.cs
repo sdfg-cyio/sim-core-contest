@@ -149,6 +149,33 @@ public static partial class DataLoader
 
         ValidateDepartments(data, errors);
 
+        // v0.16：声优（可选）。擅长原型引用 archetypes.json，补命名空间。
+        VoiceActorsFile? voicesFile = LoadMerged<VoiceActorsFile>(packs, "voice_actors", "voiceActors", required: false, QualifyVoiceActor, errors);
+        if (voicesFile?.VoiceActors is not null)
+        {
+            data.VoiceActors.AddRange(voicesFile.VoiceActors);
+        }
+
+        var voiceIds = new HashSet<string>();
+        for (int i = 0; i < data.VoiceActors.Count; i++)
+        {
+            VoiceActorDef v = data.VoiceActors[i];
+            string where = $"[voice_actors[{i}]]({v.Id})";
+            CheckContentId(v.Id, where, "声优", voiceIds, errors);
+            if (string.IsNullOrWhiteSpace(v.Name) || v.Acting is < 0 or > 100 || v.Fame is < 0 or > 1000 || v.Slots < 1 || v.BirthYear <= 0)
+            {
+                errors.Add($"{where} 缺少 name，或 acting ∉ [0,100]、fame ∉ [0,1000]、slots < 1、birthYear 无效。");
+            }
+
+            foreach (string archetype in v.Archetypes)
+            {
+                if (data.GetArchetype(archetype) is null)
+                {
+                    errors.Add($"{where} archetypes 引用了不存在的原型：{archetype}");
+                }
+            }
+        }
+
         // v0.15：员工特质（可选；特质 ID 是机制 ID，不补命名空间）。
         TraitsFile? traitsFile = LoadMerged<TraitsFile>(packs, "traits", "traits", required: false, null, errors);
         if (traitsFile?.Traits is not null)
@@ -254,6 +281,26 @@ public static partial class DataLoader
             if (def.WeeklyCapacity <= 0 || def.Quality is < 0 or > 100 || def.Stability is < 0 or > 1000 || def.PricePer100Points < 0)
             {
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
+            }
+        }
+    }
+
+    private sealed class VoiceActorsFile
+    {
+        public List<VoiceActorDef>? VoiceActors { get; set; }
+    }
+
+    private static void QualifyVoiceActor(JObject item, string ns)
+    {
+        QualifyField(item, "id", ns);
+        if (item["archetypes"] is JArray archetypes)
+        {
+            for (int i = 0; i < archetypes.Count; i++)
+            {
+                if (archetypes[i].Type == JTokenType.String)
+                {
+                    archetypes[i] = ContentIds.Qualify((string?)archetypes[i] ?? string.Empty, ns);
+                }
             }
         }
     }
@@ -842,6 +889,35 @@ public static partial class DataLoader
         CheckRange("externalOfferWeeks", balance.ExternalOfferWeeks, 1, 12);
         CheckRange("externalFullPayPower", balance.ExternalFullPayPower, 1, 2000);
         CheckRange("externalFailPower", balance.ExternalFailPower, 0, 2000);
+
+        // v0.16 声优与角色星级。
+        VoiceBalanceDef voice = balance.Voice;
+        CheckRange("voice.baseChance", voice.BaseChance, 0, 1000);
+        CheckRange("voice.cooldownWeeks", voice.CooldownWeeks, 0, 52);
+        CheckRange("voice.counterRaise", voice.CounterRaise, 1000, 3000);
+        CheckRange("voice.archetypeMatch", voice.ArchetypeMatch, 1000, 3000);
+        CheckRange("voice.fameShare", voice.FameShare, 0, 1000);
+        CheckRange("merchPerStar", balance.MerchPerStar, 0, 100000);
+        for (int i = 1; i < balance.CharacterStarThresholds.Count; i++)
+        {
+            if (balance.CharacterStarThresholds[i] <= balance.CharacterStarThresholds[i - 1])
+            {
+                errors.Add("[balance] characterStarThresholds 必须严格递增。");
+            }
+        }
+
+        foreach ((List<CurvePoint> curve, string name) in new[]
+                 {
+                     (voice.AskCurve, "voice.askCurve"),
+                     (voice.PriceCurve, "voice.priceCurve"),
+                     (voice.ActingCurve, "voice.actingCurve"),
+                 })
+        {
+            if (curve.Count > 0)
+            {
+                ValidateCurve(curve, "balance." + name, errors);
+            }
+        }
 
         foreach ((List<CurvePoint> curve, string name) in new[]
                  {

@@ -27,8 +27,9 @@ public class GoldenFingerprintTests
     //       士气保持默认 500，产能不变）。
     // v0.10：快照新增作品题材 ElementIds → 仅 Snapshot 变更（评论不进快照、不推进 ContentRng；此场景没有播出类事件）。
     // v0.13：只有 SchemaVersion 8 → 9（外包字段为空时不写进快照，其余内容逐字节相同）。
-    // v0.15：SchemaVersion 10 → 11；员工空的 Traits / StyleTags 不再写进快照。rng、curves 不变（此场景没有部门、没有明星）。
-    private const string ExpectedSnapshot = "a63886d445a4e23c33eba34408ac82b0b014e60cd8ff0b16c4e2958059f8ee8c";
+    // v0.16：SchemaVersion 11 → 12、快照新增 WorldSeed；角色周边让完结收益变化（纪子 / 学姐 2 星）。
+    //       rng、curves 不变（此场景不签声优，谈判以外不抽随机数）。
+    private const string ExpectedSnapshot = "d0394f6768201aaea21de96f2d0bdcb5448272979c372214bfa3518f20db30ca";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

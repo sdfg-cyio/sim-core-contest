@@ -36,6 +36,17 @@ public static class QualitySystem
         if (process.Contributions.Count == 0)
         {
             quality = def.AllowedJobs.Count == 0 ? balance.OutsourcedQuality : 0;
+
+            // v0.16：配音（声音维度的纯外包工序）的质量 = 本话声优演技；没签声优时仍是外包默认质量。
+            if (def.AllowedJobs.Count == 0 && def.SkillDimension == Dimensions.Sound)
+            {
+                Episode? owner = work.Episodes.Find(e => e.Processes.Contains(process));
+                int? voice = owner is null ? null : VoiceSystem.DubbingQuality(state, work, owner);
+                if (voice is not null)
+                {
+                    quality = voice.Value;
+                }
+            }
         }
         else
         {

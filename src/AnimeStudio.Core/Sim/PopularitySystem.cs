@@ -63,7 +63,16 @@ public static class PopularitySystem
             bool featured = episode.CharacterIds.Contains(character.Id);
             int appeal = state.Data.GetArchetype(character.ArchetypeId)?.Appeal ?? 1000;
             long raw = (long)balance.PopularityBaseGain * Exposure(balance, member.Role, featured) * appeal / 1000 * presentation / 1_000_000;
+
+            // v0.16 声优：演技 × 原型匹配（没有声优时倍率 1000，结果与 v0.15 相同）。
+            int voice = VoiceSystem.PopularityModifier(state, member, character);
+            if (voice != 1000)
+            {
+                raw = raw * voice / 1000;
+            }
+
             int gain = (int)raw;
+            VoiceSystem.AddFame(state, member, gain);
             character.Attention += gain;
             character.Affection += (int)((long)gain * balance.AffectionRate / 1000);
             if (featured)

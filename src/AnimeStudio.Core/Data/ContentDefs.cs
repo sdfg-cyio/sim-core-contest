@@ -134,7 +134,7 @@ public static class CommentPlaceholders
     /// </summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
-        "title", "episode", "character", "other", "staff", "scene", "value", "lead",
+        "title", "episode", "character", "other", "staff", "scene", "value", "lead", "va",
         "elemA.name", "elemA.noun", "elemA.scene", "elemA.trivia", "elemA.fans",
         "elemB.name", "elemB.noun", "elemB.scene", "elemB.trivia", "elemB.fans",
         "action",

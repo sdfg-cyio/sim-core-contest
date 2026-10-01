@@ -43,7 +43,15 @@ public static class BuiltInAtoms
         "studio.funds", "studio.week",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
+        "character.stars", "character.voiceFame", "character.voiceActing",
     };
+
+    /// <summary>当前角色在当前作品里的声优（v0.16）。</summary>
+    private static VoiceActorDef? VoiceOf(RuleContext ctx, Character? c)
+    {
+        string? id = c is null ? null : ctx.Work?.Cast.Find(m => m.CharacterId == c.Id)?.VoiceActorId;
+        return id is null ? null : ctx.State.Data.GetVoiceActor(id);
+    }
 
     public static readonly IReadOnlyList<IConditionAtom> All = new IConditionAtom[]
     {
@@ -167,6 +175,9 @@ public static class BuiltInAtoms
             "employee.salary" => p?.WeeklySalary,
             "employee.skill" => p is null ? null : TopSkill(p),
             "employee.stability" => p?.Stability,
+            "character.stars" => c is null ? null : StarRatings.Character(ctx.State.Data.Balance, c),
+            "character.voiceFame" => VoiceOf(ctx, c) is VoiceActorDef v1 ? VoiceSystem.Fame(ctx.State, v1) : null,
+            "character.voiceActing" => VoiceOf(ctx, c) is VoiceActorDef v2 ? VoiceSystem.Acting(ctx.State, v2) : null,
             "character.popularity" => c?.Popularity,
             "character.attention" => c?.Attention,
             "character.affection" => c?.Affection,

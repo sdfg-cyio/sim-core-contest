@@ -268,6 +268,36 @@ public sealed class StartPackageCommand : Command
         DepartmentSystem.Start(state, TeamId, PackageId, WorkId, EpisodeIds ?? new int[0]);
 }
 
+/// <summary>
+/// 声优档期谈判（v0.16）：给作品里某个还没有声优的角色出价。同意概率见 VoiceSystem.Chance（抽 EventRng 一次）。
+/// 失败后对这名声优冷却 cooldownWeeks 周；差一点时事务所还价（AcceptVoiceCounterCommand，当周有效）。
+/// </summary>
+public sealed class NegotiateVoiceCommand : Command
+{
+    public int WorkId { get; set; }
+
+    public int CharacterId { get; set; }
+
+    public string VoiceActorId { get; set; } = string.Empty;
+
+    /// <summary>报价（万 / 话）。</summary>
+    public int OfferFee { get; set; }
+
+    public override string Name => "negotiate-voice";
+
+    public override void Apply(GameState state) => VoiceSystem.Negotiate(state, WorkId, CharacterId, VoiceActorId, OfferFee);
+}
+
+/// <summary>接受声优事务所的还价（v0.16，还价当周有效）。</summary>
+public sealed class AcceptVoiceCounterCommand : Command
+{
+    public string VoiceActorId { get; set; } = string.Empty;
+
+    public override string Name => "accept-voice-counter";
+
+    public override void Apply(GameState state) => VoiceSystem.AcceptCounter(state, VoiceActorId);
+}
+
 /// <summary>接外单（v0.15）：部门人手够就开工；预算由委托方出，完成时按成功度领报酬。不接就在到期后消失。</summary>
 public sealed class AcceptOfferCommand : Command
 {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
@@ -180,6 +181,100 @@ public static class ScenarioSetup
         new StartPackageCommand { TeamId = depts.Sound, PackageId = "original-soundtrack", WorkId = work.Id }.Apply(state);
         Episode climax = work.Episodes.Find(e => e.EpisodeTypeId == EpisodeTypeIds.Climax)!;
         new StartPackageCommand { TeamId = depts.Animation, PackageId = "sakuga-push", WorkId = work.Id, EpisodeIds = new[] { climax.EpisodeId } }.Apply(state);
+    }
+
+    /// <summary>
+    /// 最小版续作（v0.16，完整续作链在 W10）：沿用前作的演员表（角色本体、定位）和题材，默认季构成，开播周 = 当前周 + preweeks + 1。
+    /// 声优合同不继承：每个角色都要重新谈。上一部的声优记在角色身上，换人会有粉丝反弹。
+    /// </summary>
+    public static AnimeWork CreateSequel(GameState state, AnimeWork prequel, string title, int preweeks)
+    {
+        AnimeWork sequel = ProductionSetup.CreateWork(state, title, state.WeekIndex + preweeks + 1, DefaultSeason);
+        foreach (CastMember member in prequel.Cast)
+        {
+            ProductionSetup.AddToCast(state, sequel, member.CharacterId, member.Role);
+        }
+
+        sequel.ElementIds.AddRange(prequel.ElementIds);
+        AssignFeatured(state, sequel);
+        return sequel;
+    }
+
+    /// <summary>
+    /// 批量 / 测试用的选角策略（v0.16）：每名演员依次找 tier 档（rookie 名气 &lt; 200 / mid / top 名气 ≥ 600）里演技最高、
+    /// 有档期、不在冷却中的声优，按 要价 × offerPermille‰ 出价；谈不成换下一位，最多 attempts 次。返回谈成的人数。
+    /// </summary>
+    public static int CastVoices(GameState state, AnimeWork work, string tier, int offerPermille, int attempts = 4)
+    {
+        int signed = 0;
+        foreach (CastMember member in work.Cast)
+        {
+            signed += CastMember(state, work, member, tier, offerPermille, attempts) ? 1 : 0;
+        }
+
+        return signed;
+    }
+
+    /// <summary>主角请一线声优（要价 × 1.3），其余演员请中坚（按要价）。现实中常见的阵容。</summary>
+    public static int CastLeadStar(GameState state, AnimeWork work)
+    {
+        int signed = 0;
+        foreach (CastMember member in work.Cast)
+        {
+            bool isLead = member.Role == CastRole.Lead;
+            signed += CastMember(state, work, member, isLead ? "top" : "mid", isLead ? 1300 : 1000, 4) ? 1 : 0;
+        }
+
+        return signed;
+    }
+
+    /// <summary>给一名演员选角：tier 档里按演技降序（Id 兜底）逐个谈，谈成即停。</summary>
+    private static bool CastMember(GameState state, AnimeWork work, CastMember member, string tier, int offerPermille, int attempts)
+    {
+        var candidates = new List<VoiceActorDef>();
+        foreach (VoiceActorDef def in state.Data.VoiceActors)
+        {
+            int fame = VoiceSystem.Fame(state, def);
+            bool inTier = tier switch
+            {
+                "rookie" => fame < 200,
+                "top" => fame >= 600,
+                _ => fame >= 200 && fame < 600,
+            };
+            if (inTier)
+            {
+                candidates.Add(def);
+            }
+        }
+
+        candidates.Sort((a, b) =>
+        {
+            int c = VoiceSystem.Acting(state, b).CompareTo(VoiceSystem.Acting(state, a));
+            return c != 0 ? c : string.CompareOrdinal(a.Id, b.Id);
+        });
+
+        int tries = 0;
+        foreach (VoiceActorDef def in candidates)
+        {
+            if (tries >= attempts)
+            {
+                break;
+            }
+
+            int offer = Math.Max(1, VoiceSystem.Ask(state, def) * offerPermille / 1000);
+            if (VoiceSystem.Validate(state, work.Id, member.CharacterId, def.Id, offer) is not null)
+            {
+                continue;
+            }
+
+            tries++;
+            if (VoiceSystem.Negotiate(state, work.Id, member.CharacterId, def.Id, offer))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>3 话短片（v0.13）：引入、角色回、收尾。第一局教程用。</summary>

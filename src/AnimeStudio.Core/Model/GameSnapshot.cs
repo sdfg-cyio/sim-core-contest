@@ -58,6 +58,14 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeDepartmentAssets() => DepartmentAssets.Count > 0;
 
+    /// <summary>存档种子（v12 起）：派生不消耗随机数的世界状态（别家占用的声优档期）。</summary>
+    public ulong WorldSeed { get; set; }
+
+    /// <summary>声优状态（v12 起，第一次接触时才建立）。空列表不写进快照。</summary>
+    public List<VoiceActorState> VoiceActors { get; set; } = new();
+
+    public bool ShouldSerializeVoiceActors() => VoiceActors.Count > 0;
+
     /// <summary>待接的外单（v11 起）。空列表不写进快照。</summary>
     public List<ExternalOffer> ExternalOffers { get; set; } = new();
 

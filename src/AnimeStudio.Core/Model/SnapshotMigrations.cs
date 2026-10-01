@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -65,6 +65,9 @@ public static class SnapshotMigrations
                     break;
                 case 10:
                     MigrateV10ToV11(snapshot);
+                    break;
+                case 11:
+                    MigrateV11ToV12(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -359,5 +362,20 @@ public static class SnapshotMigrations
     private static void MigrateV10ToV11(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 11;
+    }
+
+    /// <summary>
+    /// v11（v0.15）→ v12（v0.16 声优）：
+    ///   - 补 WorldSeed：旧档没有开局种子，由内容随机流状态确定性派生（ContentRng.State ^ 常量；内容流在模拟中从不前进，派生值稳定）；
+    ///   - 没有声优状态；演员都没签声优；角色没有「上一部的声优」（第一次签不会触发换人反弹）。
+    /// </summary>
+    private static void MigrateV11ToV12(GameSnapshot snapshot)
+    {
+        if (snapshot.WorldSeed == 0)
+        {
+            snapshot.WorldSeed = snapshot.ContentRng.State ^ 0x5DEECE66DUL;
+        }
+
+        snapshot.SchemaVersion = 12;
     }
 }

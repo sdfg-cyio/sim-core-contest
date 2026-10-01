@@ -57,6 +57,63 @@ public sealed class EpisodeIncomeEvent : GameEvent
     }
 }
 
+/// <summary>声优谈判结果（v0.16）。CounterFee &gt; 0：差一点，事务所还价（当周有效）。</summary>
+public sealed class VoiceNegotiationEvent : GameEvent
+{
+    public string VoiceActorId { get; }
+
+    public string VoiceActorName { get; }
+
+    public int CharacterId { get; }
+
+    public bool Success { get; }
+
+    public int Chance { get; }
+
+    public int Fee { get; }
+
+    public int CounterFee { get; }
+
+    public VoiceNegotiationEvent(int weekIndex, string voiceActorId, string voiceActorName, int characterId, bool success, int chance, int fee, int counterFee)
+        : base(weekIndex)
+    {
+        VoiceActorId = voiceActorId;
+        VoiceActorName = voiceActorName;
+        CharacterId = characterId;
+        Success = success;
+        Chance = chance;
+        Fee = fee;
+        CounterFee = counterFee;
+    }
+}
+
+/// <summary>换声优（v0.16）：角色上一部由别的声优配，开播时粉丝反弹。Loss = 长期喜爱 + 当前关注度的损失。</summary>
+public sealed class VoiceRecastEvent : GameEvent
+{
+    public string WorkTitle { get; }
+
+    public int CharacterId { get; }
+
+    public string CharacterName { get; }
+
+    public string OldVoiceActorId { get; }
+
+    public string? NewVoiceActorId { get; }
+
+    public int Loss { get; }
+
+    public VoiceRecastEvent(int weekIndex, string workTitle, int characterId, string characterName, string oldVoiceActorId, string? newVoiceActorId, int loss)
+        : base(weekIndex)
+    {
+        WorkTitle = workTitle;
+        CharacterId = characterId;
+        CharacterName = characterName;
+        OldVoiceActorId = oldVoiceActorId;
+        NewVoiceActorId = newVoiceActorId;
+        Loss = loss;
+    }
+}
+
 /// <summary>签下高于市场基准的员工，付签约金（v0.15）。</summary>
 public sealed class SigningFeeEvent : GameEvent
 {

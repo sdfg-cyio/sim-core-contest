@@ -490,6 +490,11 @@ public static class DepartmentSystem
                 AddRevenue(work, value);
                 return value > 0 ? 1 : 0;
 
+            case "castingBonus":
+                // v0.16 声优选角：本作之后的声优谈判同意概率 +N‰（取较大值，不叠加）。
+                work.VoiceCastingBonus = Math.Max(work.VoiceCastingBonus, (int)Math.Min(1000, value));
+                return value > 0 ? 1 : 0;
+
             case "breakdownFix":
             {
                 int broken = work.Episodes.FindAll(e => e.EpisodeNo > 0 && e.Breakdown).Count;

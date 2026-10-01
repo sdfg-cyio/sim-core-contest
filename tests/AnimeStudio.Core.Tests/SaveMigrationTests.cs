@@ -235,6 +235,30 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV12_Loads_WithVoiceActors_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v12.json");
+        Assert.Equal(12, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        Assert.NotEqual(0UL, snapshot.WorldSeed);
+        Assert.Contains(snapshot.Works[0].Cast, m => m.VoiceActorId is not null && m.ContractFee > 0);
+        Assert.NotEmpty(snapshot.VoiceActors);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void V11Fixture_GetsADerivedWorldSeed()
+    {
+        GameSnapshot a = LoadFixture("v11.json");
+        GameSnapshot b = LoadFixture("v11.json");
+        SnapshotMigrations.Migrate(a);
+        SnapshotMigrations.Migrate(b);
+        Assert.NotEqual(0UL, a.WorldSeed);
+        Assert.Equal(a.WorldSeed, b.WorldSeed); // 确定性派生
+    }
+
+    [Fact]
     public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
     {
         for (int version = 1; version <= 4; version++)
@@ -318,6 +342,9 @@ public class SaveMigrationTests
         state.AddEmployee(fixtureStar);
         state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = fixtureDepts.Animation, PackageId = "core:polish", Units = 2, Payout = 150, ExpiresWeek = 3 });
         new AcceptOfferCommand { OfferId = 1 }.Apply(state);
+
+        // v12 起：fixture 带签约声优（谈判走 EventRng）与声优状态。
+        ScenarioSetup.CastVoices(state, fixtureWork, "rookie", 2000);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {
