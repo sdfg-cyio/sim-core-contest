@@ -276,6 +276,32 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV15_Loads_WithIpsAndRightsMarket_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v15.json");
+        Assert.Equal(15, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.NotEmpty(snapshot.Ips);
+        Assert.NotEmpty(snapshot.RightsOffers);
+        Assert.All(snapshot.Works, w => Assert.True(w.IpId > 0));
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v14 → v15：每部作品一个原创 IP，角色归入作品的 IP。</summary>
+    [Fact]
+    public void V14Fixture_MigratesWorksIntoIps()
+    {
+        GameSnapshot snapshot = LoadFixture("v14.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        AnimeWork work = snapshot.Works[0];
+        IpRecord ip = Assert.Single(snapshot.Ips);
+        Assert.Equal(ip.Id, work.IpId);
+        Assert.Equal(work.Title, ip.Name);
+        Assert.All(work.Cast, m => Assert.Equal(ip.Id, snapshot.Characters.Find(c => c.Id == m.CharacterId)!.IpId));
+    }
+
+    [Fact]
     public void FixtureV14_Loads_WithHeat_AndContinuesRunning()
     {
         GameSnapshot snapshot = LoadFixture("v14.json");

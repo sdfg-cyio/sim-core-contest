@@ -246,6 +246,9 @@ public sealed class BalanceDef
     /// <summary>热度与收入渠道（v0.20，balance.json 的 heat 段；baseViewers ≤ 0 = 旧口径）。</summary>
     public HeatBalanceDef Heat { get; set; } = new();
 
+    /// <summary>IP 与版权池（v0.21，balance.json 的 ip 段）。</summary>
+    public IpBalanceDef Ip { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

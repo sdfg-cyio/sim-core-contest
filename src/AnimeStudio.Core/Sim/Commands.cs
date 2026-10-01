@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.Core.Model;
 
@@ -478,6 +479,12 @@ public sealed class CastSpec
     /// <summary>角色定位（v0.18，展示用）；默认戏份由 DefaultRole 推出，Role 为最终生效值。</summary>
     public CharacterPosition Position { get; set; }
 
+    /// <summary>
+    /// 已有角色（v0.21）：续作 / 改编时从 IP 的角色里选，&gt; 0 时 Name / ArchetypeId / Position 取角色本身的值，只用 Role。
+    /// 0 = 新建角色（归入这部作品的 IP）。
+    /// </summary>
+    public int CharacterId { get; set; }
+
     /// <summary>定位 → 默认戏份：男主 / 女主为主要角色（第一名主角由界面指定），其余为配角。</summary>
     public static CastRole DefaultRole(CharacterPosition position) =>
         position == CharacterPosition.MaleLead || position == CharacterPosition.FemaleLead ? CastRole.Main : CastRole.Support;
@@ -502,10 +509,110 @@ public sealed class CreateWorkCommand : Command
 
     public int TeamId { get; set; } = Team.StartingTeamId;
 
+    /// <summary>
+    /// 企划来源（v0.21）：两者都为 0 = 原创（新建自家 IP）；SourceIpId = 这个 IP 的续作（外部 IP 要按当前价重新买版权）；
+    /// RightsOfferId = 买下版权池里的这部原作来改编。续作 / 改编的题材取 IP 的（忽略 ElementIds）；
+    /// 外部原作的原作角色自动出场、戏份锁定，Cast 里只能加配角。版权费立项时扣、计入作品成本，钱不够不能立项。
+    /// </summary>
+    public int SourceIpId { get; set; }
+
+    public int RightsOfferId { get; set; }
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
     public const int MaxSubElements = 2;
+
+    /// <summary>解析后的一名演员（原作模板角色在 Apply 时才生成，按名字对上）。</summary>
+    private sealed class Member
+    {
+        public string Name = string.Empty;
+        public string ArchetypeId = string.Empty;
+        public CharacterPosition Position;
+        public CastRole Role;
+        public int CharacterId;
+        public bool FromOffer;
+    }
+
+    /// <summary>解析来源：题材、最终演员表、版权费。出错返回原因。</summary>
+    private static string? Resolve(GameState state, CreateWorkCommand c, out List<string> elements, out List<Member> cast, out int fee)
+    {
+        elements = new List<string>(c.ElementIds);
+        cast = new List<Member>();
+        fee = 0;
+        if (c.SourceIpId > 0 && c.RightsOfferId > 0)
+        {
+            return "续作和改编只能选一个。";
+        }
+
+        IpRecord? ip = null;
+        RightsOffer? offer = null;
+        if (c.RightsOfferId > 0)
+        {
+            offer = state.RightsOffers.FirstOrDefault(o => o.Id == c.RightsOfferId);
+            if (offer is null)
+            {
+                return "这部原作已经下架（被别家买走了）。";
+            }
+
+            elements = new List<string>(offer.ElementIds);
+            fee = offer.Price;
+            foreach (RightsCharacter t in offer.Characters)
+            {
+                cast.Add(new Member { Name = t.Name, ArchetypeId = t.ArchetypeId, Position = t.Position, Role = t.Role, FromOffer = true });
+            }
+        }
+        else if (c.SourceIpId > 0)
+        {
+            ip = state.GetIp(c.SourceIpId);
+            if (ip is null)
+            {
+                return $"IP 不存在：{c.SourceIpId}";
+            }
+
+            elements = new List<string>(ip.ElementIds);
+            fee = ip.IsExternal && !ip.RightsHeld ? IpSystem.RightsPrice(state.Data.Balance, ip.Source, ip.TotalFans) : 0;
+            foreach (Character source in IpSystem.CharactersOf(state, ip.Id).Where(x => x.FromSource))
+            {
+                cast.Add(new Member { Name = source.Name, ArchetypeId = source.ArchetypeId, Position = source.Position, Role = IpSystem.SourceRole(state, source), CharacterId = source.Id });
+            }
+        }
+
+        bool external = offer is not null || (ip is not null && ip.IsExternal);
+        foreach (CastSpec spec in c.Cast)
+        {
+            if (spec.CharacterId > 0)
+            {
+                Character? existing = state.GetCharacter(spec.CharacterId);
+                if (existing is null || ip is null || existing.IpId != ip.Id)
+                {
+                    return $"角色 {spec.CharacterId} 不属于这个 IP。";
+                }
+
+                if (cast.Any(m => m.CharacterId == existing.Id))
+                {
+                    continue; // 原作角色已自动加入，戏份锁定
+                }
+
+                cast.Add(new Member { Name = existing.Name, ArchetypeId = existing.ArchetypeId, Position = existing.Position, Role = spec.Role, CharacterId = existing.Id });
+                continue;
+            }
+
+            if (external && spec.Role != CastRole.Support)
+            {
+                return $"改编作品的原作角色是锁定的，新加的角色只能是配角：{spec.Name}";
+            }
+
+            cast.Add(new Member { Name = spec.Name, ArchetypeId = spec.ArchetypeId, Position = spec.Position, Role = spec.Role });
+        }
+
+        if (fee > 0 && state.Funds < fee)
+        {
+            return $"版权费 {fee} 万，资金不够（现有 {state.Funds} 万）。";
+        }
+
+        return null;
+    }
 
     public static string? Validate(GameState state, CreateWorkCommand c)
     {
@@ -519,7 +626,41 @@ public sealed class CreateWorkCommand : Command
             return $"已经有一部《{c.Title}》了。";
         }
 
-        foreach (string elementId in c.ElementIds)
+        string? sourceError = Resolve(state, c, out List<string> resolvedElements, out List<Member> resolvedCast, out _);
+        if (sourceError is not null)
+        {
+            return sourceError;
+        }
+
+        if (resolvedCast.Count(m => m.Role == CastRole.Lead) != 1)
+        {
+            return "需要正好一名主角。";
+        }
+
+        if (resolvedCast.Select(m => m.Name).Distinct().Count() != resolvedCast.Count)
+        {
+            return "角色重名。";
+        }
+
+        foreach (Member m in resolvedCast)
+        {
+            if (string.IsNullOrWhiteSpace(m.Name))
+            {
+                return "角色名不能为空。";
+            }
+
+            if (state.Data.GetArchetype(m.ArchetypeId) is null)
+            {
+                return $"角色原型不存在：{m.ArchetypeId}";
+            }
+        }
+
+        if (resolvedElements.Count == 0)
+        {
+            return "至少需要一个题材。";
+        }
+
+        foreach (string elementId in resolvedElements)
         {
             if (state.Data.GetElement(elementId) is null)
             {
@@ -527,38 +668,15 @@ public sealed class CreateWorkCommand : Command
             }
         }
 
-        if (c.ElementIds.Distinct().Count() != c.ElementIds.Length)
+        if (resolvedElements.Distinct().Count() != resolvedElements.Count)
         {
             return "题材重复。";
         }
 
         // v0.18：ElementIds[0] 是主题材，其后最多 MaxSubElements 个副题材。
-        if (c.ElementIds.Length > 1 + MaxSubElements)
+        if (resolvedElements.Count > 1 + MaxSubElements)
         {
             return $"题材最多 {1 + MaxSubElements} 个（主题材 1 个 + 副题材 {MaxSubElements} 个）。";
-        }
-
-        if (c.Cast.Count(m => m.Role == CastRole.Lead) != 1)
-        {
-            return "需要正好一名主角。";
-        }
-
-        foreach (CastSpec member in c.Cast)
-        {
-            if (string.IsNullOrWhiteSpace(member.Name))
-            {
-                return "角色名不能为空。";
-            }
-
-            if (state.Data.GetArchetype(member.ArchetypeId) is null)
-            {
-                return $"角色原型不存在：{member.ArchetypeId}";
-            }
-        }
-
-        if (c.Cast.Select(m => m.Name).Distinct().Count() != c.Cast.Length)
-        {
-            return "角色重名。";
         }
 
         if (c.EpisodeTypeIds.Length == 0)
@@ -601,13 +719,53 @@ public sealed class CreateWorkCommand : Command
             throw new ArgumentException(error);
         }
 
+        Resolve(state, this, out List<string> elements, out List<Member> cast, out int fee);
+        IpRecord ip;
+        if (RightsOfferId > 0)
+        {
+            ip = IpSystem.Acquire(state, state.RightsOffers.First(o => o.Id == RightsOfferId));
+        }
+        else if (SourceIpId > 0)
+        {
+            ip = state.GetIp(SourceIpId)!;
+        }
+        else
+        {
+            ip = IpSystem.CreateIp(state, Title.Trim(), IpSource.Original, elements);
+        }
+
+        ip.RightsHeld = false; // 一部作品用掉一次改编权（原创 IP 本来就是 false）
+
         AnimeWork work = ProductionSetup.CreateWork(state, Title, AirStartWeekIndex, EpisodeTypeIds);
         work.TeamId = TeamId;
-        work.ElementIds.AddRange(ElementIds);
-        foreach (CastSpec member in Cast)
+        work.IpId = ip.Id;
+        work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
+        work.ElementIds.AddRange(elements);
+        if (fee > 0)
         {
-            Character character = state.AddCharacter(member.Name, member.ArchetypeId);
-            character.Position = member.Position;
+            work.RightsFee = fee;
+            work.Cost += fee;
+            state.Funds -= fee;
+        }
+
+        foreach (Member member in cast)
+        {
+            Character character;
+            if (member.CharacterId > 0)
+            {
+                character = state.GetCharacter(member.CharacterId)!;
+            }
+            else if (member.FromOffer)
+            {
+                character = IpSystem.CharactersOf(state, ip.Id).First(x => x.Name == member.Name);
+            }
+            else
+            {
+                character = state.AddCharacter(member.Name, member.ArchetypeId);
+                character.Position = member.Position;
+                character.IpId = ip.Id;
+            }
+
             ProductionSetup.AddToCast(state, work, character.Id, member.Role);
         }
 

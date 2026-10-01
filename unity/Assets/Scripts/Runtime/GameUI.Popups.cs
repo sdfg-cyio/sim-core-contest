@@ -134,26 +134,21 @@ namespace AnimeStudio.Unity
             main.Add(Button("立项新企划", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; _plan = null; Go(Page.Plan); }));
             m.Add(main);
 
-            if (_sequelTitle.Length == 0) _sequelTitle = work.Title + " 第二季";
-            m.Add(Label("也可以直接做续作：沿用角色和题材，声优要重新谈（换人粉丝会不满）。", "dim", "small"));
-            VisualElement act = Row();
-            TextField title = Text("续作名", _sequelTitle, v => _sequelTitle = v);
-            title.style.width = 330;
-            act.Add(title);
-            act.Add(Button("做第二季", () =>
+            // v0.21：续作走企划页（来源预选为这个 IP），可以改话型卡、角色戏份；作品库里也能随时做续作。
+            IpRecord? ip = s.GetIp(work.IpId);
+            if (ip != null)
             {
-                if (_session.Apply(new CreateSequelCommand { PrequelWorkId = work.Id, Title = _sequelTitle.Trim(), Preweeks = NewGame.SuggestedPreweeks(_session.StartType) }) == null)
+                m.Add(Label($"IP《{ip.Name}》现在 {IpSystem.RatingName(s.Data.Balance, ip.TotalFans)} 级 · 粉丝 {ScoreText.Viewers(ip.TotalFans)}。做续作：沿用角色和题材，前作粉丝回流，声优要重新谈（换人粉丝会不满）。",
+                    "dim", "small", "wrap-text"));
+                m.Add(Button("做第二季", () =>
                 {
                     _session.EvaluatedQueue.RemoveAt(0);
-                    _sequelTitle = string.Empty;
-                    _boardWorkId = s.Works[s.Works.Count - 1].Id;
-                    Go(Page.Board);
-                    return;
-                }
+                    _plan = PlanDraft.Sequel(s, ip);
+                    _plan.Preweeks = NewGame.SuggestedPreweeks(_session.StartType);
+                    Go(Page.Plan);
+                }));
+            }
 
-                Refresh();
-            }));
-            m.Add(act);
             return m;
         }
 

@@ -44,6 +44,7 @@ public sealed class Simulation
         State.WeekIndex++;
         State.PendingEvents.Add(
             new WeekPassedEvent(State.WeekIndex, GameClock.GetDate(State.WeekIndex, State.StartYear)));
+        IpSystem.RunWeek(State); // v0.21：补 IP、版权池刷新 / 下架、IP 粉丝衰减（不消耗三路随机流）
         PopularitySystem.DecayWeekly(State);
         EconomySystem.AccruePolish(State);
         TraitSystem.RunWeek(State); // v0.15：明星扎堆内耗（没人带这类特质时不做任何事）

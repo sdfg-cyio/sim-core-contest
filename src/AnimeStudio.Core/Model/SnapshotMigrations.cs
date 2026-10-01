@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AnimeStudio.Core.Model;
 
@@ -13,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -74,6 +75,9 @@ public static class SnapshotMigrations
                     break;
                 case 13:
                     MigrateV13ToV14(snapshot);
+                    break;
+                case 14:
+                    MigrateV14ToV15(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -440,6 +444,60 @@ public static class SnapshotMigrations
     private static void MigrateV13ToV14(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 14;
+    }
+
+    /// <summary>
+    /// v14（v0.20）→ v15（v0.21 IP）：每部作品建一个原创 IP（IP 名 = 作品名）；共用角色的作品（旧的续作）归同一个 IP，
+    /// 第几季按作品 Id 顺序；角色归入所在作品的 IP。IP 动画粉丝按作品顺序：粉丝 × 500‰ + 核心粉丝（固化在这里，不随 balance.json）。
+    /// 版权池为空，下周按世界种子生成。
+    /// </summary>
+    private static void MigrateV14ToV15(GameSnapshot snapshot)
+    {
+        var works = new List<AnimeWork>(snapshot.Works);
+        works.Sort((a, b) => a.Id.CompareTo(b.Id));
+        foreach (AnimeWork work in works)
+        {
+            if (work.IpId > 0)
+            {
+                continue;
+            }
+
+            IpRecord? ip = null;
+            foreach (CastMember m in work.Cast)
+            {
+                Character? c = snapshot.Characters.Find(x => x.Id == m.CharacterId);
+                if (c is not null && c.IpId > 0)
+                {
+                    ip = snapshot.Ips.Find(x => x.Id == c.IpId);
+                    break;
+                }
+            }
+
+            if (ip is null)
+            {
+                ip = new IpRecord { Id = snapshot.Ips.Count + 1, Name = work.Title, Source = IpSource.Original };
+                ip.ElementIds.AddRange(work.ElementIds);
+                snapshot.Ips.Add(ip);
+            }
+
+            work.IpId = ip.Id;
+            work.SeasonNo = snapshot.Works.FindAll(w => w.IpId == ip.Id).Count;
+            if (work.Evaluated)
+            {
+                ip.Fans = ip.Fans * 500 / 1000 + work.CoreFans;
+            }
+
+            foreach (CastMember m in work.Cast)
+            {
+                Character? c = snapshot.Characters.Find(x => x.Id == m.CharacterId);
+                if (c is not null && c.IpId == 0)
+                {
+                    c.IpId = ip.Id;
+                }
+            }
+        }
+
+        snapshot.SchemaVersion = 15;
     }
 
     private const int V13DefaultBenchmark = 650;

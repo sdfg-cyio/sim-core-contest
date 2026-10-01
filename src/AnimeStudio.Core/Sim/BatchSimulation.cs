@@ -148,6 +148,12 @@ public static class BatchSimulation
         new BatchStrategy("std-thoughtful-va", "懂行企划 + 中坚声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); ScenarioSetup.CastVoices(s, w, "mid", 1000); }, season: ScenarioSetup.ThoughtfulSeason),
 
+        // v0.21 改编：买下版权池里读者最多、版权费 ≤ 1500 万的原作（原作题材 + 原作角色），其余同标准。
+        new BatchStrategy("std-adapt", "标准团队 + 改编（买得起的最大原作）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.AdaptBestAffordable(s, w, 1500)),
+        new BatchStrategy("allstar-adapt", "全明星 + 改编（买得起的最大原作）", ScenarioSetup.StandardPreweeks, AddAllStarTeam,
+            setup: (s, w) => ScenarioSetup.AdaptBestAffordable(s, w, 1500)),
+
         // v0.19.1「普通玩家」的企划：每个种子随机抽 12 张话型卡（第 1 话与最终话也随机）+ 随机 1～3 个题材，不签声优。
         // 不是某个人写的「好 / 坏」构成，而是看懂行、随手这两个手写场景落在普通企划分布的哪里。
         new BatchStrategy("std-random", "标准团队 + 随机企划（话型卡、题材都随机）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,

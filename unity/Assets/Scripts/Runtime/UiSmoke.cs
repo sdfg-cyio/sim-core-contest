@@ -121,12 +121,22 @@ namespace AnimeStudio.Unity
                 if (_session.State.PendingDecisions.Count > 0) { Click("延期一周", prefix: true); popups++; continue; }
                 if (_session.NextIncident() != null) { ClickFirst("choice"); popups++; continue; }
                 if (_session.EvaluatedQueue.Count > 0) { Click("做第二季"); continue; }
+                if (_page == Page.Plan && _plan != null && _plan.SourceIpId > 0) { Click("开工！"); continue; } // v0.21：续作走企划页
                 if (_session.ShowAiringCards && _session.AiredQueue.Count > 0) { Click("关闭"); popups++; continue; }
                 Click("播到有事 ▶▶");
             }
 
             Check(_session.State.Works[0].Evaluated, $"播出：第一部完结（处理弹窗 {popups} 个）");
             Check(_session.State.Works.Count == 2 && _session.State.Works[1].Cast.Count == _session.State.Works[0].Cast.Count, "结算：做第二季，演员表沿用");
+            Check(_session.State.Works.Count == 2 && _session.State.Works[1].IpId == _session.State.Works[0].IpId && _session.State.Works[1].SeasonNo == 2, "续作：同一个 IP，第 2 部");
+
+            // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
+            Click("作品库");
+            Check(_page == Page.Library && _session.State.RightsOffers.Count > 0, "作品库：显示 IP 与版权市场");
+            // 资金不够时按钮置灰，直接走同一个入口（资金够不够只影响开工，不影响立项页）。
+            if (_root.Query<Button>().ToList().Any(x => x.text == "改编立项" && x.enabledInHierarchy)) Click("改编立项", enabledOnly: true);
+            else StartAdaptation(_session.State.RightsOffers[0]);
+            Check(_page == Page.Plan && _plan != null && _plan.RightsOfferId > 0, "版权市场：改编立项跳到企划页并锁定原作");
         }
 
         private void Check(bool ok, string what)

@@ -76,4 +76,16 @@ public sealed class GameSnapshot
 
     /// <summary>角色关系热度（v6 起）。</summary>
     public List<Relationship> Relationships { get; set; } = new();
+
+    /// <summary>IP（v15 起），按 Id 升序。</summary>
+    public List<IpRecord> Ips { get; set; } = new();
+
+    /// <summary>版权池（v15 起）。</summary>
+    public List<RightsOffer> RightsOffers { get; set; } = new();
+
+    /// <summary>版权池上次刷新的季（v15 起；-1 = 还没生成过）。</summary>
+    public int RightsSeason { get; set; } = -1;
+
+    /// <summary>下一个版权条目 Id（v15 起，下架后不复用）。</summary>
+    public int NextRightsOfferId { get; set; } = 1;
 }

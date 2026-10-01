@@ -67,4 +67,5 @@ public static class ScoreFactorIds
     public const string VoiceFame = "voice-fame";
     public const string Rival = "rival";
     public const string ExpectationGap = "expectation-gap";
+    public const string IpFans = "ip-fans";
 }

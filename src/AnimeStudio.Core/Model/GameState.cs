@@ -94,6 +94,31 @@ public sealed class GameState
     /// <summary>声优状态（v0.16），第一次接触时才建立，按建立顺序。</summary>
     public List<VoiceActorState> VoiceActors { get; } = new();
 
+    /// <summary>IP（v0.21），按 Id 升序。</summary>
+    public List<IpRecord> Ips { get; } = new();
+
+    /// <summary>版权池（v0.21），按 Id 升序。</summary>
+    public List<RightsOffer> RightsOffers { get; } = new();
+
+    /// <summary>版权池上次刷新的季（-1 = 还没生成过）。</summary>
+    public int RightsSeason { get; set; } = -1;
+
+    public int NextRightsOfferId { get; set; } = 1;
+
+    /// <summary>按 Id 查 IP；不存在返回 null。</summary>
+    public IpRecord? GetIp(int ipId)
+    {
+        foreach (IpRecord ip in Ips)
+        {
+            if (ip.Id == ipId)
+            {
+                return ip;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
     public long WeekOutsourceSpend { get; internal set; }
 
@@ -311,6 +336,10 @@ public sealed class GameState
             ExternalOffers = ExternalOffers,
             WorldSeed = WorldSeed,
             VoiceActors = VoiceActors,
+            Ips = Ips,
+            RightsOffers = RightsOffers,
+            RightsSeason = RightsSeason,
+            NextRightsOfferId = NextRightsOfferId,
         };
     }
 
@@ -347,6 +376,10 @@ public sealed class GameState
         state.DepartmentAssets.AddRange(snapshot.DepartmentAssets);
         state.ExternalOffers.AddRange(snapshot.ExternalOffers);
         state.VoiceActors.AddRange(snapshot.VoiceActors);
+        state.Ips.AddRange(snapshot.Ips);
+        state.RightsOffers.AddRange(snapshot.RightsOffers);
+        state.RightsSeason = snapshot.RightsSeason;
+        state.NextRightsOfferId = snapshot.NextRightsOfferId;
         return state;
     }
 }

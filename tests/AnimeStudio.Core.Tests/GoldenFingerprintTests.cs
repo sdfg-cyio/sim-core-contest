@@ -29,7 +29,9 @@ public class GoldenFingerprintTests
     //       rng、curves 不变（此场景不签声优，谈判以外不抽随机数）。
     // v0.20：SchemaVersion 13 → 14、快照新增期待 / 观众 / 核心粉丝 / 分渠道收入；收入改为三个渠道。
     //       rng、curves 不变（热度不抽随机数）。
-    private const string ExpectedSnapshot = "ea85849e93ca0c205d20bbba248e78bfa2477d7004431850d469d6b5bb918ea0";
+    // v0.21：SchemaVersion 14 → 15、快照新增 IP、版权池（本地 Rng 派生）、作品 IpId / SeasonNo、角色 IpId。
+    //       rng、curves 不变（版权池不消耗三路随机流）。
+    private const string ExpectedSnapshot = "a91e9bfb9a22178617c8841ef45b43ae04e75e1a6da5771307ff87df82121048";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

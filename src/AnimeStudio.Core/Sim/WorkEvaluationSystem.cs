@@ -59,6 +59,7 @@ public static class WorkEvaluationSystem
             state.WeekIndex, work.Id, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
         AudienceSystem.Generate(state, work);
         EconomySystem.OnWorkEvaluated(state, work);
+        IpSystem.OnWorkEvaluated(state, work); // v0.21：核心粉丝并入 IP（读 EconomySystem 刚算好的 CoreFans）
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
     }
 

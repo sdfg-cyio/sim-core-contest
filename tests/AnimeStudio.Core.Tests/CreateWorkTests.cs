@@ -25,6 +25,7 @@ public class CreateWorkTests
         var a = new GameState(2003, 7UL, TestEnv.LoadRealData());
         ScenarioSetup.AddStandardTeam(a);
         ScenarioSetup.CreateSeason(a, "放学后，霸王龙在天台等我", 10);
+        IpSystem.EnsureIps(a); // v0.21：脚本场景的作品在第一周补 IP；命令立项时立即建原创 IP，两者结果相同
 
         var b = new GameState(2003, 7UL, TestEnv.LoadRealData());
         ScenarioSetup.AddStandardTeam(b);

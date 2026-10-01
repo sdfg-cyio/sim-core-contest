@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -29,6 +30,10 @@ namespace AnimeStudio.Unity
         public ScheduleForecast? Forecast;
         public string? Error;
 
+        /// <summary>企划来源（v0.21）：都为 0 = 原创；SourceIpId = 续作；RightsOfferId = 改编。</summary>
+        public int SourceIpId;
+        public int RightsOfferId;
+
         public CreateWorkCommand ToCommand(int currentWeek) => new CreateWorkCommand
         {
             Title = Title.Trim(),
@@ -37,6 +42,44 @@ namespace AnimeStudio.Unity
             EpisodeTypeIds = Episodes.ToArray(),
             AirStartWeekIndex = currentWeek + Preweeks + 1,
             TeamId = TeamId,
+            SourceIpId = SourceIpId,
+            RightsOfferId = RightsOfferId,
+        };
+
+        /// <summary>续作草稿：沿用 IP 的题材，上一部的演员按原戏份出场（原作角色由命令自动加入）。</summary>
+        public static PlanDraft Sequel(GameState s, IpRecord ip)
+        {
+            List<AnimeWork> works = IpSystem.WorksOf(s, ip.Id);
+            AnimeWork? last = works.Count > 0 ? works[works.Count - 1] : null;
+            var draft = new PlanDraft
+            {
+                Title = $"{ip.Name} 第{works.Count + 1}季",
+                Elements = new List<string>(ip.ElementIds),
+                SourceIpId = ip.Id,
+                Cast = new List<CastSpec>(),
+            };
+            if (last != null)
+            {
+                foreach (CastMember m in last.Cast)
+                {
+                    Character? c = s.GetCharacter(m.CharacterId);
+                    if (c != null && !c.FromSource)
+                    {
+                        draft.Cast.Add(new CastSpec { CharacterId = c.Id, Name = c.Name, ArchetypeId = c.ArchetypeId, Position = c.Position, Role = m.Role });
+                    }
+                }
+            }
+
+            return draft;
+        }
+
+        /// <summary>改编草稿：原作题材、原作角色锁定（命令自动加入），玩家只能加配角。</summary>
+        public static PlanDraft Adapt(RightsOffer offer) => new PlanDraft
+        {
+            Title = offer.Name,
+            Elements = new List<string>(offer.ElementIds),
+            RightsOfferId = offer.Id,
+            Cast = new List<CastSpec>(),
         };
     }
 
@@ -78,6 +121,27 @@ namespace AnimeStudio.Unity
             PlanDraft p = _plan;
             VisualElement page = Col();
             page.Add(Label("企划", "h1"));
+            page.Add(BuildSource(p, s));
+
+            IpRecord? sourceIp = p.SourceIpId > 0 ? s.GetIp(p.SourceIpId) : null;
+            RightsOffer? offer = p.RightsOfferId > 0 ? s.RightsOffers.FirstOrDefault(o => o.Id == p.RightsOfferId) : null;
+            if (p.RightsOfferId > 0 && offer == null)
+            {
+                page.Add(Label("这部原作已经被别家买走了，请换一个企划来源。", "bad"));
+                p.RightsOfferId = 0;
+            }
+
+            if (sourceIp != null || offer != null)
+            {
+                VisualElement fixedInfo = Panel("作品");
+                fixedInfo.Add(Text("作品名", p.Title, v => p.Title = v));
+                fixedInfo.Add(Label("题材（沿用 IP，不能改）：" + string.Join(" × ", p.Elements.Select(id => d.GetElement(id)?.Name ?? id))));
+                page.Add(fixedInfo);
+                page.Add(BuildSourceCast(p, s, sourceIp, offer));
+                page.Add(BuildSeries(p, d));
+                page.Add(BuildSchedule(p, s));
+                return page;
+            }
 
             VisualElement info = Panel("作品");
             info.Add(Text("作品名", p.Title, v => p.Title = v));
@@ -171,6 +235,139 @@ namespace AnimeStudio.Unity
             page.Add(BuildSchedule(p, s));
             return page;
         }
+
+        /// <summary>企划来源（v0.21）：原创 / 某个 IP 的续作 / 版权池里的原作改编。</summary>
+        private VisualElement BuildSource(PlanDraft p, GameState s)
+        {
+            VisualElement panel = Panel("企划来源");
+            var labels = new List<string> { "原创（新 IP）" };
+            var picks = new List<System.Func<PlanDraft>> { () => new PlanDraft { Preweeks = p.Preweeks, Title = $"新企划 {s.Works.Count + 1}" } };
+            int current = 0;
+            foreach (IpRecord ip in s.Ips)
+            {
+                IpRecord target = ip;
+                if (ip.Id == p.SourceIpId) current = labels.Count;
+                int fee = ip.IsExternal && !ip.RightsHeld ? IpSystem.RightsPrice(s.Data.Balance, ip.Source, ip.TotalFans) : 0;
+                labels.Add($"续作：{ip.Name}（{IpSystem.RatingName(s.Data.Balance, ip.TotalFans)} 级 · 粉丝 {ScoreText.Viewers(ip.TotalFans)}{(fee > 0 ? $" · 版权 {fee} 万" : "")}）");
+                picks.Add(() => PlanDraft.Sequel(s, target));
+            }
+
+            foreach (RightsOffer o in s.RightsOffers)
+            {
+                RightsOffer target = o;
+                if (o.Id == p.RightsOfferId) current = labels.Count;
+                labels.Add($"改编：{o.Name}（{SourceName(o.Source)} · 读者 {ScoreText.Viewers(o.Readers)} · 版权 {o.Price} 万）");
+                picks.Add(() => PlanDraft.Adapt(target));
+            }
+
+            panel.Add(Dropdown("来源", labels, current, k =>
+            {
+                PlanDraft next = picks[k]();
+                next.Preweeks = p.Preweeks;
+                next.TeamId = p.TeamId;
+                _plan = next;
+                Refresh();
+            }));
+            panel.Add(Label("原创便宜但没人认识；续作有前作粉丝回流；改编要付版权费，换来原作读者，但原作党要求也高。原作题材与原作角色锁定。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
+        /// <summary>续作 / 改编的演员表：原作角色锁定；自家角色可选、可改戏份；可以加新角色（改编只能加配角）。</summary>
+        private VisualElement BuildSourceCast(PlanDraft p, GameState s, IpRecord? ip, RightsOffer? offer)
+        {
+            GameData d = s.Data;
+            VisualElement cast = Panel("角色");
+            bool external = offer != null || (ip != null && ip.IsExternal);
+            int leads = 0;
+            if (offer != null)
+            {
+                foreach (RightsCharacter t in offer.Characters)
+                {
+                    cast.Add(Label($"［原作·锁定］{t.Name} · {Positions[(int)t.Position].Name} · {d.GetArchetype(t.ArchetypeId)?.Name} · {RoleNames[(int)t.Role]}"));
+                    leads += t.Role == CastRole.Lead ? 1 : 0;
+                }
+            }
+            else if (ip != null)
+            {
+                foreach (Character c in IpSystem.CharactersOf(s, ip.Id).Where(c => c.FromSource))
+                {
+                    CastRole role = IpSystem.SourceRole(s, c);
+                    cast.Add(Label($"［原作·锁定］{c.Name} · {Positions[(int)c.Position].Name} · {d.GetArchetype(c.ArchetypeId)?.Name} · {RoleNames[(int)role]} · 人气 {c.Popularity}"));
+                    leads += role == CastRole.Lead ? 1 : 0;
+                }
+            }
+
+            for (int i = 0; i < p.Cast.Count; i++)
+            {
+                CastSpec member = p.Cast[i];
+                int at = i;
+                VisualElement row = Row();
+                row.Add(Swatch(member.Position));
+                if (member.CharacterId > 0)
+                {
+                    Character? c = s.GetCharacter(member.CharacterId);
+                    row.Add(Cell($"{member.Name}（人气 {c?.Popularity ?? 0}）", 220, "left"));
+                }
+                else
+                {
+                    TextField name = Text("", member.Name, v => member.Name = v);
+                    name.style.width = 160;
+                    row.Add(name);
+                    DropdownField arche = Dropdown("", d.Archetypes.Select(a => a.Name).ToList(), d.Archetypes.FindIndex(a => a.Id == member.ArchetypeId), k => member.ArchetypeId = d.Archetypes[k].Id);
+                    arche.style.width = 130;
+                    row.Add(arche);
+                }
+
+                if (external)
+                {
+                    row.Add(Cell("配角", 150));
+                }
+                else
+                {
+                    DropdownField role = Dropdown("", RoleNames.ToList(), (int)member.Role, k => { member.Role = (CastRole)k; Refresh(); });
+                    role.style.width = 150;
+                    row.Add(role);
+                }
+
+                row.Add(Button("不出场", () => { p.Cast.RemoveAt(at); Refresh(); }));
+                cast.Add(row);
+                leads += member.Role == CastRole.Lead ? 1 : 0;
+            }
+
+            if (ip != null)
+            {
+                VisualElement back = Row("wrap");
+                foreach (Character c in IpSystem.CharactersOf(s, ip.Id).Where(c => !c.FromSource && p.Cast.All(m => m.CharacterId != c.Id)))
+                {
+                    Character target = c;
+                    back.Add(Button($"+ {c.Name}", () =>
+                    {
+                        p.Cast.Add(new CastSpec { CharacterId = target.Id, Name = target.Name, ArchetypeId = target.ArchetypeId, Position = target.Position, Role = external ? CastRole.Support : CastSpec.DefaultRole(target.Position) });
+                        Refresh();
+                    }));
+                }
+
+                if (back.childCount > 0) cast.Add(back);
+            }
+
+            cast.Add(Button("+ 新角色", () =>
+            {
+                p.Cast.Add(new CastSpec { Name = $"新角色{p.Cast.Count + 1}", ArchetypeId = d.Archetypes[0].Id, Position = CharacterPosition.FemaleSupport, Role = CastRole.Support });
+                Refresh();
+            }));
+            if (leads != 1) cast.Add(Label($"需要正好 1 名主角（现在 {leads} 名）。", "warn"));
+            cast.Add(Label(external ? "改编：原作角色锁定出场、戏份不变；新角色只能是配角。" : "续作：前作角色带着人气回来，戏份可以改；换声优粉丝会不满。",
+                "dim", "small", "wrap-text"));
+            return cast;
+        }
+
+        private static string SourceName(IpSource source) => source switch
+        {
+            IpSource.Manga => "漫画",
+            IpSource.LightNovel => "轻小说",
+            IpSource.Game => "游戏",
+            _ => "原创",
+        };
 
         private VisualElement BuildSeries(PlanDraft p, GameData d)
         {

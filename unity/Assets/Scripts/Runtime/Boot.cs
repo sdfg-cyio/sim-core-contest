@@ -168,6 +168,13 @@ namespace AnimeStudio.Unity
             yield return Shot("cilicili");
             ui.Go(Page.Report);
             yield return Shot("report");
+            ui.Go(Page.Library); // v0.21
+            yield return Shot("library");
+            if (s.State.RightsOffers.Count > 0)
+            {
+                ui.StartAdaptation(s.State.RightsOffers[0]);
+                yield return Shot("plan-adapt");
+            }
             yield return new WaitForSeconds(1);
             File.WriteAllText(Path.Combine(dir, "layout.txt"), audit.ToString());
             Application.Quit(0);

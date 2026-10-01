@@ -70,6 +70,18 @@ public class BatchTests
         Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-va-top") < 900);
     }
 
+    /// <summary>
+    /// v0.21 改编：原作读者拉高首话观众；但版权费 + 原作党期待让「普通团队改编」不比原创更赚，
+    /// 强团队（全明星）接得住期待，改编比原创更赚。
+    /// </summary>
+    [Fact]
+    public void Anchor_Adaptation_PaysOnlyIfYouCanDeliver()
+    {
+        Assert.True(Of("std-adapt").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 11 / 10);
+        Assert.True(Of("std-adapt").Average(r => r.Profit) < Of("std").Average(r => r.Profit) + 300);
+        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit));
+    }
+
     /// <summary>v0.20 热度：一线声优开播观众明显多；好番观众留得住（最终 / 首话更高），烂番掉得多。</summary>
     [Fact]
     public void Anchor_HeatFollowsVoiceAndQuality()

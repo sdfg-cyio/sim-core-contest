@@ -60,6 +60,9 @@ public static class HeatSystem
             }
         }
 
+        // v0.21 IP 粉丝：前作动画粉丝回流、原作读者来看改编（不在声优、题材的凸曲线里，按人数折算）。
+        Add(factors, ScoreFactorIds.IpFans, IpSystem.HypeFactor(state, work), state.GetIp(work.IpId)?.Name);
+
         // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。
         int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
         Add(factors, ScoreFactorIds.Rival, -(int)((long)QualitySystem.RivalSwing(state, week) * heat.RivalExpectScale / 1000));
@@ -162,7 +165,7 @@ public static class HeatSystem
             return 0;
         }
 
-        int expected = heat.ExpectedQualityBase + (int)((long)(hype - 1000) * heat.ExpectedQualityPerHype / 1000);
+        int expected = Math.Min(heat.ExpectedQualityMax, heat.ExpectedQualityBase + (int)((long)(hype - 1000) * heat.ExpectedQualityPerHype / 1000));
         int diff = rating - expected;
         int value = 0;
         if (diff < 0 && hype > 1000)

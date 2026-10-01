@@ -88,6 +88,9 @@ public sealed class HeatBalanceDef
 
     public int ExpectedQualityPerHype { get; set; } = 20;
 
+    /// <summary>「该有」质量上限（v0.21：大 IP 期待很高，但观众也不会要求 100 分）。</summary>
+    public int ExpectedQualityMax { get; set; } = 80;
+
     /// <summary>实际评价比「该有」低：每点 −N‰；只有期待 &gt; 1000‰ 时才罚（没人期待就没人失望）。</summary>
     public int DisappointPerPoint { get; set; } = 6;
 

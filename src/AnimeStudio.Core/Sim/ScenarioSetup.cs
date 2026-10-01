@@ -212,8 +212,76 @@ public static class ScenarioSetup
         }
 
         sequel.ElementIds.AddRange(prequel.ElementIds);
+        // v0.21：续作归入前作的 IP（第几季按 IP 下作品数）。外部 IP 的版权在 CreateWorkCommand 里处理，这里是测试 / 批量用的快捷方式。
+        IpSystem.EnsureIps(state);
+        IpRecord? ip = state.GetIp(prequel.IpId);
+        if (ip is not null)
+        {
+            sequel.IpId = ip.Id;
+            sequel.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
+        }
+
         AssignFeatured(state, sequel);
         return sequel;
+    }
+
+    /// <summary>
+    /// 批量 / 测试用（v0.21）：把一部刚建好的作品改成「买下版权池里读者最多、买得起的原作」的改编：
+    /// 付版权费（计入成本），换成原作的题材与原作角色（原来的默认演员删掉）。没有买得起的原作返回 false。
+    /// </summary>
+    public static bool AdaptBestAffordable(GameState state, AnimeWork work, long budget)
+    {
+        IpSystem.RunWeek(state);
+        RightsOffer? best = null;
+        foreach (RightsOffer o in state.RightsOffers)
+        {
+            if (o.Price <= Math.Min(budget, state.Funds) && (best is null || o.Readers > best.Readers))
+            {
+                best = o;
+            }
+        }
+
+        if (best is null)
+        {
+            return false;
+        }
+
+        var oldIds = new List<int>();
+        foreach (CastMember m in work.Cast)
+        {
+            oldIds.Add(m.CharacterId);
+        }
+
+        work.Cast.Clear();
+        state.Characters.RemoveAll(c => oldIds.Contains(c.Id));
+        IpRecord oldIp = state.GetIp(work.IpId)!;
+        if (oldIp is not null && IpSystem.WorksOf(state, oldIp.Id).Count == 1)
+        {
+            state.Ips.Remove(oldIp);
+        }
+
+        int price = best.Price;
+        IpRecord ip = IpSystem.Acquire(state, best);
+        ip.RightsHeld = false;
+        work.IpId = ip.Id;
+        work.SeasonNo = 1;
+        work.ElementIds.Clear();
+        work.ElementIds.AddRange(ip.ElementIds);
+        work.RightsFee = price;
+        work.Cost += price;
+        state.Funds -= price;
+        foreach (Character c in IpSystem.CharactersOf(state, ip.Id))
+        {
+            ProductionSetup.AddToCast(state, work, c.Id, IpSystem.SourceRole(state, c));
+        }
+
+        foreach (Episode e in work.Episodes)
+        {
+            e.CharacterIds.Clear();
+        }
+
+        AssignFeatured(state, work);
+        return true;
     }
 
     /// <summary>

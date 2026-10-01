@@ -75,6 +75,22 @@ public sealed class AnimeWork
     /// <summary>空列表不写进快照（旧档与不用外包的存档结构不变）。</summary>
     public bool ShouldSerializeOutsourcing() => Outsourcing.Count > 0;
 
+    // ---- v0.21 IP（见 IpSystem）。----
+
+    /// <summary>所属 IP。0 = 还没归入（IpSystem.RunWeek 会给它建一个原创 IP）。</summary>
+    public int IpId { get; set; }
+
+    /// <summary>这个 IP 的第几部（1 起）。</summary>
+    public int SeasonNo { get; set; } = 1;
+
+    /// <summary>作品形式（预留，目前只有 TV）。TV 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public WorkFormat Format { get; set; }
+
+    /// <summary>这部作品付的版权费（万，已计入成本）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int RightsFee { get; set; }
+
     // ---- v0.20 热度（见 HeatSystem）。旧档为 0。----
 
     /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>

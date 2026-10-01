@@ -66,6 +66,14 @@ public sealed class Character
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public string? LastVoiceActorId { get; set; }
 
+    /// <summary>所属 IP（v0.21）。0 = 还没归入（旧档迁移、测试直接建的角色）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int IpId { get; set; }
+
+    /// <summary>外部原作的原作角色（v0.21，改编时锁定，不能删、不能改戏份）。false 不写进快照。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool FromSource { get; set; }
+
     /// <summary>人气 = Attention + Affection（派生值，不进快照）。</summary>
     [JsonIgnore]
     public int Popularity => Attention + Affection;
