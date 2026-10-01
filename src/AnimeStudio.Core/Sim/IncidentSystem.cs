@@ -1026,7 +1026,7 @@ public sealed class IncidentSystem
             process.WorkloadDone = Math.Max(0, process.WorkloadDone - back);
             if (!process.IsCompleted)
             {
-                process.Quality = 0;
+                QualitySystem.ResetProcess(process);
                 process.Phase = ProcessPhase.InProgress;
                 episode.CompletedNotified = false;
             }
@@ -1035,7 +1035,7 @@ public sealed class IncidentSystem
         {
             if (process.IsCompleted)
             {
-                process.Quality = Math.Min(100, process.Quality + effect.Value);
+                QualitySystem.AddBonus(state, work, process, effect.Value);
             }
             else
             {

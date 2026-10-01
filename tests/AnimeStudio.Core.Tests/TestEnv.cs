@@ -15,6 +15,14 @@ public static class TestEnv
         return result.Data!;
     }
 
+    /// <summary>真实数据但关掉 v0.19 分数体系（旧口径：质量 = 技能加权平均 0～100）。验证 v0.6～v0.18 机制本身的测试用。</summary>
+    public static GameData LoadLegacyScoreData()
+    {
+        GameData data = LoadRealData();
+        data.Balance.Score = new ScoreBalanceDef();
+        return data;
+    }
+
     public static string FixturePath(string name) => Path.Combine(FindRepoRoot(), "tests", "fixtures", name);
 
     /// <summary>从测试程序集目录向上找仓库根（含 AnimeStudio.sln 的目录）。</summary>

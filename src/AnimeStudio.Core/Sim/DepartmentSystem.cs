@@ -473,7 +473,7 @@ public static class DepartmentSystem
 
                     if (p.IsCompleted)
                     {
-                        p.Quality = Math.Min(100, p.Quality + (int)value);
+                        QualitySystem.AddBonus(state, work, p, (int)value);
                     }
                     else
                     {

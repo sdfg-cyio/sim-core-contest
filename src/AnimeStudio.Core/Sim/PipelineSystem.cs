@@ -327,8 +327,7 @@ public sealed class PipelineSystem
                 Emit(new ProcessStartedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
             case ProcessPhase.Completed:
-                process.Quality = Math.Min(100, QualitySystem.ProcessQuality(_state, work, process, def) + process.PendingQualityBonus);
-                process.PendingQualityBonus = 0;
+                QualitySystem.CompleteProcess(_state, work, process, def);
                 Emit(new ProcessCompletedEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, def.Id, def.Name));
                 break;
         }

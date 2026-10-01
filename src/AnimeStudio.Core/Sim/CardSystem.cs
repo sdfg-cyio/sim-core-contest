@@ -175,7 +175,7 @@ public static class CardSystem
                 discarded += process.WorkloadDone;
                 process.WorkloadDone = 0;
                 process.Contributions.Clear();
-                process.Quality = 0;
+                QualitySystem.ResetProcess(process);
                 process.PendingQualityBonus = 0;
                 process.Phase = ProcessPhase.NotStarted;
                 process.BlockReason = BlockReason.None;

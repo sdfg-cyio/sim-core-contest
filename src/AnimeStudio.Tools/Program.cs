@@ -47,6 +47,9 @@ internal static class Program
             case "batch":
                 return RunBatch(args);
 
+            case "score":
+                return RunScore(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -569,6 +572,37 @@ internal static class Program
     ///   --seeds N   种子数
     ///   --only a,b  只跑指定做法
     /// </summary>
+    /// <summary>
+    /// score --only a,b [--seed N]（v0.19）：每种做法跑一个种子，打印每话「制作分 → 因子 → 单话分 / 质量」与作品汇总、作品因子、评价。调评分用。
+    /// </summary>
+    private static int RunScore(string[] args)
+    {
+        Dictionary<string, string> options = ParseArgs(args);
+        ulong seed = options.TryGetValue("seed", out string? s) && ulong.TryParse(s, out ulong sv) ? sv : 1UL;
+        DataLoadResult loadResult = DataLoader.Load(options.TryGetValue("data", out string? dataPath) ? dataPath : "data");
+        if (!loadResult.Ok)
+        {
+            Console.WriteLine($"数据加载失败：{string.Join("\n", loadResult.Errors)}");
+            return 1;
+        }
+
+        string[] only = options.TryGetValue("only", out string? o) ? o.Split(',') : new[] { "std" };
+        foreach (BatchStrategy strategy in BatchSimulation.Strategies.Where(x => only.Contains(x.Id)))
+        {
+            AnimeWork work = BatchSimulation.Run(loadResult.Data!, strategy, seed).Work!;
+            Console.WriteLine($"=== {strategy.Id}（种子 {seed}）基准 {work.Benchmark} ===");
+            foreach (Episode e in work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.EpisodeNo))
+            {
+                string factors = string.Join(" ", e.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"));
+                Console.WriteLine($"  {e.EpisodeNo,2} {e.EpisodeTypeId,-18} 制作 {e.CraftScore,5} → {e.Score,5} 质量 {e.OverallQuality,3}  {factors}");
+            }
+
+            Console.WriteLine($"  汇总 {work.AggregateScore} → 作品 {work.Score}（{string.Join(" ", work.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"))}）评价 {work.Evaluation}");
+        }
+
+        return 0;
+    }
+
     private static int RunBatch(string[] args)
     {
         Dictionary<string, string> options = ParseArgs(args);

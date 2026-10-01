@@ -72,6 +72,10 @@ public sealed class BatchRun
 
     /// <summary>外单收入（v0.15）。</summary>
     public long ExternalIncome { get; set; }
+
+    /// <summary>这一局的作品（v0.19 评分拆解用；不进汇总）。</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public AnimeWork? Work { get; set; }
 }
 
 /// <summary>
@@ -121,10 +125,22 @@ public static class BatchSimulation
         new BatchStrategy("std-va-lead", "标准团队 + 主角一线（要价 130%）、其余中坚", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.CastLeadStar(s, w)),
 
+        // v0.19 企划：同一支标准团队，随手企划（异世界 × 机甲 × JK、日常扎堆）vs 懂行企划（恐龙 × 乐队、节奏完整）。
+        new BatchStrategy("std-careless", "标准团队 + 随手企划", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), season: ScenarioSetup.CarelessSeason),
+        new BatchStrategy("std-thoughtful", "标准团队 + 懂行企划（同负担的构成、恐龙 × 乐队、中坚声优）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); ScenarioSetup.CastVoices(s, w, "mid", 1000); }, season: ScenarioSetup.ThoughtfulSeason),
+
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },
     };
+
+    private static void SetElements(AnimeWork work, params string[] ids)
+    {
+        work.ElementIds.Clear();
+        work.ElementIds.AddRange(ids);
+    }
 
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
@@ -188,6 +204,7 @@ public static class BatchSimulation
             Weeks = state.WeekIndex,
             Incidents = state.IncidentLog.Count + state.PendingIncidents.Count,
             Completed = work.Evaluated,
+            Work = work,
         };
         foreach (Episode e in work.Episodes)
         {

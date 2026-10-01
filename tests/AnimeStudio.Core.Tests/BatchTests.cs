@@ -29,33 +29,52 @@ public class BatchTests
         Assert.All(Runs.Value, r => Assert.True(r.Completed, $"{r.StrategyId} 种子 {r.Seed} 未完结"));
     }
 
-    /// <summary>设计锚点（多种子，≥ 90% 满足）：标准团队能赚钱；最小团队做不完就亏钱。</summary>
+    /// <summary>
+    /// 设计锚点（多种子）。v0.19 临时经济目标：F 大亏、C 接近持平、B 明显赚（正式经济在 v0.20）。
+    /// 标准团队不签声优、默认企划 ≈ C → 平均接近持平；签中坚声优 ≈ B → ≥ 90% 盈利；最小团队做不完就亏钱。
+    /// </summary>
     [Fact]
     public void Anchor_StandardTeamProfits_MinimumTeamLoses()
     {
-        Assert.True(Of("std").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("std").Average(r => r.Profit) > -500, $"std 平均利润 {Of("std").Average(r => r.Profit)}");
+        Assert.True(Of("std-va-mid").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("std-careless").All(r => r.Profit < 0), "随手企划（F）必须亏");
         Assert.True(Of("min").Count(r => r.Profit < 0) >= Seeds * 9 / 10);
         Assert.True(Of("min").Average(r => r.Forced + r.Unfinished) >= 6, "最小团队必须大量赶工");
         Assert.True(Of("std").Average(r => r.Forced + r.Unfinished) <= 2, "标准团队最多 1～2 话赶工");
     }
 
-    /// <summary>v0.13：小作坊（6 人）靠外包能做完一季且 ≥ 90% 盈利；不外包做不完、全部亏损。</summary>
+    /// <summary>v0.13：小作坊（6 人）靠外包能做完一季、利润远好于不外包；不外包做不完、全部亏损（v0.19 临时经济下小作坊 ≈ D～C）。</summary>
     [Fact]
     public void Anchor_TinyStudio_NeedsOutsourcing()
     {
-        Assert.True(Of("tiny").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("tiny").Average(r => r.Profit) > Of("tiny-solo").Average(r => r.Profit) + 1500);
         Assert.True(Of("tiny").Average(r => r.Forced + r.Unfinished) <= 4);
         Assert.True(Of("tiny-solo").All(r => r.Profit < 0));
         Assert.True(Of("tiny-short").All(r => r.Forced + r.Unfinished == 0), "3 话短片应当做得完");
     }
 
-    /// <summary>v0.15：全明星评价更高，但签约金 + 内耗让它赚得更少、更不稳（不再是万能解）。</summary>
+    /// <summary>
+    /// v0.15：全明星评价更高，但签约金 + 内耗让它不是万能解。
+    /// v0.19：比较对象换成「懂行企划 + 中坚声优」的标准团队——不靠堆人，靠企划和声优也能赚得一样多。
+    /// </summary>
     [Fact]
     public void Anchor_AllStar_IsBetterButNotMoreProfitable()
     {
         Assert.True(Of("allstar").Average(r => r.Evaluation) > Of("std").Average(r => r.Evaluation) + 10);
-        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std").Average(r => r.Profit));
-        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std") < 900);
+        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful").Average(r => r.Profit));
+        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-thoughtful") < 900);
+    }
+
+    /// <summary>v0.19：企划与声优的分量——同一支标准团队，随手企划比默认低 2 档左右，懂行企划 + 声优高 2 档左右；一线声优明显高于不签。</summary>
+    [Fact]
+    public void Anchor_PlanAndVoiceMatter()
+    {
+        double std = Of("std").Average(r => r.Evaluation);
+        Assert.True(Of("std-careless").Average(r => r.Evaluation) < std - 15);
+        Assert.True(Of("std-thoughtful").Average(r => r.Evaluation) > std + 15);
+        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > std + 15);
+        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > Of("std-va-rookie").Average(r => r.Evaluation));
     }
 
     /// <summary>v0.15：部门接外单后比不接明显更赚钱。</summary>

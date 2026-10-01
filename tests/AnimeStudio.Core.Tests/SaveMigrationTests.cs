@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using AnimeStudio.Core.Data;
@@ -244,6 +245,33 @@ public class SaveMigrationTests
         Assert.NotEqual(0UL, snapshot.WorldSeed);
         Assert.Contains(snapshot.Works[0].Cast, m => m.VoiceActorId is not null && m.ContractFee > 0);
         Assert.NotEmpty(snapshot.VoiceActors);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void V12Fixture_MigratesQualityToScores()
+    {
+        GameSnapshot snapshot = LoadFixture("v12.json");
+        SnapshotMigrations.Migrate(snapshot);
+
+        Assert.Equal(13, snapshot.SchemaVersion);
+        var done = snapshot.Works.SelectMany(w => w.Episodes).SelectMany(e => e.Processes).Where(p => p.IsCompleted && p.Quality > 0).ToList();
+        Assert.NotEmpty(done);
+        Assert.All(done, p => Assert.True(p.Score > p.Quality, $"质量 {p.Quality} → 分数 {p.Score}"));
+        Assert.All(snapshot.Works.SelectMany(w => w.Episodes).Where(e => e.QualitySettled && e.Quality.Count > 0),
+            e => Assert.Equal(e.Quality.Count, e.DimensionScores.Count));
+    }
+
+    [Fact]
+    public void FixtureV13_Loads_WithScoreFactors_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v13.json");
+        Assert.Equal(13, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        Episode settled = snapshot.Works[0].Episodes.First(e => e.QualitySettled && e.Quality.Count > 0);
+        Assert.True(settled.Score > 0 && settled.CraftScore > 0);
+        Assert.NotEmpty(settled.ScoreFactors);
         ContinueRunning(snapshot, 4);
     }
 

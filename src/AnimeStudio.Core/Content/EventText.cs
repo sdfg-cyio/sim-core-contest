@@ -127,7 +127,8 @@ public static class EventText
         >= 60 => "B",
         >= 50 => "C+",
         >= 40 => "C",
-        _ => "D",
+        >= 30 => "D",
+        _ => "F",
     };
 
     public static string ReasonName(BlockReason reason) => reason switch

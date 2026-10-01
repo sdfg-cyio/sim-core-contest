@@ -13,8 +13,14 @@ public sealed class ElementDef
     /// <summary>默认显示名（语言文件 element.&lt;id&gt;.name 优先）。</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>受众 / 调性标签（W11 市场系统用）。</summary>
+    /// <summary>受众 / 调性标签（W11 市场系统用）。稀有 rare / 饱和 saturated 进企划的新鲜度因子（v0.19）。</summary>
     public List<string> Tags { get; set; } = new();
+
+    /// <summary>这个题材擅长的话型（v0.19 企划因子：主题材的这些话型 +，副题材减半）。不带冒号视为 core。</summary>
+    public List<string> FavoredEpisodeTypes { get; set; } = new();
+
+    /// <summary>调性（v0.19）：主副题材调性冲突（见 balance.score.toneClashes）会扣作品企划分。</summary>
+    public List<string> Tones { get; set; } = new();
 }
 
 /// <summary>

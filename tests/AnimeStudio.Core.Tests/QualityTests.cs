@@ -20,7 +20,7 @@ public class QualityTests
     /// <summary>一个员工（稳定性 1000 = 无波动）独立完成一道工序。</summary>
     private static (GameState state, AnimeWork work, ProcessState process) SingleContributor(int skill, int stability = 1000)
     {
-        var state = new GameState(2003, 42, TestEnv.LoadRealData());
+        var state = new GameState(2003, 42, TestEnv.LoadLegacyScoreData());
         var employee = new Employee { Id = 1, Name = "原画", JobId = "key-animator", Stability = stability };
         employee.Skills.Animation = skill;
         state.AddEmployee(employee);
@@ -56,7 +56,7 @@ public class QualityTests
     [Fact]
     public void ProcessQuality_WeightedByContributionPoints()
     {
-        var state = new GameState(2003, 42, TestEnv.LoadRealData());
+        var state = new GameState(2003, 42, TestEnv.LoadLegacyScoreData());
         var a = new Employee { Id = 1, Name = "甲", JobId = "key-animator", Stability = 1000 };
         var b = new Employee { Id = 2, Name = "乙", JobId = "key-animator", Stability = 1000 };
         a.Skills.Animation = 90;
@@ -74,7 +74,7 @@ public class QualityTests
     [Fact]
     public void ProcessQuality_NoContribution_OutsourcedUsesBalance_InternalIsZero()
     {
-        var state = new GameState(2003, 42, TestEnv.LoadRealData());
+        var state = new GameState(2003, 42, TestEnv.LoadLegacyScoreData());
         AnimeWork work = ProductionSetup.CreateWork(state, "作品", 0, "climax");
         Episode episode = work.Episodes[0];
 
@@ -105,7 +105,7 @@ public class QualityTests
     /// <summary>climax（演出 2 / 作画 2 / 声音 1）：全部工序完工并写入给定质量。</summary>
     private static (GameState state, AnimeWork work, Episode episode) CompletedClimax(params int[] quality)
     {
-        var state = new GameState(2003, 42, TestEnv.LoadRealData());
+        var state = new GameState(2003, 42, TestEnv.LoadLegacyScoreData());
         AnimeWork work = ProductionSetup.CreateWork(state, "作品", 0, "climax");
         Episode episode = work.Episodes[0];
         foreach (ProcessDef def in state.Data.Processes)
@@ -171,12 +171,12 @@ public class QualityTests
     [Fact]
     public void Settle_BelowThreshold_AlwaysBreaksDown()
     {
-        var (state, work, episode) = CompletedClimax(20, 20, 20, 20, 20);
+        var (state, work, episode) = CompletedClimax(10, 10, 10, 10, 10);
 
         QualitySystem.SettleEpisode(state, work, episode);
 
         Assert.True(episode.Breakdown);
-        Assert.Equal(20 * state.Data.Balance.BreakdownAnimationFactor / 1000, episode.Quality[2]);
+        Assert.Equal(10 * state.Data.Balance.BreakdownAnimationFactor / 1000, episode.Quality[2]);
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class QualityTests
     [Fact]
     public void Settle_Recap_NoQuality()
     {
-        var state = new GameState(2003, 42, TestEnv.LoadRealData());
+        var state = new GameState(2003, 42, TestEnv.LoadLegacyScoreData());
         AnimeWork work = ProductionSetup.CreateWork(state, "作品", 0, "recap");
         Episode episode = work.Episodes[0];
         episode.QualitySettled = false;
@@ -214,7 +214,7 @@ public class QualityTests
     /// <summary>标准团队整季（落下选 Delay），可覆盖全员技能。</summary>
     private static AnimeWork RunSeason(ulong seed, int? skill = null)
     {
-        var state = new GameState(2003, seed, TestEnv.LoadRealData());
+        var state = new GameState(2003, seed, TestEnv.LoadLegacyScoreData());
         ScenarioSetup.AddStandardTeam(state);
         if (skill is int value)
         {

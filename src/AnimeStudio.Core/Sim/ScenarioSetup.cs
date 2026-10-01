@@ -30,6 +30,22 @@ public static class ScenarioSetup
         EpisodeTypeIds.Finale,       // 12 收尾（load 2）
     };
 
+    /// <summary>v0.19 校准用「随手企划」：日常扎堆、高潮放太早、泳装回放后段、最终话是日常。</summary>
+    public static readonly string[] CarelessSeason =
+    {
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Daily, EpisodeTypeIds.Daily, EpisodeTypeIds.Climax,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Daily, EpisodeTypeIds.Event,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Daily, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Daily,
+    };
+
+    /// <summary>v0.19 校准用「懂行企划」：与默认季负担相同，泳装回挪到中段、高潮前有转折、收尾压轴。</summary>
+    public static readonly string[] ThoughtfulSeason =
+    {
+        EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character,
+        EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Relationship, EpisodeTypeIds.Event, EpisodeTypeIds.Turning,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Climax, EpisodeTypeIds.Character, EpisodeTypeIds.Finale,
+    };
+
     /// <summary>场景员工默认技能（v0.6）：职种能做的工序对应维度取此值，其余维度 0。</summary>
     public const int DefaultSkill = 60;
 

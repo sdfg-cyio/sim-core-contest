@@ -199,7 +199,7 @@ public class RuleEngineTests
             e.DeliveryStatus = DeliveryStatus.Aired;
         }
 
-        WorkEvaluationSystem.Evaluate(state.Data.Balance, work);
+        WorkEvaluationSystem.Evaluate(state, work);
         AudienceSystem.Generate(state, work);
         Assert.True(work.Evaluation >= 50);
         Assert.Contains(work.Impressions, n => n.NoteId == "core:dino_fans_approve");
@@ -232,6 +232,7 @@ public class RuleEngineTests
         }
 
         episode.OverallQuality = overall;
+        episode.Score = overall * 20; // v0.19：作品评价读单话分；×20 ≈ 质量 overall 对应的分数（基准约 600～700）
         episode.ForcedDelivery = forced;
         episode.QualitySettled = true;
     }

@@ -17,7 +17,8 @@ public class GoldenFingerprintTests
     // v0.7：事件系统每周消耗 EventRng 抽触发、快照新增事件字段与作品评价 → Rng 与 Snapshot 变更；曲线不变。
     // v0.8：话型卡 ID 带命名空间、快照新增角色 / 演员表 / 观众印象 → 仅 Snapshot 变更；
     //       Rng 不变（人气不抽随机数；粉丝呼声在此场景没有候选，不抽 EventRng），曲线不变。
-    private const string ExpectedRng = "dc3ec800b22b858005ff39421734a4e282a9fb01c36a5e78ace1e63455e90163";
+    // v0.19：分数体系（技能分值、相对质量、因子层）改变了质量 → 崩坏判定与事件触发随之变化 → rng、snapshot 变更；曲线不变。
+    private const string ExpectedRng = "4d2965ddd9f9faacd8e967e1c91fbd48d505871fc8b6bd0a8849a339672ba0b2";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -25,7 +26,7 @@ public class GoldenFingerprintTests
     // v0.13：只有 SchemaVersion 8 → 9（外包字段为空时不写进快照，其余内容逐字节相同）。
     // v0.16：SchemaVersion 11 → 12、快照新增 WorldSeed；角色周边让完结收益变化（纪子 / 学姐 2 星）。
     //       rng、curves 不变（此场景不签声优，谈判以外不抽随机数）。
-    private const string ExpectedSnapshot = "d0394f6768201aaea21de96f2d0bdcb5448272979c372214bfa3518f20db30ca";
+    private const string ExpectedSnapshot = "7e2e306b1af07ec68f1c1c159b0daa585f92f68532a1dcbeb499830d3db58393";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

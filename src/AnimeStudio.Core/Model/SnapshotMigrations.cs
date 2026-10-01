@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -68,6 +68,9 @@ public static class SnapshotMigrations
                     break;
                 case 11:
                     MigrateV11ToV12(snapshot);
+                    break;
+                case 12:
+                    MigrateV12ToV13(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -377,5 +380,76 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 12;
+    }
+
+    /// <summary>
+    /// v12（v0.18）→ v13（v0.19 分数体系）：旧的质量是技能加权平均（0～100），按 v0.19 默认技能分值曲线（固化在这里，
+    /// 不随 balance.json 改动）换成分数：已完工工序 Score、已结算话的 DimensionScores / Score、已完结作品的 Score。
+    /// 旧的质量字段保留原值（读档后这些已结算的数字不会重算）；作品 Benchmark 取 v0.19 默认基准。是近似换算。
+    /// </summary>
+    private static void MigrateV12ToV13(GameSnapshot snapshot)
+    {
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            long sum = 0;
+            int count = 0;
+            foreach (Episode episode in work.Episodes)
+            {
+                foreach (ProcessState process in episode.Processes)
+                {
+                    if (process.IsCompleted && process.Score == 0)
+                    {
+                        process.Score = V13SkillValue(process.Quality);
+                    }
+                }
+
+                if (episode.QualitySettled && episode.Quality.Count > 0 && episode.DimensionScores.Count == 0)
+                {
+                    foreach (int q in episode.Quality)
+                    {
+                        episode.DimensionScores.Add(V13SkillValue(q));
+                    }
+
+                    episode.Score = V13SkillValue(episode.OverallQuality);
+                }
+
+                if (episode.EpisodeNo > 0 && episode.Quality.Count > 0)
+                {
+                    sum += episode.Score;
+                    count++;
+                }
+            }
+
+            if (work.Evaluated && work.Score == 0)
+            {
+                work.Score = count == 0 ? 0 : (int)(sum / count);
+                work.Benchmark = V13DefaultBenchmark;
+            }
+        }
+
+        snapshot.SchemaVersion = 13;
+    }
+
+    private const int V13DefaultBenchmark = 650;
+
+    /// <summary>v0.19 默认技能分值曲线（0→0，40→300，60→600，80→1000，100→1500）。</summary>
+    private static int V13SkillValue(int skill)
+    {
+        int[] xs = { 0, 40, 60, 80, 100 };
+        int[] ys = { 0, 300, 600, 1000, 1500 };
+        if (skill <= 0)
+        {
+            return 0;
+        }
+
+        for (int i = 1; i < xs.Length; i++)
+        {
+            if (skill <= xs[i])
+            {
+                return ys[i - 1] + (skill - xs[i - 1]) * (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]);
+            }
+        }
+
+        return ys[ys.Length - 1];
     }
 }

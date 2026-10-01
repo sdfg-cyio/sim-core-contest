@@ -137,12 +137,14 @@ public class VoiceTests
         Character leadVoiced = voicedState.GetCharacter(voiced.Cast[0].CharacterId)!;
         Assert.True(leadVoiced.Popularity > leadPlain.Popularity + 50, $"{leadPlain.Popularity} → {leadVoiced.Popularity}");
 
-        // 正常交片的话：配音质量 = 主角声优演技（天城 88），高于外包默认 50。（强行交片的高潮回配音还没开工，不能用来检查。）
+        // v0.19：声优演技进表演层（不再等于声音维度）。同一话：制作分相同，一线声优让单话分和评价都明显更高。
         Episode normal = voiced.Episodes.Find(e => e.EpisodeNo == 1)!;
+        Episode normalPlain = plain.Episodes.Find(e => e.EpisodeNo == 1)!;
         Assert.False(normal.ForcedDelivery);
-        int soundIndex = Dimensions.All.ToList().IndexOf(Dimensions.Sound);
-        Assert.Equal(88, normal.Quality[soundIndex]);
-        Assert.Equal(50, plain.Episodes.Find(e => e.EpisodeNo == 1)!.Quality[soundIndex]);
+        Assert.Equal(normalPlain.CraftScore, normal.CraftScore);
+        Assert.True(normal.ScoreFactors.Exists(f => f.Layer == ScoreLayers.Performance && f.Value > 0));
+        Assert.True(normal.Score > normalPlain.Score * 12 / 10, $"{normalPlain.Score} → {normal.Score}");
+        Assert.True(voiced.Evaluation >= plain.Evaluation + 10, $"评价 {plain.Evaluation} → {voiced.Evaluation}");
         Assert.True(voiced.Cost > plain.Cost);
         Assert.True(VoiceSystem.GetState(voicedState, "amagi-makoto", false)!.Fame > Va(voicedState, "amagi-makoto").Fame);
     }

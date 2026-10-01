@@ -71,8 +71,20 @@ public sealed class Episode
     /// <summary>五维质量（0～100），按 Dimensions.All 顺序：剧本/演出/作画/美术/声音。交片时结算；未结算或总集篇为空。</summary>
     public List<int> Quality { get; } = new();
 
-    /// <summary>总质量（0～100）= 话型维度权重加权平均，扣除强行/未完成惩罚。</summary>
+    /// <summary>总质量（0～100）= Rating(Score)：相对市场基准的质量（v0.19；之前是维度质量加权平均）。</summary>
     public int OverallQuality { get; set; }
+
+    /// <summary>五维分数（v0.19，不封顶），顺序同 Quality。交片时结算；未结算或总集篇为空。</summary>
+    public List<int> DimensionScores { get; } = new();
+
+    /// <summary>单话分（v0.19，不封顶）= 制作分 × Π(1 + 各层因子)。</summary>
+    public int Score { get; set; }
+
+    /// <summary>制作分（v0.19）= 五维分按话型权重平均，因子作用之前。</summary>
+    public int CraftScore { get; set; }
+
+    /// <summary>单话评分因子（v0.19，见 ScoreFactor）。</summary>
+    public List<ScoreFactor> ScoreFactors { get; } = new();
 
     /// <summary>崩坏标记：作画质量打折。</summary>
     public bool Breakdown { get; set; }

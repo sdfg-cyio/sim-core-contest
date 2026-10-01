@@ -906,8 +906,40 @@ public static partial class DataLoader
             }
         }
 
+        // v0.19 分数体系。
+        ScoreBalanceDef score = balance.Score;
+        CheckRange("score.benchmarkBase", score.BenchmarkBase, 1, 1000000);
+        CheckRange("score.benchmarkYearGrowth", score.BenchmarkYearGrowth, 0, 500);
+        CheckRange("score.rivalSwing", score.RivalSwing, 0, 500);
+        CheckRange("score.bonusRatioPerPoint", score.BonusRatioPerPoint, 0, 1000);
+        if (score.RatingCurve.Exists(p => p.Y > 100))
+        {
+            errors.Add("[balance] score.ratingCurve 的 y（质量）不能超过 100。");
+        }
+
+        var knownLayers = new List<string>(Model.ScoreLayers.Episode);
+        knownLayers.AddRange(Model.ScoreLayers.Work);
+        foreach (ScoreLayerDef layer in score.Layers)
+        {
+            if (!knownLayers.Contains(layer.Id) || layer.Min > 0 || layer.Max < 0 || layer.Min <= -1000)
+            {
+                errors.Add($"[balance] score.layers：未知层或范围不对（需要 -1000 < min ≤ 0 ≤ max）：{layer.Id} [{layer.Min}, {layer.Max}]。");
+            }
+        }
+
+        string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };
+        foreach (SlotRuleDef rule in score.SlotRules)
+        {
+            if (Array.IndexOf(positions, rule.Position) < 0)
+            {
+                errors.Add($"[balance] score.slotRules：未知位置 {rule.Position}（可用：{string.Join(" / ", positions)}）。");
+            }
+        }
+
         foreach ((List<CurvePoint> curve, string name) in new[]
                  {
+                     (score.SkillValueCurve, "score.skillValueCurve"),
+                     (score.RatingCurve, "score.ratingCurve"),
                      (voice.AskCurve, "voice.askCurve"),
                      (voice.PriceCurve, "voice.priceCurve"),
                      (voice.ActingCurve, "voice.actingCurve"),

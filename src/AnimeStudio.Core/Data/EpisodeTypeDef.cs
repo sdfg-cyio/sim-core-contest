@@ -26,4 +26,7 @@ public sealed class EpisodeTypeDef
 
     /// <summary>该话型不参与质量计算（总集篇）。允许维度权重全 0，W4 归一化时跳过。</summary>
     public bool NoQuality { get; set; }
+
+    /// <summary>表演权重‰（v0.19）：声优表演因子乘这个值。角色回 / 关系回 / 高潮回高，日常 / 战斗低，总集篇 0。</summary>
+    public int PerformanceWeight { get; set; } = 1000;
 }

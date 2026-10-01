@@ -31,6 +31,18 @@ public sealed class AnimeWork
     /// <summary>综合评价 0～100（见 WorkEvaluationSystem）。</summary>
     public int Evaluation { get; set; }
 
+    /// <summary>作品分（v0.19）= 正片单话分均值；完结时写入。</summary>
+    public int Score { get; set; }
+
+    /// <summary>完结时这部作品的市场基准分（v0.19，结算界面「作品分 ÷ 基准」）。</summary>
+    public int Benchmark { get; set; }
+
+    /// <summary>汇总分（v0.19）= 各话单话分按峰终权重平均，作品因子作用之前。</summary>
+    public int AggregateScore { get; set; }
+
+    /// <summary>作品评分因子（v0.19，见 ScoreFactor）。</summary>
+    public List<ScoreFactor> ScoreFactors { get; } = new();
+
     /// <summary>作画稳定度 0～100（作品属性，各话作画质量越平稳越高）。</summary>
     public int AnimationStability { get; set; }
 

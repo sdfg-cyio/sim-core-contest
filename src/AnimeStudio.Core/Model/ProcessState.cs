@@ -31,6 +31,9 @@ public sealed class ProcessState
     /// <summary>工序质量 0～100，完工时由 QualitySystem.ProcessQuality 写入（一次）；未完工为 0。</summary>
     public int Quality { get; set; }
 
+    /// <summary>工序分数（v0.19，不封顶），完工时与 Quality 一起写入；Quality = 它相对市场基准的 0～100 质量。</summary>
+    public int Score { get; set; }
+
     /// <summary>待叠加的质量加成（v0.7 事件 process.bonus，返修中时暂存，完工写质量时叠加并清零）。</summary>
     public int PendingQualityBonus { get; set; }
 

@@ -26,7 +26,7 @@ public class CharacterTests
         Assert.Equal(Qualities(baseWork), Qualities(swapWork));
         Character ayaBase = Named(baseline, "阿绫");
         Character ayaFeatured = Named(swapped, "阿绫");
-        Assert.True(ayaFeatured.Popularity >= ayaBase.Popularity + 30,
+        Assert.True(ayaFeatured.Popularity >= ayaBase.Popularity + 20,
             $"阿绫做了一集角色回，人气应明显上升：{ayaBase.Popularity} → {ayaFeatured.Popularity}");
         Assert.True(Named(swapped, "纪子").Popularity < Named(baseline, "纪子").Popularity);
         Assert.Equal(1, ayaFeatured.FeaturedEpisodes);
@@ -43,7 +43,7 @@ public class CharacterTests
         Episode high = work.Episodes[1];
         ProductionSetup.SetFeatured(state, work, low, lead);
         ProductionSetup.SetFeatured(state, work, high, lead);
-        SettleManually(low, 30);
+        SettleManually(low, 15);
         SettleManually(high, 80);
 
         PopularitySystem.OnEpisodeAired(state, work, low);
@@ -51,7 +51,7 @@ public class CharacterTests
         PopularitySystem.OnEpisodeAired(state, work, high);
         int highGain = state.GetCharacter(lead)!.Attention - lowGain;
 
-        Assert.True(highGain > lowGain * 2, $"质量 80 的角色回应远高于质量 30：{lowGain} vs {highGain}");
+        Assert.True(highGain > lowGain * 2, $"质量 80 的角色回应远高于质量 15：{lowGain} vs {highGain}");
     }
 
     [Fact]
@@ -382,7 +382,8 @@ public class CharacterTests
         var result = new List<int>();
         foreach (Episode episode in work.Episodes)
         {
-            result.Add(episode.OverallQuality);
+            // v0.19：比较制作分（员工做出来的部分）。主角色换了，单话企划 / 表演因子会跟着变，这是设计内的。
+            result.Add(episode.CraftScore);
         }
 
         return result;

@@ -140,7 +140,15 @@ public class CommentTests
         Episode broken = work.Episodes.Find(e => e.EpisodeId == backlash.EpisodeId)!;
         Assert.True(broken.Breakdown);
         Assert.Equal(broken.ForcedDelivery || broken.Unfinished ? "schedule" : "staffing", backlash.Cause);
-        Assert.Contains(state.IncidentLog, i => i.IncidentId == "core:platform_push" && i.Cause == "staffing");
+    }
+
+    /// <summary>v0.19：连播好评（平台推荐）要质量真的好——签了中坚声优的标准季会触发，追溯到人员配置。</summary>
+    [Fact]
+    public void GoodSeason_TriggersPlatformPush()
+    {
+        (GameState state, AnimeWork _) = RunSeason(ScenarioSetup.AddStandardTeam, ScenarioSetup.StandardPreweeks,
+            s => ScenarioSetup.CastVoices(s, s.Works[0], "mid", 1000));
+        Assert.Contains(state.IncidentLog.Concat(state.PendingIncidents), i => i.IncidentId == "core:platform_push" && i.Cause == "staffing");
     }
 
     [Fact]

@@ -54,7 +54,7 @@ public static class WorkEvaluationSystem
             }
         }
 
-        Evaluate(state.Data.Balance, work);
+        Evaluate(state, work);
         state.PendingEvents.Add(new WorkEvaluatedEvent(
             state.WeekIndex, work.Id, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
         AudienceSystem.Generate(state, work);
@@ -62,15 +62,36 @@ public static class WorkEvaluationSystem
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
     }
 
-    /// <summary>计算并写入评价字段（纯函数式，不看播出状态）。测试可直接调用。</summary>
-    public static void Evaluate(BalanceDef balance, AnimeWork work)
+    /// <summary>
+    /// 计算并写入评价字段（不看播出状态）。测试可直接调用。
+    /// v0.19（score 段启用）：作品分 = 汇总分（峰终权重）× (1 + 作品企划) × (1 + 整体修正)，评价 = Rating(作品分 ÷ 基准)。
+    /// 旧口径：v0.7 公式（关键话加权 − 最差话 − 作画波动 − 软规则，0～100）。
+    /// </summary>
+    public static void Evaluate(GameState state, AnimeWork work)
     {
+        BalanceDef balance = state.Data.Balance;
         List<Episode> regular = RegularEpisodes(work);
 
         work.SoftRuleIds.Clear();
         work.SoftRuleIds.AddRange(SoftRules(work, regular));
         work.AnimationStability = AnimationStability(balance, regular);
-        work.Evaluation = Score(balance, regular, work.AnimationStability, work.SoftRuleIds.Count);
+        work.Benchmark = QualitySystem.Benchmark(state, work);
+        work.ScoreFactors.Clear();
+        var scored = regular.FindAll(e => e.Quality.Count > 0);
+        if (balance.Score.Enabled)
+        {
+            work.AggregateScore = ScoreSystem.Aggregate(balance.Score, scored);
+            ScoreSystem.WorkFactors(state, work, scored, work.AnimationStability, work.SoftRuleIds, work.ScoreFactors);
+            work.Score = ScoreSystem.Apply(balance.Score, work.AggregateScore, work.ScoreFactors, ScoreLayers.Work);
+            work.Evaluation = scored.Count == 0 ? 0 : QualitySystem.Rating(balance, work.Score, work.Benchmark);
+        }
+        else
+        {
+            work.Evaluation = Score(balance, regular, work.AnimationStability, work.SoftRuleIds.Count);
+            work.AggregateScore = work.Evaluation;
+            work.Score = work.Evaluation;
+        }
+
         work.Evaluated = true;
     }
 
