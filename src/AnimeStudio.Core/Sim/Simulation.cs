@@ -66,4 +66,28 @@ public sealed class Simulation
         command.Apply(State);
         State.CommandLog.Add(new CommandLogEntry(State.WeekIndex, command));
     }
+
+    /// <summary>
+    /// UI 用（v0.17）：应用命令，被拒绝时返回原因而不是抛异常（null = 接受）。
+    /// 各命令都在改状态前校验，拒绝的命令不进日志。
+    /// </summary>
+    public string? TryApplyCommand(Command command)
+    {
+        try
+        {
+            ApplyCommand(command);
+            return null;
+        }
+        catch (ArgumentException e)
+        {
+            return e.Message;
+        }
+        catch (InvalidOperationException e)
+        {
+            return e.Message;
+        }
+    }
+
+    /// <summary>本周推进是否被未决落下事项挡住（UI 据此禁用「下一周」并弹出三选一）。</summary>
+    public bool CanAdvance => State.PendingDecisions.Count == 0;
 }

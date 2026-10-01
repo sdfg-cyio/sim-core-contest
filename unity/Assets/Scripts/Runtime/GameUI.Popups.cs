@@ -1,0 +1,182 @@
+using System.Linq;
+using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using UnityEngine.UIElements;
+using static AnimeStudio.Unity.UiKit;
+
+namespace AnimeStudio.Unity
+{
+    /// <summary>弹窗：落下三选一 → 事件 → 完结结算 → 播出卡（按这个优先级一次只弹一个）。</summary>
+    public sealed partial class GameUI
+    {
+        private string _sequelTitle = string.Empty;
+
+        private VisualElement? BuildOverlay()
+        {
+            GameState s = _session.State;
+            VisualElement? modal = null;
+            if (s.PendingDecisions.Count > 0)
+            {
+                modal = BuildDecision(s, s.PendingDecisions[0]);
+            }
+            else if (_session.NextIncident() is PendingIncident incident)
+            {
+                modal = BuildIncident(s, incident);
+            }
+            else if (_session.EvaluatedQueue.Count > 0)
+            {
+                modal = BuildEvaluation(s, _session.EvaluatedQueue[0]);
+            }
+            else if (_session.ShowAiringCards && _session.AiredQueue.Count > 0)
+            {
+                modal = BuildAired(s, _session.AiredQueue[0]);
+            }
+
+            if (modal == null)
+            {
+                return null;
+            }
+
+            VisualElement overlay = El("overlay");
+            overlay.Add(modal);
+            return overlay;
+        }
+
+        private VisualElement BuildDecision(GameState s, PendingDecision d)
+        {
+            VisualElement m = El("modal");
+            CardSystem.TryFind(s, d.EpisodeId, out AnimeWork work, out Episode ep);
+            m.Add(Label($"▲ 《{work?.Title}》第 {ep?.EpisodeNo} 话来不及了", "modal-title"));
+            m.Add(Label($"交片这周只完成了 {EventText.Pct(d.Completion)}（要 70% 才能交）。怎么办？", "wrap-text"));
+            void Choose(DropOption option)
+            {
+                _session.Apply(new ResolveDeadlineCommand { DecisionId = d.Id, Option = option });
+                Refresh();
+            }
+
+            m.Add(Button("延期一周：这周播特番，本话和之后各话都往后推一周", () => Choose(DropOption.Delay), "choice"));
+            m.Add(Button("插总集篇：总集篇顶上这个档，本话继续做", () => Choose(DropOption.Recap), "choice"));
+            m.Add(Button("硬播未完成版：按时播，但质量和口碑会很难看", () => Choose(DropOption.Unfinished), "choice"));
+            return m;
+        }
+
+        private VisualElement BuildIncident(GameState s, PendingIncident p)
+        {
+            VisualElement m = El("modal");
+            IncidentDef? def = s.Data.GetIncident(p.IncidentId);
+            m.Add(Label($"【事件】{def?.Name ?? p.IncidentId}", "modal-title"));
+            m.Add(Label(p.Reason, "wrap-text"));
+            if (p.Cause.Length > 0)
+            {
+                m.Add(Label($"起因：{p.Cause}", "dim", "small"));
+            }
+
+            foreach (IncidentChoiceDef choice in def?.Choices ?? new System.Collections.Generic.List<IncidentChoiceDef>())
+            {
+                string cid = choice.Id;
+                string tag = cid == def!.Default ? "（默认）" : "";
+                m.Add(Button($"{choice.Name}{tag}：{EffectText.DescribeAll(choice.Effects)}", () =>
+                {
+                    _session.Apply(new ResolveIncidentCommand { IncidentId = p.Id, ChoiceId = cid });
+                    Refresh();
+                }, "choice"));
+            }
+
+            m.Add(Button("稍后处理（下周自动按默认选项）", () => { _session.DeferredIncidents.Add(p.Id); Refresh(); }));
+            return m;
+        }
+
+        private VisualElement BuildEvaluation(GameState s, int workId)
+        {
+            VisualElement m = El("modal");
+            AnimeWork? work = _session.GetWork(workId);
+            if (work == null)
+            {
+                _session.EvaluatedQueue.RemoveAt(0);
+                return m;
+            }
+
+            m.Add(Label($"【完结】《{work.Title}》完结", "modal-title"));
+            VisualElement top = Row();
+            top.Add(Label(EventText.Grade(work.Evaluation), "grade"));
+            VisualElement info = Col();
+            info.Add(Label($"综合评价 {work.Evaluation} · 作画稳定度 {work.AnimationStability}"));
+            info.Add(Label($"成本 {work.Cost}万 · 收入 {work.Revenue}万 · 完结收益 {work.CompletionRevenueTotal}万（分期到账）"));
+            info.Add(Label($"预计利润 {EconomySystem.ProjectedProfit(work)}万", EconomySystem.ProjectedProfit(work) >= 0 ? "good" : "bad"));
+            top.Add(info);
+            m.Add(top);
+
+            m.Add(Label("观众印象", "panel-title"));
+            foreach (AudienceNote n in work.Impressions) m.Add(Label("★ " + AudienceSystem.Render(s, n), "wrap-text"));
+            m.Add(Label("期待清单", "panel-title"));
+            foreach (AudienceNote n in work.Expectations) m.Add(Label("◆ " + AudienceSystem.Render(s, n), "wrap-text"));
+            m.Add(Label("角色人气", "panel-title"));
+            foreach (Character c in PopularitySystem.RankCast(s, work).Take(4))
+            {
+                m.Add(Label($"{c.Name} {Stars(StarRatings.Character(s.Data.Balance, c))} 人气 {c.Popularity}"));
+            }
+
+            if (_sequelTitle.Length == 0) _sequelTitle = work.Title + " 第二季";
+            VisualElement act = Row();
+            act.style.marginTop = 10;
+            TextField title = Text("续作名", _sequelTitle, v => _sequelTitle = v);
+            title.style.width = 330;
+            act.Add(title);
+            act.Add(Button("做第二季", () =>
+            {
+                if (_session.Apply(new CreateSequelCommand { PrequelWorkId = work.Id, Title = _sequelTitle.Trim(), Preweeks = NewGame.SuggestedPreweeks(_session.StartType) }) == null)
+                {
+                    _session.EvaluatedQueue.RemoveAt(0);
+                    _sequelTitle = string.Empty;
+                    _boardWorkId = s.Works[s.Works.Count - 1].Id;
+                    Go(Page.Board);
+                    return;
+                }
+
+                Refresh();
+            }, "primary"));
+            act.Add(Button("回到工作室", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; Go(Page.Dashboard); }));
+            m.Add(act);
+            m.Add(Label("续作沿用角色和题材，声优要重新谈（换人粉丝会不满）。", "dim", "small"));
+            return m;
+        }
+
+        private VisualElement BuildAired(GameState s, int episodeId)
+        {
+            VisualElement m = El("modal");
+            if (!CardSystem.TryFind(s, episodeId, out AnimeWork work, out Episode ep))
+            {
+                _session.AiredQueue.RemoveAt(0);
+                return m;
+            }
+
+            string name = ep.EpisodeNo == 0 ? "总集篇" : $"第 {ep.EpisodeNo} 话「{EventText.TypeName(s, ep.EpisodeTypeId)}」";
+            m.Add(Label($"【播出】《{work.Title}》{name} 播出了", "modal-title"));
+            if (ep.QualitySettled && ep.Quality.Count == 5)
+            {
+                m.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}" +
+                    (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
+            }
+
+            string ranking = string.Join("  ", PopularitySystem.RankCast(s, work).Take(3).Select((c, i) => $"{i + 1}.{c.Name} {c.Popularity}"));
+            m.Add(Label("人气：" + ranking, "dim"));
+            CommentFeed feed = CommentGenerator.ForEpisode(s, work, ep);
+            foreach (Comment c in feed.Danmaku.Take(2)) m.Add(Label("弹幕：" + c.Text, "danmaku"));
+            foreach (Comment c in feed.Comments.Take(2)) m.Add(Label($"▲{c.Likes} {c.Text}", "comment"));
+
+            VisualElement act = Row();
+            act.style.marginTop = 10;
+            act.Add(Button("去 cilicili 看看", () => { _session.AiredQueue.RemoveAt(0); _ciliWorkId = work.Id; _ciliEpisodeId = ep.EpisodeId; Go(Page.Cilicili); }));
+            act.Add(Button("关闭", () => { _session.AiredQueue.RemoveAt(0); Refresh(); }, "primary"));
+            if (_session.AiredQueue.Count > 1)
+            {
+                act.Add(Button($"全部关闭（{_session.AiredQueue.Count}）", () => { _session.AiredQueue.Clear(); Refresh(); }));
+            }
+
+            m.Add(act);
+            return m;
+        }
+    }
+}

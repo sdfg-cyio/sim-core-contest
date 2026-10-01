@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using AnimeStudio.Core.Model;
+using UnityEngine.UIElements;
+
+namespace AnimeStudio.Unity
+{
+    /// <summary>
+    /// 点击测试（exe 加 -uitest 报告文件）：按按钮上的文字找到真实按钮并点击，走一遍从开局到续作的主流程，
+    /// 每一步检查 Core 状态有没有按预期变化。验证的是界面接线（按钮 → Command），数值规则由 Core 单元测试负责。
+    /// </summary>
+    public sealed partial class GameUI
+    {
+        private readonly List<string> _smoke = new List<string>();
+        private int _smokeFail;
+
+        public int RunClickTest(string reportFile)
+        {
+            try
+            {
+                ClickFlow();
+            }
+            catch (Exception e)
+            {
+                Check(false, "异常：" + e);
+            }
+
+            _smoke.Add($"== 合计：{_smoke.Count} 项，失败 {_smokeFail} 项");
+            File.WriteAllLines(reportFile, _smoke);
+            return _smokeFail;
+        }
+
+        private void ClickFlow()
+        {
+            GameSession.SavePath = Path.Combine(Path.GetTempPath(), "acgn-uitest-save.json");
+            Refresh();
+            Click("开始！");
+            Check(_session.Started && _session.State.Employees.Count == 19, "开局：标准工作室 19 人");
+
+            Click("企划");
+            Click("试跑预测");
+            Check(_plan?.Forecast != null, "企划：试跑预测有结果");
+            Click("开工！");
+            Check(_session.State.Works.Count == 1 && _page == Page.Board, "企划：开工后建好作品并跳到看板");
+            AnimeWork work = _session.State.Works[0];
+
+            Episode ep10 = work.Episodes.First(e => e.EpisodeNo == 10);
+            _boardEpisodeId = ep10.EpisodeId;
+            Refresh();
+            DropdownField type = Find<DropdownField>(d => d.label == "话型");
+            type.value = "泳装回";
+            Click("换卡");
+            Check(ep10.EpisodeTypeId == "core:swimsuit", "看板：第 10 话换成泳装回");
+
+            VisualElement row = Find<Label>(l => l.text == "作画" && l.ClassListContains("cell") && l.parent.Q<DropdownField>() != null).parent;
+            DropdownField outsource = row.Q<DropdownField>();
+            outsource.index = 1;
+            ClickIn(row, "应用");
+            Check(work.Outsourcing.Any(o => o.ProcessId == "animation"), "看板：作画外包已设置");
+
+            Click("声优");
+            Click("选角");
+            string rookie = _session.Data.VoiceActors.OrderBy(v => v.Fame).First().Id;
+            _voiceActorId = rookie;
+            _offerPermille = 1300;
+            Refresh();
+            int logBefore = _session.Log.Count;
+            Click("开谈");
+            Check(_session.Log.Skip(logBefore).Any(l => l.Text.Contains("【声优】")), "声优：谈判有结果消息");
+
+            Click("专业部门");
+            Click("+ 作画部");
+            Team dept = _session.State.Teams.Last();
+            Check(dept.IsDepartment, "部门：新建作画部");
+            Click("团队");
+            foreach (Employee e in _session.State.Employees.Where(e => e.JobId == "key-animator").Take(2).ToList())
+            {
+                VisualElement member = Find<Label>(l => l.text == e.Name && l.ClassListContains("cell")).parent;
+                member.Q<DropdownField>(className: "no-label").value = dept.Name;
+            }
+
+            Check(_session.State.Employees.Count(e => e.TeamId == dept.Id) == 2, "团队：两名原画调进作画部");
+
+            Click("专业部门");
+            Find<Toggle>(t => t.label == "12").value = true;
+            Click("下单", enabledOnly: true);
+            Check(_session.State.DepartmentJobs.Count == 1, "部门：下单一个工程包");
+
+            Click("存档");
+            int week = _session.State.WeekIndex;
+            Click("读档");
+            Check(_session.State.WeekIndex == week && _session.State.Works.Count == 1, "存档 / 读档：周数与作品一致");
+
+            PlayToSequel();
+
+            foreach ((Page page, string name) in NavItems)
+            {
+                Click(name);
+                Check(_page == page, $"导航：{name}");
+            }
+        }
+
+        /// <summary>一路「播到有事」，见到弹窗就点第一个选项，直到完结并做第二季。</summary>
+        private void PlayToSequel()
+        {
+            int popups = 0;
+            for (int guard = 0; guard < 400 && _session.State.Works.Count < 2; guard++)
+            {
+                Refresh();
+                if (_session.State.PendingDecisions.Count > 0) { Click("延期一周", prefix: true); popups++; continue; }
+                if (_session.NextIncident() != null) { ClickFirst("choice"); popups++; continue; }
+                if (_session.EvaluatedQueue.Count > 0) { Click("做第二季"); continue; }
+                if (_session.ShowAiringCards && _session.AiredQueue.Count > 0) { Click("关闭"); popups++; continue; }
+                Click("播到有事 ▶▶");
+            }
+
+            Check(_session.State.Works[0].Evaluated, $"播出：第一部完结（处理弹窗 {popups} 个）");
+            Check(_session.State.Works.Count == 2 && _session.State.Works[1].Cast.Count == _session.State.Works[0].Cast.Count, "结算：做第二季，演员表沿用");
+        }
+
+        private void Check(bool ok, string what)
+        {
+            _smoke.Add((ok ? "通过  " : "失败  ") + what);
+            if (!ok) _smokeFail++;
+        }
+
+        private T Find<T>(Func<T, bool> match) where T : VisualElement =>
+            _root.Query<T>().ToList().FirstOrDefault(match) ?? throw new InvalidOperationException($"找不到控件 {typeof(T).Name}");
+
+        private void Click(string text, bool enabledOnly = false, bool prefix = false)
+        {
+            Button? b = _root.Query<Button>().ToList().FirstOrDefault(x =>
+                (prefix ? x.text.StartsWith(text) : x.text == text) && (!enabledOnly || x.enabledInHierarchy));
+            Invoke(b, text);
+        }
+
+        private void ClickIn(VisualElement scope, string text) => Invoke(scope.Query<Button>().ToList().FirstOrDefault(x => x.text == text), text);
+
+        private void ClickFirst(string cls) => Invoke(_root.Query<Button>(className: cls).ToList().FirstOrDefault(), "." + cls);
+
+        private void Invoke(Button? b, string text)
+        {
+            if (b?.userData is Action action)
+            {
+                action();
+                return;
+            }
+
+            throw new InvalidOperationException($"找不到按钮「{text}」");
+        }
+    }
+}

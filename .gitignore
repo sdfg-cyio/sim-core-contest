@@ -19,3 +19,13 @@ MemoryCaptures/
 # Unity 生成的解决方案与工程文件不入库
 AnimeStudio.Unity/*.sln
 AnimeStudio.Unity/*.csproj
+
+# Unity 工程（v0.17）：Core DLL 与数据由 unity/sync-core.sh 生成，不入库
+unity/Assets/Plugins/AnimeStudio/
+unity/Assets/Plugins/AnimeStudio.meta
+unity/Assets/StreamingAssets/data/
+unity/Assets/StreamingAssets/data.meta
+unity/[Ll]ogs/
+unity/*.sln
+unity/*.csproj
+unity/smoke/

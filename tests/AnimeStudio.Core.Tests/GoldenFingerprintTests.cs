@@ -1,9 +1,5 @@
-using System.Collections.Generic;
-using System.Security.Cryptography;
-using System.Text;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
-using Newtonsoft.Json;
 using Xunit;
 
 namespace AnimeStudio.Core.Tests;
@@ -34,90 +30,11 @@ public class GoldenFingerprintTests
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
     {
-        GameState state = RunGoldenScenario();
+        // v0.17：场景与算法抽到 Core 的 GoldenScenario，Console 与 Unity 冒烟共用。
+        Fingerprints fp = GoldenScenario.Compute(GoldenScenario.Run(TestEnv.LoadRealData()));
 
-        Assert.Equal(ExpectedCurves, CurveFingerprint(state));
-        Assert.Equal(ExpectedRng, RngFingerprint(state));
-        Assert.Equal(ExpectedSnapshot, Sha256(JsonConvert.SerializeObject(state.Capture())));
-    }
-
-    /// <summary>与 Console 主循环一致：每周推进后按 Delay 决断全部待决，全部播完即停。</summary>
-    private static GameState RunGoldenScenario()
-    {
-        const int preweeks = 12;
-        var state = new GameState(2003, 20260926UL, TestEnv.LoadRealData());
-        var sim = new Simulation(state);
-        ScenarioSetup.AddMinimumTeam(state);
-        AnimeWork work = ScenarioSetup.CreateSeason(state, "放学后，霸王龙在天台等我", preweeks);
-
-        for (int i = 0; i < preweeks + 80; i++)
-        {
-            sim.AdvanceWeek();
-            state.PendingEvents.Clear();
-            while (state.PendingDecisions.Count > 0)
-            {
-                sim.ApplyCommand(new ResolveDeadlineCommand
-                {
-                    DecisionId = state.PendingDecisions[0].Id,
-                    Option = DropOption.Delay,
-                });
-            }
-
-            if (AllAired(work))
-            {
-                break;
-            }
-        }
-
-        return state;
-    }
-
-    private static string RngFingerprint(GameState state) => Sha256(JsonConvert.SerializeObject(new
-    {
-        pipeline = state.PipelineRng.Capture(),
-        events = state.EventRng.Capture(),
-        content = state.ContentRng.Capture(),
-    }));
-
-    private static string CurveFingerprint(GameState state)
-    {
-        var probes = new List<int>();
-        for (int x = 0; x <= 1600; x += 100)
-        {
-            probes.Add(Capacity.Interpolate(state.Data.Balance.SpeedCurve, x));
-        }
-
-        for (int x = 0; x <= 1000; x += 100)
-        {
-            probes.Add(Capacity.Interpolate(state.Data.Balance.FatigueCurve, x));
-        }
-
-        return Sha256(string.Join(",", probes));
-    }
-
-    private static bool AllAired(AnimeWork work)
-    {
-        foreach (Episode episode in work.Episodes)
-        {
-            if (episode.DeliveryStatus != DeliveryStatus.Aired)
-            {
-                return false;
-            }
-        }
-
-        return work.Episodes.Count > 0;
-    }
-
-    private static string Sha256(string text)
-    {
-        using SHA256 sha = SHA256.Create();
-        byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
-        var builder = new StringBuilder(hash.Length * 2);
-        foreach (byte b in hash)
-        {
-            builder.Append(b.ToString("x2"));
-        }
-
-        return builder.ToString();
+        Assert.Equal(ExpectedCurves, fp.Curves);
+        Assert.Equal(ExpectedRng, fp.Rng);
+        Assert.Equal(ExpectedSnapshot, fp.Snapshot);
     }
 }

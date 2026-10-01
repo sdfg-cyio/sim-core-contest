@@ -425,3 +425,169 @@ public sealed class SetTeamLeaderCommand : Command
         team.LeaderId = EmployeeId;
     }
 }
+
+/// <summary>立项时的一名角色（v0.17）：纯数据，命令里不持角色引用。</summary>
+public sealed class CastSpec
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string ArchetypeId { get; set; } = string.Empty;
+
+    public CastRole Role { get; set; }
+}
+
+/// <summary>
+/// 立项（v0.17，W9 企划界面用）：一次性建好作品、题材、演员表与系列构成并定档、交给团队。
+/// 先整体校验、再改状态——校验失败时状态不受影响。主角色按 ScenarioSetup.AssignFeatured 默认轮换，
+/// 锁卡前可用 swap-card 调整。AirStartWeekIndex 必须晚于当前周（未开工的周才能定档）。
+/// </summary>
+public sealed class CreateWorkCommand : Command
+{
+    public string Title { get; set; } = string.Empty;
+
+    public string[] ElementIds { get; set; } = new string[0];
+
+    public CastSpec[] Cast { get; set; } = new CastSpec[0];
+
+    public string[] EpisodeTypeIds { get; set; } = new string[0];
+
+    public int AirStartWeekIndex { get; set; }
+
+    public int TeamId { get; set; } = Team.StartingTeamId;
+
+    public override string Name => "create-work";
+
+    public static string? Validate(GameState state, CreateWorkCommand c)
+    {
+        if (string.IsNullOrWhiteSpace(c.Title))
+        {
+            return "作品名不能为空。";
+        }
+
+        if (state.Works.Any(w => w.Title == c.Title))
+        {
+            return $"已经有一部《{c.Title}》了。";
+        }
+
+        foreach (string elementId in c.ElementIds)
+        {
+            if (state.Data.GetElement(elementId) is null)
+            {
+                return $"题材不存在：{elementId}";
+            }
+        }
+
+        if (c.ElementIds.Distinct().Count() != c.ElementIds.Length)
+        {
+            return "题材重复。";
+        }
+
+        if (c.Cast.Count(m => m.Role == CastRole.Lead) != 1)
+        {
+            return "需要正好一名主角。";
+        }
+
+        foreach (CastSpec member in c.Cast)
+        {
+            if (string.IsNullOrWhiteSpace(member.Name))
+            {
+                return "角色名不能为空。";
+            }
+
+            if (state.Data.GetArchetype(member.ArchetypeId) is null)
+            {
+                return $"角色原型不存在：{member.ArchetypeId}";
+            }
+        }
+
+        if (c.Cast.Select(m => m.Name).Distinct().Count() != c.Cast.Length)
+        {
+            return "角色重名。";
+        }
+
+        if (c.EpisodeTypeIds.Length == 0)
+        {
+            return "至少需要一话。";
+        }
+
+        foreach (string typeId in c.EpisodeTypeIds)
+        {
+            if (state.Data.GetEpisodeType(typeId) is null)
+            {
+                return $"话型卡不存在：{typeId}";
+            }
+        }
+
+        if (c.AirStartWeekIndex <= state.WeekIndex)
+        {
+            return $"开播周 W{c.AirStartWeekIndex} 必须晚于本周 W{state.WeekIndex}。";
+        }
+
+        Team? team = state.GetTeam(c.TeamId);
+        if (c.TeamId != Team.NoTeam && team is null)
+        {
+            return $"团队不存在：{c.TeamId}";
+        }
+
+        if (team is not null && team.IsDepartment)
+        {
+            return $"{team.Name} 是专业部门，不接整部作品。";
+        }
+
+        return null;
+    }
+
+    public override void Apply(GameState state)
+    {
+        string? error = Validate(state, this);
+        if (error is not null)
+        {
+            throw new ArgumentException(error);
+        }
+
+        AnimeWork work = ProductionSetup.CreateWork(state, Title, AirStartWeekIndex, EpisodeTypeIds);
+        work.TeamId = TeamId;
+        work.ElementIds.AddRange(ElementIds);
+        foreach (CastSpec member in Cast)
+        {
+            Character character = state.AddCharacter(member.Name, member.ArchetypeId);
+            ProductionSetup.AddToCast(state, work, character.Id, member.Role);
+        }
+
+        ScenarioSetup.AssignFeatured(state, work);
+    }
+}
+
+/// <summary>做续作（v0.17，结算界面「做第二季」）：包装 ScenarioSetup.CreateSequel。声优合同不继承。</summary>
+public sealed class CreateSequelCommand : Command
+{
+    public int PrequelWorkId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public int Preweeks { get; set; }
+
+    public override string Name => "create-sequel";
+
+    public override void Apply(GameState state)
+    {
+        AnimeWork prequel = state.Works.FirstOrDefault(w => w.Id == PrequelWorkId)
+            ?? throw new ArgumentException($"作品不存在：{PrequelWorkId}");
+        if (string.IsNullOrWhiteSpace(Title))
+        {
+            throw new ArgumentException("作品名不能为空。");
+        }
+
+        if (state.Works.Any(w => w.Title == Title))
+        {
+            throw new ArgumentException($"已经有一部《{Title}》了。");
+        }
+
+        if (Preweeks < 1)
+        {
+            throw new ArgumentException("开播前至少留 1 周。");
+        }
+
+        ScenarioSetup.CreateSequel(state, prequel, Title, Preweeks);
+    }
+}

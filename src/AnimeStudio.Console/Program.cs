@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
@@ -186,9 +184,9 @@ internal static class Program
         if (fingerprintOnly)
         {
             Console.WriteLine("分层指纹（供 Unity 冒烟测试逐层对照，定位差异来源）：");
-            Console.WriteLine($"  rng:      sha256:{RngFingerprint(state)}   （三路 RNG 流状态）");
-            Console.WriteLine($"  curves:   sha256:{CurveFingerprint(state)}   （曲线整数插值探针）");
-            Console.WriteLine($"  snapshot: sha256:{ComputeSha256(json)}   （黄金场景快照）");
+            Console.WriteLine($"  rng:      sha256:{GoldenScenario.RngFingerprint(state)}   （三路 RNG 流状态）");
+            Console.WriteLine($"  curves:   sha256:{GoldenScenario.CurveFingerprint(state)}   （曲线整数插值探针）");
+            Console.WriteLine($"  snapshot: sha256:{GoldenScenario.Sha256(json)}   （黄金场景快照）");
         }
         else
         {
@@ -197,35 +195,6 @@ internal static class Program
         }
 
         return 0;
-    }
-
-    /// <summary>三路 RNG 流状态指纹：不一致 → 差异在随机数/推进层。</summary>
-    private static string RngFingerprint(GameState state)
-    {
-        string rngJson = JsonConvert.SerializeObject(new
-        {
-            pipeline = state.PipelineRng.Capture(),
-            events = state.EventRng.Capture(),
-            content = state.ContentRng.Capture(),
-        });
-        return ComputeSha256(rngJson);
-    }
-
-    /// <summary>曲线整数插值指纹：对两条曲线做固定探针插值。不一致 → 差异在插值/数值层。</summary>
-    private static string CurveFingerprint(GameState state)
-    {
-        var probes = new List<int>();
-        for (int x = 0; x <= 1600; x += 100)
-        {
-            probes.Add(Capacity.Interpolate(state.Data.Balance.SpeedCurve, x));
-        }
-
-        for (int x = 0; x <= 1000; x += 100)
-        {
-            probes.Add(Capacity.Interpolate(state.Data.Balance.FatigueCurve, x));
-        }
-
-        return ComputeSha256(string.Join(",", probes));
     }
 
     /// <summary>EpisodeId → 制作编号 EpisodeNo（仅用于显示）。</summary>
@@ -558,19 +527,6 @@ internal static class Program
         }
 
         Console.WriteLine();
-    }
-
-    private static string ComputeSha256(string text)
-    {
-        using SHA256 sha = SHA256.Create();
-        byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
-        var builder = new StringBuilder(hash.Length * 2);
-        foreach (byte b in hash)
-        {
-            builder.Append(b.ToString("x2"));
-        }
-
-        return builder.ToString();
     }
 
     private static Dictionary<string, string> ParseArgs(string[] args)

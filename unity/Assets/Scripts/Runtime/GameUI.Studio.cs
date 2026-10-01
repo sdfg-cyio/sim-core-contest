@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using UnityEngine.UIElements;
+using static AnimeStudio.Unity.UiKit;
+
+namespace AnimeStudio.Unity
+{
+    /// <summary>标题 / 开局、工作室总览。</summary>
+    public sealed partial class GameUI
+    {
+        private string _newStudioName = "白垩纪动画";
+        private StartType _newStart = StartType.Standard;
+        private string _newSeed = ((ulong)DateTime.Now.Ticks % 100000000UL).ToString();
+        private int _newYear = 2003;
+
+        private static readonly (StartType Type, string Name, string Desc)[] Starts =
+        {
+            (StartType.Standard, "标准工作室", "19 人。不靠外包也能做完一季，适合第一局。"),
+            (StartType.Tiny, "小作坊", "6 人。必须把作画、上色外包出去才做得完。"),
+            (StartType.Minimum, "最小团队", "8 人。原画不够，一季会落下好几话——挑战用。"),
+        };
+
+        private VisualElement BuildTitle()
+        {
+            VisualElement screen = Col("title-screen");
+            VisualElement box = Col("title-box");
+            box.Add(Label("ACGN Studio", "game-title"));
+            box.Add(Label("动画工作室经营 · W9 原型", "dim"));
+            box.style.alignItems = Align.Stretch;
+
+            VisualElement panel = Panel("新的工作室");
+            panel.Add(Text("工作室名", _newStudioName, v => _newStudioName = v));
+            int index = Array.FindIndex(Starts, s => s.Type == _newStart);
+            panel.Add(Dropdown("开局", Starts.Select(s => s.Name).ToList(), index, i => { _newStart = Starts[i].Type; Refresh(); }));
+            panel.Add(Label(Starts[index].Desc, "dim", "small"));
+            panel.Add(Slider("开局年份", 1995, 2015, _newYear, v => _newYear = v));
+            panel.Add(Text("种子", _newSeed, v => _newSeed = v));
+            panel.Add(Label("同一个种子 + 同样的操作 = 同样的结果。", "dim", "small"));
+
+            VisualElement buttons = Row();
+            buttons.style.marginTop = 10;
+            buttons.Add(Button("开始！", StartNew, "primary"));
+            Button load = Button("读取存档", () => { _session.Load(); Refresh(); });
+            load.SetEnabled(GameSession.HasSave);
+            buttons.Add(load);
+            panel.Add(buttons);
+            box.Add(panel);
+            screen.Add(box);
+            return screen;
+        }
+
+        private void StartNew()
+        {
+            ulong seed = ulong.TryParse(_newSeed.Trim(), out ulong parsed) ? parsed : (ulong)_newSeed.GetHashCode();
+            _session.NewGame(_newStudioName, _newStart, seed, _newYear);
+            _plan = null;
+            _page = Page.Dashboard;
+            Refresh();
+        }
+
+        private VisualElement BuildDashboard()
+        {
+            GameState s = _session.State;
+            VisualElement page = Col();
+            page.Add(Label("工作室", "h1"));
+
+            VisualElement works = Panel("作品");
+            if (s.Works.Count == 0)
+            {
+                works.Add(Label("还没有作品。", "dim"));
+                works.Add(Button("立项第一部作品 →", () => Go(Page.Plan), "primary"));
+            }
+
+            foreach (AnimeWork work in s.Works)
+            {
+                VisualElement row = Row();
+                row.Add(Cell($"《{work.Title}》", 300, "left"));
+                row.Add(Cell(WorkStatus(work), 260, "left"));
+                row.Add(Cell($"成本 {work.Cost}万", 110));
+                row.Add(Cell($"预计利润 {EconomySystem.ProjectedProfit(work)}万", 150));
+                int id = work.Id;
+                row.Add(Button("看板", () => { _boardWorkId = id; Go(Page.Board); }));
+                works.Add(row);
+            }
+
+            page.Add(works);
+
+            VisualElement teams = Panel("团队与部门");
+            foreach (Team team in s.Teams)
+            {
+                List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
+                int fatigue = members.Count == 0 ? 0 : members.Sum(e => e.Fatigue) / members.Count;
+                string doing = team.IsDepartment
+                    ? (s.DepartmentJobs.Any(j => j.TeamId == team.Id && !j.Completed) ? "工程包进行中" : "空闲")
+                    : string.Join("、", s.Works.Where(w => w.TeamId == team.Id && !w.Evaluated).Select(w => $"《{w.Title}》"));
+                VisualElement row = Row();
+                row.Add(Cell(team.Name, 160, "left"));
+                row.Add(Cell($"{members.Count}/{team.RoomCapacity} 人", 90));
+                row.Add(Cell(doing.Length == 0 ? "空闲" : doing, 330, "left"));
+                row.Add(Label("疲劳", "dim"));
+                row.Add(Bar(fatigue, 120, fatigue > 700 ? "fill-bad" : fatigue > 400 ? "fill-warn" : "fill-good"));
+                teams.Add(row);
+            }
+
+            page.Add(teams);
+
+            VisualElement todo = Panel("待办");
+            int incidents = s.PendingIncidents.Count;
+            int offers = s.ExternalOffers.Count;
+            int unsigned = s.Works.Where(w => !CardSystem.HasAired(w)).Sum(w => w.Cast.Count(m => m.VoiceActorId == null));
+            if (incidents > 0) todo.Add(Label($"【事件】{incidents} 件事件等你处理", "lv-Alert"));
+            if (offers > 0) todo.Add(Button($"【外单】{offers} 份外单待回复 →", () => Go(Page.Department)));
+            if (unsigned > 0) todo.Add(Button($"【声优】{unsigned} 名角色还没有声优（不配也能播，人气会少一些）→", () => Go(Page.Voice)));
+            if (incidents + offers + unsigned == 0) todo.Add(Label("没有待办。按「播到有事」推进时间。", "dim"));
+            page.Add(todo);
+            return page;
+        }
+
+        private string WorkStatus(AnimeWork work)
+        {
+            GameState s = _session.State;
+            if (work.Evaluated)
+            {
+                return $"已完结 · 评价 {EventText.Grade(work.Evaluation)}（{work.Evaluation}）";
+            }
+
+            int aired = work.Episodes.Count(e => e.DeliveryStatus == DeliveryStatus.Aired && e.EpisodeNo > 0);
+            int done = work.Episodes.Count(e => e.CompletedNotified || e.DeliveryStatus != DeliveryStatus.InProduction);
+            int regular = work.Episodes.Count(e => e.EpisodeNo > 0);
+            if (aired > 0 || s.WeekIndex >= work.AirStartWeekIndex)
+            {
+                return $"播出中 {aired}/{regular} · 存稿 {Math.Max(0, done - aired)}";
+            }
+
+            return $"制作中 · 距开播 {work.AirStartWeekIndex - s.WeekIndex} 周 · 完成 {done}/{regular}";
+        }
+    }
+}

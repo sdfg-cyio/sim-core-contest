@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+
+namespace AnimeStudio.Core.Content;
+
+/// <summary>消息等级（v0.17）：UI 用来着色、决定是否自动暂停。</summary>
+public enum MessageLevel
+{
+    /// <summary>流水细节（工序开工 / 完工），默认折叠。</summary>
+    Detail,
+
+    /// <summary>普通消息。</summary>
+    Info,
+
+    /// <summary>好消息（神作画、谈判成功、外单完成）。</summary>
+    Good,
+
+    /// <summary>警告（临近交片、堵塞、资金为负）。</summary>
+    Warning,
+
+    /// <summary>需要玩家处理（事件、落下三选一）：「播到有事」在这里停。</summary>
+    Alert,
+}
+
+/// <summary>一条消息：等级 + 文本。</summary>
+public readonly struct MessageLine
+{
+    public MessageLine(MessageLevel level, string text)
+    {
+        Level = level;
+        Text = text;
+    }
+
+    public MessageLevel Level { get; }
+
+    public string Text { get; }
+}
+
+/// <summary>
+/// 事件 → 中文消息（v0.17）。Console 与 Unity 消息栏共用。纯显示，不读写随机流。
+/// 不认识的事件返回 null（新事件忘了加文本时不会崩，只是不显示）。
+/// </summary>
+public static class EventText
+{
+    public static string Pct(int permille) => $"{permille / 10}%";
+
+    public static MessageLine? Describe(GameState state, GameEvent e)
+    {
+        switch (e)
+        {
+            case WeekPassedEvent:
+                return null;
+            case ProcessStartedEvent started:
+                return Line(MessageLevel.Detail, $"[{started.ProcessName}] 开工（第{started.EpisodeNo}话）");
+            case ProcessCompletedEvent completed:
+                return Line(MessageLevel.Detail, $"[{completed.ProcessName}] 完工（第{completed.EpisodeNo}话）");
+            case ProcessWaitingEvent waiting:
+                return Line(MessageLevel.Detail, $"[{waiting.ProcessName}] 等待上游（第{waiting.EpisodeNo}话）");
+            case ProcessBlockedEvent blocked:
+                return Line(MessageLevel.Warning, $"[{blocked.ProcessName}] 堵塞：{ReasonName(blocked.Reason)}（第{blocked.EpisodeNo}话）");
+            case EpisodeCompletedEvent done:
+                return Line(MessageLevel.Info, $"《{done.WorkTitle}》第{done.EpisodeNo}话全部完成");
+            case DeadlineApproachingEvent approaching:
+                return Line(MessageLevel.Warning, $"第{approaching.EpisodeNo}话临近交片（W{approaching.DeadlineWeek}，完成度 {Pct(approaching.Completion)}）");
+            case EpisodeForcedDeliveryEvent forced:
+                return Line(MessageLevel.Warning, $"第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）");
+            case EpisodeAiredEvent aired:
+                return Line(MessageLevel.Info, $"【播出】《{aired.WorkTitle}》第{aired.EpisodeNo}话播出" +
+                    (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty));
+            case EpisodeQualitySettledEvent quality:
+                return Line(quality.Breakdown ? MessageLevel.Warning : quality.GodAnimation ? MessageLevel.Good : MessageLevel.Info,
+                    $"第{quality.EpisodeNo}话质量 {quality.OverallQuality}（剧/演/画/景/音 {string.Join("/", quality.Quality)}）" +
+                    (quality.Breakdown ? " 作画崩坏" : quality.GodAnimation ? " ★神作画" : string.Empty));
+            case SpecialBroadcastEvent special:
+                return Line(MessageLevel.Info, $"【播出】特番播出（《{special.WorkTitle}》延期空出的档期）");
+            case WorkEvaluatedEvent evaluated:
+                return Line(MessageLevel.Good, $"【完结】《{evaluated.WorkTitle}》完结：综合评价 {Grade(evaluated.Evaluation)}（{evaluated.Evaluation}）");
+            case IncidentTriggeredEvent triggered:
+                return Line(MessageLevel.Alert, $"【事件】{triggered.IncidentName}：{triggered.Reason}");
+            case IncidentResolvedEvent resolved:
+                return Line(MessageLevel.Info, $"事件处理为「{resolved.ChoiceName}」" + (resolved.AutoResolved ? "（未处理，按默认）" : string.Empty));
+            case PopularityChangedEvent popularity:
+                PopularityEntry? top = popularity.Entries.FirstOrDefault();
+                return top is null ? null : Line(MessageLevel.Detail, $"人气第一：{top.Name} {top.Popularity}（+{top.Gain}）");
+            case EpisodeCardSwappedEvent swapped:
+                return Line(MessageLevel.Info, $"【换卡】第{swapped.EpisodeNo}话换卡：{TypeName(state, swapped.OldTypeId)} → {TypeName(state, swapped.NewTypeId)}");
+            case AudienceReactionEvent reaction:
+                return Line(MessageLevel.Info, $"观众印象：{string.Join("；", reaction.Impressions.Select(n => AudienceSystem.Render(state, n)))}");
+            case EpisodeIncomeEvent income:
+                return Line(MessageLevel.Detail, $"第{income.EpisodeNo}话授权费 +{income.LicenseFee}万" +
+                    (income.OutsourceCost > 0 ? $"（配音外包 −{income.OutsourceCost}万）" : string.Empty));
+            case WeeklyFinanceEvent:
+                return null; // 顶栏直接显示资金，不刷屏
+            case FundsNegativeEvent negative:
+                return Line(MessageLevel.Warning, $"【资金】资金跌破 0（{negative.Funds}万）");
+            case VoiceNegotiationEvent voice:
+                return Line(voice.Success ? MessageLevel.Good : MessageLevel.Info, voice.Success
+                    ? $"【声优】{voice.VoiceActorName} 接下了角色（{voice.Fee}万/话）"
+                    : $"【声优】{voice.VoiceActorName} 婉拒了" + (voice.CounterFee > 0 ? $"，事务所还价 {voice.CounterFee}万/话（本周有效）" : string.Empty));
+            case VoiceRecastEvent recast:
+                return Line(MessageLevel.Warning, $"【声优】{recast.CharacterName} 换了声优，粉丝不满（人气 −{recast.Loss}）");
+            case SigningFeeEvent signing:
+                return Line(MessageLevel.Info, $"签约金：{signing.EmployeeName} −{signing.Fee}万");
+            case ExternalOfferEvent offer:
+                return Line(MessageLevel.Info, $"【外单】{offer.DepartmentName} 收到外单「{offer.PackageName}」{offer.Payout}万 / {offer.Weeks}周" +
+                    (offer.BusySeason ? "（旺季）" : string.Empty));
+            case ExternalContractCompletedEvent contract:
+                return Line(MessageLevel.Good, $"{contract.DepartmentName} 交付外单「{contract.PackageName}」+{contract.Paid}万");
+            case PackageStartedEvent package:
+                return Line(MessageLevel.Info, $"{package.DepartmentName} 开始「{package.PackageName}」（{package.Cost}万，{package.Weeks}周）");
+            case PackageCompletedEvent package:
+                return Line(MessageLevel.Good, $"{package.DepartmentName} 完成「{package.PackageName}」（《{package.WorkTitle}》）");
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>综合评价 0～100 → 等级（显示用）。</summary>
+    public static string Grade(int evaluation) => evaluation switch
+    {
+        >= 90 => "S",
+        >= 80 => "A",
+        >= 70 => "B+",
+        >= 60 => "B",
+        >= 50 => "C+",
+        >= 40 => "C",
+        _ => "D",
+    };
+
+    public static string ReasonName(BlockReason reason) => reason switch
+    {
+        BlockReason.NoStaff => "没人会做",
+        BlockReason.Exhausted => "大家累垮了",
+        BlockReason.Queued => "排队中",
+        _ => "?",
+    };
+
+    public static string TypeName(GameState state, string typeId) => state.Data.GetEpisodeType(typeId)?.Name ?? typeId;
+
+    public static List<MessageLine> DescribeAll(GameState state, IEnumerable<GameEvent> events)
+    {
+        var lines = new List<MessageLine>();
+        foreach (GameEvent e in events)
+        {
+            MessageLine? line = Describe(state, e);
+            if (line is not null)
+            {
+                lines.Add(line.Value);
+            }
+        }
+
+        return lines;
+    }
+
+    private static MessageLine Line(MessageLevel level, string text) => new(level, text);
+}

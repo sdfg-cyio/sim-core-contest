@@ -1,0 +1,21 @@
+{
+    "name": "AnimeStudio.Unity.Editor",
+    "rootNamespace": "AnimeStudio.Unity.Editor",
+    "references": [
+        "AnimeStudio.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "AnimeStudio.Core.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

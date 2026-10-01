@@ -1,0 +1,274 @@
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using UnityEngine.UIElements;
+using static AnimeStudio.Unity.UiKit;
+
+namespace AnimeStudio.Unity
+{
+    /// <summary>生产看板：每话 × 每道工序；点话型可以换卡 / 整话外包；下方是外包与加班。</summary>
+    public sealed partial class GameUI
+    {
+        private int _boardWorkId;
+        private int _boardEpisodeId;
+        private readonly Dictionary<string, (int Outsourcer, int Share)> _outsourceDraft = new Dictionary<string, (int, int)>();
+
+        /// <summary>按 Id 找作品；找不到时退回最新一部（多页面共用的作品选择）。</summary>
+        private AnimeWork? PickWork(ref int workId)
+        {
+            List<AnimeWork> works = _session.State.Works;
+            int id = workId;
+            AnimeWork? work = works.Find(w => w.Id == id) ?? (works.Count > 0 ? works[works.Count - 1] : null);
+            workId = work?.Id ?? 0;
+            return work;
+        }
+
+        private VisualElement WorkPicker(int current, System.Action<int> onPick)
+        {
+            List<AnimeWork> works = _session.State.Works;
+            return Dropdown("作品", works.Select(w => $"《{w.Title}》").ToList(), works.FindIndex(w => w.Id == current),
+                k => { onPick(works[k].Id); Refresh(); });
+        }
+
+        private VisualElement BuildBoard()
+        {
+            GameState s = _session.State;
+            VisualElement page = Col();
+            page.Add(Label("生产看板", "h1"));
+            AnimeWork? work = PickWork(ref _boardWorkId);
+            if (work == null)
+            {
+                page.Add(Label("还没有作品。", "dim"));
+                page.Add(Button("去企划 →", () => Go(Page.Plan), "primary"));
+                return page;
+            }
+
+            if (s.Works.Count > 1)
+            {
+                page.Add(WorkPicker(work.Id, id => { _boardWorkId = id; _boardEpisodeId = 0; }));
+            }
+
+            VisualElement head = Panel($"《{work.Title}》");
+            List<Team> teams = s.Teams.Where(t => !t.IsDepartment).ToList();
+            VisualElement headRow = Row();
+            headRow.Add(Dropdown("团队", teams.Select(t => t.Name).ToList(), teams.FindIndex(t => t.Id == work.TeamId),
+                k => { _session.Apply(new AssignWorkToTeamCommand { WorkId = work.Id, TeamId = teams[k].Id }); Refresh(); }));
+            headRow.Add(Label($"  {WorkStatus(work)}"));
+            head.Add(headRow);
+            head.Add(Label($"开播 {GameClock.GetDate(work.AirStartWeekIndex, s.StartYear)}（W{work.AirStartWeekIndex}）· 交片 = 播出前 {s.Data.Balance.DeliveryLeadWeeks} 周", "dim"));
+            string? bottleneck = Bottleneck(s, work);
+            if (bottleneck != null)
+            {
+                head.Add(Label($"瓶颈：{bottleneck}", "warn"));
+            }
+
+            page.Add(head);
+            page.Add(BuildGrid(s, work));
+            Episode? selected = work.Episodes.Find(e => e.EpisodeId == _boardEpisodeId);
+            if (selected != null)
+            {
+                page.Add(BuildEpisodeEditor(s, work, selected));
+            }
+
+            page.Add(BuildOutsourcing(s, work));
+            VisualElement legend = Row("wrap");
+            foreach ((string cls, string name) in new[] { ("st-wait", "未开始"), ("st-run", "进行中"), ("st-done", "完成"), ("st-queue", "排队"), ("st-block", "堵塞"), ("st-out", "整话外包") })
+            {
+                legend.Add(Cell(name, 70, cls));
+            }
+
+            page.Add(legend);
+            return page;
+        }
+
+        private VisualElement BuildGrid(GameState s, AnimeWork work)
+        {
+            VisualElement grid = Panel();
+            VisualElement hdr = Row();
+            hdr.Add(Cell("话", 44, "hdr"));
+            hdr.Add(Cell("话型（点击编辑）", 150, "hdr"));
+            hdr.Add(Cell("主角色", 110, "hdr"));
+            foreach (ProcessDef def in s.Data.Processes)
+            {
+                hdr.Add(Cell(def.Name, 74, "hdr"));
+            }
+
+            hdr.Add(Cell("交片 / 播出", 150, "hdr"));
+            hdr.Add(Cell("质量", 60, "hdr"));
+            grid.Add(hdr);
+
+            foreach (Episode ep in work.Episodes.OrderBy(e => e.AirSlot))
+            {
+                VisualElement row = Row();
+                if (ep.EpisodeId == _boardEpisodeId) row.AddToClassList("selected");
+                row.Add(Cell(ep.EpisodeNo == 0 ? "总集" : ep.EpisodeNo.ToString(), 44));
+                bool locked = CardSystem.IsLocked(s, ep);
+                Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId), 150, "left", "clickable");
+                int id = ep.EpisodeId;
+                type.RegisterCallback<ClickEvent>(_ => { _boardEpisodeId = _boardEpisodeId == id ? 0 : id; Refresh(); });
+                row.Add(type);
+                row.Add(Cell(string.Join("×", ep.CharacterIds.Select(c => s.GetCharacter(c)?.Name)), 110, "left"));
+                foreach (ProcessState p in ep.Processes)
+                {
+                    (string text, string cls) = ProcessCell(ep, p);
+                    row.Add(Cell(text, 74, cls));
+                }
+
+                row.Add(Cell(DeliveryText(s, ep), 150, "left"));
+                row.Add(Cell(ep.QualitySettled ? ep.OverallQuality.ToString() : "", 60,
+                    ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
+                grid.Add(row);
+            }
+
+            return grid;
+        }
+
+        private static (string, string) ProcessCell(Episode ep, ProcessState p)
+        {
+            if (p.IsCompleted) return ("✓", "st-done");
+            if (ep.GrossOutsourcerId != null) return ($"外包{p.Completion / 10}%", "st-out");
+            if (p.Phase == ProcessPhase.Blocked)
+            {
+                return p.BlockReason == BlockReason.Queued ? ($"排队{p.Completion / 10}%", "st-queue") : ($"堵{p.Completion / 10}%", "st-block");
+            }
+
+            if (p.WorkloadDone > 0) return ($"{p.Completion / 10}%", "st-run");
+            return ("", "st-wait");
+        }
+
+        private static string DeliveryText(GameState s, Episode ep)
+        {
+            string flag = ep.Unfinished ? "（未完成版）" : ep.ForcedDelivery ? "（强行）" : "";
+            switch (ep.DeliveryStatus)
+            {
+                case DeliveryStatus.Aired: return "已播出" + flag;
+                case DeliveryStatus.Delivered: return $"已交片 · W{ep.BroadcastWeekIndex}播" + flag;
+                default:
+                    int deadline = ep.BroadcastWeekIndex - s.Data.Balance.DeliveryLeadWeeks;
+                    int left = deadline - s.WeekIndex;
+                    return left >= 0 ? $"交片 W{deadline}（还有{left}周）" : $"交片 W{deadline}（已过）";
+            }
+        }
+
+        private static string? Bottleneck(GameState s, AnimeWork work)
+        {
+            string? worst = null;
+            int most = 0;
+            foreach (ProcessDef def in s.Data.Processes)
+            {
+                int stuck = work.Episodes.Count(e => e.Processes.Any(p => p.ProcessId == def.Id && p.Phase == ProcessPhase.Blocked));
+                if (stuck > most)
+                {
+                    most = stuck;
+                    worst = $"{def.Name}（{stuck} 话在排队或堵塞）";
+                }
+            }
+
+            return worst;
+        }
+
+        private VisualElement BuildEpisodeEditor(GameState s, AnimeWork work, Episode ep)
+        {
+            VisualElement panel = Panel($"第 {ep.EpisodeNo} 话");
+            if (CardSystem.IsLocked(s, ep))
+            {
+                panel.Add(Label("分镜已经开工（或已交片），这一话的卡锁定了。", "dim"));
+            }
+            else
+            {
+                List<EpisodeTypeDef> cards = s.Data.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
+                int typeIndex = cards.FindIndex(t => t.Id == ep.EpisodeTypeId);
+                var picks = new List<int>(ep.CharacterIds);
+                EpisodeTypeDef chosen = cards[System.Math.Max(0, typeIndex)];
+                panel.Add(Dropdown("话型", cards.Select(t => t.Name).ToList(), typeIndex, k => { chosen = cards[k]; }));
+                List<CastMember> cast = work.Cast;
+                List<string> castNames = cast.Select(m => s.GetCharacter(m.CharacterId)?.Name ?? "?").ToList();
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    int at = slot;
+                    int current = at < picks.Count ? cast.FindIndex(m => m.CharacterId == picks[at]) : -1;
+                    var names = new List<string> { "（无）" };
+                    names.AddRange(castNames);
+                    panel.Add(Dropdown($"主角色 {at + 1}", names, current + 1, k =>
+                    {
+                        while (picks.Count <= at) picks.Add(0);
+                        picks[at] = k == 0 ? 0 : cast[k - 1].CharacterId;
+                    }));
+                }
+
+                panel.Add(Label("角色回要 1 名主角色、关系回要 2 名，其他话型不需要。", "dim", "small"));
+                panel.Add(Button("换卡", () =>
+                {
+                    int need = chosen.RequiredCharacters;
+                    int[] ids = picks.Where(c => c != 0).Take(need).ToArray();
+                    _session.Apply(new SwapEpisodeCardCommand { EpisodeId = ep.EpisodeId, EpisodeTypeId = chosen.Id, CharacterIds = ids });
+                    Refresh();
+                }, "primary"));
+            }
+
+            if (ep.DeliveryStatus == DeliveryStatus.InProduction && ep.EpisodeNo > 0)
+            {
+                var outsourcers = new List<OutsourcerDef>(s.Data.Outsourcers);
+                var names = new List<string> { "本社制作" };
+                names.AddRange(outsourcers.Select(o => $"整话外包给 {o.Name}"));
+                int current = ep.GrossOutsourcerId == null ? 0 : outsourcers.FindIndex(o => o.Id == ep.GrossOutsourcerId) + 1;
+                panel.Add(Dropdown("整话外包", names, current, k =>
+                {
+                    _session.Apply(new GrossOutsourceEpisodeCommand { EpisodeId = ep.EpisodeId, OutsourcerId = k == 0 ? string.Empty : outsourcers[k - 1].Id });
+                    Refresh();
+                }));
+            }
+
+            return panel;
+        }
+
+        private VisualElement BuildOutsourcing(GameState s, AnimeWork work)
+        {
+            VisualElement panel = Panel("外包与加班（按工序）");
+            foreach (ProcessDef def in s.Data.Processes)
+            {
+                List<OutsourcerDef> candidates = s.Data.Outsourcers.Where(o => o.Processes.Contains(def.Id)).ToList();
+                OutsourcingOrder? order = work.Outsourcing.Find(o => o.ProcessId == def.Id);
+                VisualElement row = Row();
+                row.Add(Cell(def.Name, 70, "left"));
+                string pid = def.Id;
+                row.Add(Toggle("加班", s.OvertimeProcessIds.Contains(pid), on =>
+                {
+                    _session.Apply(new SetOvertimeCommand { Target = pid, On = on });
+                    Refresh();
+                }));
+
+                if (candidates.Count == 0)
+                {
+                    row.Add(Label("（没有外包公司接这道工序）", "dim"));
+                    panel.Add(row);
+                    continue;
+                }
+
+                if (!_outsourceDraft.TryGetValue(pid, out (int Outsourcer, int Share) draft))
+                {
+                    draft = (order == null ? 0 : candidates.FindIndex(o => o.Id == order.OutsourcerId) + 1, order?.SharePermille ?? 500);
+                }
+
+                var names = new List<string> { "不外包" };
+                names.AddRange(candidates.Select(o => $"{o.Name}（质{o.Quality} · {o.PricePer100Points}万/百点）"));
+                row.Add(Dropdown("", names, draft.Outsourcer, k => _outsourceDraft[pid] = (k, _outsourceDraft.TryGetValue(pid, out var d0) ? d0.Share : draft.Share)));
+                row.Add(Slider("比例‰", 100, 1000, draft.Share, v => _outsourceDraft[pid] = (_outsourceDraft.TryGetValue(pid, out var d0) ? d0.Outsourcer : draft.Outsourcer, v / 100 * 100)));
+                row.Add(Button("应用", () =>
+                {
+                    (int o, int share) = _outsourceDraft.TryGetValue(pid, out var d1) ? d1 : draft;
+                    _session.Apply(new SetOutsourcingCommand { WorkId = work.Id, ProcessId = pid, OutsourcerId = o == 0 ? string.Empty : candidates[o - 1].Id, SharePermille = share });
+                    _outsourceDraft.Remove(pid);
+                    Refresh();
+                }));
+                row.Add(Label(order == null ? "当前：不外包" : $"当前：{s.Data.GetOutsourcer(order.OutsourcerId)?.Name} {order.SharePermille / 10}%", "dim"));
+                panel.Add(row);
+            }
+
+            panel.Add(Label("外包公司产能大、质量看公司；加班提高产能但累积疲劳。", "dim", "small"));
+            return panel;
+        }
+    }
+}
