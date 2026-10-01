@@ -53,6 +53,11 @@ public sealed class Employee
     /// <summary>疲劳 ≥ maxFatigue×90% 的连续周数（v0.7，fatigueStreak 触发用）。</summary>
     public int HighFatigueWeeks { get; set; }
 
+    /// <summary>特质为空时不写进快照（v0.15；旧档与没有特质的员工结构不变）。</summary>
+    public bool ShouldSerializeTraits() => Traits.Count > 0;
+
+    public bool ShouldSerializeStyleTags() => StyleTags.Count > 0;
+
     /// <summary>
     /// 周薪（万日元，v0.9）。入职时按市价（EconomySystem.MarketSalary）确定，之后只随事件（涨薪）变化。
     /// 0 = 尚未定薪（旧档 / 直接构造的员工）：第一次发薪时按市价补定。

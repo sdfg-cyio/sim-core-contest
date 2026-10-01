@@ -58,6 +58,11 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeDepartmentAssets() => DepartmentAssets.Count > 0;
 
+    /// <summary>待接的外单（v11 起）。空列表不写进快照。</summary>
+    public List<ExternalOffer> ExternalOffers { get; set; } = new();
+
+    public bool ShouldSerializeExternalOffers() => ExternalOffers.Count > 0;
+
     /// <summary>角色（v6 起），按 Id 升序。</summary>
     public List<Character> Characters { get; set; } = new();
 

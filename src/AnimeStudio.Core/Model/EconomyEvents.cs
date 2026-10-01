@@ -57,6 +57,78 @@ public sealed class EpisodeIncomeEvent : GameEvent
     }
 }
 
+/// <summary>签下高于市场基准的员工，付签约金（v0.15）。</summary>
+public sealed class SigningFeeEvent : GameEvent
+{
+    public int EmployeeId { get; }
+
+    public string EmployeeName { get; }
+
+    public int Fee { get; }
+
+    public SigningFeeEvent(int weekIndex, int employeeId, string employeeName, int fee)
+        : base(weekIndex)
+    {
+        EmployeeId = employeeId;
+        EmployeeName = employeeName;
+        Fee = fee;
+    }
+}
+
+/// <summary>外单邀约到达（v0.15）。</summary>
+public sealed class ExternalOfferEvent : GameEvent
+{
+    public int OfferId { get; }
+
+    public string DepartmentName { get; }
+
+    public string PackageName { get; }
+
+    public int Payout { get; }
+
+    public int Weeks { get; }
+
+    public bool BusySeason { get; }
+
+    public ExternalOfferEvent(int weekIndex, int offerId, string departmentName, string packageName, int payout, int weeks, bool busySeason)
+        : base(weekIndex)
+    {
+        OfferId = offerId;
+        DepartmentName = departmentName;
+        PackageName = packageName;
+        Payout = payout;
+        Weeks = weeks;
+        BusySeason = busySeason;
+    }
+}
+
+/// <summary>外单交付（v0.15）：Paid = 实得报酬；ReputationChange 可能为负（委托方不满）。</summary>
+public sealed class ExternalContractCompletedEvent : GameEvent
+{
+    public int JobId { get; }
+
+    public string DepartmentName { get; }
+
+    public string PackageName { get; }
+
+    public int Power { get; }
+
+    public int Paid { get; }
+
+    public int ReputationChange { get; }
+
+    public ExternalContractCompletedEvent(int weekIndex, int jobId, string departmentName, string packageName, int power, int paid, int reputationChange)
+        : base(weekIndex)
+    {
+        JobId = jobId;
+        DepartmentName = departmentName;
+        PackageName = packageName;
+        Power = power;
+        Paid = paid;
+        ReputationChange = reputationChange;
+    }
+}
+
 /// <summary>工程包开工（v0.14）。</summary>
 public sealed class PackageStartedEvent : GameEvent
 {

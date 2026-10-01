@@ -149,6 +149,37 @@ public static partial class DataLoader
 
         ValidateDepartments(data, errors);
 
+        // v0.15：员工特质（可选；特质 ID 是机制 ID，不补命名空间）。
+        TraitsFile? traitsFile = LoadMerged<TraitsFile>(packs, "traits", "traits", required: false, null, errors);
+        if (traitsFile?.Traits is not null)
+        {
+            data.Traits.AddRange(traitsFile.Traits);
+        }
+
+        var traitIds = new HashSet<string>();
+        for (int i = 0; i < data.Traits.Count; i++)
+        {
+            TraitDef t = data.Traits[i];
+            string where = $"[traits[{i}]]({t.Id})";
+            if (!ContentIds.IsValidPart(t.Id) || !traitIds.Add(t.Id))
+            {
+                errors.Add($"{where} id 为空、格式不合法或重复。");
+            }
+
+            if (string.IsNullOrWhiteSpace(t.Name) || t.AutoSkill is < 0 or > 100 || t.MoraleDrainPerPeer is < 0 or > 1000)
+            {
+                errors.Add($"{where} 缺少 name，或 autoSkill ∉ [0,100]、moraleDrainPerPeer ∉ [0,1000]。");
+            }
+        }
+
+        foreach (TraitDef t in data.Traits)
+        {
+            if (t.ClashWith.Length > 0 && !traitIds.Contains(t.ClashWith))
+            {
+                errors.Add($"[traits]({t.Id}) clashWith 引用了不存在的特质：{t.ClashWith}");
+            }
+        }
+
         if (errors.Count > 0)
         {
             return DataLoadResult.Failure(errors);
@@ -225,6 +256,11 @@ public static partial class DataLoader
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
             }
         }
+    }
+
+    private sealed class TraitsFile
+    {
+        public List<TraitDef>? Traits { get; set; }
     }
 
     private sealed class DepartmentsFile
@@ -795,6 +831,17 @@ public static partial class DataLoader
                 errors.Add($"[balance] outsourceCostPerEpisode[{pair.Key}] 必须是已有工序且不为负，当前 {pair.Value}。");
             }
         }
+
+        // v0.15 签约金与外单。
+        CheckRange("signingWeeks", balance.SigningWeeks, 0, 200);
+        CheckRange("starSigningEscalation", balance.StarSigningEscalation, 0, 5000);
+        CheckRange("externalOfferChance", balance.ExternalOfferChance, 0, 1000);
+        CheckRange("busySeasonWeeks", balance.BusySeasonWeeks, 0, 12);
+        CheckRange("busySeasonMultiplier", balance.BusySeasonMultiplier, 1000, 5000);
+        CheckRange("externalMarkup", balance.ExternalMarkup, 0, 10000);
+        CheckRange("externalOfferWeeks", balance.ExternalOfferWeeks, 1, 12);
+        CheckRange("externalFullPayPower", balance.ExternalFullPayPower, 1, 2000);
+        CheckRange("externalFailPower", balance.ExternalFailPower, 0, 2000);
 
         foreach ((List<CurvePoint> curve, string name) in new[]
                  {

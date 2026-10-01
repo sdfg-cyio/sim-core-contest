@@ -49,6 +49,23 @@ public class BatchTests
         Assert.True(Of("tiny-short").All(r => r.Forced + r.Unfinished == 0), "3 话短片应当做得完");
     }
 
+    /// <summary>v0.15：全明星评价更高，但签约金 + 内耗让它赚得更少、更不稳（不再是万能解）。</summary>
+    [Fact]
+    public void Anchor_AllStar_IsBetterButNotMoreProfitable()
+    {
+        Assert.True(Of("allstar").Average(r => r.Evaluation) > Of("std").Average(r => r.Evaluation) + 10);
+        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std").Average(r => r.Profit));
+        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std") < 900);
+    }
+
+    /// <summary>v0.15：部门接外单后比不接明显更赚钱。</summary>
+    [Fact]
+    public void Anchor_ExternalOrders_PayForDepartments()
+    {
+        Assert.True(Of("dept-ext").Average(r => r.Profit) > Of("std-dept").Average(r => r.Profit) + 1000);
+        Assert.All(Of("dept-ext"), r => Assert.True(r.ExternalIncome > 0));
+    }
+
     /// <summary>设计 §10.1：人越多不一定越好——大团队的利润不应高于标准团队。</summary>
     [Fact]
     public void Anchor_BiggerTeam_IsNotMoreProfitable()
@@ -69,7 +86,7 @@ public class BatchTests
     /// W8 验收「没有明显的万能解」：没有一种做法在 ≥ 90% 的种子里同时压倒所有其他做法。
     /// v0.12 实测不通过（全明星压倒全部；保守定档压倒标准定档），原因与方案见测试报告，等开发者决定平衡方向。
     /// </summary>
-    [Fact(Skip = "已知问题：v0.12 测试报告 §3——allstar 压倒所有做法、std-safe 压倒 std，待定平衡方向")]
+    [Fact]
     public void NoStrategy_DominatesAllOthers()
     {
         foreach (BatchStrategy a in BatchSimulation.Strategies)

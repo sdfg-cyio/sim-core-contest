@@ -39,6 +39,143 @@ public static class DepartmentSystem
                 Complete(state, job);
             }
         }
+
+        // v0.15 外单：先清掉过期邀约，再给有空闲成员的部门发新邀约（只消耗 EventRng；没有部门时不做任何事）。
+        state.ExternalOffers.RemoveAll(o => o.ExpiresWeek < state.WeekIndex);
+        GenerateOffers(state);
+    }
+
+    /// <summary>每季最后 busySeasonWeeks 周是旺季（别家赶开播，外单更多、更贵）。</summary>
+    public static bool IsBusySeason(GameState state, int week)
+    {
+        int weeks = state.Data.Balance.BusySeasonWeeks;
+        return weeks > 0 && (week - 1) % QuarterWeeks >= QuarterWeeks - weeks;
+    }
+
+    /// <summary>一季 = 12 周（GameClock：1 月 4 周，一季 3 个月）。</summary>
+    public const int QuarterWeeks = 12;
+
+    private static void GenerateOffers(GameState state)
+    {
+        BalanceDef balance = state.Data.Balance;
+        if (balance.ExternalOfferChance <= 0)
+        {
+            return;
+        }
+
+        bool busy = IsBusySeason(state, state.WeekIndex);
+        foreach (Team team in state.Teams)
+        {
+            if (!team.IsDepartment || state.ExternalOffers.Exists(o => o.TeamId == team.Id))
+            {
+                continue; // 每个部门同时最多一张待接的邀约
+            }
+
+            var menu = state.Data.Packages.FindAll(p => p.Department == team.DepartmentTypeId && p.Phase == PackagePhases.Production);
+            int free = FreeMembers(state, team).Count;
+            menu.RemoveAll(p => p.Staff > free);
+            if (menu.Count == 0)
+            {
+                continue;
+            }
+
+            int chance = busy ? balance.ExternalOfferChance * balance.BusySeasonMultiplier / 1000 : balance.ExternalOfferChance;
+            if (!state.EventRng.ChancePermille(chance))
+            {
+                continue;
+            }
+
+            PackageDef package = menu[state.EventRng.Next(menu.Count)];
+            int units = package.Target == PackageTargets.Episodes ? state.EventRng.Next(1, package.MaxTargets + 1) : 1;
+            long payout = (long)package.Cost * units * balance.ExternalMarkup / 1000 * (1000 + team.Reputation) / 1000;
+            if (busy)
+            {
+                payout = payout * balance.BusySeasonMultiplier / 1000;
+            }
+
+            // 邀约 Id 从状态推导（不另存计数器）：待接邀约与已接单记录中的最大值 + 1。
+            int nextId = 1;
+            foreach (ExternalOffer o in state.ExternalOffers)
+            {
+                nextId = Math.Max(nextId, o.Id + 1);
+            }
+
+            foreach (DepartmentJob j in state.DepartmentJobs)
+            {
+                nextId = Math.Max(nextId, j.OfferId + 1);
+            }
+
+            var offer = new ExternalOffer
+            {
+                Id = nextId,
+                TeamId = team.Id,
+                PackageId = package.Id,
+                Units = units,
+                Payout = (int)payout,
+                ExpiresWeek = state.WeekIndex + balance.ExternalOfferWeeks,
+                BusySeason = busy,
+            };
+            state.ExternalOffers.Add(offer);
+            state.PendingEvents.Add(new ExternalOfferEvent(state.WeekIndex, offer.Id, team.Name, package.Name, offer.Payout, package.Weeks, busy));
+        }
+    }
+
+    /// <summary>接外单（v0.15）：人手够就开工，占用成员 package.weeks 周；预算由委托方出。不合法抛 ArgumentException。</summary>
+    public static DepartmentJob AcceptOffer(GameState state, int offerId)
+    {
+        ExternalOffer offer = state.ExternalOffers.Find(o => o.Id == offerId)
+            ?? throw new ArgumentException($"外单不存在或已过期：{offerId}");
+        Team team = state.GetTeam(offer.TeamId) ?? throw new ArgumentException($"部门不存在：{offer.TeamId}");
+        PackageDef package = state.Data.GetPackage(offer.PackageId) ?? throw new ArgumentException($"工程包不存在：{offer.PackageId}");
+        List<Employee> free = FreeMembers(state, team);
+        if (free.Count < package.Staff)
+        {
+            throw new ArgumentException($"{team.Name} 空闲成员 {free.Count} 人，这单需要 {package.Staff} 人。");
+        }
+
+        int nextId = 1;
+        foreach (DepartmentJob existing in state.DepartmentJobs)
+        {
+            nextId = Math.Max(nextId, existing.Id + 1);
+        }
+
+        var job = new DepartmentJob
+        {
+            Id = nextId,
+            PackageId = package.Id,
+            TeamId = team.Id,
+            WorkId = 0,
+            StartWeek = state.WeekIndex,
+            WeeksLeft = package.Weeks,
+            ExternalPayout = offer.Payout,
+            OfferId = offer.Id,
+        };
+        foreach (Employee e in free.GetRange(0, package.Staff))
+        {
+            job.StaffIds.Add(e.Id);
+        }
+
+        state.DepartmentJobs.Add(job);
+        state.ExternalOffers.Remove(offer);
+        state.PendingEvents.Add(new PackageStartedEvent(state.WeekIndex, job.Id, package.Id, package.Name, team.Name, "外单", 0, package.Weeks));
+        return job;
+    }
+
+    /// <summary>
+    /// 外单交付：成功度 ≥ externalFullPayPower 拿全额，否则按比例；名声 + 成功度 ÷ 10，
+    /// 低于 externalFailPower 时改为名声 −(externalFailPower − 成功度) ÷ 10（委托方不满）。
+    /// </summary>
+    private static void CompleteExternal(GameState state, DepartmentJob job, PackageDef package, Team team)
+    {
+        BalanceDef balance = state.Data.Balance;
+        job.Power = Power(state, job, package);
+        int paid = job.Power >= balance.ExternalFullPayPower
+            ? job.ExternalPayout
+            : (int)((long)job.ExternalPayout * job.Power / balance.ExternalFullPayPower);
+        int reputation = job.Power >= balance.ExternalFailPower ? job.Power / 10 : -(balance.ExternalFailPower - job.Power) / 10;
+        team.Reputation = Math.Max(0, Math.Min(1000, team.Reputation + reputation));
+        state.Funds += paid;
+        state.PendingEvents.Add(new ExternalContractCompletedEvent(state.WeekIndex, job.Id, team.Name, package.Name, job.Power, paid, reputation));
     }
 
     /// <summary>下单校验。通过返回 null，否则返回原因。</summary>
@@ -166,6 +303,20 @@ public static class DepartmentSystem
         return job;
     }
 
+    /// <summary>外单能否接：通过返回 null。</summary>
+    public static string? Validate(GameState state, ExternalOffer offer)
+    {
+        Team? team = state.GetTeam(offer.TeamId);
+        PackageDef? package = state.Data.GetPackage(offer.PackageId);
+        if (team is null || package is null)
+        {
+            return "部门或工程包不存在。";
+        }
+
+        int free = FreeMembers(state, team).Count;
+        return free < package.Staff ? $"{team.Name} 空闲成员 {free} 人，这单需要 {package.Staff} 人。" : null;
+    }
+
     /// <summary>部门的空闲成员（在队、未休假、没有被进行中的包占用），按该部门维度技能降序、Id 升序。</summary>
     public static List<Employee> FreeMembers(GameState state, Team team)
     {
@@ -217,6 +368,12 @@ public static class DepartmentSystem
         PackageDef? package = state.Data.GetPackage(job.PackageId);
         AnimeWork? work = state.Works.Find(w => w.Id == job.WorkId);
         Team? team = state.GetTeam(job.TeamId);
+        if (job.IsExternal && package is not null && team is not null)
+        {
+            CompleteExternal(state, job, package, team);
+            return;
+        }
+
         if (package is null || work is null || team is null)
         {
             return; // 配置或作品已不存在（读旧档）：只归档

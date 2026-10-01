@@ -205,6 +205,33 @@ public sealed class BalanceDef
     /// <summary>士气曲线：士气 0～1000 → 产能倍率‰。为空时恒 1000。</summary>
     public List<CurvePoint> MoraleCurve { get; set; } = new();
 
+    // ---- v0.15 全明星的代价（签约金）与外单。----
+
+    /// <summary>签约金 = (周薪 − 职种基础周薪) × signingWeeks，只有高于市场基准的人要付（普通员工为 0）。</summary>
+    public int SigningWeeks { get; set; }
+
+    /// <summary>明星稀缺：社里每已有一名明星（带自动明星特质），新签明星的签约金再 +N‰。</summary>
+    public int StarSigningEscalation { get; set; }
+
+    /// <summary>外单：每个部门每周收到外单的概率‰（有空闲成员才会收到）。</summary>
+    public int ExternalOfferChance { get; set; }
+
+    /// <summary>旺季（每季最后 busySeasonWeeks 周，别家赶开播）外单概率与报酬 × busySeasonMultiplier‰。</summary>
+    public int BusySeasonWeeks { get; set; }
+
+    public int BusySeasonMultiplier { get; set; } = 1000;
+
+    /// <summary>外单报酬 = 工程包预算 × 份数 × externalMarkup‰ × (1000 + 部门名声) ÷ 1000。</summary>
+    public int ExternalMarkup { get; set; } = 1000;
+
+    /// <summary>外单有效期（周）：不接就过期。</summary>
+    public int ExternalOfferWeeks { get; set; } = 2;
+
+    /// <summary>外单成功度 ≥ 此值拿全额，低于按比例；低于 externalFailPower 时部门名声反扣（委托方不满）。</summary>
+    public int ExternalFullPayPower { get; set; } = 800;
+
+    public int ExternalFailPower { get; set; } = 600;
+
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
 }

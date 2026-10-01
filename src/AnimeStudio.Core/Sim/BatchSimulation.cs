@@ -24,6 +24,9 @@ public sealed class BatchStrategy
     /// <summary>立项后的额外设置（v0.13：外包）。</summary>
     public Action<GameState, AnimeWork>? Setup { get; }
 
+    /// <summary>v0.15：每周自动接能接的外单。</summary>
+    public bool AcceptOffers { get; set; }
+
     /// <summary>季构成；null = 默认 12 话。</summary>
     public string[]? Season { get; }
 
@@ -66,6 +69,9 @@ public sealed class BatchRun
     public int Incidents { get; set; }
 
     public bool Completed { get; set; }
+
+    /// <summary>外单收入（v0.15）。</summary>
+    public long ExternalIncome { get; set; }
 }
 
 /// <summary>
@@ -104,11 +110,16 @@ public static class BatchSimulation
         // v0.14 专业部门：标准团队 + 三个部门（7 人），开工时下单美术设定集、原创配乐、名场面冲刺。
         new BatchStrategy("std-dept", "标准团队 + 作画 / 画面 / 音响部（7 人）+ 三个工程包", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))),
+
+        // v0.15 外单：同上，空闲时自动接外单。
+        new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },
     };
 
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
         var state = new GameState(2003, seed, data);
+        long startFunds = state.Funds;
         strategy.Team(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.Season);
         strategy.Setup?.Invoke(state, work);
@@ -122,10 +133,30 @@ public static class BatchSimulation
 
         var sim = new Simulation(state);
         int drops = 0;
+        long external = 0;
         for (int i = 0; i < MaxWeeks && !work.Evaluated; i++)
         {
             sim.AdvanceWeek();
+            foreach (Common.GameEvent e in state.PendingEvents)
+            {
+                if (e is ExternalContractCompletedEvent done)
+                {
+                    external += done.Paid;
+                }
+            }
+
             state.PendingEvents.Clear();
+            if (strategy.AcceptOffers)
+            {
+                // 自动接单策略：人手够就接（按邀约 Id 顺序）。
+                foreach (ExternalOffer offer in new List<ExternalOffer>(state.ExternalOffers))
+                {
+                    if (DepartmentSystem.Validate(state, offer) is null)
+                    {
+                        sim.ApplyCommand(new AcceptOfferCommand { OfferId = offer.Id });
+                    }
+                }
+            }
             while (state.PendingDecisions.Count > 0)
             {
                 drops++;
@@ -140,7 +171,9 @@ public static class BatchSimulation
             Headcount = state.Employees.Count,
             Evaluation = work.Evaluation,
             Cost = work.Cost,
-            Profit = EconomySystem.ProjectedProfit(work),
+            // v0.15：利润按工作室算——资金变化 + 尚未到账的完结收益。包括签约金、部门工资、外单收入这些不属于作品的收支。
+            Profit = state.Funds - startFunds + (work.CompletionRevenueTotal - work.CompletionRevenuePaid),
+            ExternalIncome = external,
             Drops = drops,
             Weeks = state.WeekIndex,
             Incidents = state.IncidentLog.Count + state.PendingIncidents.Count,

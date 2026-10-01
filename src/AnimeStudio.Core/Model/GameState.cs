@@ -82,6 +82,9 @@ public sealed class GameState
     /// <summary>部门资产（v0.14）。</summary>
     public List<DepartmentAsset> DepartmentAssets { get; } = new();
 
+    /// <summary>待接的外单邀约（v0.15），按 Id 升序。</summary>
+    public List<ExternalOffer> ExternalOffers { get; } = new();
+
     /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
     public long WeekOutsourceSpend { get; internal set; }
 
@@ -142,7 +145,15 @@ public sealed class GameState
             employee.WeeklySalary = EconomySystem.MarketSalary(Data.Balance, employee);
         }
 
+        // v0.15：明星特质与签约金（普通员工两者都没有，行为与 v0.14 相同）。
+        TraitSystem.AssignOnHire(this, employee);
+        int fee = TraitSystem.SigningFee(this, employee);
         Employees.Add(employee);
+        if (fee > 0)
+        {
+            Funds -= fee;
+            PendingEvents.Add(new SigningFeeEvent(WeekIndex, employee.Id, employee.Name, fee));
+        }
     }
 
     /// <summary>新建团队（新房间）。Id = 现有最大 Id + 1，保持 Teams 按 Id 升序。</summary>
@@ -287,6 +298,7 @@ public sealed class GameState
             Funds = Funds,
             DepartmentJobs = DepartmentJobs,
             DepartmentAssets = DepartmentAssets,
+            ExternalOffers = ExternalOffers,
         };
     }
 
@@ -320,6 +332,7 @@ public sealed class GameState
         state.Relationships.AddRange(snapshot.Relationships);
         state.DepartmentJobs.AddRange(snapshot.DepartmentJobs);
         state.DepartmentAssets.AddRange(snapshot.DepartmentAssets);
+        state.ExternalOffers.AddRange(snapshot.ExternalOffers);
         return state;
     }
 }

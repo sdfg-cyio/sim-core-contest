@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
 using Newtonsoft.Json;
@@ -222,6 +223,18 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    public void FixtureV11_Loads_WithStarAndExternalContract_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v11.json");
+        Assert.Equal(11, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        Assert.Contains(snapshot.Employees, e => e.Traits.Contains("star"));
+        Assert.Contains(snapshot.DepartmentJobs, j => j.IsExternal && j.OfferId == 1);
+        ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
     public void OldFixtures_MigrateEpisodeTypeIdsToCoreNamespace()
     {
         for (int version = 1; version <= 4; version++)
@@ -297,6 +310,14 @@ public class SaveMigrationTests
         var fixtureDepts = ScenarioSetup.AddStandardDepartments(state);
         new StartPackageCommand { TeamId = fixtureDepts.Visual, PackageId = "art-settings", WorkId = fixtureWork.Id }.Apply(state);
         new StartPackageCommand { TeamId = fixtureDepts.Sound, PackageId = "original-soundtrack", WorkId = fixtureWork.Id }.Apply(state);
+
+        // v11 起：fixture 带一名明星（特质 + 签约金）和一张已接的外单。
+        Employee fixtureStar = ScenarioSetup.CreateEmployee(state, 300, "明星原画", "key-animator");
+        fixtureStar.Skills.Set(Dimensions.Animation, 88);
+        fixtureStar.TeamId = fixtureDepts.Animation;
+        state.AddEmployee(fixtureStar);
+        state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = fixtureDepts.Animation, PackageId = "core:polish", Units = 2, Payout = 150, ExpiresWeek = 3 });
+        new AcceptOfferCommand { OfferId = 1 }.Apply(state);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

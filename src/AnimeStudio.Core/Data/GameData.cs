@@ -63,6 +63,11 @@ public sealed class GameData
         return Departments.Find(d => d.Id == qualified);
     }
 
+    /// <summary>员工特质（v0.15）。traits.json 缺失时为空。</summary>
+    public List<TraitDef> Traits { get; } = new();
+
+    public TraitDef? GetTrait(string id) => Traits.Find(t => t.Id == id);
+
     public PackageDef? GetPackage(string id)
     {
         string qualified = ContentIds.Qualify(id);

@@ -268,6 +268,32 @@ public sealed class StartPackageCommand : Command
         DepartmentSystem.Start(state, TeamId, PackageId, WorkId, EpisodeIds ?? new int[0]);
 }
 
+/// <summary>接外单（v0.15）：部门人手够就开工；预算由委托方出，完成时按成功度领报酬。不接就在到期后消失。</summary>
+public sealed class AcceptOfferCommand : Command
+{
+    public int OfferId { get; set; }
+
+    public override string Name => "accept-offer";
+
+    public override void Apply(GameState state) => DepartmentSystem.AcceptOffer(state, OfferId);
+}
+
+/// <summary>拒绝外单（v0.15）：立刻移除（不影响名声）。</summary>
+public sealed class DeclineOfferCommand : Command
+{
+    public int OfferId { get; set; }
+
+    public override string Name => "decline-offer";
+
+    public override void Apply(GameState state)
+    {
+        if (state.ExternalOffers.RemoveAll(o => o.Id == OfferId) == 0)
+        {
+            throw new ArgumentException($"外单不存在或已过期：{OfferId}");
+        }
+    }
+}
+
 /// <summary>把作品交给某个团队。TeamId = 0 表示收回（未指派，全部工序 NoStaff）。已有进度保留。</summary>
 public sealed class AssignWorkToTeamCommand : Command
 {
