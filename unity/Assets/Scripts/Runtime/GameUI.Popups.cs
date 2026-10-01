@@ -102,7 +102,9 @@ namespace AnimeStudio.Unity
             VisualElement top = Row();
             top.Add(Label(EventText.Grade(work.Evaluation), "grade"));
             VisualElement info = Col();
-            info.Add(Label($"综合评价 {work.Evaluation} · 作画稳定度 {work.AnimationStability}"));
+            info.Add(Label($"综合评价 {work.Evaluation} · 作品分 {work.Score:N0} / 本季基准 {work.Benchmark:N0}（{(work.Benchmark > 0 ? work.Score * 100 / work.Benchmark : 0)}%）"));
+            info.Add(Label($"各话汇总 {work.AggregateScore:N0}" + (work.ScoreFactors.Count == 0 ? "" : " · " + string.Join(" · ", ScoreText.Top(work.ScoreFactors, 5))), "dim", "wrap-text"));
+            info.Add(Label($"作画稳定度 {work.AnimationStability}", "dim"));
             info.Add(Label($"成本 {work.Cost}万 · 收入 {work.Revenue}万 · 完结收益 {work.CompletionRevenueTotal}万（分期到账）"));
             info.Add(Label($"预计利润 {EconomySystem.ProjectedProfit(work)}万", EconomySystem.ProjectedProfit(work) >= 0 ? "good" : "bad"));
             top.Add(info);
@@ -163,6 +165,10 @@ namespace AnimeStudio.Unity
             {
                 m.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}" +
                     (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
+                if (ep.ScoreFactors.Count > 0)
+                {
+                    m.Add(Label($"单话分 {ep.Score:N0}（制作 {ep.CraftScore:N0}）· " + string.Join(" · ", ScoreText.Top(ep.ScoreFactors, 4)), "dim", "wrap-text"));
+                }
             }
 
             string ranking = string.Join("  ", PopularitySystem.RankCast(s, work).Take(3).Select((c, i) => $"{i + 1}.{c.Name} {c.Popularity}"));

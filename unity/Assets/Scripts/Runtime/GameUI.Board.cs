@@ -115,12 +115,13 @@ namespace AnimeStudio.Unity
                 {
                     (string text, string cls) = ProcessCell(ep, p);
                     int gain = _session.LastWeekGain.TryGetValue((ep.EpisodeId, p.ProcessId), out int g) ? g : 0;
-                    int? q = QualitySystem.PreviewProcessQuality(s, work, p);
+                    QualitySystem.ProcessPreview? pv = QualitySystem.Preview(s, work, p);
                     VisualElement cell = Col();
                     int gainPct = p.WorkloadTotal <= 0 ? 0 : gain * 100 / p.WorkloadTotal;
                     cell.Add(Cell(text + (gain > 0 && !p.IsCompleted ? $" +{System.Math.Max(1, gainPct)}%" : ""), ProcessCellWidth, cls));
-                    cell.Add(Cell(q == null ? "" : (p.IsCompleted ? $"质 {q}" : $"质≈{q}"), ProcessCellWidth, "small", "dim"));
-                    cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal}";
+                    // 第二行：累积分（每周往上涨）· 照现在的做法做完时的质量。
+                    cell.Add(Cell(pv == null ? "" : $"{pv.Value.Score} · 质{(p.IsCompleted ? "" : "≈")}{pv.Value.Quality}", ProcessCellWidth, "small", "dim"));
+                    cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 分数 {pv?.Score ?? 0}";
                     row.Add(cell);
                 }
 
@@ -143,7 +144,8 @@ namespace AnimeStudio.Unity
         /// </summary>
         private VisualElement BuildQualitySummary(GameState s, AnimeWork work)
         {
-            VisualElement panel = Panel("五维质量（每一维 0～100）");
+            int benchmark = QualitySystem.Benchmark(s, work);
+            VisualElement panel = Panel($"五维质量（质量 50 = 本季市场基准 {benchmark:N0} 分）");
             var weights = new int[Dimensions.All.Count];
             foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0))
             {
