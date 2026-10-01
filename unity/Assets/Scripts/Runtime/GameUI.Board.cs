@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -146,6 +147,14 @@ namespace AnimeStudio.Unity
         {
             int benchmark = QualitySystem.Benchmark(s, work);
             VisualElement panel = Panel($"五维质量（质量 50 = 本季市场基准 {benchmark:N0} 分）");
+            string heat = ScoreText.Heat(s, work);
+            if (heat.Length > 0)
+            {
+                // v0.20：开播前显示期待与预计首话观众（声优名气、题材、同季竞品），播出后显示观众走势。
+                string factors = work.Hype > 0 ? string.Join(" · ", ScoreText.Top(work.HypeFactors, 4))
+                    : string.Join(" · ", ScoreText.Top(HeatSystem.HypeFactors(s, work), 4));
+                panel.Add(Label(heat + (factors.Length > 0 ? "（" + factors + "）" : ""), "dim", "wrap-text"));
+            }
             var weights = new int[Dimensions.All.Count];
             foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0))
             {

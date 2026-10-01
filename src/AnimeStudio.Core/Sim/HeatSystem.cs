@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>
+/// 热度（v0.20，全程整数，不抽随机数）：多少人在看。公式见 HeatBalanceDef。
+/// 期待只在开播那一刻变成观众；之后观众由口碑推动，期待作为参照（前 3 话的放大、完结的期待落差）。
+/// 播出顺序：VoiceSystem → PopularitySystem → HeatSystem → EconomySystem（配信收入读本话观众）。
+/// heat 段未启用（baseViewers ≤ 0）时什么都不做。
+/// </summary>
+public static class HeatSystem
+{
+    /// <summary>口碑曲线、声优名气曲线的 y 必须为正（数据校验），所以存的是 1000 + 实际值‰。</summary>
+    public const int CurveOffset = 1000;
+
+    /// <summary>开播前期待因子（不改状态，界面预估也用）。</summary>
+    public static List<ScoreFactor> HypeFactors(GameState state, AnimeWork work)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        var factors = new List<ScoreFactor>();
+
+        // 题材新鲜度：主题材全额，副题材减半。
+        int novelty = 0;
+        for (int i = 0; i < work.ElementIds.Count; i++)
+        {
+            ElementDef? element = state.Data.GetElement(work.ElementIds[i]);
+            if (element is null)
+            {
+                continue;
+            }
+
+            int v = (element.Tags.Contains("rare") ? heat.NoveltyRare : 0) - (element.Tags.Contains("saturated") ? heat.NoveltySaturated : 0);
+            novelty += i == 0 ? v : v / 2;
+        }
+
+        Add(factors, ScoreFactorIds.Novelty, novelty);
+
+        // 声优名气：每名签约声优按名气凸曲线 × 演员定位权重（低名气 ≈ 0，只有大牌拉得动开播观众）。
+        if (heat.VoiceFameCurve.Count >= 2)
+        {
+            foreach (CastMember member in work.Cast)
+            {
+                VoiceActorDef? va = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+                if (va is null)
+                {
+                    continue;
+                }
+
+                int weight = member.Role switch
+                {
+                    CastRole.Lead => heat.VoiceLeadWeight,
+                    CastRole.Main => heat.VoiceMainWeight,
+                    _ => heat.VoiceSupportWeight,
+                };
+                int value = (int)((long)(Capacity.Interpolate(heat.VoiceFameCurve, VoiceSystem.Fame(state, va)) - CurveOffset) * weight / 1000);
+                Add(factors, ScoreFactorIds.VoiceFame, value, va.Name);
+            }
+        }
+
+        // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。
+        int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
+        Add(factors, ScoreFactorIds.Rival, -(int)((long)QualitySystem.RivalSwing(state, week) * heat.RivalExpectScale / 1000));
+        return factors;
+    }
+
+    /// <summary>期待‰ = 1000 + 因子之和，钳制到 [expectMin, expectMax]。</summary>
+    public static int Hype(HeatBalanceDef heat, List<ScoreFactor> factors)
+    {
+        long sum = 1000;
+        foreach (ScoreFactor f in factors)
+        {
+            sum += f.Value;
+        }
+
+        return (int)Math.Max(heat.ExpectMin, Math.Min(heat.ExpectMax, sum));
+    }
+
+    /// <summary>预计首话观众（人，不改状态）。</summary>
+    public static long PreviewPremiere(GameState state, AnimeWork work)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        if (!heat.Enabled)
+        {
+            return 0;
+        }
+
+        return work.Hype > 0 ? work.PremiereViewers : (long)heat.BaseViewers * Hype(heat, HypeFactors(state, work)) / 1000;
+    }
+
+    /// <summary>一话播出（正片或总集篇）：首次播出时定下期待与首话观众；记下本话观众，按口碑算出下一话观众。</summary>
+    public static void OnEpisodeAired(GameState state, AnimeWork work, Episode episode)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        if (!heat.Enabled || episode.Viewers > 0)
+        {
+            return;
+        }
+
+        if (work.Hype <= 0)
+        {
+            work.HypeFactors.Clear();
+            work.HypeFactors.AddRange(HypeFactors(state, work));
+            work.Hype = Hype(heat, work.HypeFactors);
+            work.Viewers = Math.Max(1, (long)heat.BaseViewers * work.Hype / 1000);
+            work.PremiereViewers = work.Viewers;
+        }
+
+        long viewers = Math.Max(1, work.Viewers);
+        episode.Viewers = viewers;
+        work.PeakViewers = Math.Max(work.PeakViewers, viewers);
+
+        int change = -heat.Churn;
+        if (episode.EpisodeNo > 0 && episode.Quality.Count > 0)
+        {
+            int wom = heat.WordOfMouthCurve.Count >= 2 ? Capacity.Interpolate(heat.WordOfMouthCurve, episode.OverallQuality) - CurveOffset : 0;
+            if (episode.GodAnimation)
+            {
+                wom += heat.GodAnimationBuzz;
+            }
+
+            if (RegularOrder(work, episode) <= heat.EarlyEpisodes)
+            {
+                // 三话定律：前几话观众决定弃不弃。期待高的番做砸了掉得更狠（冲名头来的人走得快），
+                // 期待低的番做好了涨得更快（黑马口碑）。
+                wom = (int)((long)wom * heat.EarlyMultiplier / 1000);
+                if (wom < 0 && work.Hype > 1000)
+                {
+                    wom = (int)((long)wom * work.Hype / 1000);
+                }
+                else if (wom > 0 && work.Hype < 1000)
+                {
+                    wom = (int)((long)wom * (2000 - work.Hype) / 1000);
+                }
+            }
+
+            change += wom;
+        }
+
+        change = Math.Max(heat.StepMin, Math.Min(heat.StepMax, change));
+        long cap = (long)heat.BaseViewers * heat.SoftCap / 1000;
+        if (change > 0)
+        {
+            // S 曲线：越接近软上限涨得越慢。
+            change = (int)(change * Math.Max(0, cap - viewers) / Math.Max(1, cap));
+        }
+
+        episode.ViewerChange = change;
+        work.Viewers = Math.Max(1, viewers + viewers * change / 1000);
+    }
+
+    /// <summary>
+    /// 期待落差（作品整体修正层的因子‰）：rating = 作品因子作用前的评价。
+    /// 期待 &gt; 1000‰ 且做得比「该有」差 → 扣（期待越高骂得越狠）；期待 ≤ 1000‰ 且做得比「该有」好 → 小加（黑马）。
+    /// </summary>
+    public static int ExpectationGap(HeatBalanceDef heat, int hype, int rating)
+    {
+        if (!heat.Enabled || hype <= 0)
+        {
+            return 0;
+        }
+
+        int expected = heat.ExpectedQualityBase + (int)((long)(hype - 1000) * heat.ExpectedQualityPerHype / 1000);
+        int diff = rating - expected;
+        int value = 0;
+        if (diff < 0 && hype > 1000)
+        {
+            value = diff * heat.DisappointPerPoint;
+        }
+        else if (diff > 0 && hype <= 1000)
+        {
+            value = diff * heat.DarkHorsePerPoint;
+        }
+
+        return Math.Max(-heat.GapMax, Math.Min(heat.GapMax, value));
+    }
+
+    /// <summary>完结：核心粉丝 = 最终观众 × coreFanCurve(评价)‰。</summary>
+    public static void SettleCoreFans(GameState state, AnimeWork work)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        if (!heat.Enabled)
+        {
+            return;
+        }
+
+        int rate = heat.CoreFanCurve.Count >= 2 ? Capacity.Interpolate(heat.CoreFanCurve, work.Evaluation) : 0;
+        work.CoreFans = work.Viewers * rate / 1000;
+    }
+
+    /// <summary>这一话是第几个播出的正片（总集篇不算）。</summary>
+    private static int RegularOrder(AnimeWork work, Episode episode)
+    {
+        int order = 0;
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.EpisodeNo > 0 && e.AirSlot <= episode.AirSlot)
+            {
+                order++;
+            }
+        }
+
+        return order;
+    }
+
+    private static void Add(List<ScoreFactor> into, string id, int value, string? arg = null)
+    {
+        if (value != 0)
+        {
+            into.Add(new ScoreFactor { Id = id, Layer = ScoreLayers.Hype, Value = value, Arg = arg });
+        }
+    }
+}

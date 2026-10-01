@@ -25,6 +25,9 @@ public static class ScoreText
         [ScoreFactorIds.DuplicateArchetype] = "人设重复",
         [ScoreFactorIds.Stability] = "作画稳定度",
         [ScoreFactorIds.BadEnding] = "烂尾",
+        [ScoreFactorIds.VoiceFame] = "声优名气",
+        [ScoreFactorIds.Rival] = "同季竞品",
+        [ScoreFactorIds.ExpectationGap] = "期待落差",
     };
 
     private static readonly Dictionary<string, string> Layers = new()
@@ -34,6 +37,7 @@ public static class ScoreText
         [ScoreLayers.Finish] = "完成度",
         [ScoreLayers.WorkPlan] = "企划",
         [ScoreLayers.WorkAdjust] = "整体",
+        [ScoreLayers.Hype] = "期待",
     };
 
     private static readonly Dictionary<string, string> SoftRules = new()
@@ -67,6 +71,30 @@ public static class ScoreText
             .Select(Describe)
             .ToList();
     }
+
+    /// <summary>观众（人）→「30.4万人」（v0.20）。</summary>
+    public static string Viewers(long people) => $"{people / 10000}.{people % 10000 / 1000}万人";
+
+    /// <summary>作品热度一行（v0.20）：「期待 +14% · 首话 30.4万人 → 现在 26.1万人（最高 31.0万人）」；没开播时给预计首话。</summary>
+    public static string Heat(GameState state, AnimeWork work)
+    {
+        if (!state.Data.Balance.Heat.Enabled)
+        {
+            return string.Empty;
+        }
+
+        if (work.Hype <= 0)
+        {
+            int hype = HeatSystem.Hype(state.Data.Balance.Heat, HeatSystem.HypeFactors(state, work));
+            return $"开播前期待 {Pct(hype - 1000)} · 预计首话 {Viewers(HeatSystem.PreviewPremiere(state, work))}";
+        }
+
+        return $"期待 {Pct(work.Hype - 1000)} · 首话 {Viewers(work.PremiereViewers)} → 现在 {Viewers(work.Viewers)}（最高 {Viewers(work.PeakViewers)}）";
+    }
+
+    /// <summary>分渠道收入一行（v0.20）。</summary>
+    public static string Channels(AnimeWork work) =>
+        $"授权 {work.LicenseRevenue}万 · 配信 {work.StreamingRevenue}万 · BD/商品 {work.AftermarketRevenue}万";
 
     /// <summary>‰ → 「+12%」（保留一位小数时不足 1% 显示「+0.5%」）。</summary>
     public static string Pct(int permille) =>

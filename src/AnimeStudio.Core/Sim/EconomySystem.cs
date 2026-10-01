@@ -18,6 +18,9 @@ namespace AnimeStudio.Core.Sim;
 /// 每话正片播出时（ScheduleSystem 调用 OnEpisodeAired）：授权费 = licenseFeeBase × licenseQualityCurve(总质量)；
 ///   外包工序费用（配音）在这时一起结算。总集篇没有授权费，也不付外包费。
 /// 作品评价后（OnWorkEvaluated）：完结收益总额 = completionRevenueCurve(评价) + 人气第 1 角色人气 × completionRevenuePerPopularity ÷ 1000。
+/// v0.20（heat 段启用）：三个渠道——授权（每话，× 期待曲线，不再加声优名气）、配信（每话按本话观众，完结后长尾）、
+///   完结（BD、商品化 = 核心粉丝 × aftermarketPerFan，取代 completionRevenueCurve；人气加成、周边、工程包收益照旧）。
+///   分渠道金额记在 AnimeWork.LicenseRevenue / StreamingRevenue / AftermarketRevenue。
 /// 资金允许为负：从 ≥ 0 跌到 &lt; 0 时发 FundsNegativeEvent。
 ///
 /// 余裕打磨（AccruePolish，AdvanceWeek 开头）：周初已全部完成、仍在制作中（未交片）的正片，PolishBonus += polishPerWeek，封顶 polishCap。
@@ -178,16 +181,33 @@ public static class EconomySystem
             ? Capacity.Interpolate(balance.LicenseQualityCurve, episode.OverallQuality)
             : 1000;
         long license = (long)balance.LicenseFeeBase * multiplier / 1000;
-
-        // v0.16 声优流量：签约声优的名气之和带来额外授权费（没签声优时为 0）。
-        long voiceFame = 0;
-        foreach (CastMember member in work.Cast)
+        long streaming = 0;
+        HeatBalanceDef heat = balance.Heat;
+        if (heat.Enabled)
         {
-            VoiceActorDef? voice = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
-            voiceFame += voice is null ? 0 : VoiceSystem.Fame(state, voice);
+            // v0.20：授权费另按开播前期待（电视台 / 平台按预期付钱）；配信按本话观众。声优的作用改走期待。
+            if (heat.LicenseExpectCurve.Count >= 2 && work.Hype > 0)
+            {
+                license = license * Capacity.Interpolate(heat.LicenseExpectCurve, work.Hype) / 1000;
+            }
+
+            streaming = episode.Viewers * heat.StreamingPerViewer / 10_000 / 1000;
+        }
+        else
+        {
+            // v0.16 声优流量：签约声优的名气之和带来额外授权费（没签声优时为 0）。
+            long voiceFame = 0;
+            foreach (CastMember member in work.Cast)
+            {
+                VoiceActorDef? voice = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+                voiceFame += voice is null ? 0 : VoiceSystem.Fame(state, voice);
+            }
+
+            license += voiceFame * balance.Voice.LicensePerFame / 1000;
         }
 
-        license += voiceFame * balance.Voice.LicensePerFame / 1000;
+        work.LicenseRevenue += license;
+        work.StreamingRevenue += streaming;
 
         long outsource = 0;
         foreach (ProcessDef def in state.Data.Processes)
@@ -201,10 +221,10 @@ public static class EconomySystem
         // v0.16：声优片酬（签约价，每播一话付一次），计入外包费一栏。
         outsource += VoiceSystem.EpisodeFees(work);
 
-        work.Revenue += license;
+        work.Revenue += license + streaming;
         work.Cost += outsource;
-        state.Funds += license - outsource;
-        state.PendingEvents.Add(new EpisodeIncomeEvent(state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, license, outsource));
+        state.Funds += license + streaming - outsource;
+        state.PendingEvents.Add(new EpisodeIncomeEvent(state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, license, outsource, streaming, episode.Viewers));
         CheckNegative(state, before);
     }
 
@@ -212,9 +232,23 @@ public static class EconomySystem
     public static void OnWorkEvaluated(GameState state, AnimeWork work)
     {
         BalanceDef balance = state.Data.Balance;
-        long total = balance.CompletionRevenueCurve.Count >= 2
-            ? Capacity.Interpolate(balance.CompletionRevenueCurve, work.Evaluation)
-            : 0;
+        HeatBalanceDef heat = balance.Heat;
+        long total;
+        long tail = 0;
+        if (heat.Enabled)
+        {
+            // v0.20：BD、商品化按核心粉丝（看到最后、觉得好的人）；配信长尾按最终观众（不按话数折算）。
+            HeatSystem.SettleCoreFans(state, work);
+            total = work.CoreFans * heat.AftermarketPerFan / 10_000 / 1000;
+            tail = work.Viewers * heat.StreamingPerViewer / 10_000 / 1000 * heat.StreamingTailEpisodes;
+        }
+        else
+        {
+            total = balance.CompletionRevenueCurve.Count >= 2
+                ? Capacity.Interpolate(balance.CompletionRevenueCurve, work.Evaluation)
+                : 0;
+        }
+
         List<Character> ranked = PopularitySystem.RankCast(state, work);
         if (ranked.Count > 0)
         {
@@ -246,6 +280,9 @@ public static class EconomySystem
 
         total += work.PackageRevenueBonus;
         work.PackageRevenueBonus = 0;
+        work.AftermarketRevenue = total;
+        work.StreamingRevenue += tail;
+        total += tail;
         work.CompletionRevenueTotal = total;
         work.CompletionRevenuePaid = 0; // 评价只发生一次，之后的工程包收益走 DepartmentSystem.AddRevenue
         work.CompletionWeeksLeft = total > 0 ? Math.Max(1, balance.CompletionRevenueWeeks) : 0;

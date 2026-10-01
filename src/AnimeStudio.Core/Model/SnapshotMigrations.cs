@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -71,6 +71,9 @@ public static class SnapshotMigrations
                     break;
                 case 12:
                     MigrateV12ToV13(snapshot);
+                    break;
+                case 13:
+                    MigrateV13ToV14(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -428,6 +431,15 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 13;
+    }
+
+    /// <summary>
+    /// v13（v0.19）→ v14（v0.20 热度与收入渠道）：新字段（期待、观众、核心粉丝、分渠道收入）缺省 0，不补算。
+    /// 播出中的作品下一话播出时由 HeatSystem 补定期待（Hype = 0 视为还没开播）；已完结的作品没有观众记录。
+    /// </summary>
+    private static void MigrateV13ToV14(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 14;
     }
 
     private const int V13DefaultBenchmark = 650;

@@ -77,6 +77,7 @@ public sealed class ScheduleSystem
                     _state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, episode.ForcedDelivery, episode.Unfinished));
                 VoiceSystem.OnEpisodeAired(_state, work, episode); // v0.16：开播热度 / 换声优反弹（没有声优时不做任何事）
                 PopularitySystem.OnEpisodeAired(_state, work, episode);
+                HeatSystem.OnEpisodeAired(_state, work, episode); // v0.20：观众（配信收入读本话观众，所以在经济之前）
                 EconomySystem.OnEpisodeAired(_state, work, episode);
             }
         }

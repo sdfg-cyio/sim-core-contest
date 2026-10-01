@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Model;
@@ -98,6 +100,33 @@ namespace AnimeStudio.Unity
             return body;
         }
 
+        /// <summary>热度曲线（v0.20）：每话一根柱子，高度按本作最高观众归一，柱下写万人数。</summary>
+        private VisualElement HeatCurve(List<Episode> aired)
+        {
+            long peak = Math.Max(1, aired.Max(e => e.Viewers));
+            VisualElement chart = Row();
+            chart.style.alignItems = Align.FlexEnd;
+            chart.style.height = 92;
+            chart.style.marginLeft = 16;
+            foreach (Episode e in aired)
+            {
+                VisualElement col = Col();
+                col.style.alignItems = Align.Center;
+                col.style.justifyContent = Justify.FlexEnd;
+                col.style.width = 44;
+                VisualElement bar = new VisualElement();
+                bar.style.width = 22;
+                bar.style.height = (float)(60.0 * e.Viewers / peak) + 2;
+                bar.style.backgroundColor = e.ViewerChange >= 0 ? new UnityEngine.Color(0.36f, 0.66f, 0.45f) : new UnityEngine.Color(0.75f, 0.42f, 0.38f);
+                col.Add(bar);
+                col.Add(Label($"{e.Viewers / 10000}", "small"));
+                col.Add(Label(e.EpisodeNo == 0 ? "总" : $"#{e.EpisodeNo}", "small", "dim"));
+                chart.Add(col);
+            }
+
+            return chart;
+        }
+
         private VisualElement BuildReport()
         {
             GameState s = _session.State;
@@ -109,6 +138,18 @@ namespace AnimeStudio.Unity
             {
                 money.Add(Label($"《{w.Title}》 成本 {w.Cost}万 · 已到账 {w.Revenue}万 · 完结收益 {w.CompletionRevenueTotal}万（已到 {w.CompletionRevenuePaid}）· 预计利润 {EconomySystem.ProjectedProfit(w)}万" +
                     (w.Evaluated ? $" · 评价 {EventText.Grade(w.Evaluation)}（{w.Evaluation}）" : "")));
+                string heat = ScoreText.Heat(s, w);
+                if (heat.Length > 0)
+                {
+                    // v0.20：热度、分渠道收入、每话观众曲线（万人）。
+                    money.Add(Label("　" + heat, "dim", "wrap-text"));
+                    money.Add(Label("　" + ScoreText.Channels(w), "dim"));
+                    List<Episode> aired = w.Episodes.Where(e => e.Viewers > 0).OrderBy(e => e.AirSlot).ToList();
+                    if (aired.Count > 0)
+                    {
+                        money.Add(HeatCurve(aired));
+                    }
+                }
             }
 
             page.Add(money);

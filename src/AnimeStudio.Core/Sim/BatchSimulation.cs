@@ -73,6 +73,18 @@ public sealed class BatchRun
 
     public bool Completed { get; set; }
 
+    /// <summary>首话观众 / 最终观众（人，v0.20）。</summary>
+    public long PremiereViewers { get; set; }
+
+    public long FinalViewers { get; set; }
+
+    /// <summary>分渠道收入（万，v0.20）：授权 / 配信 / 完结。</summary>
+    public long License { get; set; }
+
+    public long Streaming { get; set; }
+
+    public long Aftermarket { get; set; }
+
     /// <summary>外单收入（v0.15）。</summary>
     public long ExternalIncome { get; set; }
 
@@ -254,6 +266,11 @@ public static class BatchSimulation
             Weeks = state.WeekIndex,
             Incidents = state.IncidentLog.Count + state.PendingIncidents.Count,
             Completed = work.Evaluated,
+            PremiereViewers = work.PremiereViewers,
+            FinalViewers = work.Viewers,
+            License = work.LicenseRevenue,
+            Streaming = work.StreamingRevenue,
+            Aftermarket = work.AftermarketRevenue,
             Work = work,
         };
         foreach (Episode e in work.Episodes)

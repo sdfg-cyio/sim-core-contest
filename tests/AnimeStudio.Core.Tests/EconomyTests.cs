@@ -107,8 +107,9 @@ public class EconomyTests
         Assert.Equal(work.CompletionRevenueTotal, work.CompletionRevenuePaid);
         Assert.Equal(0, work.CompletionWeeksLeft);
 
-        var bad = new AnimeWork { Evaluation = 30 };
-        var good = new AnimeWork { Evaluation = 80 };
+        // v0.20：完结收益按核心粉丝（最终观众 × 评价曲线），同样的观众，评价高的远多。
+        var bad = new AnimeWork { Evaluation = 30, Viewers = 300000 };
+        var good = new AnimeWork { Evaluation = 80, Viewers = 300000 };
         EconomySystem.OnWorkEvaluated(state, bad);
         EconomySystem.OnWorkEvaluated(state, good);
         Assert.True(good.CompletionRevenueTotal > bad.CompletionRevenueTotal * 3);

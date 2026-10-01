@@ -594,7 +594,14 @@ internal static class Program
             foreach (Episode e in work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.EpisodeNo))
             {
                 string factors = string.Join(" ", e.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"));
-                Console.WriteLine($"  {e.EpisodeNo,2} {e.EpisodeTypeId,-18} 制作 {e.CraftScore,5} → {e.Score,5} 质量 {e.OverallQuality,3}  {factors}");
+                Console.WriteLine($"  {e.EpisodeNo,2} {e.EpisodeTypeId,-18} 制作 {e.CraftScore,5} → {e.Score,5} 质量 {e.OverallQuality,3}  观众 {e.Viewers / 10000.0,5:F1}万 {e.ViewerChange,4:+0;-0}‰  {factors}");
+            }
+
+            if (work.Hype > 0)
+            {
+                Console.WriteLine($"  期待 {work.Hype}‰（{string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"))}）" +
+                    $" 首话 {work.PremiereViewers / 10000.0:F1}万 最高 {work.PeakViewers / 10000.0:F1}万 最终 {work.Viewers / 10000.0:F1}万 核心粉丝 {work.CoreFans / 10000.0:F1}万");
+                Console.WriteLine($"  收入：授权 {work.LicenseRevenue} 配信 {work.StreamingRevenue} 完结 {work.AftermarketRevenue}，成本 {work.Cost}");
             }
 
             Console.WriteLine($"  汇总 {work.AggregateScore} → 作品 {work.Score}（{string.Join(" ", work.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"))}）评价 {work.Evaluation}");
@@ -635,6 +642,19 @@ internal static class Program
                 $"{r.Average(x => x.Forced + x.Unfinished),6:F1}{r.Average(x => x.Drops),6:F1}{r.Average(x => x.Breakdowns),6:F1}" +
                 $"{r.Average(x => x.Weeks),6:F0}{r.Average(x => x.Incidents),6:F1}" +
                 (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
+        }
+
+        if (runs.Any(x => x.PremiereViewers > 0))
+        {
+            // v0.20：热度与分渠道收入（均值）。
+            Console.WriteLine();
+            Console.WriteLine($"{"做法",-9}{"首话(万人)",10}{"最终(万人)",10}{"授权",8}{"配信",8}{"完结",8}");
+            foreach (BatchStrategy strategy in strategies)
+            {
+                List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+                Console.WriteLine($"{strategy.Id,-9}{r.Average(x => x.PremiereViewers) / 10000,10:F1}{r.Average(x => x.FinalViewers) / 10000,10:F1}" +
+                    $"{r.Average(x => x.License),8:F0}{r.Average(x => x.Streaming),8:F0}{r.Average(x => x.Aftermarket),8:F0}");
+            }
         }
 
         Console.WriteLine();

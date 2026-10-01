@@ -75,6 +75,35 @@ public sealed class AnimeWork
     /// <summary>空列表不写进快照（旧档与不用外包的存档结构不变）。</summary>
     public bool ShouldSerializeOutsourcing() => Outsourcing.Count > 0;
 
+    // ---- v0.20 热度（见 HeatSystem）。旧档为 0。----
+
+    /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>
+    public int Hype { get; set; }
+
+    /// <summary>期待因子（Layer = "hype"，结算界面列出）。</summary>
+    public List<ScoreFactor> HypeFactors { get; } = new();
+
+    public bool ShouldSerializeHypeFactors() => HypeFactors.Count > 0;
+
+    /// <summary>当前观众（人）：下一话播出时的观众数。</summary>
+    public long Viewers { get; set; }
+
+    /// <summary>首话观众（人）。</summary>
+    public long PremiereViewers { get; set; }
+
+    /// <summary>最高观众（人）。</summary>
+    public long PeakViewers { get; set; }
+
+    /// <summary>核心粉丝（人）：完结时 = 最终观众 × 核心粉丝曲线(评价)。续作 / IP 以后读这里。</summary>
+    public long CoreFans { get; set; }
+
+    /// <summary>分渠道收入（万日元，已确定的金额；完结那两项随完结收益分期到账）。</summary>
+    public long LicenseRevenue { get; set; }
+
+    public long StreamingRevenue { get; set; }
+
+    public long AftermarketRevenue { get; set; }
+
     /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
     public long Cost { get; set; }
 

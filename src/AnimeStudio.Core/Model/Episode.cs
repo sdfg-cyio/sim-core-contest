@@ -86,6 +86,12 @@ public sealed class Episode
     /// <summary>单话评分因子（v0.19，见 ScoreFactor）。</summary>
     public List<ScoreFactor> ScoreFactors { get; } = new();
 
+    /// <summary>这一话播出时的观众（人，v0.20；没开启热度或未播出为 0）。</summary>
+    public long Viewers { get; set; }
+
+    /// <summary>这一话口碑带来的下一话观众变化‰（v0.20，播出后写入）。</summary>
+    public int ViewerChange { get; set; }
+
     /// <summary>崩坏标记：作画质量打折。</summary>
     public bool Breakdown { get; set; }
 

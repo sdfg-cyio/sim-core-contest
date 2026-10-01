@@ -927,6 +927,19 @@ public static partial class DataLoader
             }
         }
 
+        // v0.20 热度。
+        HeatBalanceDef heat = balance.Heat;
+        if (heat.Enabled)
+        {
+            CheckRange("heat.expectMin", heat.ExpectMin, 1, 1000);
+            CheckRange("heat.expectMax", heat.ExpectMax, 1000, 100000);
+            CheckRange("heat.churn", heat.Churn, 0, 1000);
+            CheckRange("heat.stepMin", heat.StepMin, -999, 0);
+            CheckRange("heat.stepMax", heat.StepMax, 0, 10000);
+            CheckRange("heat.softCap", heat.SoftCap, 1000, 1000000);
+            CheckRange("heat.gapMax", heat.GapMax, 0, 900);
+        }
+
         string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };
         foreach (SlotRuleDef rule in score.SlotRules)
         {
@@ -944,6 +957,10 @@ public static partial class DataLoader
                      (voice.AskCurve, "voice.askCurve"),
                      (voice.PriceCurve, "voice.priceCurve"),
                      (voice.ActingCurve, "voice.actingCurve"),
+                     (balance.Heat.VoiceFameCurve, "heat.voiceFameCurve"),
+                     (balance.Heat.WordOfMouthCurve, "heat.wordOfMouthCurve"),
+                     (balance.Heat.CoreFanCurve, "heat.coreFanCurve"),
+                     (balance.Heat.LicenseExpectCurve, "heat.licenseExpectCurve"),
                  })
         {
             if (curve.Count > 0)

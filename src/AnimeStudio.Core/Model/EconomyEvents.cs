@@ -46,9 +46,17 @@ public sealed class EpisodeIncomeEvent : GameEvent
 
     public long OutsourceCost { get; }
 
-    public EpisodeIncomeEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, long licenseFee, long outsourceCost)
+    /// <summary>本话配信收入（v0.20，按本话观众）。</summary>
+    public long Streaming { get; }
+
+    /// <summary>本话观众（人，v0.20）。</summary>
+    public long Viewers { get; }
+
+    public EpisodeIncomeEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, long licenseFee, long outsourceCost, long streaming = 0, long viewers = 0)
         : base(weekIndex)
     {
+        Streaming = streaming;
+        Viewers = viewers;
         WorkTitle = workTitle;
         EpisodeId = episodeId;
         EpisodeNo = episodeNo;

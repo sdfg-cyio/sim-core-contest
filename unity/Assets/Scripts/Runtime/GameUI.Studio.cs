@@ -80,6 +80,7 @@ namespace AnimeStudio.Unity
                 VisualElement row = Row();
                 row.Add(Cell($"《{work.Title}》", 300, "left"));
                 row.Add(Cell(WorkStatus(work), 260, "left"));
+                row.Add(Cell(work.Hype > 0 ? $"观众 {ScoreText.Viewers(work.Viewers)}" : "", 130)); // v0.20
                 row.Add(Cell($"成本 {work.Cost}万", 110));
                 row.Add(Cell($"预计利润 {EconomySystem.ProjectedProfit(work)}万", 150));
                 int id = work.Id;

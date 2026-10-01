@@ -30,14 +30,16 @@ public class BatchTests
     }
 
     /// <summary>
-    /// 设计锚点（多种子）。v0.19 临时经济目标：F 大亏、C 接近持平、B 明显赚（正式经济在 v0.20）。
-    /// 标准团队不签声优、默认企划 ≈ C → 平均接近持平；签中坚声优 ≈ B → ≥ 90% 盈利；最小团队做不完就亏钱。
+    /// 设计锚点（多种子）。v0.20 经济目标：F 大亏、D 小亏、C 持平到小赚、C+～B 明显赚。
+    /// 标准团队不签声优、默认企划 ≈ C → 平均小赚；懂行企划 + 声优 ≥ 90% 盈利；最小团队做不完就亏钱。
     /// </summary>
     [Fact]
     public void Anchor_StandardTeamProfits_MinimumTeamLoses()
     {
-        Assert.True(Of("std").Average(r => r.Profit) > -500, $"std 平均利润 {Of("std").Average(r => r.Profit)}");
-        Assert.True(Of("std-va-mid").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        double std = Of("std").Average(r => r.Profit);
+        Assert.True(std > 0 && std < 2000, $"std（C）应持平到小赚：{std}");
+        Assert.True(Of("std-thoughtful-va").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(Of("std-random").Average(r => r.Profit) < -500, "随机企划（F～D）平均要亏");
         Assert.True(Of("std-careless").All(r => r.Profit < 0), "随手企划（F）必须亏");
         Assert.True(Of("min").Count(r => r.Profit < 0) >= Seeds * 9 / 10);
         Assert.True(Of("min").Average(r => r.Forced + r.Unfinished) >= 6, "最小团队必须大量赶工");
@@ -57,13 +59,27 @@ public class BatchTests
     /// <summary>
     /// v0.15：全明星评价更高，但签约金 + 内耗让它不是万能解。
     /// v0.19：比较对象换成「懂行企划 + 中坚声优」的标准团队——不靠堆人，靠企划和声优也能赚得一样多。
+    /// v0.20：热度让好番有口碑、核心粉丝多，全明星（B+）利润允许高于普通团队（强团队就该更赚，代价在签约金和招聘门槛），
+    ///        但不能高出一个量级，也不能在几乎所有种子里同时压倒「一线声优」的标准团队。
     /// </summary>
     [Fact]
     public void Anchor_AllStar_IsBetterButNotMoreProfitable()
     {
         Assert.True(Of("allstar").Average(r => r.Evaluation) > Of("std").Average(r => r.Evaluation) + 10);
-        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful-va").Average(r => r.Profit));
-        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-thoughtful-va") < 900);
+        Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful-va").Average(r => r.Profit) * 3);
+        Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-va-top") < 900);
+    }
+
+    /// <summary>v0.20 热度：一线声优开播观众明显多；好番观众留得住（最终 / 首话更高），烂番掉得多。</summary>
+    [Fact]
+    public void Anchor_HeatFollowsVoiceAndQuality()
+    {
+        Assert.True(Of("std-va-top").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 13 / 10);
+        Assert.True(Of("std-va-rookie").Average(r => r.PremiereViewers) < Of("std").Average(r => r.PremiereViewers) * 105 / 100, "新人声优拉不动开播观众");
+        double Retention(string id) => Of(id).Average(r => r.FinalViewers * 1000.0 / Math.Max(1, r.PremiereViewers));
+        Assert.True(Retention("allstar") > 1000, "好番中后期观众上涨");
+        Assert.True(Retention("std-random") < Retention("std"), "烂番观众掉得更多");
+        Assert.All(Runs.Value, r => Assert.True(r.License > 0 && r.Streaming > 0, $"{r.StrategyId} 三个渠道都应有收入"));
     }
 
     /// <summary>

@@ -27,7 +27,9 @@ public class GoldenFingerprintTests
     // v0.13：只有 SchemaVersion 8 → 9（外包字段为空时不写进快照，其余内容逐字节相同）。
     // v0.16：SchemaVersion 11 → 12、快照新增 WorldSeed；角色周边让完结收益变化（纪子 / 学姐 2 星）。
     //       rng、curves 不变（此场景不签声优，谈判以外不抽随机数）。
-    private const string ExpectedSnapshot = "481d3d12b783a7736bc714b6dd9f33bef4f1b3aa20a0b4e43fd544fccf1e8068";
+    // v0.20：SchemaVersion 13 → 14、快照新增期待 / 观众 / 核心粉丝 / 分渠道收入；收入改为三个渠道。
+    //       rng、curves 不变（热度不抽随机数）。
+    private const string ExpectedSnapshot = "ea85849e93ca0c205d20bbba248e78bfa2477d7004431850d469d6b5bb918ea0";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

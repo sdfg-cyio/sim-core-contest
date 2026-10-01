@@ -82,6 +82,14 @@ public static class WorkEvaluationSystem
         {
             work.AggregateScore = ScoreSystem.Aggregate(balance.Score, scored);
             ScoreSystem.WorkFactors(state, work, scored, work.AnimationStability, work.SoftRuleIds, work.ScoreFactors);
+
+            // v0.20 期待落差：按汇总分（作品因子作用前）的评价和开播前期待比。
+            int gap = HeatSystem.ExpectationGap(balance.Heat, work.Hype, QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark));
+            if (gap != 0)
+            {
+                work.ScoreFactors.Add(new ScoreFactor { Id = ScoreFactorIds.ExpectationGap, Layer = ScoreLayers.WorkAdjust, Value = gap });
+            }
+
             work.Score = ScoreSystem.Apply(balance.Score, work.AggregateScore, work.ScoreFactors, ScoreLayers.Work);
             work.Evaluation = scored.Count == 0 ? 0 : QualitySystem.Rating(balance, work.Score, work.Benchmark);
         }

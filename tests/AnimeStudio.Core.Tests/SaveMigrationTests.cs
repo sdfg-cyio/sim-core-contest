@@ -254,8 +254,8 @@ public class SaveMigrationTests
         GameSnapshot snapshot = LoadFixture("v12.json");
         SnapshotMigrations.Migrate(snapshot);
 
-        Assert.Equal(13, snapshot.SchemaVersion);
-        var done = snapshot.Works.SelectMany(w => w.Episodes).SelectMany(e => e.Processes).Where(p => p.IsCompleted && p.Quality > 0).ToList();
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        var done =snapshot.Works.SelectMany(w => w.Episodes).SelectMany(e => e.Processes).Where(p => p.IsCompleted && p.Quality > 0).ToList();
         Assert.NotEmpty(done);
         Assert.All(done, p => Assert.True(p.Score > p.Quality, $"质量 {p.Quality} → 分数 {p.Score}"));
         Assert.All(snapshot.Works.SelectMany(w => w.Episodes).Where(e => e.QualitySettled && e.Quality.Count > 0),
@@ -273,6 +273,41 @@ public class SaveMigrationTests
         Assert.True(settled.Score > 0 && settled.CraftScore > 0);
         Assert.NotEmpty(settled.ScoreFactors);
         ContinueRunning(snapshot, 4);
+    }
+
+    [Fact]
+    public void FixtureV14_Loads_WithHeat_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v14.json");
+        Assert.Equal(14, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+
+        AnimeWork work = snapshot.Works[0];
+        Assert.True(work.Hype > 0 && work.PremiereViewers > 0 && work.LicenseRevenue > 0);
+        Assert.Contains(work.Episodes, e => e.Viewers > 0);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v13 存档（播出中、没有观众记录）读档后继续跑：下一话播出时补定期待，之后观众正常结算。</summary>
+    [Fact]
+    public void V13Fixture_MidAir_GetsHypeOnNextEpisode()
+    {
+        GameSnapshot snapshot = LoadFixture("v13.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(0, snapshot.Works[0].Hype);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        var sim = new Simulation(state);
+        for (int i = 0; i < 6 && state.Works[0].Hype == 0; i++)
+        {
+            sim.AdvanceWeek();
+            while (state.PendingDecisions.Count > 0)
+            {
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+        }
+
+        Assert.True(state.Works[0].Hype > 0);
+        Assert.True(state.Works[0].Viewers > 0);
     }
 
     [Fact]

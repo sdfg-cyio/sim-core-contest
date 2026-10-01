@@ -105,6 +105,13 @@ namespace AnimeStudio.Unity
             info.Add(Label($"综合评价 {work.Evaluation} · 作品分 {work.Score:N0} / 本季基准 {work.Benchmark:N0}（{(work.Benchmark > 0 ? work.Score * 100 / work.Benchmark : 0)}%）"));
             info.Add(Label($"各话汇总 {work.AggregateScore:N0}" + (work.ScoreFactors.Count == 0 ? "" : " · " + string.Join(" · ", ScoreText.Top(work.ScoreFactors, 5))), "dim", "wrap-text"));
             info.Add(Label($"作画稳定度 {work.AnimationStability}", "dim"));
+            if (work.Hype > 0)
+            {
+                // v0.20：热度与三个收入渠道。
+                info.Add(Label(ScoreText.Heat(s, work) + $" · 核心粉丝 {ScoreText.Viewers(work.CoreFans)}", "dim", "wrap-text"));
+                info.Add(Label(ScoreText.Channels(work), "dim"));
+            }
+
             info.Add(Label($"成本 {work.Cost}万 · 收入 {work.Revenue}万 · 完结收益 {work.CompletionRevenueTotal}万（分期到账）"));
             info.Add(Label($"预计利润 {EconomySystem.ProjectedProfit(work)}万", EconomySystem.ProjectedProfit(work) >= 0 ? "good" : "bad"));
             top.Add(info);
@@ -169,6 +176,13 @@ namespace AnimeStudio.Unity
                 {
                     m.Add(Label($"单话分 {ep.Score:N0}（制作 {ep.CraftScore:N0}）· " + string.Join(" · ", ScoreText.Top(ep.ScoreFactors, 4)), "dim", "wrap-text"));
                 }
+            }
+
+            if (ep.Viewers > 0)
+            {
+                // v0.20：这一话的观众，与口碑带来的下一话变化。
+                m.Add(Label($"观众 {ScoreText.Viewers(ep.Viewers)} · 口碑 → 下一话 {ScoreText.Pct(ep.ViewerChange)}",
+                    ep.ViewerChange > 0 ? "good" : ep.ViewerChange < -50 ? "bad" : ""));
             }
 
             string ranking = string.Join("  ", PopularitySystem.RankCast(s, work).Take(3).Select((c, i) => $"{i + 1}.{c.Name} {c.Popularity}"));

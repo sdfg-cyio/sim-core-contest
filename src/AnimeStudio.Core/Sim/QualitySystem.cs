@@ -52,14 +52,24 @@ public static class QualitySystem
             benchmark = benchmark * (1000 + score.BenchmarkYearGrowth) / 1000;
         }
 
-        // 同季竞品热度：存档种子 × 季序号派生（同一季所有作品同一个值，读档后不变）。
+        benchmark = benchmark * (1000 + RivalSwing(state, week)) / 1000;
+        return (int)Math.Max(1, Math.Min(int.MaxValue, benchmark));
+    }
+
+    /// <summary>同季竞品强度‰（−rivalSwing～+rivalSwing）：存档种子 × 季序号派生（同一季所有作品同一个值，读档后不变，不抽随机数）。</summary>
+    public static int RivalSwing(GameState state, int week)
+    {
+        ScoreBalanceDef score = state.Data.Balance.Score;
+        if (score.RivalSwing <= 0)
+        {
+            return 0;
+        }
+
         ulong x = state.WorldSeed ^ ((ulong)(uint)VoiceSystem.Season(week) * 0xD1B54A32D192ED03UL);
         x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
         x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
         x ^= x >> 31;
-        int swing = score.RivalSwing <= 0 ? 0 : (int)(x % (ulong)(2 * score.RivalSwing + 1)) - score.RivalSwing;
-        benchmark = benchmark * (1000 + swing) / 1000;
-        return (int)Math.Max(1, Math.Min(int.MaxValue, benchmark));
+        return (int)(x % (ulong)(2 * score.RivalSwing + 1)) - score.RivalSwing;
     }
 
     /// <summary>分数 → 质量 0～100（相对基准）。旧口径：分数本身。</summary>

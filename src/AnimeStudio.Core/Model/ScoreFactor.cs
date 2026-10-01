@@ -38,6 +38,9 @@ public static class ScoreLayers
     /// <summary>作品整体修正：作画稳定度、烂尾。</summary>
     public const string WorkAdjust = "work-adjust";
 
+    /// <summary>开播前期待（v0.20，不参与分数，作用于首话观众与授权费）：题材新鲜度、声优名气、同季竞品。</summary>
+    public const string Hype = "hype";
+
     public static readonly IReadOnlyList<string> Episode = new[] { EpisodePlan, Performance, Finish };
 
     public static readonly IReadOnlyList<string> Work = new[] { WorkPlan, WorkAdjust };
@@ -61,4 +64,7 @@ public static class ScoreFactorIds
     public const string DuplicateArchetype = "duplicate-archetype";
     public const string Stability = "stability";
     public const string BadEnding = "bad-ending";
+    public const string VoiceFame = "voice-fame";
+    public const string Rival = "rival";
+    public const string ExpectationGap = "expectation-gap";
 }
