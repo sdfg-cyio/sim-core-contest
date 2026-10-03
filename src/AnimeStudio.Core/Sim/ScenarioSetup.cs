@@ -240,7 +240,8 @@ public static class ScenarioSetup
         RightsOffer? best = null;
         foreach (RightsOffer o in state.RightsOffers)
         {
-            if (o.Price <= Math.Min(budget, state.Funds) && (best is null || Expected(o) > Expected(best)))
+            // 批量用：只看预算，不看当前资金（全明星的签约金先扣掉了，玩家这时会先买版权再签人）。
+            if (o.Price <= budget && (best is null || Expected(o) > Expected(best)))
             {
                 best = o;
             }

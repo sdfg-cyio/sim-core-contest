@@ -37,9 +37,10 @@ public class ExternalAndStarTests
             Assert.True(fees[i] > 0);
         }
 
+        BalanceDef balance = state.Data.Balance;
         int premium = state.Employees.Find(e => e.Id == 10)!.WeeklySalary - 8;
-        Assert.Equal(premium * 8, fees[0]);                   // 第一个明星：社里还没有别的明星，不加价
-        Assert.Equal(premium * 8 * 1050 / 1000, fees[1]);     // 第二个：已有 1 名明星，+5%
+        Assert.Equal(premium * balance.SigningWeeks, fees[0]); // 第一个明星：社里还没有别的明星，不加价
+        Assert.Equal(premium * balance.SigningWeeks * (1000 + balance.StarSigningEscalation) / 1000, fees[1]); // 第二个：已有 1 名明星，加价
         Assert.True(fees[2] > fees[1] && fees[1] > fees[0], "明星越多，下一个越贵");
     }
 

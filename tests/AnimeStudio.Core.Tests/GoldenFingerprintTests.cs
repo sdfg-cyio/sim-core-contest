@@ -33,7 +33,8 @@ public class GoldenFingerprintTests
     //       rng、curves 不变（版权池不消耗三路随机流）。
     // v0.22：SchemaVersion 15 → 16；观众改为人群盘子（题材 × 时段 × 年份）、关系 / 调性判定、付费意愿；默认演员带定位。
     //       rng、curves 不变（受众不抽随机数）。
-    private const string ExpectedSnapshot = "7c1790d3399f78e3e6ec2cea4997a8ad968ab856e57a06b13cd6fc22d1685d87";
+    // v0.22.1：收入 / 口碑 / 核心粉丝曲线重标定（试玩：C+ 赚翻倍太多、一线声优 +50% 太夸张）→ snapshot 变更；rng、curves 不变。
+    private const string ExpectedSnapshot = "56f95965e83e707d813321ee1ba8142ab8bbdbdc3a912d70cc199d1d6a1b979e";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

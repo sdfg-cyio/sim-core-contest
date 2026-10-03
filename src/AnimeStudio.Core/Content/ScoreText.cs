@@ -90,7 +90,20 @@ public static class ScoreText
             return $"开播前期待 {Pct(hype - 1000)} · 预计首话 {Viewers(HeatSystem.PreviewPremiere(state, work))}";
         }
 
-        return $"期待 {Pct(work.Hype - 1000)} · 首话 {Viewers(work.PremiereViewers)} → 现在 {Viewers(work.Viewers)}（最高 {Viewers(work.PeakViewers)}）";
+        // v0.22.1：work.Viewers 是「下一话预计」，完结后没有下一话了，显示最后一话的实际观众（以前会出现「现在」比「最高」还高）。
+        long last = 0;
+        int lastSlot = -1;
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.Viewers > 0 && e.AirSlot > lastSlot)
+            {
+                lastSlot = e.AirSlot;
+                last = e.Viewers;
+            }
+        }
+
+        string now = work.Evaluated ? $"最终 {Viewers(last)}" : $"下一话预计 {Viewers(work.Viewers)}";
+        return $"期待 {Pct(work.Hype - 1000)} · 首话 {Viewers(work.PremiereViewers)} → {now}（最高 {Viewers(work.PeakViewers)}）";
     }
 
     /// <summary>分渠道收入一行（v0.20）。</summary>

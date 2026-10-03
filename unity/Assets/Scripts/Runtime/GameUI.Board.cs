@@ -122,7 +122,8 @@ namespace AnimeStudio.Unity
                     cell.Add(Cell(text + (gain > 0 && !p.IsCompleted ? $" +{System.Math.Max(1, gainPct)}%" : ""), ProcessCellWidth, cls));
                     // 第二行：累积分（每周往上涨）· 照现在的做法做完时的质量。
                     cell.Add(Cell(pv == null ? "" : $"{pv.Value.Score} · 质{(p.IsCompleted ? "" : "≈")}{pv.Value.Quality}", ProcessCellWidth, "small", "dim"));
-                    cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 分数 {pv?.Score ?? 0}";
+                    cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 分数 {pv?.Score ?? 0}" +
+                        "\n「质≈」只是这道工序的手艺，不含话型位置、企划、声优表演等加成；成片质量交片时才算。";
                     row.Add(cell);
                 }
 

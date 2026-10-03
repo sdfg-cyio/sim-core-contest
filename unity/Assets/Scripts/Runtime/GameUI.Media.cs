@@ -106,7 +106,10 @@ namespace AnimeStudio.Unity
             long peak = Math.Max(1, aired.Max(e => e.Viewers));
             VisualElement chart = Row();
             chart.style.alignItems = Align.FlexEnd;
-            chart.style.height = 92;
+            // v0.22.1：固定高度装不下「柱 + 两行字」，柱子往上溢出盖住上一行文字 → 高度放够、不许被压缩。
+            chart.style.height = 120;
+            chart.style.flexShrink = 0;
+            chart.style.marginTop = 6;
             chart.style.marginLeft = 16;
             foreach (Episode e in aired)
             {
@@ -145,7 +148,12 @@ namespace AnimeStudio.Unity
                     money.Add(Label("　" + heat, "dim", "wrap-text"));
                     money.Add(Label("　" + ScoreText.Channels(w), "dim"));
                     string audience = ScoreText.Audience(s, w); // v0.22
-                    if (audience.Length > 0) money.Add(Label("　" + audience, "dim", "wrap-text"));
+                    if (audience.Length > 0)
+                    {
+                        Label seen = Label("　" + audience, "dim", "wrap-text");
+                        seen.style.flexShrink = 0;
+                        money.Add(seen);
+                    }
                     List<Episode> aired = w.Episodes.Where(e => e.Viewers > 0).OrderBy(e => e.AirSlot).ToList();
                     if (aired.Count > 0)
                     {

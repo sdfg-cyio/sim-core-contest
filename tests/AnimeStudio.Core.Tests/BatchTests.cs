@@ -30,15 +30,17 @@ public class BatchTests
     }
 
     /// <summary>
-    /// 设计锚点（多种子）。v0.20 经济目标：F 大亏、D 小亏、C 持平到小赚、C+～B 明显赚。
-    /// 标准团队不签声优、默认企划 ≈ C → 平均小赚；懂行企划 + 声优 ≥ 90% 盈利；最小团队做不完就亏钱。
+    /// 设计锚点（多种子）。经济目标：F / D 都亏、C 持平、C+ 小赚、B 明显赚。
+    /// v0.22.1（试玩：C+ 赚翻倍太多）：标准团队 C ≈ 持平（±500）；懂行 + 声优（C+）多数盈利；一线声优（C+）明显赚但远低于成本翻倍。
     /// </summary>
     [Fact]
     public void Anchor_StandardTeamProfits_MinimumTeamLoses()
     {
         double std = Of("std").Average(r => r.Profit);
-        Assert.True(std > 0 && std < 2000, $"std（C）应持平到小赚：{std}");
-        Assert.True(Of("std-thoughtful-va").Count(r => r.Profit > 0) >= Seeds * 9 / 10);
+        Assert.True(std > -500 && std < 500, $"std（C）应大致持平：{std}");
+        Assert.True(Of("std-thoughtful-va").Count(r => r.Profit > 0) >= Seeds * 7 / 10);
+        double top = Of("std-va-top").Average(r => r.Profit);
+        Assert.True(top > 500 && top < Of("std-va-top").Average(r => r.Cost) * 5 / 10, $"一线声优（C+）明显赚，但不到成本的一半：{top}");
         Assert.True(Of("std-random").Average(r => r.Profit) < -500, "随机企划（F～D）平均要亏");
         Assert.True(Of("std-careless").All(r => r.Profit < 0), "随手企划（F）必须亏");
         Assert.True(Of("min").Count(r => r.Profit < 0) >= Seeds * 9 / 10);
@@ -68,6 +70,11 @@ public class BatchTests
         Assert.True(Of("allstar").Average(r => r.Evaluation) > Of("std").Average(r => r.Evaluation) + 10);
         Assert.True(Of("allstar").Average(r => r.Profit) < Of("std-thoughtful-va").Average(r => r.Profit) * 3);
         Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", "std-va-top") < 900);
+        // v0.22.1：全明星不能压倒任何一种「合理的标准团队做法」（标准、懂行 + 声优、一线声优）。根治在 v0.24 人才市场。
+        foreach (string id in new[] { "std", "std-thoughtful-va", "std-va-top", "std-va-mid" })
+        {
+            Assert.True(BatchSimulation.DominancePermille(Runs.Value, "allstar", id) < 900, $"全明星压倒了 {id}");
+        }
     }
 
     /// <summary>
@@ -82,7 +89,7 @@ public class BatchTests
         Assert.True(Of("std-adapt").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 11 / 10);
         Assert.True(Of("std-adapt").Average(r => r.Profit) < Of("std").Average(r => r.Profit) + 300);
         Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("std-adapt").Average(r => r.Profit) + 2000);
-        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit) * 8 / 10);
+        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit) * 7 / 10);
     }
 
     /// <summary>
@@ -106,7 +113,8 @@ public class BatchTests
     [Fact]
     public void Anchor_HeatFollowsVoiceAndQuality()
     {
-        Assert.True(Of("std-va-top").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 13 / 10);
+        // v0.22.1：一线声优开播 +15～20%（以前 +50%）。
+        Assert.True(Of("std-va-top").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 112 / 100);
         Assert.True(Of("std-va-rookie").Average(r => r.PremiereViewers) < Of("std").Average(r => r.PremiereViewers) * 105 / 100, "新人声优拉不动开播观众");
         double Retention(string id) => Of(id).Average(r => r.FinalViewers * 1000.0 / Math.Max(1, r.PremiereViewers));
         Assert.True(Retention("allstar") > 1000, "好番中后期观众上涨");

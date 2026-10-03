@@ -388,7 +388,7 @@ namespace AnimeStudio.Unity
         {
             VisualElement series = Panel($"系列构成（{p.Episodes.Count} 话）");
             VisualElement presets = Row();
-            presets.Add(Button("12 话季番", () => { p.Episodes = new List<string>(ScenarioSetup.DefaultSeason); p.Forecast = null; Refresh(); }));
+            presets.Add(Button("套用通用模板（12 话）", () => { p.Episodes = new List<string>(ScenarioSetup.DefaultSeason); p.Forecast = null; Refresh(); }));
             presets.Add(Button("3 话短片", () => { p.Episodes = new List<string>(ScenarioSetup.ShortFilm); p.Forecast = null; Refresh(); }));
             series.Add(presets);
 
@@ -415,6 +415,7 @@ namespace AnimeStudio.Unity
             }
 
             series.Add(edit);
+            series.Add(Label("默认是通用模板：起承转合齐全、不犯错，但不针对题材。按题材擅长的话型改，评价还能再高。", "dim", "small", "wrap-text"));
             series.Add(Label("负担越高的话越费工。分镜开工后这一话的卡就锁定了；开工前可以在看板上换卡。", "dim", "small"));
             return series;
         }

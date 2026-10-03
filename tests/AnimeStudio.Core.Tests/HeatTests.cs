@@ -29,7 +29,8 @@ public class HeatTests
         int top = Hype(state, work);
 
         Assert.True(rookie - plain < 10, $"新人声优几乎不拉期待：{plain} → {rookie}");
-        Assert.True(top - plain > 300, $"一线声优明显拉高期待：{plain} → {top}");
+        // v0.22.1：一线主角 +15～20%（以前 +50%，试玩觉得太夸张）。
+        Assert.True(top - plain > 120 && top - plain < 300, $"一线声优明显但不夸张地拉高期待：{plain} → {top}");
 
         lead.VoiceActorId = null;
         work.ElementIds[0] = "core:dinosaur";
