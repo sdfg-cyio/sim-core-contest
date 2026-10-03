@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 15;
+    public const int CurrentVersion = 16;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -78,6 +78,9 @@ public static class SnapshotMigrations
                     break;
                 case 14:
                     MigrateV14ToV15(snapshot);
+                    break;
+                case 15:
+                    MigrateV15ToV16(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -451,6 +454,15 @@ public static class SnapshotMigrations
     /// 第几季按作品 Id 顺序；角色归入所在作品的 IP。IP 动画粉丝按作品顺序：粉丝 × 500‰ + 核心粉丝（固化在这里，不随 balance.json）。
     /// 版权池为空，下周按世界种子生成。
     /// </summary>
+    /// <summary>
+    /// v15（v0.21）→ v16（v0.22 受众与时段）：新字段缺省（时段空 = 深夜，盘子 0）。已开播的作品 PremierePool = 0，
+    /// 读档后按「题材 × 时段 × 年份」现算参照人数（与开播时略有出入，只影响旧档里播出中的作品）。
+    /// </summary>
+    private static void MigrateV15ToV16(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 16;
+    }
+
     private static void MigrateV14ToV15(GameSnapshot snapshot)
     {
         var works = new List<AnimeWork>(snapshot.Works);

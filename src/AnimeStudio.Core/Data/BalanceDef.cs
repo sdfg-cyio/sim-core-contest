@@ -249,6 +249,9 @@ public sealed class BalanceDef
     /// <summary>IP 与版权池（v0.21，balance.json 的 ip 段）。</summary>
     public IpBalanceDef Ip { get; set; } = new();
 
+    /// <summary>受众人群与播出时段（v0.22，balance.json 的 audience 段；groups / slots 为空 = 不启用）。</summary>
+    public AudienceBalanceDef Audience { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

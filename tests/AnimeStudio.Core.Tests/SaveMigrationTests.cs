@@ -287,6 +287,31 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV16_Loads_WithSlotAndAudience_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v16.json");
+        Assert.Equal(16, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        AnimeWork work = snapshot.Works[0];
+        Assert.Equal("web", work.SlotId);
+        Assert.True(work.PremierePool > 0 && work.Pool > 0);
+        Assert.NotEqual(string.Empty, work.Relation);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v15 → v16：时段空 = 深夜档；播出中的旧档读档后按现在的人群盘子继续算观众。</summary>
+    [Fact]
+    public void V15Fixture_DefaultsToLateNight_AndKeepsAiring()
+    {
+        GameSnapshot snapshot = LoadFixture("v15.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.Equal("late-night", DemographicSystem.SlotOf(state, state.Works[0])!.Id);
+        ContinueRunning(snapshot, 4);
+    }
+
     /// <summary>v14 → v15：每部作品一个原创 IP，角色归入作品的 IP。</summary>
     [Fact]
     public void V14Fixture_MigratesWorksIntoIps()
@@ -434,6 +459,9 @@ public class SaveMigrationTests
 
         // v12 起：fixture 带签约声优（谈判走 EventRng）与声优状态。
         ScenarioSetup.CastVoices(state, fixtureWork, "rookie", 2000);
+
+        // v16 起：fixture 放网络配信时段，播出后带人群盘子与关系 / 调性判定。
+        fixtureWork.SlotId = "web";
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

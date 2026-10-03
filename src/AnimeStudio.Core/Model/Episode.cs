@@ -92,6 +92,14 @@ public sealed class Episode
     /// <summary>这一话口碑带来的下一话观众变化‰（v0.20，播出后写入）。</summary>
     public int ViewerChange { get; set; }
 
+    /// <summary>尺度超过播出时段上限，这一话打码播出（v0.22）。false 不写进快照。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool Censored { get; set; }
+
+    /// <summary>这一话让作品调性突变（v0.22）。false 不写进快照。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool MoodShift { get; set; }
+
     /// <summary>崩坏标记：作画质量打折。</summary>
     public bool Breakdown { get; set; }
 

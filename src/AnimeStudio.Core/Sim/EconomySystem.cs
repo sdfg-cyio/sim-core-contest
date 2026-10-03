@@ -192,6 +192,10 @@ public static class EconomySystem
             }
 
             streaming = episode.Viewers * heat.StreamingPerViewer / 10_000 / 1000;
+
+            // v0.22：电视台 / 平台按时段付钱；配信按观众构成的付费意愿（未启用受众时都是 1000‰）。
+            license = license * DemographicSystem.LicenseMultiplier(state, work) / 1000;
+            streaming = streaming * DemographicSystem.SpendPermille(state, work) / 1000 * DemographicSystem.StreamingMultiplier(state, work) / 1000;
         }
         else
         {
@@ -241,6 +245,11 @@ public static class EconomySystem
             HeatSystem.SettleCoreFans(state, work);
             total = work.CoreFans * heat.AftermarketPerFan / 10_000 / 1000;
             tail = work.Viewers * heat.StreamingPerViewer / 10_000 / 1000 * heat.StreamingTailEpisodes;
+
+            // v0.22：BD / 周边按付费意愿（宅群一个人顶几个大众），长尾另乘时段的配信倍率。
+            int spend = DemographicSystem.SpendPermille(state, work);
+            total = total * spend / 1000;
+            tail = tail * spend / 1000 * DemographicSystem.StreamingMultiplier(state, work) / 1000;
         }
         else
         {

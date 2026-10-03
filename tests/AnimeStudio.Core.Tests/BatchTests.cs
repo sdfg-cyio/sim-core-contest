@@ -72,14 +72,34 @@ public class BatchTests
 
     /// <summary>
     /// v0.21 改编：原作读者拉高首话观众；但版权费 + 原作党期待让「普通团队改编」不比原创更赚，
-    /// 强团队（全明星）接得住期待，改编比原创更赚。
+    /// 强团队（全明星）接得住期待，改编能赚大钱。
+    /// v0.22：原创也可能正好对上时段的人群（默认 JK 百合番放深夜），所以不再要求「全明星改编 &gt; 全明星原创」，
+    /// 改成：改编赚不赚钱取决于团队接不接得住（全明星改编比普通团队改编多赚一大截），且和全明星原创在同一量级。
     /// </summary>
     [Fact]
     public void Anchor_Adaptation_PaysOnlyIfYouCanDeliver()
     {
         Assert.True(Of("std-adapt").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 11 / 10);
         Assert.True(Of("std-adapt").Average(r => r.Profit) < Of("std").Average(r => r.Profit) + 300);
-        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit));
+        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("std-adapt").Average(r => r.Profit) + 2000);
+        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit) * 8 / 10);
+    }
+
+    /// <summary>
+    /// v0.22 时段：同一个企划换时段，结果明显不同，且没有一个时段对所有题材都最好。
+    /// 儿童题材（恐龙 / 机甲）放全日档比深夜档赚；宅向的 JK 放全日档不如深夜档；2003 年的网络配信不如深夜档。
+    /// 人群人数随年份增长：2020 年开播的同一部番首话观众更多。
+    /// </summary>
+    [Fact]
+    public void Anchor_SlotFitsGenre()
+    {
+        double Profit(string id) => Of(id).Average(r => r.Profit);
+        Assert.True(Profit("std-thoughtful") > Profit("std-thoughtful-night") + 500, "恐龙番放全日档应明显好于深夜档");
+        Assert.True(Profit("mecha-day") > Profit("mecha-night"));
+        Assert.True(Profit("std") > Profit("std-day"), "JK（宅向）放全日档不如深夜档");
+        Assert.True(Profit("std") > Profit("std-web"), "2003 年网络配信还不成气候");
+        Assert.True(Of("std-day").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers), "全日档人多");
+        Assert.True(Of("std-2020").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 115 / 100, "观众盘子随年份增长");
     }
 
     /// <summary>v0.20 热度：一线声优开播观众明显多；好番观众留得住（最终 / 首话更高），烂番掉得多。</summary>

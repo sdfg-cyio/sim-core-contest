@@ -144,6 +144,8 @@ namespace AnimeStudio.Unity
                     // v0.20：热度、分渠道收入、每话观众曲线（万人）。
                     money.Add(Label("　" + heat, "dim", "wrap-text"));
                     money.Add(Label("　" + ScoreText.Channels(w), "dim"));
+                    string audience = ScoreText.Audience(s, w); // v0.22
+                    if (audience.Length > 0) money.Add(Label("　" + audience, "dim", "wrap-text"));
                     List<Episode> aired = w.Episodes.Where(e => e.Viewers > 0).OrderBy(e => e.AirSlot).ToList();
                     if (aired.Count > 0)
                     {

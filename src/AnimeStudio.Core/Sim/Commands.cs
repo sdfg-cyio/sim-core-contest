@@ -518,6 +518,9 @@ public sealed class CreateWorkCommand : Command
 
     public int RightsOfferId { get; set; }
 
+    /// <summary>播出时段（v0.22，balance.audience.slots）。空 = 默认时段（深夜）。</summary>
+    public string SlotId { get; set; } = string.Empty;
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
@@ -708,7 +711,7 @@ public sealed class CreateWorkCommand : Command
             return $"{team.Name} 是专业部门，不接整部作品。";
         }
 
-        return null;
+        return DemographicSystem.SlotError(state, c.SlotId);
     }
 
     public override void Apply(GameState state)
@@ -741,6 +744,7 @@ public sealed class CreateWorkCommand : Command
         work.IpId = ip.Id;
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
+        work.SlotId = SlotId ?? string.Empty;
         if (fee > 0)
         {
             work.RightsFee = fee;

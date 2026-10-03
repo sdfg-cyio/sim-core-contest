@@ -602,6 +602,14 @@ internal static class Program
                 Console.WriteLine($"  期待 {work.Hype}‰（{string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"))}）" +
                     $" 首话 {work.PremiereViewers / 10000.0:F1}万 最高 {work.PeakViewers / 10000.0:F1}万 最终 {work.Viewers / 10000.0:F1}万 核心粉丝 {work.CoreFans / 10000.0:F1}万");
                 Console.WriteLine($"  收入：授权 {work.LicenseRevenue} 配信 {work.StreamingRevenue} 完结 {work.AftermarketRevenue}，成本 {work.Cost}");
+                if (work.Pool > 0)
+                {
+                    // 构成只读数据与作品自身（年份取作品开播周），用同一开局年份的空状态即可。
+                    var view = new GameState(strategy.StartYear, seed, loadResult.Data!);
+                    Console.WriteLine($"  观众眼中：{DemographicSystem.MoodName(work.Mood)}·{DemographicSystem.RelationName(work.Relation)}（突变 {work.MoodShifts}）" +
+                        $" 盘子 {work.PremierePool / 10000.0:F1}万 → {work.Pool / 10000.0:F1}万 付费意愿 {DemographicSystem.SpendPermille(view, work)}‰ 构成 " +
+                        string.Join(" ", DemographicSystem.Composition(view, work).Where(c => c.People > 0).Select(c => $"{c.Group.Name}{c.People / 10000.0:F1}")));
+                }
             }
 
             Console.WriteLine($"  汇总 {work.AggregateScore} → 作品 {work.Score}（{string.Join(" ", work.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"))}）评价 {work.Evaluation}");
@@ -648,12 +656,15 @@ internal static class Program
         {
             // v0.20：热度与分渠道收入（均值）。
             Console.WriteLine();
-            Console.WriteLine($"{"做法",-9}{"首话(万人)",10}{"最终(万人)",10}{"授权",8}{"配信",8}{"完结",8}");
+            Console.WriteLine($"{"做法",-9}{"首话(万人)",10}{"最终(万人)",10}{"授权",8}{"配信",8}{"完结",8}  观众眼中（v0.22，种子 1）");
             foreach (BatchStrategy strategy in strategies)
             {
                 List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+                AnimeWork? w = r[0].Work;
+                string seen = w is null || string.IsNullOrEmpty(w.Mood) ? string.Empty
+                    : $"  {DemographicSystem.MoodName(w.Mood)}·{DemographicSystem.RelationName(w.Relation)}（突变 {w.MoodShifts}，打码 {w.Episodes.Count(e => e.Censored)}）";
                 Console.WriteLine($"{strategy.Id,-9}{r.Average(x => x.PremiereViewers) / 10000,10:F1}{r.Average(x => x.FinalViewers) / 10000,10:F1}" +
-                    $"{r.Average(x => x.License),8:F0}{r.Average(x => x.Streaming),8:F0}{r.Average(x => x.Aftermarket),8:F0}");
+                    $"{r.Average(x => x.License),8:F0}{r.Average(x => x.Streaming),8:F0}{r.Average(x => x.Aftermarket),8:F0}{seen}");
             }
         }
 

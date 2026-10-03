@@ -94,6 +94,40 @@ public static class ScoreText
     }
 
     /// <summary>分渠道收入一行（v0.20）。</summary>
+    /// <summary>
+    /// 观众眼中（v0.22）：完结后揭晓的关系 / 调性 + 观众构成（占比前 3）。没完结只显示时段（判定不明示）。
+    /// </summary>
+    public static string Audience(GameState state, AnimeWork work)
+    {
+        if (!DemographicSystem.Enabled(state))
+        {
+            return string.Empty;
+        }
+
+        string slot = DemographicSystem.SlotOf(state, work)?.Name ?? string.Empty;
+        if (!work.Evaluated || string.IsNullOrEmpty(work.Mood))
+        {
+            return slot;
+        }
+
+        var composition = DemographicSystem.Composition(state, work);
+        long total = 0;
+        foreach (var c in composition)
+        {
+            total += c.People;
+        }
+
+        composition.Sort((a, b) => b.People.CompareTo(a.People));
+        var top = new List<string>();
+        for (int i = 0; i < composition.Count && i < 3 && total > 0; i++)
+        {
+            top.Add($"{composition[i].Group.Name} {composition[i].People * 100 / total}%");
+        }
+
+        string shifts = work.MoodShifts > 0 ? $"（风格突变 {work.MoodShifts} 次）" : string.Empty;
+        return $"{slot} · 观众眼中：{DemographicSystem.MoodName(work.Mood)}·{DemographicSystem.RelationName(work.Relation)}番{shifts} · 主要观众 {string.Join(" / ", top)}";
+    }
+
     public static string Channels(AnimeWork work) =>
         $"授权 {work.LicenseRevenue}万 · 配信 {work.StreamingRevenue}万 · BD/商品 {work.AftermarketRevenue}万";
 

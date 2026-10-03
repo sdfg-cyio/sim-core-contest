@@ -91,6 +91,32 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int RightsFee { get; set; }
 
+    // ---- v0.22 受众（见 DemographicSystem）。全部缺省不写进快照。----
+
+    /// <summary>播出时段 ID（balance.audience.slots）。空 = 默认时段（深夜）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string SlotId { get; set; } = string.Empty;
+
+    /// <summary>观众眼中的关系类型（RelationIds，逐话更新，不给玩家明示）。空 = 还看不出来。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string Relation { get; set; } = string.Empty;
+
+    /// <summary>观众眼中的调性（MoodIds，逐话更新）。空 = 还没播。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string Mood { get; set; } = string.Empty;
+
+    /// <summary>调性突变次数。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int MoodShifts { get; set; }
+
+    /// <summary>开播时的观众盘子（人，关系 / 调性还没显形）。口碑 fit 与 IP 粉丝折算的参照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long PremierePool { get; set; }
+
+    /// <summary>当前观众盘子（人，最近一话播出后）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long Pool { get; set; }
+
     // ---- v0.20 热度（见 HeatSystem）。旧档为 0。----
 
     /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>

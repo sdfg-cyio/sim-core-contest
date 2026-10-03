@@ -68,6 +68,13 @@ namespace AnimeStudio.Unity
                     long profit = EconomySystem.ProjectedProfit(w);
                     row.Add(Cell($"利润 {profit}万", 120, profit >= 0 ? "good" : "bad"));
                     ips.Add(row);
+                    string audience = ScoreText.Audience(s, w); // v0.22：完结后揭晓「观众眼中」
+                    if (w.Evaluated && audience.Length > 0)
+                    {
+                        Label seen = Label(audience, "dim", "small", "wrap-text");
+                        seen.style.marginLeft = 48;
+                        ips.Add(seen);
+                    }
                 }
             }
 

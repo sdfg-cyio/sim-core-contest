@@ -212,6 +212,7 @@ public static class ScenarioSetup
         }
 
         sequel.ElementIds.AddRange(prequel.ElementIds);
+        sequel.SlotId = prequel.SlotId; // v0.22：续作沿用时段
         // v0.21：续作归入前作的 IP（第几季按 IP 下作品数）。外部 IP 的版权在 CreateWorkCommand 里处理，这里是测试 / 批量用的快捷方式。
         IpSystem.EnsureIps(state);
         IpRecord? ip = state.GetIp(prequel.IpId);
@@ -232,10 +233,14 @@ public static class ScenarioSetup
     public static bool AdaptBestAffordable(GameState state, AnimeWork work, long budget)
     {
         IpSystem.RunWeek(state);
+        // v0.22：挑「预计首话观众」最多的（题材放在这个时段的盘子 + 原作读者来看的人），不是只看读者数。
+        int year = DemographicSystem.AirYear(state, work);
+        long Expected(RightsOffer o) =>
+            DemographicSystem.EstimatePool(state.Data, o.ElementIds, work.SlotId, year) + o.Readers * state.Data.Balance.Ip.ReaderTurnout / 1000;
         RightsOffer? best = null;
         foreach (RightsOffer o in state.RightsOffers)
         {
-            if (o.Price <= Math.Min(budget, state.Funds) && (best is null || o.Readers > best.Readers))
+            if (o.Price <= Math.Min(budget, state.Funds) && (best is null || Expected(o) > Expected(best)))
             {
                 best = o;
             }
@@ -403,11 +408,19 @@ public static class ScenarioSetup
         ("阿绫", "core:genki", CastRole.Support),
     };
 
+    /// <summary>默认演员的定位（v0.22：关系判定要看性别）。纪子 × 学姐的关系回 → 观众眼中是百合向。</summary>
+    public static readonly CharacterPosition[] DefaultPositions =
+    {
+        CharacterPosition.FemaleLead, CharacterPosition.FemaleLead, CharacterPosition.Mascot, CharacterPosition.FemaleSupport,
+    };
+
     public static void AddDefaultCast(GameState state, AnimeWork work)
     {
-        foreach ((string name, string archetypeId, CastRole role) in DefaultCast)
+        for (int i = 0; i < DefaultCast.Length; i++)
         {
+            (string name, string archetypeId, CastRole role) = DefaultCast[i];
             Character character = state.AddCharacter(name, archetypeId);
+            character.Position = DefaultPositions[i];
             ProductionSetup.AddToCast(state, work, character.Id, role);
         }
     }

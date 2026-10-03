@@ -90,7 +90,7 @@ public static class HeatSystem
             return 0;
         }
 
-        return work.Hype > 0 ? work.PremiereViewers : (long)heat.BaseViewers * Hype(heat, HypeFactors(state, work)) / 1000;
+        return work.Hype > 0 ? work.PremiereViewers : DemographicSystem.ReferenceViewers(state, work) * Hype(heat, HypeFactors(state, work)) / 1000;
     }
 
     /// <summary>一话播出（正片或总集篇）：首次播出时定下期待与首话观众；记下本话观众，按口碑算出下一话观众。</summary>
@@ -107,7 +107,13 @@ public static class HeatSystem
             work.HypeFactors.Clear();
             work.HypeFactors.AddRange(HypeFactors(state, work));
             work.Hype = Hype(heat, work.HypeFactors);
-            work.Viewers = Math.Max(1, (long)heat.BaseViewers * work.Hype / 1000);
+            if (DemographicSystem.Enabled(state))
+            {
+                // v0.22：首话观众 = 题材 × 时段 × 年份的人群盘子（关系 / 调性还没显形）× 期待。
+                work.PremierePool = DemographicSystem.PoolOf(state, work, revealed: false);
+            }
+
+            work.Viewers = Math.Max(1, DemographicSystem.ReferenceViewers(state, work) * work.Hype / 1000);
             work.PremiereViewers = work.Viewers;
         }
 
@@ -142,8 +148,10 @@ public static class HeatSystem
             change += wom;
         }
 
+        // v0.22：关系 / 调性显形、突变、打码（未启用受众时为 0）。
+        change += DemographicSystem.OnEpisodeAired(state, work, episode);
         change = Math.Max(heat.StepMin, Math.Min(heat.StepMax, change));
-        long cap = (long)heat.BaseViewers * heat.SoftCap / 1000;
+        long cap = DemographicSystem.CapReference(state, work) * heat.SoftCap / 1000;
         if (change > 0)
         {
             // S 曲线：越接近软上限涨得越慢。

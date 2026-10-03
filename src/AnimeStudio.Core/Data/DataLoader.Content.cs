@@ -49,6 +49,110 @@ public static partial class DataLoader
         }
     }
 
+    /// <summary>v0.22 受众：人群、时段、题材吸引度 / 调性、话型卡推力 / 尺度。键必须是已知人群 / 调性 / 关系。</summary>
+    private static void ValidateAudience(GameData data, List<string> errors)
+    {
+        AudienceBalanceDef audience = data.Balance.Audience;
+        var groupIds = new HashSet<string>();
+        foreach (AudienceGroupDef g in audience.Groups)
+        {
+            string where = $"[balance] audience.groups({g.Id})";
+            if (string.IsNullOrWhiteSpace(g.Id) || !groupIds.Add(g.Id))
+            {
+                errors.Add($"{where} id 为空或重复。");
+            }
+
+            if (g.Spend is < 0 or > 10000)
+            {
+                errors.Add($"{where} spend ∉ [0, 10000]。");
+            }
+
+            if (g.Population.Count < 1 || g.Population.Exists(p => p.Y < 0))
+            {
+                errors.Add($"{where} population 至少 1 个点，人数不能为负。");
+            }
+
+            for (int i = 1; i < g.Population.Count; i++)
+            {
+                if (g.Population[i].X <= g.Population[i - 1].X)
+                {
+                    errors.Add($"{where} population 的年份必须严格递增。");
+                }
+            }
+
+            CheckKeys(g.Mood.Keys, MoodIds.All, where + " mood", errors);
+            CheckKeys(g.Relation.Keys, RelationIds.All, where + " relation", errors);
+        }
+
+        var slotIds = new HashSet<string>();
+        foreach (BroadcastSlotDef s in audience.Slots)
+        {
+            string where = $"[balance] audience.slots({s.Id})";
+            if (string.IsNullOrWhiteSpace(s.Id) || !slotIds.Add(s.Id))
+            {
+                errors.Add($"{where} id 为空或重复。");
+            }
+
+            CheckKeys(s.Coverage.Keys, groupIds, where + " coverage", errors);
+            foreach (int v in s.Coverage.Values)
+            {
+                if (v is < 0 or > 1000)
+                {
+                    errors.Add($"{where} coverage ∉ [0, 1000]。");
+                }
+            }
+
+            if (s.IntensityLimit is < 0 or > 3 || s.MinEvaluation is < 0 or > 100 || s.LicenseMultiplier < 0 || s.StreamingMultiplier < 0)
+            {
+                errors.Add($"{where} intensityLimit ∉ [0,3]、minEvaluation ∉ [0,100] 或倍率为负。");
+            }
+        }
+
+        if (audience.Enabled && !slotIds.Contains(audience.DefaultSlot))
+        {
+            errors.Add($"[balance] audience.defaultSlot 不存在：{audience.DefaultSlot}");
+        }
+
+        if (audience.SubElementWeight is < 0 or > 1000 || audience.ModifierMax is < 0 or > 900 || audience.FitWomMax < 0 || audience.SameSexShare is < 1 or > 1000)
+        {
+            errors.Add("[balance] audience：subElementWeight ∈ [0, 1000]、modifierMax ∈ [0, 900]、fitWomMax ≥ 0、sameSexShare ∈ [1, 1000]。");
+        }
+
+        foreach (ElementDef e in data.Elements)
+        {
+            CheckKeys(e.Audience.Keys, groupIds, $"[elements]({e.Id}) audience", errors);
+            CheckKeys(e.Mood.Keys, MoodIds.All, $"[elements]({e.Id}) mood", errors);
+            foreach (int v in e.Audience.Values)
+            {
+                if (v is < 0 or > 1000)
+                {
+                    errors.Add($"[elements]({e.Id}) audience ∉ [0, 1000]。");
+                }
+            }
+        }
+
+        foreach (EpisodeTypeDef t in data.EpisodeTypes)
+        {
+            CheckKeys(t.MoodPush.Keys, MoodIds.All, $"[episode_types]({t.Id}) moodPush", errors);
+            if (t.Intensity is < 0 or > 3)
+            {
+                errors.Add($"[episode_types]({t.Id}) intensity ∉ [0, 3]。");
+            }
+        }
+    }
+
+    private static void CheckKeys(IEnumerable<string> keys, IEnumerable<string> allowed, string where, List<string> errors)
+    {
+        var set = new HashSet<string>(allowed);
+        foreach (string key in keys)
+        {
+            if (!set.Contains(key))
+            {
+                errors.Add($"{where} 含未知键：{key}（可用：{string.Join("/", set)}）");
+            }
+        }
+    }
+
     private static void ValidateContent(GameData data, List<string> errors)
     {
         var seen = new HashSet<string>();
@@ -70,6 +174,8 @@ public static partial class DataLoader
                 }
             }
         }
+
+        ValidateAudience(data, errors);
 
         var noteIds = new HashSet<string>();
         foreach (AudienceNoteDef note in data.AudienceNotes)

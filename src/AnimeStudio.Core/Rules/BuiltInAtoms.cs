@@ -16,9 +16,12 @@ namespace AnimeStudio.Core.Rules;
 /// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
-/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown / godAnimation / recap / aired / delivered / featured / pair / swapped |
+/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown / godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
+/// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
+/// | mood | id | 观众眼中的调性（v0.22：healing / comedy / passion / heavy） |
+/// | slot | id | 作品的播出时段（v0.22） |
 /// | compare | field, op, value | 数值比较（字段见 CompareFields） |
 /// </summary>
 public static class BuiltInAtoms
@@ -28,7 +31,7 @@ public static class BuiltInAtoms
     public static readonly IReadOnlyList<string> EpisodeFlags = new[]
     {
         "forced", "unfinished", "breakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
-        "outsourced", "gross",
+        "outsourced", "gross", "censored", "moodShift",
     };
 
     public static readonly IReadOnlyList<string> Roles = new[] { "lead", "main", "support", "core", "any" };
@@ -82,6 +85,16 @@ public static class BuiltInAtoms
         new Atom("employeeJob", false,
             (ctx, d) => ctx.Employee is not null && ctx.Employee.JobId == d.Id,
             (d, data) => data.GetJob(d.Id) is null ? $"职种不存在：{d.Id}" : null),
+        // v0.22：观众眼中的关系 / 调性（暗中判定，评论 / 热搜靠这两个条件透露）。
+        new Atom("relation", false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Relation == d.Id,
+            (d, _) => Contains(RelationIds.All, d.Id) ? null : $"未知关系 {d.Id}（可用：{string.Join("/", RelationIds.All)}）"),
+        new Atom("mood", false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Mood == d.Id,
+            (d, _) => Contains(MoodIds.All, d.Id) ? null : $"未知调性 {d.Id}（可用：{string.Join("/", MoodIds.All)}）"),
+        new Atom("slot", false,
+            (ctx, d) => ctx.Work is not null && DemographicSystem.SlotOf(ctx.State, ctx.Work)?.Id == d.Id,
+            (d, data) => DemographicSystem.GetSlot(data, d.Id) is null ? $"播出时段不存在：{d.Id}" : null),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
             (d, _) => !Contains(CompareFields, d.Field) ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}）"
@@ -145,6 +158,8 @@ public static class BuiltInAtoms
         "swapped" => e.CardSwaps > 0,
         "outsourced" => e.GrossOutsourcerId is not null || e.Processes.Exists(p => p.Contributions.Exists(c => c.IsOutsourced)),
         "gross" => e.GrossOutsourcerId is not null,
+        "censored" => e.Censored,
+        "moodShift" => e.MoodShift,
         _ => false,
     };
 

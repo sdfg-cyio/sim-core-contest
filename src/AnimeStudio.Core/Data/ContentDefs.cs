@@ -21,6 +21,12 @@ public sealed class ElementDef
 
     /// <summary>调性（v0.19）：主副题材调性冲突（见 balance.score.toneClashes）会扣作品企划分。</summary>
     public List<string> Tones { get; set; } = new();
+
+    /// <summary>对各受众人群的吸引度‰（v0.22，键 = balance.audience.groups 的 id，缺省 0）。</summary>
+    public Dictionary<string, int> Audience { get; set; } = new();
+
+    /// <summary>调性底色（v0.22，键 = 治愈 / 搞笑 / 热血 / 沉重，建议和为 1000）。</summary>
+    public Dictionary<string, int> Mood { get; set; } = new();
 }
 
 /// <summary>

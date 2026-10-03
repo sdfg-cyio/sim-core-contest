@@ -31,7 +31,9 @@ public class GoldenFingerprintTests
     //       rng、curves 不变（热度不抽随机数）。
     // v0.21：SchemaVersion 14 → 15、快照新增 IP、版权池（本地 Rng 派生）、作品 IpId / SeasonNo、角色 IpId。
     //       rng、curves 不变（版权池不消耗三路随机流）。
-    private const string ExpectedSnapshot = "a91e9bfb9a22178617c8841ef45b43ae04e75e1a6da5771307ff87df82121048";
+    // v0.22：SchemaVersion 15 → 16；观众改为人群盘子（题材 × 时段 × 年份）、关系 / 调性判定、付费意愿；默认演员带定位。
+    //       rng、curves 不变（受众不抽随机数）。
+    private const string ExpectedSnapshot = "7c1790d3399f78e3e6ec2cea4997a8ad968ab856e57a06b13cd6fc22d1685d87";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -29,4 +29,10 @@ public sealed class EpisodeTypeDef
 
     /// <summary>表演权重‰（v0.19）：声优表演因子乘这个值。角色回 / 关系回 / 高潮回高，日常 / 战斗低，总集篇 0。</summary>
     public int PerformanceWeight { get; set; } = 1000;
+
+    /// <summary>调性推力（v0.22）：播出后往哪个方向推作品调性（键同 ElementDef.Mood）。</summary>
+    public Dictionary<string, int> MoodPush { get; set; } = new();
+
+    /// <summary>尺度 0～3（v0.22）：超过播出时段的上限就打码。</summary>
+    public int Intensity { get; set; }
 }

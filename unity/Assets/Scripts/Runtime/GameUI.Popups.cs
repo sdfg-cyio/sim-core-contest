@@ -110,6 +110,8 @@ namespace AnimeStudio.Unity
                 // v0.20：热度与三个收入渠道。
                 info.Add(Label(ScoreText.Heat(s, work) + $" · 核心粉丝 {ScoreText.Viewers(work.CoreFans)}", "dim", "wrap-text"));
                 info.Add(Label(ScoreText.Channels(work), "dim"));
+                string audience = ScoreText.Audience(s, work); // v0.22：完结揭晓观众眼中的类型
+                if (audience.Length > 0) info.Add(Label(audience, "wrap-text"));
             }
 
             info.Add(Label($"成本 {work.Cost}万 · 收入 {work.Revenue}万 · 完结收益 {work.CompletionRevenueTotal}万（分期到账）"));

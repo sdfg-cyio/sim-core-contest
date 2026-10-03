@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Model;
 using UnityEngine.UIElements;
 
@@ -44,6 +45,7 @@ namespace AnimeStudio.Unity
             Click("详细试跑");
             Check(Find<Label>(l => l.text == "详细试跑") != null, "企划：展开详细试跑");
             Check(_plan!.Cast.All(m => m.Position != CharacterPosition.Unspecified), "企划：默认角色都有定位");
+            Check(Find<Label>(l => l.text.StartsWith("深夜档：")) != null, "企划：播出时段默认深夜档，带说明（v0.22）");
             Click("开工！");
             Check(_session.State.Works.Count == 1 && _page == Page.Board, "企划：开工后建好作品并跳到看板");
             AnimeWork work = _session.State.Works[0];
@@ -129,6 +131,7 @@ namespace AnimeStudio.Unity
             Check(_session.State.Works[0].Evaluated, $"播出：第一部完结（处理弹窗 {popups} 个）");
             Check(_session.State.Works.Count == 2 && _session.State.Works[1].Cast.Count == _session.State.Works[0].Cast.Count, "结算：做第二季，演员表沿用");
             Check(_session.State.Works.Count == 2 && _session.State.Works[1].IpId == _session.State.Works[0].IpId && _session.State.Works[1].SeasonNo == 2, "续作：同一个 IP，第 2 部");
+            Check(ScoreText.Audience(_session.State, _session.State.Works[0]).Contains("观众眼中："), "完结：揭晓观众眼中的类型（v0.22）");
 
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");

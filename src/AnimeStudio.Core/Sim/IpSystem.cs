@@ -175,7 +175,8 @@ public static class IpSystem
     {
         IpBalanceDef ip = state.Data.Balance.Ip;
         IpRecord? record = state.GetIp(work.IpId);
-        int baseViewers = state.Data.Balance.Heat.BaseViewers;
+        // v0.22：参照人数 = 这部作品的开播盘子（受众未启用时 = heat.baseViewers），粉丝人数折成期待后再乘回同一个数。
+        long baseViewers = state.Data.Balance.Heat.Enabled ? DemographicSystem.ReferenceViewers(state, work) : 0;
         if (!ip.Enabled || record is null || baseViewers <= 0)
         {
             return 0;

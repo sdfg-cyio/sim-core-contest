@@ -30,6 +30,9 @@ public sealed class BatchStrategy
     /// <summary>季构成；null = 默认 12 话。</summary>
     public string[]? Season { get; }
 
+    /// <summary>v0.22：开局年份（人群人数随年份变化）。</summary>
+    public int StartYear { get; set; } = 2003;
+
     /// <summary>v0.19.1：按种子生成季构成（随机企划用；优先于 Season）。</summary>
     public Func<ulong, string[]>? SeasonFor { get; set; }
 
@@ -143,10 +146,13 @@ public static class BatchSimulation
         // v0.19 企划：同一支标准团队，随手企划（异世界 × 机甲 × JK、日常扎堆）vs 懂行企划（恐龙 × 乐队、节奏完整）。
         new BatchStrategy("std-careless", "标准团队 + 随手企划", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), season: ScenarioSetup.CarelessSeason),
-        new BatchStrategy("std-thoughtful", "标准团队 + 懂行企划（同负担的构成、恐龙 × 乐队），不签声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
-            setup: (s, w) => SetElements(w, "core:dinosaur", "core:band"), season: ScenarioSetup.ThoughtfulSeason),
+        // v0.22：懂行企划也要懂时段——恐龙是儿童题材，放全日档（批量绕过门槛）。
+        new BatchStrategy("std-thoughtful", "标准团队 + 懂行企划（同负担的构成、恐龙 × 乐队、全日档），不签声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; }, season: ScenarioSetup.ThoughtfulSeason),
         new BatchStrategy("std-thoughtful-va", "懂行企划 + 中坚声优", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
-            setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); ScenarioSetup.CastVoices(s, w, "mid", 1000); }, season: ScenarioSetup.ThoughtfulSeason),
+            setup: (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; ScenarioSetup.CastVoices(s, w, "mid", 1000); }, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("std-thoughtful-night", "懂行企划放深夜档（儿童题材放错时段）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SetElements(w, "core:dinosaur", "core:band"), season: ScenarioSetup.ThoughtfulSeason),
 
         // v0.21 改编：买下版权池里读者最多、版权费 ≤ 1500 万的原作（原作题材 + 原作角色），其余同标准。
         new BatchStrategy("std-adapt", "标准团队 + 改编（买得起的最大原作）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
@@ -158,6 +164,19 @@ public static class BatchSimulation
         // 不是某个人写的「好 / 坏」构成，而是看懂行、随手这两个手写场景落在普通企划分布的哪里。
         new BatchStrategy("std-random", "标准团队 + 随机企划（话型卡、题材都随机）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: RandomElements) { SeasonFor = RandomSeason },
+
+        // v0.22 播出时段与年份：同一支标准团队、同一个企划，只换时段 / 开局年份（批量绕过全日档门槛）。
+        new BatchStrategy("std-day", "标准企划放全日档", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => w.SlotId = "daytime"),
+        new BatchStrategy("std-web", "标准企划放网络配信", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => w.SlotId = "web"),
+        new BatchStrategy("mecha-night", "机甲 × 恐龙放深夜档", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SetElements(w, "core:mecha", "core:dinosaur")),
+        new BatchStrategy("mecha-day", "机甲 × 恐龙放全日档", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => { SetElements(w, "core:mecha", "core:dinosaur"); w.SlotId = "daytime"; }),
+        new BatchStrategy("std-2020", "标准企划，2020 年开局（深夜档）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam) { StartYear = 2020 },
+        new BatchStrategy("std-web-2020", "标准企划，2020 年开局，网络配信", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => w.SlotId = "web") { StartYear = 2020 },
 
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
@@ -212,7 +231,7 @@ public static class BatchSimulation
 
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
-        var state = new GameState(2003, seed, data);
+        var state = new GameState(strategy.StartYear, seed, data);
         long startFunds = state.Funds;
         strategy.Team(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);

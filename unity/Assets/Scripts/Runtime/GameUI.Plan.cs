@@ -34,8 +34,12 @@ namespace AnimeStudio.Unity
         public int SourceIpId;
         public int RightsOfferId;
 
+        /// <summary>播出时段（v0.22）。空 = 默认（深夜档）。</summary>
+        public string SlotId = string.Empty;
+
         public CreateWorkCommand ToCommand(int currentWeek) => new CreateWorkCommand
         {
+            SlotId = SlotId,
             Title = Title.Trim(),
             ElementIds = Elements.ToArray(),
             Cast = Cast.ToArray(),
@@ -57,6 +61,7 @@ namespace AnimeStudio.Unity
                 Elements = new List<string>(ip.ElementIds),
                 SourceIpId = ip.Id,
                 Cast = new List<CastSpec>(),
+                SlotId = last?.SlotId ?? string.Empty,
             };
             if (last != null)
             {
@@ -265,6 +270,7 @@ namespace AnimeStudio.Unity
                 PlanDraft next = picks[k]();
                 next.Preweeks = p.Preweeks;
                 next.TeamId = p.TeamId;
+                if (next.SourceIpId == 0) next.SlotId = p.SlotId;
                 _plan = next;
                 Refresh();
             }));
@@ -361,6 +367,15 @@ namespace AnimeStudio.Unity
             return cast;
         }
 
+        /// <summary>时段的定性说明（不给数字：人群覆盖要玩家自己摸索）。</summary>
+        private static string SlotHint(BroadcastSlotDef? slot) => slot?.Id switch
+        {
+            "daytime" => "全日档：小孩和普通观众都看得到，人最多，但每个观众掏的钱少；尺度最严，泳装回会被打码。",
+            "late-night" => "深夜档：宅群的主场，人不多但肯花钱买碟买周边。",
+            "web" => "网络配信：平台买断、授权费高，海外观众多；早年还不成气候，越往后越值钱。尺度最宽。",
+            _ => slot?.Name ?? "",
+        };
+
         private static string SourceName(IpSource source) => source switch
         {
             IpSource.Manga => "漫画",
@@ -422,6 +437,17 @@ namespace AnimeStudio.Unity
                 _scheduleHint?.Invoke();
             }));
             schedule.Add(airLabel);
+
+            // v0.22 播出时段：决定能覆盖哪些观众、尺度上限。具体会吸引谁不明示，播出后看评论和报表。
+            List<BroadcastSlotDef> slots = s.Data.Balance.Audience.Slots;
+            if (slots.Count > 0)
+            {
+                int best = DemographicSystem.BestEvaluation(s);
+                int currentSlot = System.Math.Max(0, slots.FindIndex(x => x.Id == (string.IsNullOrEmpty(p.SlotId) ? s.Data.Balance.Audience.DefaultSlot : p.SlotId)));
+                schedule.Add(Dropdown("播出时段", slots.Select(x => x.Name + (x.MinEvaluation > best ? $"（需要评价 {x.MinEvaluation} 以上的旧作）" : "")).ToList(),
+                    currentSlot, k => { p.SlotId = slots[k].Id; Refresh(); }));
+                schedule.Add(Label(SlotHint(DemographicSystem.GetSlot(s.Data, p.SlotId)), "dim", "small", "wrap-text"));
+            }
 
             // 粗略提示（总是显示，只给区间）：不看详细试跑的玩家也知道开播前大概能做完几话。
             Label hint = Label("");
