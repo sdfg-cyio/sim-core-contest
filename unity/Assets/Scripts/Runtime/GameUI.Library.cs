@@ -19,6 +19,59 @@ namespace AnimeStudio.Unity
             Go(Page.Plan);
         }
 
+        /// <summary>收起的 IP（默认全部展开）。</summary>
+        private readonly HashSet<int> _libraryCollapsed = new HashSet<int>();
+
+        private static Label SubTitle(string text)
+        {
+            Label l = Label(text, "dim");
+            l.style.marginLeft = 24;
+            l.style.marginTop = 6;
+            return l;
+        }
+
+        /// <summary>
+        /// IP 的角色表（v0.22.2）：按人气排序。人气 = 当前关注（播出时涨、每周衰减）+ 长期喜爱（只涨不掉），
+        /// 星级按人气门槛；出场履历列出每部作品的戏份和声优。
+        /// </summary>
+        private VisualElement BuildIpCharacters(GameState s, IpRecord ip)
+        {
+            VisualElement box = Col();
+            List<Character> chars = IpSystem.CharactersByPopularity(s, ip.Id);
+            box.Add(SubTitle($"角色（{chars.Count} 名）· 人气 = 当前关注 + 长期喜爱；没有新作时关注会慢慢掉，喜爱不会"));
+            if (chars.Count == 0)
+            {
+                return box;
+            }
+
+            VisualElement hdr = Row();
+            hdr.style.marginLeft = 24;
+            foreach ((string n, int w) in new[] { ("", 16), ("角色", 150), ("定位 · 人设", 170), ("星级", 90), ("人气", 70), ("关注 / 喜爱", 110), ("主角色回", 80), ("出场", 360) })
+            {
+                hdr.Add(Cell(n, w, "hdr"));
+            }
+
+            box.Add(hdr);
+            foreach (Character c in chars)
+            {
+                VisualElement row = Row();
+                row.style.marginLeft = 24;
+                row.Add(Swatch(c.Position));
+                row.Add(Cell(c.Name + (c.FromSource ? "（原作）" : ""), 150, "left"));
+                row.Add(Cell($"{Positions[(int)c.Position].Name} · {s.Data.GetArchetype(c.ArchetypeId)?.Name}", 170, "left"));
+                row.Add(Cell(Stars(StarRatings.Character(s.Data.Balance, c)), 90));
+                row.Add(Cell(c.Popularity.ToString(), 70));
+                row.Add(Cell($"{c.Attention} / {c.Affection}", 110, "dim"));
+                row.Add(Cell($"{c.FeaturedEpisodes} 话", 80, "dim"));
+                string history = string.Join("；", IpSystem.AppearancesOf(s, c).Select(a =>
+                    $"第 {a.Work.SeasonNo} 部 {RoleNames[(int)a.Role]}" + (a.VoiceActorId == null ? "" : $"（{s.Data.GetVoiceActor(a.VoiceActorId)?.Name}）")));
+                row.Add(Cell(history.Length == 0 ? "还没出场" : history, 360, "left", "small"));
+                box.Add(row);
+            }
+
+            return box;
+        }
+
         private VisualElement BuildLibrary()
         {
             GameState s = _session.State;
@@ -43,14 +96,27 @@ namespace AnimeStudio.Unity
                 head.Add(info);
                 head.Add(Spacer());
                 int fee = ip.IsExternal && !ip.RightsHeld ? IpSystem.RightsPrice(s.Data.Balance, ip.Source, ip.TotalFans) : 0;
+                bool open = !_libraryCollapsed.Contains(ip.Id);
+                head.Add(Button(open ? "收起" : "展开", () =>
+                {
+                    if (!_libraryCollapsed.Remove(target.Id)) _libraryCollapsed.Add(target.Id);
+                    Refresh();
+                }));
                 head.Add(Button(fee > 0 ? $"做续作（版权 {fee} 万）" : "做续作", () => { _plan = PlanDraft.Sequel(s, target); _plan.Preweeks = NewGame.SuggestedPreweeks(_session.StartType); Go(Page.Plan); }));
                 ips.Add(head);
+                if (!open)
+                {
+                    continue;
+                }
 
-                foreach (AnimeWork w in IpSystem.WorksOf(s, ip.Id))
+                List<AnimeWork> works = IpSystem.WorksOf(s, ip.Id);
+                int finished = works.Count(w => w.Evaluated);
+                ips.Add(SubTitle($"作品（{works.Count} 部，已完结 {finished} 部）"));
+                foreach (AnimeWork w in works)
                 {
                     VisualElement row = Row();
-                    row.style.marginLeft = 24;
-                    row.Add(Cell($"第 {w.SeasonNo} 部《{w.Title}》", 300, "left"));
+                    row.style.marginLeft = 40;
+                    row.Add(Cell($"第 {w.SeasonNo} 部《{w.Title}》", 284, "left"));
                     row.Add(Cell(w.AirStartWeekIndex > 0 ? GameClock.GetDate(w.AirStartWeekIndex, s.StartYear).ToString() : "未定档", 150));
                     if (w.Evaluated)
                     {
@@ -76,6 +142,8 @@ namespace AnimeStudio.Unity
                         ips.Add(seen);
                     }
                 }
+
+                ips.Add(BuildIpCharacters(s, ip));
             }
 
             page.Add(ips);

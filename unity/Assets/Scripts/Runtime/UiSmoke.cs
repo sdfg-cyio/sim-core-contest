@@ -136,6 +136,8 @@ namespace AnimeStudio.Unity
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");
             Check(_page == Page.Library && _session.State.RightsOffers.Count > 0, "作品库：显示 IP 与版权市场");
+            Check(Find<Label>(l => l.text.StartsWith("角色（")) != null && Find<Label>(l => l.text.Contains("第 1 部 主角")) != null,
+                "作品库：IP 下列出角色、人气与出场履历（v0.22.2）");
             // 资金不够时按钮置灰，直接走同一个入口（资金够不够只影响开工，不影响立项页）。
             if (_root.Query<Button>().ToList().Any(x => x.text == "改编立项" && x.enabledInHierarchy)) Click("改编立项", enabledOnly: true);
             else StartAdaptation(_session.State.RightsOffers[0]);

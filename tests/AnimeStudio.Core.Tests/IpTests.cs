@@ -36,6 +36,14 @@ public class IpTests
         Assert.Equal(first.Cast.Select(m => m.CharacterId), second.Cast.Select(m => m.CharacterId));
         Assert.Contains(HeatSystem.HypeFactors(state, second), f => f.Id == ScoreFactorIds.IpFans && f.Value > 0);
         Assert.Equal(0, second.RightsFee); // 自家 IP 不用版权费
+
+        // v0.22.2 作品库角色表：按人气排序；出场履历按作品顺序列出两部。
+        var ranked = IpSystem.CharactersByPopularity(state, ip.Id);
+        Assert.Equal(first.Cast.Count, ranked.Count);
+        Assert.True(ranked.Zip(ranked.Skip(1), (a, b) => a.Popularity >= b.Popularity).All(x => x));
+        Assert.True(ranked[0].Popularity > 0, "播完一季的角色有人气");
+        var history = IpSystem.AppearancesOf(state, ranked[0]);
+        Assert.Equal(new[] { 1, 2 }, history.Select(h => h.Work.SeasonNo));
     }
 
     [Fact]

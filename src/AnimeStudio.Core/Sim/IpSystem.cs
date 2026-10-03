@@ -109,6 +109,32 @@ public static class IpSystem
     }
 
     /// <summary>这个 IP 的角色（按 Id 升序）。</summary>
+    /// <summary>
+    /// 角色在这个 IP 里的出场履历（v0.22.2，作品库用）：按作品顺序，每部作品的戏份与声优。
+    /// </summary>
+    public static List<(AnimeWork Work, CastRole Role, string? VoiceActorId)> AppearancesOf(GameState state, Character character)
+    {
+        var list = new List<(AnimeWork, CastRole, string?)>();
+        foreach (AnimeWork w in WorksOf(state, character.IpId))
+        {
+            CastMember? m = w.Cast.Find(x => x.CharacterId == character.Id);
+            if (m is not null)
+            {
+                list.Add((w, m.Role, m.VoiceActorId));
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>IP 的角色按人气从高到低（同分按 Id）。</summary>
+    public static List<Character> CharactersByPopularity(GameState state, int ipId)
+    {
+        List<Character> list = CharactersOf(state, ipId);
+        list.Sort((a, b) => a.Popularity != b.Popularity ? b.Popularity.CompareTo(a.Popularity) : a.Id.CompareTo(b.Id));
+        return list;
+    }
+
     public static List<Character> CharactersOf(GameState state, int ipId)
     {
         var list = new List<Character>();
