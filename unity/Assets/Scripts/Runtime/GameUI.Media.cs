@@ -100,8 +100,71 @@ namespace AnimeStudio.Unity
             return body;
         }
 
-        /// <summary>热度曲线（v0.20）：每话一根柱子，高度按本作最高观众归一，柱下写万人数。</summary>
+        /// <summary>
+        /// 热度块（v0.23.2，看板 / 宣传页 / 报表 / 完结结算共用，数字同源）：
+        /// 期待（从哪来）· 首话 → 现在 / 最终观众；宣传带来的首话观众；最近一话口碑为什么涨跌；破圈档位。
+        /// 知名度、盘子、付费意愿这些中间量不出现。
+        /// </summary>
+        private VisualElement HeatBlock(GameState s, AnimeWork work)
+        {
+            VisualElement box = Col();
+            string heat = ScoreText.Heat(s, work);
+            if (heat.Length == 0)
+            {
+                return box;
+            }
+
+            string sources = ScoreText.HypeSources(s, work);
+            box.Add(Label(heat + (sources.Length > 0 ? "（期待来自：" + sources + "）" : ""), "dim", "wrap-text"));
+            string gain = ScoreText.PromotionGain(s, work);
+            if (gain.Length > 0)
+            {
+                box.Add(Label(gain, "dim", "small"));
+            }
+
+            Episode? last = work.Episodes.Where(e => e.Viewers > 0).OrderByDescending(e => e.AirSlot).FirstOrDefault();
+            if (last != null && !work.Evaluated)
+            {
+                string reasons = ScoreText.WomReasons(last);
+                if (reasons.Length > 0)
+                {
+                    box.Add(Label($"口碑 → 下一话 {ScoreText.Pct(last.ViewerChange)}：{reasons}", last.ViewerChange >= 0 ? "good" : "bad", "small", "wrap-text"));
+                }
+            }
+
+            string breakout = ScoreText.Breakout(work.Promotion?.Breakout ?? 0);
+            if (breakout.Length > 0)
+            {
+                box.Add(Label("破圈：" + breakout, (work.Promotion?.Breakout ?? 0) >= 400 ? "good" : "dim", "small"));
+            }
+
+            return box;
+        }
+
+        private int _heatPickEpisodeId;
+
+        /// <summary>热度曲线（v0.20）：每话一根柱子，高度按本作最高观众归一，柱下写万人数。v0.23.2：点柱子看这一话口碑为什么涨跌。</summary>
         private VisualElement HeatCurve(List<Episode> aired)
+        {
+            VisualElement wrap = Col();
+            wrap.Add(HeatBars(aired));
+            Episode? picked = aired.Find(e => e.EpisodeId == _heatPickEpisodeId);
+            if (picked != null)
+            {
+                string reasons = ScoreText.WomReasons(picked);
+                string name = picked.EpisodeNo == 0 ? "总集篇" : $"第 {picked.EpisodeNo} 话";
+                wrap.Add(Label($"{name} 观众 {ScoreText.Viewers(picked.Viewers)} · 口碑 → 下一话 {ScoreText.Pct(picked.ViewerChange)}" +
+                    (reasons.Length > 0 ? "：" + reasons : "（旧存档没有记录原因）"), "small", "wrap-text"));
+            }
+            else
+            {
+                wrap.Add(Label("点柱子看这一话口碑为什么涨 / 跌。", "dim", "small"));
+            }
+
+            return wrap;
+        }
+
+        private VisualElement HeatBars(List<Episode> aired)
         {
             long peak = Math.Max(1, aired.Max(e => e.Viewers));
             VisualElement chart = Row();
@@ -124,6 +187,19 @@ namespace AnimeStudio.Unity
                 col.Add(bar);
                 col.Add(Label($"{e.Viewers / 10000}", "small"));
                 col.Add(Label(e.EpisodeNo == 0 ? "总" : $"#{e.EpisodeNo}", "small", "dim"));
+                int eid = e.EpisodeId;
+                col.name = $"heat-bar-{eid}";
+                col.RegisterCallback<ClickEvent>(_ =>
+                {
+                    _heatPickEpisodeId = _heatPickEpisodeId == eid ? 0 : eid;
+                    Refresh();
+                });
+                if (eid == _heatPickEpisodeId)
+                {
+                    bar.style.borderTopWidth = bar.style.borderBottomWidth = bar.style.borderLeftWidth = bar.style.borderRightWidth = 2;
+                    bar.style.borderTopColor = bar.style.borderBottomColor = bar.style.borderLeftColor = bar.style.borderRightColor = UnityEngine.Color.white;
+                }
+
                 chart.Add(col);
             }
 
@@ -144,8 +220,10 @@ namespace AnimeStudio.Unity
                 string heat = ScoreText.Heat(s, w);
                 if (heat.Length > 0)
                 {
-                    // v0.20：热度、分渠道收入、每话观众曲线（万人）。
-                    money.Add(Label("　" + heat, "dim", "wrap-text"));
+                    // v0.20：热度、分渠道收入、每话观众曲线（万人）。v0.23.2：热度块与看板 / 宣传页同源。
+                    VisualElement block = HeatBlock(s, w);
+                    block.style.marginLeft = 16;
+                    money.Add(block);
                     money.Add(Label("　" + ScoreText.Channels(w), "dim"));
                     string audience = ScoreText.Audience(s, w); // v0.22
                     if (audience.Length > 0)

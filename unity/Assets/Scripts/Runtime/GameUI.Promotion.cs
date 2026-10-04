@@ -104,23 +104,27 @@ namespace AnimeStudio.Unity
 
         private VisualElement BuildPromotionStatus(GameState s, AnimeWork work)
         {
+            // v0.23.2：和看板同一个热度块（期待来源里的「宣传」一项、宣传带来的首话观众），不再单独显示宣传期待 / 知名度。
             VisualElement panel = Panel("效果");
+            panel.Add(HeatBlock(s, work));
             PromotionPlan? plan = work.Promotion;
             if (plan == null || plan.Records.Count == 0)
             {
-                panel.Add(Label("还没做任何宣传。不宣传的番大约 60% 的潜在观众知道它。", "dim"));
+                panel.Add(Label("还没做任何宣传：只有本来就关注这类题材的人会知道它。", "dim"));
             }
             else
             {
-                int hype = PromotionSystem.HypeFactor(s, work);
-                int awareness = PromotionSystem.AverageAwareness(s, work);
-                panel.Add(Label($"宣传期待 {ScoreText.Pct(hype)} · 平均知名度 {awareness / 10}%" + (plan.Delays > 0 ? $" · 跳票 {plan.Delays} 次" : "")));
+                if (plan.Delays > 0) panel.Add(Label($"跳票 {plan.Delays} 次（期待下降）", "bad", "small"));
                 foreach (PromoRecord r in plan.Records)
                 {
-                    string active = r.ActiveUntil > 0 ? (r.ActiveUntil >= s.WeekIndex ? $"，生效到 W{r.ActiveUntil}" : "，已结束") : "";
                     string name = r.Kind == "announce" ? "制作公告（立项时自动发布，按 IP 名气）" : s.Data.GetPackage(r.PackageId)?.Name ?? r.Kind;
-                    panel.Add(Label($"· W{r.Week} {name}（效果 {r.Power / 10}%{active}）", "dim", "small"));
+                    var notes = new List<string>();
+                    if (r.Kind != "announce") notes.Add(ScoreText.PromoQuality(r.Power));
+                    if (r.ActiveUntil > 0) notes.Add(r.ActiveUntil >= s.WeekIndex ? $"生效到 W{r.ActiveUntil}" : "已结束");
+                    panel.Add(Label($"· W{r.Week} {name}" + (notes.Count > 0 ? $"（{string.Join("，", notes)}）" : ""), "dim", "small"));
                 }
+
+                panel.Add(Label("完成质量 = 做这件事的部门成员技能（100% = 平均水平；外包固定）。离开播越早做完，到开播时效果淡得越多。", "dim", "small", "wrap-text"));
             }
 
             if (work.Hype > 0 && plan != null)
@@ -134,7 +138,6 @@ namespace AnimeStudio.Unity
                     _ => "宣传定位：还看不出来",
                 };
                 if (judged.Length > 0) panel.Add(Label(judged));
-                if (plan.Breakout > 0) panel.Add(Label($"破圈度 {plan.Breakout / 10}%（平时不看动画的人开始来看了）", plan.Breakout >= 400 ? "good" : "dim"));
             }
 
             return panel;
@@ -154,12 +157,38 @@ namespace AnimeStudio.Unity
                 }
 
                 VisualElement row = BuildPackageRow(s, team, work, pkg);
+                row.Insert(1, PromoPreviewLabel(s, team, work, pkg));
                 panel.Add(row);
             }
 
             panel.Add(Label("海报 / PV 交给画面部 / 作画部自己做：便宜，质量看部门成员（强人做出比正片还好的 PV，正片撑不住就是「PV 诈骗」）；没有这两个部门就外包，贵、质量固定。",
                 "dim", "small", "wrap-text"));
             return panel;
+        }
+
+        /// <summary>
+        /// 下单前的预估（v0.23.2，Core 的 PromotionSystem.Preview，不改状态）：
+        /// 「现在下单、按这批成员的水平做完：首话 +2.1万人、期待 +4%」+ 开播后的持续效果。
+        /// </summary>
+        private Label PromoPreviewLabel(GameState s, Team team, AnimeWork work, PackageDef pkg)
+        {
+            var parts = new List<string>();
+            int power = DepartmentSystem.ExpectedPower(s, team, pkg);
+            if (!PromotionSystem.Aired(work) && power > 0)
+            {
+                PromotionSystem.PackagePreview p = PromotionSystem.Preview(s, work, pkg, power);
+                if (p.Viewers != 0 || p.Hype != 0)
+                {
+                    parts.Add($"预计首话 {ScoreText.SignedViewers(p.Viewers)}、期待 {ScoreText.Pct(p.Hype)}（{ScoreText.PromoQuality(power)}）");
+                }
+            }
+
+            PromoKindDef? kind = PromotionSystem.KindOf(s, pkg);
+            string lasting = kind == null ? "" : ScoreText.PromoLasting(kind);
+            if (lasting.Length > 0) parts.Add(lasting);
+            Label label = Label(parts.Count > 0 ? "→ " + string.Join("；", parts) : "", "small", "wrap-text");
+            label.name = "promo-preview";
+            return label;
         }
     }
 }

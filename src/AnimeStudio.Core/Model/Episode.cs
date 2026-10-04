@@ -92,6 +92,9 @@ public sealed class Episode
     /// <summary>这一话口碑带来的下一话观众变化‰（v0.20，播出后写入）。</summary>
     public int ViewerChange { get; set; }
 
+    /// <summary>口碑因子（v0.23.2，layer = wom）：ViewerChange 的逐条来源，各条之和 = ViewerChange。v17 及以前的旧档为空。</summary>
+    public List<ScoreFactor> WomFactors { get; } = new();
+
     /// <summary>尺度超过播出时段上限，这一话打码播出（v0.22）。false 不写进快照。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool Censored { get; set; }

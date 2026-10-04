@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 17;
+    public const int CurrentVersion = 18;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -84,6 +84,9 @@ public static class SnapshotMigrations
                     break;
                 case 16:
                     MigrateV16ToV17(snapshot);
+                    break;
+                case 17:
+                    MigrateV17ToV18(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -473,6 +476,15 @@ public static class SnapshotMigrations
     private static void MigrateV16ToV17(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 17;
+    }
+
+    /// <summary>
+    /// v17（v0.23）→ v18（v0.23.2 热度传导链）：每话新增口碑因子 WomFactors。旧档已播出的话没有逐条来源（为空，界面不列原因），
+    /// 之后播出的话正常记录。数值公式不变。
+    /// </summary>
+    private static void MigrateV17ToV18(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 18;
     }
 
     private static void MigrateV14ToV15(GameSnapshot snapshot)

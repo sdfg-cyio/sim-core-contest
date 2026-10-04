@@ -117,6 +117,24 @@ public static class PromotionSystem
 
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
         PromotionPlan plan = PlanOf(work);
+        plan.Records.Add(BuildRecord(state, work, package, kind, plan, power, state.WeekIndex));
+
+        if (kind.Featured && plan.FeaturedCharacterId > 0 && state.GetCharacter(plan.FeaturedCharacterId) is Character featured)
+        {
+            featured.Attention += promo.FeaturedAttention * power / 1000;
+        }
+
+        if (kind.Window == "afterEp1")
+        {
+            int scale = Scale(state, work, kind, plan);
+            plan.PreviewWom = scale > 0 ? promo.PreviewWom * scale / 1000 : scale < 0 ? -promo.PreviewWom : 0;
+        }
+    }
+
+    /// <summary>按成功度、缩放、目标人群、重复递减算一条宣传记录（不改状态；下单前的预估也用）。</summary>
+    private static PromoRecord BuildRecord(GameState state, AnimeWork work, PackageDef package, PromoKindDef kind, PromotionPlan plan, int power, int week)
+    {
+        PromotionBalanceDef promo = state.Data.Balance.Promotion;
         int scale = Scale(state, work, kind, plan);
         int repeat = 1000;
         foreach (PromoRecord r in plan.Records)
@@ -132,13 +150,13 @@ public static class PromotionSystem
         {
             Kind = package.Promo,
             PackageId = package.Id,
-            Week = state.WeekIndex,
+            Week = week,
             Power = power,
             Hype = (int)(kind.Hype * factor / 1000) * Math.Sign(scale == 0 ? 1 : scale),
             Buzz = (int)(kind.Buzz * factor / 1000),
             Amplify = (int)(kind.Amplify * factor / 1000),
             ChurnCut = (int)(kind.ChurnCut * factor / 1000),
-            ActiveUntil = kind.ActiveWeeks > 0 ? state.WeekIndex + kind.ActiveWeeks : 0,
+            ActiveUntil = kind.ActiveWeeks > 0 ? week + kind.ActiveWeeks : 0,
         };
 
         foreach (KeyValuePair<string, int> pair in kind.Reach)
@@ -153,16 +171,89 @@ public static class PromotionSystem
             record.Reach[pair.Key] = (int)Math.Min(promo.MaxReach, reach);
         }
 
-        plan.Records.Add(record);
+        return record;
+    }
 
-        if (kind.Featured && plan.FeaturedCharacterId > 0 && state.GetCharacter(plan.FeaturedCharacterId) is Character featured)
+    // ---- 对玩家的解释（v0.23.2，不改状态） ----
+
+    /// <summary>
+    /// 宣传带来的首话观众（人，可为负：宣传定位骗错人、跳票）= 首话观众 − 「完全不宣传」时的首话观众。
+    /// 不宣传 = 没有任何宣传记录（含大 IP 立项自带的公告）：盘子不乘知名度、期待里没有宣传因子。
+    /// </summary>
+    public static long PromotionViewers(GameState state, AnimeWork work)
+    {
+        if (!Enabled(state) || work.Promotion is null || work.Promotion.Records.Count == 0)
         {
-            featured.Attention += promo.FeaturedAttention * power / 1000;
+            return 0;
         }
 
-        if (kind.Window == "afterEp1")
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        long actual = HeatSystem.PreviewPremiere(state, work);
+        List<ScoreFactor> factors = work.Hype > 0 ? work.HypeFactors : HeatSystem.HypeFactors(state, work);
+        int hypeWithout = HeatSystem.Hype(heat, factors.FindAll(f => f.Id != ScoreFactorIds.Promotion));
+        long poolWithout = Without(work, () => DemographicSystem.PoolOf(state, work, revealed: false));
+        return actual - Math.Max(1, poolWithout * hypeWithout / 1000);
+    }
+
+    /// <summary>宣传包做完后的预计效果（下单前看）：首话观众 +人、期待 +‰。已开播的作品两项都是 0（只剩放大口碑等持续效果）。</summary>
+    public readonly struct PackagePreview
+    {
+        public PackagePreview(long viewers, int hype)
         {
-            plan.PreviewWom = scale > 0 ? promo.PreviewWom * scale / 1000 : scale < 0 ? -promo.PreviewWom : 0;
+            Viewers = viewers;
+            Hype = hype;
+        }
+
+        public long Viewers { get; }
+
+        public int Hype { get; }
+    }
+
+    /// <summary>
+    /// 预估一个宣传包（不改状态）：按「现在这批空闲成员、不抽波动」的成功度，在 包工期 周后做完，
+    /// 比较加这一条记录前后的预计首话观众与期待。
+    /// </summary>
+    public static PackagePreview Preview(GameState state, AnimeWork work, PackageDef package, int power)
+    {
+        PromoKindDef? kind = KindOf(state, package);
+        if (kind is null || !Enabled(state) || Aired(work))
+        {
+            return default;
+        }
+
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        PromotionPlan? original = work.Promotion;
+        PromotionPlan plan = original ?? new PromotionPlan();
+        long viewersBefore = HeatSystem.PreviewPremiere(state, work);
+        int hypeBefore = HeatSystem.Hype(heat, HeatSystem.HypeFactors(state, work));
+        PromoRecord record = BuildRecord(state, work, package, kind, plan, power, state.WeekIndex + package.Weeks);
+        work.Promotion = plan;
+        plan.Records.Add(record);
+        try
+        {
+            long viewers = HeatSystem.PreviewPremiere(state, work);
+            int hype = HeatSystem.Hype(heat, HeatSystem.HypeFactors(state, work));
+            return new PackagePreview(viewers - viewersBefore, hype - hypeBefore);
+        }
+        finally
+        {
+            plan.Records.Remove(record);
+            work.Promotion = original;
+        }
+    }
+
+    /// <summary>临时去掉宣传计划算一个值（算完放回）。</summary>
+    private static T Without<T>(AnimeWork work, Func<T> compute)
+    {
+        PromotionPlan? plan = work.Promotion;
+        work.Promotion = null;
+        try
+        {
+            return compute();
+        }
+        finally
+        {
+            work.Promotion = plan;
         }
     }
 
@@ -319,10 +410,25 @@ public static class PromotionSystem
     // ---- 播出中 ----
 
     /// <summary>
-    /// 这一话口碑（本话质量带来的变化‰，流失之前）的宣传修正：
-    /// 黑马（没人知道的番好口碑涨得更快）× 口碑放大（社交运营 / 广播：好番更好、烂番更烂）。
+    /// 这一话口碑（本话质量带来的变化‰，流失之前）的知名度修正：好口碑 × (没听说过的人 ÷ 不宣传时没听说过的人)，
+    /// 夹在 [darkHorseMin, darkHorseMax]。宣传做得越多，好口碑越不「惊喜」（v0.23.2 起和期待放大合成「名气」一条显示）。
     /// </summary>
-    public static int ShapeWordOfMouth(GameState state, AnimeWork work, Episode episode, int wom)
+    public static int FameDamping(GameState state, AnimeWork work, int wom)
+    {
+        if (!Enabled(state) || wom <= 0)
+        {
+            return wom;
+        }
+
+        PromotionBalanceDef promo = state.Data.Balance.Promotion;
+        long unawareBase = 1000 - promo.BaseAwareness;
+        long unaware = 1000 - AverageAwareness(state, work);
+        int darkHorse = (int)Math.Max(promo.DarkHorseMin, Math.Min(promo.DarkHorseMax, unaware * 1000 / Math.Max(1, unawareBase)));
+        return (int)((long)wom * darkHorse / 1000);
+    }
+
+    /// <summary>口碑放大（社交运营 / 广播：好番更好、烂番更烂；神作画回加倍）。返回放大后的口碑‰。</summary>
+    public static int Amplify(GameState state, AnimeWork work, Episode episode, int wom)
     {
         if (!Enabled(state))
         {
@@ -330,14 +436,6 @@ public static class PromotionSystem
         }
 
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
-        if (wom > 0)
-        {
-            long unawareBase = 1000 - promo.BaseAwareness;
-            long unaware = 1000 - AverageAwareness(state, work);
-            int darkHorse = (int)Math.Max(promo.DarkHorseMin, Math.Min(promo.DarkHorseMax, unaware * 1000 / Math.Max(1, unawareBase)));
-            wom = (int)((long)wom * darkHorse / 1000);
-        }
-
         int amplify = ActiveSum(state, work, r => r.Amplify, promo.AmplifyMax);
         if (episode.GodAnimation)
         {
@@ -353,13 +451,13 @@ public static class PromotionSystem
 
     /// <summary>
     /// 一话播出、受众更新之后（HeatSystem 调用）：先行上映会（首话一次）、宣传定位判定（第 judgeEpisode 话一次）、破圈。
-    /// 返回下一话的口碑修正‰。
+    /// 下一话的口碑修正加进 factors（wom-preview / wom-judgement）。
     /// </summary>
-    public static int AfterAired(GameState state, AnimeWork work, Episode episode)
+    public static void AfterAired(GameState state, AnimeWork work, Episode episode, List<ScoreFactor> factors)
     {
         if (!Enabled(state) || episode.EpisodeNo <= 0)
         {
-            return 0;
+            return;
         }
 
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
@@ -368,7 +466,7 @@ public static class PromotionSystem
             // 没做任何宣传的番也能靠质量慢慢破圈（孤独摇滚模式）：真的开始破圈时才建计划。
             if (episode.OverallQuality < promo.BreakoutQuality)
             {
-                return 0;
+                return;
             }
 
             work.Promotion = new PromotionPlan { Judgement = PromoJudgements.None };
@@ -379,7 +477,7 @@ public static class PromotionSystem
         int aired = AiredRegular(work);
         if (aired == 1 && plan.PreviewWom != 0)
         {
-            wom += plan.PreviewWom;
+            HeatSystem.AddWom(factors, ScoreFactorIds.WomPreview, plan.PreviewWom);
         }
 
         // 宣传定位判定：真实的关系 / 调性显形（第 judgeEpisode 话，关系回一般已经播了），和宣传的一比。
@@ -432,7 +530,7 @@ public static class PromotionSystem
         }
 
         plan.Breakout = Math.Max(0, Math.Min(1000, plan.Breakout));
-        return wom;
+        HeatSystem.AddWom(factors, ScoreFactorIds.WomJudgement, wom);
     }
 
     /// <summary>破圈后某人群的覆盖‰ 与吸引度‰（DemographicSystem.GroupPool 调用；未破圈原样返回）。</summary>

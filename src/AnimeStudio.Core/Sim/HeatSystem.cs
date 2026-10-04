@@ -125,52 +125,103 @@ public static class HeatSystem
         episode.Viewers = viewers;
         work.PeakViewers = Math.Max(work.PeakViewers, viewers);
 
-        int change = -heat.Churn;
+        // v0.23.2：口碑传导链 —— 每个系统往 episode.WomFactors 里加带名字的因子（下一话观众 ±‰），
+        // 乘法步骤记成「乘之后 − 乘之前」，所以 ViewerChange 永远 = 各条之和，界面直接列出来。
+        List<ScoreFactor> factors = episode.WomFactors;
+        factors.Clear();
+        AddWom(factors, ScoreFactorIds.WomChurn, -heat.Churn);
         if (episode.EpisodeNo > 0 && episode.Quality.Count > 0)
         {
             int wom = heat.WordOfMouthCurve.Count >= 2 ? Capacity.Interpolate(heat.WordOfMouthCurve, episode.OverallQuality) - CurveOffset : 0;
+            AddWom(factors, ScoreFactorIds.WomQuality, wom);
             if (episode.GodAnimation)
             {
                 wom += heat.GodAnimationBuzz;
+                AddWom(factors, ScoreFactorIds.WomGodAnimation, heat.GodAnimationBuzz);
             }
 
             if (RegularOrder(work, episode) <= heat.EarlyEpisodes)
             {
                 // 三话定律：前几话观众决定弃不弃。期待高的番做砸了掉得更狠（冲名头来的人走得快），
                 // 期待低的番做好了涨得更快（黑马口碑）。
-                wom = (int)((long)wom * heat.EarlyMultiplier / 1000);
+                wom = Step(factors, ScoreFactorIds.WomEarly, wom, (int)((long)wom * heat.EarlyMultiplier / 1000));
                 if (wom < 0 && work.Hype > 1000)
                 {
-                    wom = (int)((long)wom * work.Hype / 1000);
+                    wom = Step(factors, ScoreFactorIds.WomFame, wom, (int)((long)wom * work.Hype / 1000));
                 }
                 else if (wom > 0 && work.Hype < 1000)
                 {
-                    wom = (int)((long)wom * (2000 - work.Hype) / 1000);
+                    wom = Step(factors, ScoreFactorIds.WomDarkHorse, wom, (int)((long)wom * (2000 - work.Hype) / 1000));
                 }
             }
 
-            // v0.23：黑马（没人知道的番好口碑涨得快）× 口碑放大（社交运营）。没有宣传时原样返回。
-            wom = PromotionSystem.ShapeWordOfMouth(state, work, episode, wom);
-            change += wom;
+            // v0.23：知名度（宣传做得多 → 好口碑没那么惊喜）× 口碑放大（社交运营）。没有宣传时原样返回。
+            wom = Step(factors, ScoreFactorIds.WomFame, wom, PromotionSystem.FameDamping(state, work, wom));
+            Step(factors, ScoreFactorIds.WomAmplify, wom, PromotionSystem.Amplify(state, work, episode, wom));
         }
 
-        change += PromotionSystem.ChurnCut(state, work);
+        AddWom(factors, ScoreFactorIds.WomChurnCut, PromotionSystem.ChurnCut(state, work));
 
-        // v0.22：关系 / 调性显形、突变、打码（未启用受众时为 0）。
-        change += DemographicSystem.OnEpisodeAired(state, work, episode);
+        // v0.22：关系 / 调性显形、突变、打码、内容对路（未启用受众时不加）。
+        DemographicSystem.OnEpisodeAired(state, work, episode, factors);
 
-        // v0.23：先行上映会、宣传定位判定、破圈（没有宣传计划时为 0）。
-        change += PromotionSystem.AfterAired(state, work, episode);
-        change = Math.Max(heat.StepMin, Math.Min(heat.StepMax, change));
+        // v0.23：先行上映会、宣传定位判定、破圈（没有宣传计划时不加）。
+        PromotionSystem.AfterAired(state, work, episode, factors);
+
+        int raw = SumOf(factors);
+        int change = Math.Max(heat.StepMin, Math.Min(heat.StepMax, raw));
+        AddWom(factors, ScoreFactorIds.WomLimit, change - raw);
         long cap = DemographicSystem.CapReference(state, work) * heat.SoftCap / 1000;
         if (change > 0)
         {
             // S 曲线：越接近软上限涨得越慢。
-            change = (int)(change * Math.Max(0, cap - viewers) / Math.Max(1, cap));
+            change = Step(factors, ScoreFactorIds.WomSaturation, change, (int)(change * Math.Max(0, cap - viewers) / Math.Max(1, cap)));
         }
 
         episode.ViewerChange = change;
         work.Viewers = Math.Max(1, viewers + viewers * change / 1000);
+    }
+
+    /// <summary>口碑因子之和（= ViewerChange）。</summary>
+    public static int SumOf(List<ScoreFactor> factors)
+    {
+        int sum = 0;
+        foreach (ScoreFactor f in factors)
+        {
+            sum += f.Value;
+        }
+
+        return sum;
+    }
+
+    /// <summary>加一条口碑因子（0 不加；同 Id 已有则合并）。</summary>
+    public static void AddWom(List<ScoreFactor> into, string id, int value)
+    {
+        if (value == 0)
+        {
+            return;
+        }
+
+        ScoreFactor? same = into.Find(f => f.Id == id);
+        if (same is not null)
+        {
+            same.Value += value;
+            if (same.Value == 0)
+            {
+                into.Remove(same);
+            }
+
+            return;
+        }
+
+        into.Add(new ScoreFactor { Id = id, Layer = ScoreLayers.Wom, Value = value });
+    }
+
+    /// <summary>乘法步骤：记下差值，返回新值。</summary>
+    private static int Step(List<ScoreFactor> into, string id, int before, int after)
+    {
+        AddWom(into, id, after - before);
+        return after;
     }
 
     /// <summary>

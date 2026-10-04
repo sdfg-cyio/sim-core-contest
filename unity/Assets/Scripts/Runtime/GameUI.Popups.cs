@@ -108,7 +108,8 @@ namespace AnimeStudio.Unity
             if (work.Hype > 0)
             {
                 // v0.20：热度与三个收入渠道。
-                info.Add(Label(ScoreText.Heat(s, work) + $" · 核心粉丝 {ScoreText.Viewers(work.CoreFans)}", "dim", "wrap-text"));
+                info.Add(HeatBlock(s, work));
+                info.Add(Label($"核心粉丝 {ScoreText.Viewers(work.CoreFans)}（最终观众里会掏钱、会等续作的人，评价越高越多）", "dim", "wrap-text"));
                 info.Add(Label(ScoreText.Channels(work), "dim"));
                 string audience = ScoreText.Audience(s, work); // v0.22：完结揭晓观众眼中的类型
                 if (audience.Length > 0) info.Add(Label(audience, "wrap-text"));
@@ -180,6 +181,8 @@ namespace AnimeStudio.Unity
                 // v0.20：这一话的观众，与口碑带来的下一话变化。
                 m.Add(Label($"观众 {ScoreText.Viewers(ep.Viewers)} · 口碑 → 下一话 {ScoreText.Pct(ep.ViewerChange)}",
                     ep.ViewerChange > 0 ? "good" : ep.ViewerChange < -50 ? "bad" : ""));
+                string reasons = ScoreText.WomReasons(ep); // v0.23.2：口碑为什么涨跌
+                if (reasons.Length > 0) m.Add(Label(reasons, "dim", "small", "wrap-text"));
             }
 
             string ranking = string.Join("  ", PopularitySystem.RankCast(s, work).Take(3).Select((c, i) => $"{i + 1}.{c.Name} {c.Popularity}"));

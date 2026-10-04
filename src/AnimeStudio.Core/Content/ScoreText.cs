@@ -30,6 +30,22 @@ public static class ScoreText
         [ScoreFactorIds.ExpectationGap] = "期待落差",
         [ScoreFactorIds.IpFans] = "IP 粉丝",
         [ScoreFactorIds.Promotion] = "宣传",
+        // v0.23.2 口碑
+        [ScoreFactorIds.WomQuality] = "本话质量",
+        [ScoreFactorIds.WomGodAnimation] = "神作画",
+        [ScoreFactorIds.WomEarly] = "前三话定去留",
+        [ScoreFactorIds.WomDarkHorse] = "黑马",
+        [ScoreFactorIds.WomFame] = "名气大不惊喜",
+        [ScoreFactorIds.WomAmplify] = "宣传放大口碑",
+        [ScoreFactorIds.WomChurn] = "自然流失",
+        [ScoreFactorIds.WomChurnCut] = "宣传留住观众",
+        [ScoreFactorIds.WomMoodShift] = "风格突变",
+        [ScoreFactorIds.WomCensor] = "打码",
+        [ScoreFactorIds.WomFit] = "内容对路",
+        [ScoreFactorIds.WomPreview] = "先行上映会",
+        [ScoreFactorIds.WomJudgement] = "宣传定位",
+        [ScoreFactorIds.WomLimit] = "单话涨跌封顶",
+        [ScoreFactorIds.WomSaturation] = "能来的人差不多都来了",
     };
 
     private static readonly Dictionary<string, string> Layers = new()
@@ -40,6 +56,7 @@ public static class ScoreText
         [ScoreLayers.WorkPlan] = "企划",
         [ScoreLayers.WorkAdjust] = "整体",
         [ScoreLayers.Hype] = "期待",
+        [ScoreLayers.Wom] = "口碑",
     };
 
     private static readonly Dictionary<string, string> SoftRules = new()
@@ -140,6 +157,88 @@ public static class ScoreText
 
         string shifts = work.MoodShifts > 0 ? $"（风格突变 {work.MoodShifts} 次）" : string.Empty;
         return $"{slot} · 观众眼中：{DemographicSystem.MoodName(work.Mood)}·{DemographicSystem.RelationName(work.Relation)}番{shifts} · 主要观众 {string.Join(" / ", top)}";
+    }
+
+    // ---- v0.23.2：玩家只看「期待 → 观众（口碑涨跌）→ 核心粉丝 → 收入」，中间量（知名度、盘子、付费意愿……）不出现 ----
+
+    /// <summary>带符号的观众数：「+2.1万人」「-0.4万人」。</summary>
+    public static string SignedViewers(long people) => (people < 0 ? "-" : "+") + Viewers(System.Math.Abs(people));
+
+    /// <summary>期待从哪来：「题材新鲜度 +10% · 声优名气 +6% · 宣传 +4%」（前 count 条）。</summary>
+    public static string HypeSources(GameState state, AnimeWork work, int count = 4)
+    {
+        if (!state.Data.Balance.Heat.Enabled)
+        {
+            return string.Empty;
+        }
+
+        List<ScoreFactor> factors = work.Hype > 0 ? work.HypeFactors : HeatSystem.HypeFactors(state, work);
+        return string.Join(" · ", Top(factors, count));
+    }
+
+    /// <summary>这一话口碑为什么涨 / 跌：「本话质量 +8% · 打码 -5% · 自然流失 -4%」（前 count 条，按影响大小）。旧档没有逐条来源时为空。</summary>
+    public static string WomReasons(Episode episode, int count = 4) => string.Join(" · ", Top(episode.WomFactors, count));
+
+    /// <summary>宣传带来的首话观众一行：「宣传让首话多了 +2.1万人」；没宣传过为空。</summary>
+    public static string PromotionGain(GameState state, AnimeWork work)
+    {
+        if (work.Promotion is null || work.Promotion.Records.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        long gain = PromotionSystem.PromotionViewers(state, work);
+        string when = work.Hype > 0 ? "首话" : "预计首话";
+        return gain >= 0 ? $"宣传让{when}多了 {Viewers(gain)}" : $"宣传反而让{when}少了 {Viewers(-gain)}（定位骗错了人 / 跳票）";
+    }
+
+    /// <summary>破圈只给档位，不给数字。</summary>
+    public static string Breakout(int breakout) => breakout switch
+    {
+        <= 0 => string.Empty,
+        < 400 => "圈外有人在讨论了",
+        < 750 => "开始出圈：平时不看动画的人也来了",
+        _ => "现象级：路人都在看",
+    };
+
+    /// <summary>宣传包成功度 → 「完成质量 112%」（作画部 / 画面部 / 宣传部成员技能决定，外包固定）。</summary>
+    public static string PromoQuality(int power) => $"完成质量 {power / 10}%";
+
+    /// <summary>宣传包开播后的效果（不进首话观众的那部分），一句话。</summary>
+    public static string PromoLasting(Data.PromoKindDef kind)
+    {
+        var parts = new List<string>();
+        if (kind.Amplify > 0)
+        {
+            parts.Add($"播出中 {kind.ActiveWeeks} 周放大口碑（好番更红、烂番被骂得更多）");
+        }
+
+        if (kind.ChurnCut > 0)
+        {
+            parts.Add("留住一部分要弃番的人");
+        }
+
+        if (kind.Collab)
+        {
+            parts.Add("完结时按最高人气角色的星级多卖周边");
+        }
+
+        if (kind.Featured)
+        {
+            parts.Add("主推角色更受关注");
+        }
+
+        if (kind.Window == "afterEp1")
+        {
+            parts.Add("第 1 话好口碑提前传开，太差会反噬");
+        }
+
+        if (kind.Buzz >= 200)
+        {
+            parts.Add("话题大，有助于破圈");
+        }
+
+        return string.Join("；", parts);
     }
 
     public static string Channels(AnimeWork work) =>

@@ -35,7 +35,8 @@ public class GoldenFingerprintTests
     //       rng、curves 不变（受众不抽随机数）。
     // v0.22.1：收入 / 口碑 / 核心粉丝曲线重标定（试玩：C+ 赚翻倍太多、一线声优 +50% 太夸张）→ snapshot 变更；rng、curves 不变。
     // v0.23：SchemaVersion 16 → 17（宣传字段为空时不写进快照；此场景不宣传，数值不变）→ 只有 snapshot 变更。
-    private const string ExpectedSnapshot = "c370d1fc8481f698f98573a3c823ff407c2d260000cdd82ea22e72cbd165cbd1";
+    // v0.23.2：SchemaVersion 17 → 18、每话新增口碑因子 WomFactors（各条之和 = 观众变化）；公式不变（batch 输出逐字节相同）→ 只有 snapshot 变更。
+    private const string ExpectedSnapshot = "42b34969dc68b0e75bb678f909389c2f22460a4101aebed3ee392f8cfe05e859";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

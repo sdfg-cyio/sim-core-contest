@@ -106,6 +106,9 @@ namespace AnimeStudio.Unity
             Find<DropdownField>(d => d.label == "宣传成（关系）").index = 4; // 百合
             Check(work.Promotion?.ClaimRelation == RelationIds.Yuri, "宣传：宣传定位设为百合");
             VisualElement magazine = Find<Label>(l => l.text.StartsWith("杂志专访")).parent;
+            Check(magazine.Q<Label>("promo-preview")?.text.Contains("预计首话 +") == true, "宣传：宣传包下单前显示预计首话观众 / 期待（v0.23.2）");
+            Check(Find<Label>(l => l.text.StartsWith("开播前期待")) != null && _root.Query<Label>().ToList().All(l => !l.text.Contains("知名度")),
+                "宣传：效果栏用看板同一个热度块，不显示知名度（v0.23.2）");
             ClickIn(magazine, "下单");
             Check(_session.State.DepartmentJobs.Any(j => j.PackageId.EndsWith("promo-magazine")), "宣传：宣传部开始做杂志专访");
 
@@ -142,6 +145,16 @@ namespace AnimeStudio.Unity
             Check(_session.State.Works.Count == 2 && _session.State.Works[1].Cast.Count == _session.State.Works[0].Cast.Count, "结算：做第二季，演员表沿用");
             Check(_session.State.Works.Count == 2 && _session.State.Works[1].IpId == _session.State.Works[0].IpId && _session.State.Works[1].SeasonNo == 2, "续作：同一个 IP，第 2 部");
             Check(ScoreText.Audience(_session.State, _session.State.Works[0]).Contains("观众眼中："), "完结：揭晓观众眼中的类型（v0.22）");
+
+            // v0.23.2：报表的观众柱状图，选中一话列出口碑原因（与 Core 的口碑因子同源）。
+            Episode firstAired = _session.State.Works[0].Episodes.Where(e => e.Viewers > 0).OrderBy(e => e.AirSlot).First();
+            Click("报表");
+            _heatPickEpisodeId = firstAired.EpisodeId;
+            Refresh();
+            Check(_root.Q<VisualElement>($"heat-bar-{firstAired.EpisodeId}") != null
+                && Find<Label>(l => l.text.Contains("口碑 → 下一话") && l.text.Contains(ScoreText.WomReasons(firstAired))) != null,
+                "报表：点观众柱子显示这一话口碑为什么涨跌（v0.23.2）");
+            _heatPickEpisodeId = 0;
 
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");

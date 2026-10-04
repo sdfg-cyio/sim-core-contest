@@ -430,12 +430,52 @@ public static class DepartmentSystem
             return package.FixedPower; // v0.23：外包（PV / 海报）质量固定，不看成员、不抽随机数
         }
 
+        int basePower = BasePower(state, package, job.StaffIds, out int stability, out int count);
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        int amplitude = (int)((1000 - stability / count) * package.VolatilityPermille / 2000);
+        int power = basePower + state.PipelineRng.Next(-amplitude, amplitude + 1);
+        return Math.Max(0, Math.Min(2000, power));
+    }
+
+    /// <summary>
+    /// 预计成功度‰（v0.23.2，界面预估用，不抽随机数）：现在下单会派去的那批空闲成员的平均技能；外包为固定值。
+    /// 空闲成员不够时返回 0。
+    /// </summary>
+    public static int ExpectedPower(GameState state, Team team, PackageDef package)
+    {
+        if (package.FixedPower > 0)
+        {
+            return package.FixedPower;
+        }
+
+        List<Employee> free = FreeMembers(state, team);
+        if (free.Count < package.Staff || package.Staff <= 0)
+        {
+            return 0;
+        }
+
+        var ids = new List<int>();
+        foreach (Employee e in free.GetRange(0, package.Staff))
+        {
+            ids.Add(e.Id);
+        }
+
+        return Math.Max(0, Math.Min(2000, BasePower(state, package, ids, out _, out _)));
+    }
+
+    /// <summary>平均技能 × 1000 ÷ BaselineSkill（波动之前）。</summary>
+    private static int BasePower(GameState state, PackageDef package, List<int> staffIds, out int stabilitySum, out int count)
+    {
         DepartmentDef? def = state.Data.GetDepartment(package.Department);
         string dimension = def?.SkillDimension ?? Dimensions.Animation;
         long skill = 0;
         long stability = 0;
-        int count = 0;
-        foreach (int id in job.StaffIds)
+        count = 0;
+        foreach (int id in staffIds)
         {
             Employee? e = state.Employees.Find(x => x.Id == id);
             if (e is not null)
@@ -446,15 +486,8 @@ public static class DepartmentSystem
             }
         }
 
-        if (count == 0)
-        {
-            return 0;
-        }
-
-        int basePower = (int)(skill * 1000 / (count * BaselineSkill));
-        int amplitude = (int)((1000 - stability / count) * package.VolatilityPermille / 2000);
-        int power = basePower + state.PipelineRng.Next(-amplitude, amplitude + 1);
-        return Math.Max(0, Math.Min(2000, power));
+        stabilitySum = (int)stability;
+        return count == 0 ? 0 : (int)(skill * 1000 / (count * BaselineSkill));
     }
 
     /// <summary>应用一条效果，返回实际生效的话数（revenue 类为 1 / 0）。</summary>

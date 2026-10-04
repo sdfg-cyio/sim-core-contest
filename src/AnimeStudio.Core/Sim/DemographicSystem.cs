@@ -264,18 +264,17 @@ public static class DemographicSystem
 
     /// <summary>
     /// 一话播出后（HeatSystem 记下本话观众之后调用）：更新调性突变、打码、关系、调性、盘子；
-    /// 返回下一话的口碑修正‰（fit + 突变 + 打码）。
+    /// 下一话的口碑修正加进 factors（wom-mood-shift / wom-censor / wom-fit）。
     /// </summary>
-    public static int OnEpisodeAired(GameState state, AnimeWork work, Episode episode)
+    public static void OnEpisodeAired(GameState state, AnimeWork work, Episode episode, List<ScoreFactor> factors)
     {
         if (!Enabled(state))
         {
-            return 0;
+            return;
         }
 
         AudienceBalanceDef audience = state.Data.Balance.Audience;
         EpisodeTypeDef? type = state.Data.GetEpisodeType(episode.EpisodeTypeId);
-        int wom = 0;
         if (episode.EpisodeNo > 0 && type is not null)
         {
             // 突变：本话往题材里本来很少的方向猛推（治愈番突然来一记重转折）。第 1 话不算（那是立调子），
@@ -288,11 +287,11 @@ public static class DemographicSystem
                 work.MoodShifts++;
                 if (episode.OverallQuality >= audience.MoodShiftGoodQuality)
                 {
-                    wom += audience.MoodShiftBuzz;
+                    HeatSystem.AddWom(factors, ScoreFactorIds.WomMoodShift, audience.MoodShiftBuzz);
                 }
                 else if (episode.OverallQuality < audience.MoodShiftBadQuality)
                 {
-                    wom -= audience.MoodShiftBuzz;
+                    HeatSystem.AddWom(factors, ScoreFactorIds.WomMoodShift, -audience.MoodShiftBuzz);
                 }
             }
 
@@ -301,7 +300,7 @@ public static class DemographicSystem
             if (slot is not null && type.Intensity > slot.IntensityLimit)
             {
                 episode.Censored = true;
-                wom -= audience.CensorWomPenalty;
+                HeatSystem.AddWom(factors, ScoreFactorIds.WomCensor, -audience.CensorWomPenalty);
             }
         }
 
@@ -312,8 +311,7 @@ public static class DemographicSystem
         // fit：内容显形后吸引来的人比开播时多（对上了喜欢它的人）→ 口碑 +，少 → −。
         long premiere = Math.Max(1, PremierePoolOf(state, work));
         long fit = (work.Pool - premiere) * 1000 / premiere * audience.FitWomPerMille / 1000;
-        wom += (int)Math.Max(-audience.FitWomMax, Math.Min(audience.FitWomMax, fit));
-        return wom;
+        HeatSystem.AddWom(factors, ScoreFactorIds.WomFit, (int)Math.Max(-audience.FitWomMax, Math.Min(audience.FitWomMax, fit)));
     }
 
     // ---- 调性 ----

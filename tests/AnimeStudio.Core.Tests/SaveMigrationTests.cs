@@ -313,6 +313,45 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV18_Loads_WithWomFactors_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v18.json");
+        Assert.Equal(18, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        var aired = snapshot.Works[0].Episodes.FindAll(e => e.Viewers > 0);
+        Assert.NotEmpty(aired);
+        Assert.All(aired, e => Assert.Equal(e.ViewerChange, HeatSystem.SumOf(e.WomFactors)));
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v17 → v18：旧档已播出的话没有口碑因子（空），读档后继续播出的话会记录。</summary>
+    [Fact]
+    public void V17Fixture_NewEpisodesGetWomFactors()
+    {
+        GameSnapshot snapshot = LoadFixture("v17.json");
+        SnapshotMigrations.Migrate(snapshot);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        int airedBefore = state.Works[0].Episodes.FindAll(e => e.Viewers > 0).Count;
+        Assert.All(state.Works[0].Episodes, e => Assert.Empty(e.WomFactors));
+        var sim = new Simulation(state);
+        for (int i = 0; i < 8; i++)
+        {
+            try
+            {
+                sim.AdvanceWeek();
+            }
+            catch (InvalidOperationException) when (state.PendingDecisions.Count > 0)
+            {
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+        }
+
+        var aired = state.Works[0].Episodes.FindAll(e => e.Viewers > 0);
+        Assert.True(aired.Count > airedBefore);
+        Assert.Contains(aired, e => e.WomFactors.Count > 0);
+    }
+
     /// <summary>v15 → v16：时段空 = 深夜档；播出中的旧档读档后按现在的人群盘子继续算观众。</summary>
     [Fact]
     public void V15Fixture_DefaultsToLateNight_AndKeepsAiring()

@@ -41,6 +41,12 @@ public static class ScoreLayers
     /// <summary>开播前期待（v0.20，不参与分数，作用于首话观众与授权费）：题材新鲜度、声优名气、同季竞品。</summary>
     public const string Hype = "hype";
 
+    /// <summary>
+    /// 口碑（v0.23.2，不参与分数）：一话播出后「下一话观众变化‰」的逐条来源。和其他层不同，这一层是加法：
+    /// 各条之和 = Episode.ViewerChange（乘法步骤记成「乘之后 − 乘之前」的差）。
+    /// </summary>
+    public const string Wom = "wom";
+
     public static readonly IReadOnlyList<string> Episode = new[] { EpisodePlan, Performance, Finish };
 
     public static readonly IReadOnlyList<string> Work = new[] { WorkPlan, WorkAdjust };
@@ -69,4 +75,51 @@ public static class ScoreFactorIds
     public const string ExpectationGap = "expectation-gap";
     public const string IpFans = "ip-fans";
     public const string Promotion = "promotion";
+
+    // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
+
+    /// <summary>本话质量（口碑曲线）。</summary>
+    public const string WomQuality = "wom-quality";
+
+    /// <summary>神作画带来的话题。</summary>
+    public const string WomGodAnimation = "wom-god-animation";
+
+    /// <summary>三话定律：前几话的口碑放大。</summary>
+    public const string WomEarly = "wom-early";
+
+    /// <summary>黑马：没人看好的番做好了，涨得更快。</summary>
+    public const string WomDarkHorse = "wom-dark-horse";
+
+    /// <summary>期待高 / 名气大：做砸了掉得更狠，做好了也没那么惊喜（v0.20 期待放大 + v0.23 知名度合成一条）。</summary>
+    public const string WomFame = "wom-fame";
+
+    /// <summary>宣传放大口碑（社交运营、广播：好番更好、烂番更烂）。</summary>
+    public const string WomAmplify = "wom-amplify";
+
+    /// <summary>自然流失。</summary>
+    public const string WomChurn = "wom-churn";
+
+    /// <summary>宣传留住观众（流失减少）。</summary>
+    public const string WomChurnCut = "wom-churn-cut";
+
+    /// <summary>风格突变（做好了是话题，做砸了是乱改）。</summary>
+    public const string WomMoodShift = "wom-mood-shift";
+
+    /// <summary>超尺度打码。</summary>
+    public const string WomCensor = "wom-censor";
+
+    /// <summary>内容对路：内容显形后吸引的人比开播时多（+）或少（−）。</summary>
+    public const string WomFit = "wom-fit";
+
+    /// <summary>先行上映会的口碑（首话后一次）。</summary>
+    public const string WomPreview = "wom-preview";
+
+    /// <summary>宣传定位判定（对得上 / 骗对了 / 被骗）。</summary>
+    public const string WomJudgement = "wom-judgement";
+
+    /// <summary>单话涨跌封顶（stepMin / stepMax）。</summary>
+    public const string WomLimit = "wom-limit";
+
+    /// <summary>接近盘子上限：能来的人差不多都来了。</summary>
+    public const string WomSaturation = "wom-saturation";
 }
