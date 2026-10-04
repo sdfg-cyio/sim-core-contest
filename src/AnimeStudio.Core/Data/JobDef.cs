@@ -13,4 +13,7 @@ public sealed class JobDef
 
     /// <summary>该职种可以参与的工序 ID 列表（processes.json）。空 = 不直接产出（如制作进行）。</summary>
     public List<string> Processes { get; set; } = new();
+
+    /// <summary>主技能维度（v0.24 人才市场、天赋上限用）。空 = 第一道工序的维度。</summary>
+    public string Dimension { get; set; } = string.Empty;
 }

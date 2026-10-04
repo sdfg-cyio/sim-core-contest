@@ -105,6 +105,29 @@ public sealed class GameState
 
     public int NextRightsOfferId { get; set; } = 1;
 
+    // ---- v0.24 人才市场、外单、名气（见 TalentSystem） ----
+
+    /// <summary>人才市场的候选人。</summary>
+    public List<TalentCandidate> Candidates { get; } = new();
+
+    /// <summary>上次刷新人才市场的「刷新期」序号（-1 = 还没刷过）。</summary>
+    public int TalentPeriod { get; set; } = -1;
+
+    public int NextCandidateId { get; set; } = 1;
+
+    /// <summary>挂着的外单、正在做的外单。</summary>
+    public List<ContractOffer> ContractOffers { get; } = new();
+
+    public List<ContractJob> Contracts { get; } = new();
+
+    public int NextContractId { get; set; } = 1;
+
+    /// <summary>外单信誉（做得好 +、做砸 −；名气的一项来源）。</summary>
+    public int ContractStanding { get; set; }
+
+    /// <summary>开局自带的名气档（老牌工作室 = 2）。</summary>
+    public int ReputationBonus { get; set; }
+
     /// <summary>按 Id 查 IP；不存在返回 null。</summary>
     public IpRecord? GetIp(int ipId)
     {
@@ -177,11 +200,19 @@ public sealed class GameState
 
         if (employee.WeeklySalary <= 0)
         {
-            employee.WeeklySalary = EconomySystem.MarketSalary(Data.Balance, employee);
+            employee.WeeklySalary = EconomySystem.MarketSalary(this, employee);
+        }
+
+        // v0.24：没设天赋上限的员工（场景员工）按「已接近顶点」补；入行年份缺省 = 开局前 5 年。
+        TalentSystem.DefaultPotential(employee);
+        if (employee.CareerStartYear <= 0)
+        {
+            employee.CareerStartYear = EraSystem.Year(this) - 5;
         }
 
         // v0.15：明星特质与签约金（普通员工两者都没有，行为与 v0.14 相同）。
         TraitSystem.AssignOnHire(this, employee);
+        employee.Famous |= TraitSystem.IsStar(this, employee); // 明星一定是知名员工
         int fee = TraitSystem.SigningFee(this, employee);
         Employees.Add(employee);
         if (fee > 0)
@@ -340,6 +371,14 @@ public sealed class GameState
             RightsOffers = RightsOffers,
             RightsSeason = RightsSeason,
             NextRightsOfferId = NextRightsOfferId,
+            Candidates = Candidates,
+            TalentPeriod = TalentPeriod,
+            NextCandidateId = NextCandidateId,
+            ContractOffers = ContractOffers,
+            Contracts = Contracts,
+            NextContractId = NextContractId,
+            ContractStanding = ContractStanding,
+            ReputationBonus = ReputationBonus,
         };
     }
 
@@ -380,6 +419,14 @@ public sealed class GameState
         state.RightsOffers.AddRange(snapshot.RightsOffers);
         state.RightsSeason = snapshot.RightsSeason;
         state.NextRightsOfferId = snapshot.NextRightsOfferId;
+        state.Candidates.AddRange(snapshot.Candidates);
+        state.TalentPeriod = snapshot.TalentPeriod;
+        state.NextCandidateId = snapshot.NextCandidateId;
+        state.ContractOffers.AddRange(snapshot.ContractOffers);
+        state.Contracts.AddRange(snapshot.Contracts);
+        state.NextContractId = snapshot.NextContractId;
+        state.ContractStanding = snapshot.ContractStanding;
+        state.ReputationBonus = snapshot.ReputationBonus;
         return state;
     }
 }

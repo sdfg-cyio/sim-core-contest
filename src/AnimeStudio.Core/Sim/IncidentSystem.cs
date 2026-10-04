@@ -974,7 +974,7 @@ public sealed class IncidentSystem
                 case "salary":
                     if (e.WeeklySalary <= 0)
                     {
-                        e.WeeklySalary = EconomySystem.MarketSalary(state.Data.Balance, e);
+                        e.WeeklySalary = EconomySystem.MarketSalary(state, e);
                     }
 
                     int delta = (int)((long)e.WeeklySalary * effect.Value / 1000);

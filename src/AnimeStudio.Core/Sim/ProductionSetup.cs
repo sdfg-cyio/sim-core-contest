@@ -66,11 +66,15 @@ public static class ProductionSetup
         return episode;
     }
 
-    /// <summary>一话某工序的工作量 = workloadPerEpisode × loadMultipliers[话型负担] ÷ 1000（向下取整）。</summary>
+    /// <summary>
+    /// 一话某工序的工作量 = workloadPerEpisode × loadMultipliers[话型负担] ÷ 1000（向下取整）。
+    /// v0.24：再 × 年代工作量倍率（基准年 = 1000，之后每年 +workloadYearGrowth‰；配置为 0 时与以前相同）。
+    /// </summary>
     public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type)
     {
         int multiplier = state.Data.Balance.LoadMultipliers[type.Load];
-        return (int)((long)process.WorkloadPerEpisode * multiplier / 1000);
+        long load = (long)process.WorkloadPerEpisode * multiplier / 1000;
+        return (int)(load * EraSystem.WorkloadFactor(state) / 1000);
     }
 
     /// <summary>把角色加入作品演员表（v0.8）。角色必须存在，同一角色不能重复加入。</summary>

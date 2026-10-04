@@ -5,6 +5,7 @@ using System.Linq;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
 using UnityEngine.UIElements;
 
 namespace AnimeStudio.Unity
@@ -38,8 +39,16 @@ namespace AnimeStudio.Unity
         {
             GameSession.SavePath = Path.Combine(Path.GetTempPath(), "acgn-uitest-save.json");
             Refresh();
+            Check(_newStart == StartType.Mid, "开局：默认中等工作室（v0.24）");
+            Find<DropdownField>(d => d.label == "开局").index = 2; // 老牌工作室（点击流程沿用 19 人）
             Click("开始！");
-            Check(_session.Started && _session.State.Employees.Count == 21, "开局：标准工作室 19 人 + 宣传部 2 人");
+            Check(_session.Started && _session.State.Employees.Count == 21, "开局：老牌工作室 19 人 + 宣传部 2 人");
+
+            // v0.24 人才市场：开局就有候选人；招一个人进一号团队。
+            Click("人才市场");
+            Check(_page == Page.Talent && _session.State.Candidates.Count > 0 && Find<Label>(l => l.text.StartsWith("业界名气：")) != null, "人才市场：开局就有候选人与名气");
+            Click("招聘", enabledOnly: true);
+            Check(_session.State.Employees.Count == 22, "人才市场：招聘一名候选人");
 
             Click("企划");
             Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");

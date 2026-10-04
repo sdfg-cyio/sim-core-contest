@@ -411,9 +411,9 @@ public sealed class MoveEmployeeToTeamCommand : Command
             return;
         }
 
-        if (DepartmentSystem.IsBusy(state, employee.Id))
+        if (DepartmentSystem.IsBusy(state, employee.Id) || TalentSystem.IsOnContract(state, employee.Id))
         {
-            throw new ArgumentException($"{employee.Name} 正在做工程包，做完才能调动。");
+            throw new ArgumentException($"{employee.Name} 正在做工程包 / 外单，做完才能调动。");
         }
 
         if (TeamId != Team.NoTeam)
@@ -968,4 +968,50 @@ public sealed class SetPromotionPlanCommand : Command
         plan.ClaimMood = ClaimMood ?? string.Empty;
         plan.FeaturedCharacterId = FeaturedCharacterId;
     }
+}
+
+/// <summary>招聘（v0.24）：从人才市场签下一名候选人放进某个团队。Premium = 开 2 倍价钱（名气差一档时破例）。</summary>
+public sealed class HireCommand : Command
+{
+    public int CandidateId { get; set; }
+
+    public int TeamId { get; set; }
+
+    public bool Premium { get; set; }
+
+    public override string Name => "hire";
+
+    public override void Apply(GameState state) => TalentSystem.Hire(state, CandidateId, TeamId, Premium);
+}
+
+/// <summary>解雇（v0.24）：付遣散费，同组士气下降。</summary>
+public sealed class FireCommand : Command
+{
+    public int EmployeeId { get; set; }
+
+    public override string Name => "fire";
+
+    public override void Apply(GameState state) => TalentSystem.Fire(state, EmployeeId);
+}
+
+/// <summary>扩建房间（v0.24）：+roomExpandSeats 座。</summary>
+public sealed class ExpandRoomCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public override string Name => "expand-room";
+
+    public override void Apply(GameState state) => TalentSystem.ExpandRoom(state, TeamId);
+}
+
+/// <summary>接别家的整话外包单（v0.24）：派制作班里技能最高的空闲成员去做。</summary>
+public sealed class AcceptContractCommand : Command
+{
+    public int OfferId { get; set; }
+
+    public int TeamId { get; set; }
+
+    public override string Name => "accept-contract";
+
+    public override void Apply(GameState state) => TalentSystem.AcceptContract(state, OfferId, TeamId);
 }

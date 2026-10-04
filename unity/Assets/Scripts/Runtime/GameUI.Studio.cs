@@ -13,13 +13,15 @@ namespace AnimeStudio.Unity
     public sealed partial class GameUI
     {
         private string _newStudioName = "白垩纪动画";
-        private StartType _newStart = StartType.Standard;
+        private StartType _newStart = StartType.Mid; // v0.24：中等工作室为默认
         private string _newSeed = ((ulong)DateTime.Now.Ticks % 100000000UL).ToString();
         private int _newYear = 2003;
 
         private static readonly (StartType Type, string Name, string Desc)[] Starts =
         {
-            (StartType.Standard, "标准工作室", "19 人。不靠外包也能做完一季，适合第一局。"),
+            (StartType.Mid, "中等工作室", "8 人 + 2 人宣传部，3000 万，15 个座位。自己做不完一季：作画外包、提前开工，攒了钱再去人才市场招人。"),
+            (StartType.Rich, "资金开局", "1 亿、30 个座位的空办公室，名气 0。去人才市场招兵买马——钱买得到中坚和骨干，买不到大佬。"),
+            (StartType.Standard, "老牌工作室", "19 人，自带一点名气。不靠外包也能做完一季，最轻松。"),
             (StartType.Tiny, "小作坊", "6 人。必须把作画、上色外包出去才做得完。"),
             (StartType.Minimum, "最小团队", "8 人。原画不够，一季会落下好几话——挑战用。"),
         };
@@ -109,12 +111,20 @@ namespace AnimeStudio.Unity
 
             page.Add(teams);
 
+            // v0.24：工作室名气（决定谁愿意来、外单多不多）。
+            if (TalentSystem.Enabled(s))
+            {
+                page.Add(Label($"业界名气：{TalentSystem.ReputationName(s)}（评价、IP 名气、外单口碑）· 人才市场 {s.Candidates.Count} 人" +
+                    (s.ContractOffers.Count > 0 ? $" · 外单 {s.ContractOffers.Count} 张" : ""), "dim"));
+            }
+
             VisualElement todo = Panel("待办");
             int incidents = s.PendingIncidents.Count;
-            int offers = s.ExternalOffers.Count;
+            int offers = s.ExternalOffers.Count + s.ContractOffers.Count;
             int unsigned = s.Works.Where(w => !CardSystem.HasAired(w)).Sum(w => w.Cast.Count(m => m.VoiceActorId == null));
             if (incidents > 0) todo.Add(Label($"【事件】{incidents} 件事件等你处理", "lv-Alert"));
-            if (offers > 0) todo.Add(Button($"【外单】{offers} 份外单待回复 →", () => Go(Page.Department)));
+            if (s.ExternalOffers.Count > 0) todo.Add(Button($"【外单】{s.ExternalOffers.Count} 份部门外单待回复 →", () => Go(Page.Department)));
+            if (s.ContractOffers.Count > 0) todo.Add(Button($"【外单】{s.ContractOffers.Count} 张别家的整话外包待回复 →", () => Go(Page.Talent)));
             if (unsigned > 0) todo.Add(Button($"【声优】{unsigned} 名角色还没签声优（开播时由免费的无名声优配音：配音质量最低，人气没有加成）→", () => Go(Page.Voice)));
             if (incidents + offers + unsigned == 0) todo.Add(Label("没有待办。按「播到有事」推进时间。", "dim"));
             page.Add(todo);

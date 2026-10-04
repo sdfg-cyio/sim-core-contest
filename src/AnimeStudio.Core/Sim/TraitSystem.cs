@@ -32,12 +32,12 @@ public static class TraitSystem
     public static int SigningFee(GameState state, Employee employee)
     {
         BalanceDef balance = state.Data.Balance;
-        if (balance.SigningWeeks <= 0 || !balance.BaseWeeklySalary.TryGetValue(employee.JobId, out int baseSalary))
+        if (balance.SigningWeeks <= 0 || !balance.BaseWeeklySalary.ContainsKey(employee.JobId))
         {
             return 0;
         }
 
-        int premium = employee.WeeklySalary - baseSalary;
+        int premium = employee.WeeklySalary - EconomySystem.BaseSalary(state, employee.JobId); // v0.24：基础周薪随年代涨
         if (premium <= 0)
         {
             return 0;

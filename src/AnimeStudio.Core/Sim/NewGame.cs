@@ -14,6 +14,12 @@ public enum StartType
 
     /// <summary>最小团队 8 人：黄金场景用的配置，做一季会落下。</summary>
     Minimum,
+
+    /// <summary>中等工作室（v0.24 新默认）：每个职位 1～2 人、中坚为主，自己做不完一季，要外包 / 接外单 / 慢慢招人。</summary>
+    Mid,
+
+    /// <summary>资金开局（v0.24）：1 亿、空办公室、名气 0，从人才市场招兵买马。</summary>
+    Rich,
 }
 
 public static class NewGame
@@ -30,17 +36,25 @@ public static class NewGame
             case StartType.Minimum:
                 ScenarioSetup.AddMinimumTeam(state);
                 break;
+            case StartType.Mid:
+                ScenarioSetup.AddMidStudio(state);
+                break;
+            case StartType.Rich:
+                ScenarioSetup.SetupRichStart(state);
+                break;
             default:
                 ScenarioSetup.AddStandardTeam(state);
+                state.ReputationBonus = ScenarioSetup.VeteranReputation; // v0.24：老牌工作室自带名气
                 break;
         }
 
-        // v0.23：标准工作室和小作坊开局都带一个 2 人宣传部（最小团队是黄金场景用的，不带）。
-        if (type != StartType.Minimum)
+        // v0.23：开局带一个 2 人宣传部（最小团队是黄金场景用的不带；资金开局自己建）。
+        if (type != StartType.Minimum && type != StartType.Rich)
         {
             ScenarioSetup.AddPromotionDepartment(state);
         }
 
+        TalentSystem.Refresh(state); // v0.24：第 0 周人才市场就开放
         return state;
     }
 
@@ -48,7 +62,19 @@ public static class NewGame
     public static int SuggestedPreweeks(StartType type) => type switch
     {
         StartType.Tiny => ScenarioSetup.TinyPreweeks,
+        StartType.Mid => ScenarioSetup.MidPreweeks,
+        StartType.Rich => ScenarioSetup.StandardPreweeks,
         StartType.Minimum => 12,
         _ => ScenarioSetup.StandardPreweeks,
+    };
+
+    /// <summary>开局显示名（界面用）。</summary>
+    public static string DisplayName(StartType type) => type switch
+    {
+        StartType.Mid => "中等工作室",
+        StartType.Rich => "资金开局",
+        StartType.Standard => "老牌工作室",
+        StartType.Tiny => "小作坊",
+        _ => "最小团队",
     };
 }

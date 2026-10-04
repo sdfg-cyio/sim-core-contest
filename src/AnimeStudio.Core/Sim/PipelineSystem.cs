@@ -157,12 +157,14 @@ public sealed class PipelineSystem
             AllocateOutsourcing(def, demand, completedAtStart, allocated);
 
             // 按团队分池（团队按 Id 升序，互不干涉）：团队只用本队成员、只做指派给本队的作品。
+            // v0.24：派去做外单的人不参加本社排班（没有外单时为空集）。
+            HashSet<int> onContract = TalentSystem.ContractStaff(_state);
             foreach (Team team in _state.Teams)
             {
                 var pool = new List<Employee>();
                 foreach (Employee employee in _state.Employees)
                 {
-                    if (employee.TeamId != team.Id || employee.LeaveWeeks > 0)
+                    if (employee.TeamId != team.Id || employee.LeaveWeeks > 0 || onContract.Contains(employee.Id))
                     {
                         continue;
                     }
@@ -501,7 +503,7 @@ public sealed class PipelineSystem
         d.Process.WorkloadDone += alloc;
         AddOutsourcedContribution(d.Process, outsourcer.Id, alloc);
         allocated[d.Episode] += alloc;
-        EconomySystem.ChargeOutsourcing(_state, d.Work, (long)alloc * outsourcer.PricePer100Points / 100);
+        EconomySystem.ChargeOutsourcing(_state, d.Work, EraSystem.Cost(_state, (long)alloc * outsourcer.PricePer100Points / 100)); // v0.24：外包价随年代涨
     }
 
     private static ProcessState? FindProcess(Episode episode, string processId)

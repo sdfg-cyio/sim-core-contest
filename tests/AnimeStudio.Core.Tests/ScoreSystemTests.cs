@@ -39,15 +39,21 @@ public class ScoreSystemTests
         Assert.True(QualitySystem.SkillValue(b, 130) > QualitySystem.SkillValue(b, 100));
     }
 
+    /// <summary>
+    /// v0.24：技能数字不随年份通胀，基准也不随年份涨（benchmarkYearGrowth = 0）；同一季稳定、各季只有同季竞品的浮动。
+    /// 年代差别在 EraSystem（工资 / 外包价）里，见 TalentTests。
+    /// </summary>
     [Fact]
-    public void Benchmark_GrowsWithYears_AndIsStablePerSeason()
+    public void Benchmark_DoesNotInflateWithYears_AndIsStablePerSeason()
     {
         var early = new GameState(2003, 7UL, TestEnv.LoadRealData());
         var late = new GameState(2013, 7UL, TestEnv.LoadRealData());
         var w1 = new AnimeWork { AirStartWeekIndex = 20 };
         var w2 = new AnimeWork { AirStartWeekIndex = 22 }; // 同一季
         Assert.Equal(QualitySystem.Benchmark(early, w1), QualitySystem.Benchmark(early, w2));
-        Assert.True(QualitySystem.Benchmark(late, w1) > QualitySystem.Benchmark(early, w1) * 12 / 10, "十年后基准明显更高");
+        int swing = early.Data.Balance.Score.RivalSwing;
+        int b0 = early.Data.Balance.Score.BenchmarkBase;
+        Assert.InRange(QualitySystem.Benchmark(late, w1), b0 * (1000 - swing) / 1000 - 1, b0 * (1000 + swing) / 1000 + 1);
     }
 
     [Fact]

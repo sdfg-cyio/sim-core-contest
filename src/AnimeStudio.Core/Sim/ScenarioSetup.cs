@@ -142,6 +142,62 @@ public static class ScenarioSetup
     /// <summary>小作坊默认前置周数（v0.13 批量校准）。</summary>
     public const int TinyPreweeks = 16;
 
+    /// <summary>中等工作室默认前置周数、房间座位（v0.24）。</summary>
+    public const int MidPreweeks = 16;
+
+    public const int MidRoom = 15;
+
+    /// <summary>资金开局：资金（万）与座位（v0.24）。</summary>
+    public const long RichFunds = 10000;
+
+    public const int RichRoom = 30;
+
+    /// <summary>老牌工作室（原标准开局）自带的名气档（v0.24）。</summary>
+    public const int VeteranReputation = 2;
+
+    /// <summary>
+    /// 中等工作室 8 人（v0.24 新默认，另有 2 人宣传部）：编剧、演出、原画 2、动画 2、美术、仕上。
+    /// 中坚为主（技能 52～64），其中 1 名动画师是新人（38，天赋不低）。员工 Id 1～8。
+    /// 自己做不完一季：要外包（ApplyMidStudioOutsourcing）、先做短片、接外单，慢慢招人。
+    /// </summary>
+    public static void AddMidStudio(GameState state)
+    {
+        state.Teams[0].RoomCapacity = MidRoom;
+        int id = 1;
+        void Add(string name, string jobId, int skill, int potential)
+        {
+            Employee e = CreateEmployee(state, id++, name, jobId);
+            string dim = TalentSystem.MainDimension(state, jobId);
+            e.Skills.Set(dim, skill);
+            TalentSystem.DefaultPotential(e);
+            e.Potential.Set(dim, potential);
+            state.AddEmployee(e);
+        }
+
+        Add("宫森", "screenwriter", 60, 66);
+        Add("铃木", "director", 62, 68);
+        Add("小林", "key-animator", 64, 70);
+        Add("田中", "key-animator", 56, 63);
+        Add("山本", "inbetweener", 52, 60);
+        Add("中村", "inbetweener", 38, 74);
+        Add("阿部", "artist", 58, 64);
+        Add("井上", "finisher", 55, 61);
+    }
+
+    /// <summary>中等工作室的外包方案：作画 60%、画面 50% 交给海外外包。</summary>
+    public static void ApplyMidStudioOutsourcing(GameState state, AnimeWork work)
+    {
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 600 }.Apply(state);
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "visual", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);
+    }
+
+    /// <summary>资金开局（v0.24）：1 亿、30 座空办公室，没有员工（第 0 周人才市场开放）。</summary>
+    public static void SetupRichStart(GameState state)
+    {
+        state.Funds = RichFunds;
+        state.Teams[0].RoomCapacity = RichRoom;
+    }
+
     /// <summary>小作坊的外包方案：作画 80%、画面 70% 交给海外外包（便宜、产能大、质量偏低）。</summary>
     public static void ApplyTinyStudioOutsourcing(GameState state, AnimeWork work)
     {

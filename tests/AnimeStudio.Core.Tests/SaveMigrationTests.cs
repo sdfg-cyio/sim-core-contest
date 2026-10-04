@@ -325,6 +325,44 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV19_Loads_WithTalentMarket_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v19.json");
+        Assert.Equal(19, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.NotEmpty(snapshot.Candidates);
+        Assert.Single(snapshot.Contracts);
+        Assert.Equal(50, snapshot.ContractStanding);
+        Assert.All(snapshot.Employees, e => Assert.True(e.Potential.Top() >= e.Skills.Top()));
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v18 → v19：旧员工天赋上限 = 当前 + 5（不会凭空冒出天才）、明星 = 知名；读档后推进一周人才市场就刷新。</summary>
+    [Fact]
+    public void V18Fixture_GetsPotential_AndMarketOpensOnNextWeek()
+    {
+        GameSnapshot snapshot = LoadFixture("v18.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.All(snapshot.Employees, e =>
+        {
+            Assert.True(e.Potential.Top() >= e.Skills.Top() && e.Potential.Top() <= Math.Min(100, e.Skills.Top() + 5));
+            Assert.Equal(e.Traits.Contains("star"), e.Famous);
+            Assert.True(e.CareerStartYear > 0);
+        });
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.Empty(state.Candidates);
+        try
+        {
+            new Simulation(state).AdvanceWeek();
+        }
+        catch (InvalidOperationException) when (state.PendingDecisions.Count > 0)
+        {
+        }
+
+        Assert.NotEmpty(state.Candidates);
+    }
+
     /// <summary>v17 → v18：旧档已播出的话没有口碑因子（空），读档后继续播出的话会记录。</summary>
     [Fact]
     public void V17Fixture_NewEpisodesGetWomFactors()
@@ -523,6 +561,15 @@ public class SaveMigrationTests
         new Simulation(state).AdvanceWeek();
         new Simulation(state).AdvanceWeek();
         new StartPackageCommand { TeamId = promoDept, PackageId = "promo-sns", WorkId = fixtureWork.Id }.Apply(state);
+
+        // v19 起：fixture 带人才市场候选人、招来的员工（天赋上限）、一张进行中的外单与名气。
+        state.Teams[0].RoomCapacity = 20;
+        TalentSystem.Refresh(state);
+        TalentCandidate hire = state.Candidates.First(c => c.MinReputation == 0 && state.Data.GetJob(c.Employee.JobId)!.Processes.Count > 0);
+        new HireCommand { CandidateId = hire.Id, TeamId = 1 }.Apply(state);
+        state.ContractOffers.Add(new ContractOffer { Id = state.NextContractId++, Client = "fixture 社", Staff = 2, Weeks = 30, Pay = 300, ExpiresWeek = 40 });
+        new AcceptContractCommand { OfferId = state.ContractOffers[0].Id, TeamId = 1 }.Apply(state);
+        state.ContractStanding = 50;
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

@@ -88,4 +88,31 @@ public sealed class GameSnapshot
 
     /// <summary>下一个版权条目 Id（v15 起，下架后不复用）。</summary>
     public int NextRightsOfferId { get; set; } = 1;
+
+    /// <summary>v0.24 人才市场 / 外单 / 名气。空列表不写进快照（旧档、未启用时结构不变）。</summary>
+    public List<TalentCandidate> Candidates { get; set; } = new();
+
+    public bool ShouldSerializeCandidates() => Candidates.Count > 0;
+
+    public int TalentPeriod { get; set; } = -1;
+
+    public int NextCandidateId { get; set; } = 1;
+
+    public List<ContractOffer> ContractOffers { get; set; } = new();
+
+    public bool ShouldSerializeContractOffers() => ContractOffers.Count > 0;
+
+    public List<ContractJob> Contracts { get; set; } = new();
+
+    public bool ShouldSerializeContracts() => Contracts.Count > 0;
+
+    public int NextContractId { get; set; } = 1;
+
+    public int ContractStanding { get; set; }
+
+    public bool ShouldSerializeContractStanding() => ContractStanding != 0;
+
+    public int ReputationBonus { get; set; }
+
+    public bool ShouldSerializeReputationBonus() => ReputationBonus != 0;
 }

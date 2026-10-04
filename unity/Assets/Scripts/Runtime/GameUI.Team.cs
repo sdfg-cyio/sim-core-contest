@@ -46,6 +46,15 @@ namespace AnimeStudio.Unity
             if (team != null)
             {
                 panel.Add(RenameRow(team));
+                if (TalentSystem.Enabled(s))
+                {
+                    // v0.24：扩建房间（+5 座，房租按座位算）。
+                    int cost = TalentSystem.ExpandCost(s);
+                    int tid = team.Id;
+                    Button expand = Button($"扩建 +{s.Data.Balance.Talent.RoomExpandSeats} 座（{cost} 万）", () => { _session.Apply(new ExpandRoomCommand { TeamId = tid }); Refresh(); });
+                    expand.SetEnabled(s.Funds >= cost);
+                    panel.Add(expand);
+                }
                 Employee? leader = s.Employees.Find(e => e.Id == team.LeaderId);
                 panel.Add(Label($"班长：{leader?.Name ?? "（无）"}", "dim"));
                 if (!team.IsDepartment)
@@ -128,6 +137,11 @@ namespace AnimeStudio.Unity
                 move.style.width = 150;
                 move.AddToClassList("move");
                 row.Add(move);
+
+                // v0.24：解雇（遣散费 = 几周工资，同组士气下降）。
+                Button fire = Button("解雇", () => { _session.Apply(new FireCommand { EmployeeId = id }); Refresh(); });
+                fire.SetEnabled(TalentSystem.ValidateFire(s, id) == null);
+                row.Add(fire);
                 panel.Add(row);
             }
 

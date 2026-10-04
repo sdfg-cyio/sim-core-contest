@@ -45,6 +45,7 @@ public sealed class Simulation
         State.PendingEvents.Add(
             new WeekPassedEvent(State.WeekIndex, GameClock.GetDate(State.WeekIndex, State.StartYear)));
         IpSystem.RunWeek(State); // v0.21：补 IP、版权池刷新 / 下架、IP 粉丝衰减（不消耗三路随机流）
+        TalentSystem.RunWeek(State); // v0.24：人才市场刷新、外单（本地 Rng，不消耗三路随机流）
         PopularitySystem.DecayWeekly(State);
         EconomySystem.AccruePolish(State);
         TraitSystem.RunWeek(State); // v0.15：明星扎堆内耗（没人带这类特质时不做任何事）
@@ -54,6 +55,7 @@ public sealed class Simulation
         _incidents.RunWeek();
         // v0.14：工程包放在最后结算（下周的流水线与交片就能看到效果）；没有订单时不做任何事、不抽随机数。
         DepartmentSystem.RunWeek(State);
+        TalentSystem.RunContracts(State); // v0.24：外单推进与结算
     }
 
     /// <summary>立即应用命令并记入日志（含周序号）。校验失败抛异常，状态不受影响。</summary>

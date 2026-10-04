@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 18;
+    public const int CurrentVersion = 19;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -87,6 +87,9 @@ public static class SnapshotMigrations
                     break;
                 case 17:
                     MigrateV17ToV18(snapshot);
+                    break;
+                case 18:
+                    MigrateV18ToV19(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -485,6 +488,25 @@ public static class SnapshotMigrations
     private static void MigrateV17ToV18(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 18;
+    }
+
+    /// <summary>
+    /// v18（v0.23.2）→ v19（v0.24 人才市场）：旧档员工的天赋上限 = 有技能的维度当前 + 5、其余 45（已接近顶点，不会凭空冒出天才）；
+    /// 带明星特质的 = 知名员工；入行年份 = 开局年 − 5。人才市场在读档后第一次推进时刷新；没有外单、名气加成 0。
+    /// </summary>
+    private static void MigrateV18ToV19(GameSnapshot snapshot)
+    {
+        foreach (Employee e in snapshot.Employees)
+        {
+            Sim.TalentSystem.DefaultPotential(e);
+            e.Famous |= e.Traits.Contains("star");
+            if (e.CareerStartYear <= 0)
+            {
+                e.CareerStartYear = snapshot.StartYear - 5;
+            }
+        }
+
+        snapshot.SchemaVersion = 19;
     }
 
     private static void MigrateV14ToV15(GameSnapshot snapshot)

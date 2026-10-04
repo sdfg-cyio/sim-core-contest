@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace AnimeStudio.Core.Model;
 
@@ -69,4 +70,23 @@ public sealed class Employee
 
     /// <summary>特质标签（1～2 个：完美主义、快枪手……），效果 W4+ 接入。</summary>
     public List<string> Traits { get; } = new();
+
+    /// <summary>
+    /// 天赋上限（v0.24，每维一个，隐藏）：技能永远不超过这一维的上限（v0.24.1 成长用）。
+    /// 全 0 = 没设过：入职时按「有技能的维度 = 当前 + 5，其余 45」补（场景员工、旧档）。
+    /// </summary>
+    public SkillSet Potential { get; set; } = new();
+
+    /// <summary>知名员工（v0.24）：人才市场上技能准确显示、附履历。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool Famous { get; set; }
+
+    /// <summary>履历（「《某某》作画监督」）。</summary>
+    public List<string> Credits { get; } = new();
+
+    public bool ShouldSerializeCredits() => Credits.Count > 0;
+
+    /// <summary>入行年份（v0.24；0 = 不知道，旧档迁移补）。v0.24.1 衰退用。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int CareerStartYear { get; set; }
 }

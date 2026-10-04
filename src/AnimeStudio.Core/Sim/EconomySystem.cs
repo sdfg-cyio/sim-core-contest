@@ -31,7 +31,12 @@ public static class EconomySystem
     public const int StandardSeasonEpisodes = 12;
 
     /// <summary>市价周薪 =职种基础周薪 × 技能溢价曲线(五维最高技能) ÷ 1000，至少 1（有基础周薪时）。</summary>
-    public static int MarketSalary(BalanceDef balance, Employee employee)
+    public static int MarketSalary(BalanceDef balance, Employee employee) => MarketSalary(balance, employee, 1000);
+
+    /// <summary>v0.24：按这一年的年代成本定薪（入职 / 涨薪时调用；之后工资不自动跟着年份涨）。</summary>
+    public static int MarketSalary(GameState state, Employee employee) => MarketSalary(state.Data.Balance, employee, EraSystem.CostFactor(state));
+
+    private static int MarketSalary(BalanceDef balance, Employee employee, int era)
     {
         if (!balance.BaseWeeklySalary.TryGetValue(employee.JobId, out int baseSalary) || baseSalary <= 0)
         {
@@ -41,8 +46,12 @@ public static class EconomySystem
         int multiplier = balance.SalarySkillCurve.Count >= 2
             ? Capacity.Interpolate(balance.SalarySkillCurve, TopSkill(employee))
             : 1000;
-        return Math.Max(1, (int)((long)baseSalary * multiplier / 1000));
+        return Math.Max(1, (int)((long)baseSalary * multiplier / 1000 * era / 1000));
     }
+
+    /// <summary>职种的基础周薪 × 年代成本（签约金按「高出基础的部分」算，v0.24 起基础也随年代涨）。</summary>
+    public static int BaseSalary(GameState state, string jobId) =>
+        state.Data.Balance.BaseWeeklySalary.TryGetValue(jobId, out int b) ? (int)Math.Max(1, EraSystem.Cost(state, b)) : 0;
 
     public static void AccruePolish(GameState state)
     {
@@ -86,7 +95,7 @@ public static class EconomySystem
         {
             if (employee.WeeklySalary <= 0)
             {
-                employee.WeeklySalary = MarketSalary(balance, employee);
+                employee.WeeklySalary = MarketSalary(state, employee);
             }
 
             long pay = employee.WeeklySalary;
@@ -218,7 +227,7 @@ public static class EconomySystem
         {
             if (def.AllowedJobs.Count == 0 && balance.OutsourceCostPerEpisode.TryGetValue(def.Id, out int cost))
             {
-                outsource += cost;
+                outsource += EraSystem.Cost(state, cost); // v0.24：随年代涨
             }
         }
 
@@ -337,10 +346,14 @@ public static class EconomySystem
             }
         }
 
-        return points * outsourcer.PricePer100Points / 100;
+        return EraSystem.Cost(state, points * outsourcer.PricePer100Points / 100);
     }
 
-    /// <summary>整话外包报价（v0.18）：这一话外包公司能接的工序里剩下的点数 × 单价 ÷ 100。</summary>
+    /// <summary>整话外包报价（v0.24：× 年代成本）。</summary>
+    public static long QuoteGrossOutsourcing(GameState state, Episode episode, OutsourcerDef outsourcer) =>
+        EraSystem.Cost(state, QuoteGrossOutsourcing(episode, outsourcer));
+
+    /// <summary>整话外包报价（v0.18）：这一话外包公司能接的工序里剩下的点数 × 单价 ÷ 100（基准年价）。</summary>
     public static long QuoteGrossOutsourcing(Episode episode, OutsourcerDef outsourcer)
     {
         long points = 0;

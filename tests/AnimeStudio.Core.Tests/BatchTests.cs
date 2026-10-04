@@ -48,6 +48,28 @@ public class BatchTests
         Assert.True(Of("std").Average(r => r.Forced + r.Unfinished) <= 2, "标准团队最多 1～2 话赶工");
     }
 
+    /// <summary>
+    /// v0.24 开局与年代：中等工作室用心做（懂行企划 + 外包）能小赚、随手做会亏、不外包硬做做不完；
+    /// 2020 年标准团队和 2003 年同档（技能不通胀、基准不涨）；资金开局买得到人但第一部不赚（签约金、加价）。
+    /// </summary>
+    [Fact]
+    public void Anchor_MidStart_Rich_AndEra()
+    {
+        double careful = Of("mid-careful").Average(r => r.Profit);
+        Assert.True(careful > 0 && careful < 1500, $"中等工作室用心做应小赚：{careful}");
+        Assert.True(Of("mid-careful").Count(r => r.Profit > 0) >= Seeds / 2);
+        Assert.True(Of("mid-careless").Average(r => r.Profit) < 0, "随手企划要亏");
+        Assert.True(Of("mid-careless").Average(r => r.Evaluation) < Of("mid-careful").Average(r => r.Evaluation) - 8);
+        Assert.True(Of("mid-solo").All(r => r.Profit < 0) && Of("mid-solo").Average(r => r.Forced + r.Unfinished) >= 5, "不外包做不完");
+
+        Assert.InRange(Of("std-2020").Average(r => r.Evaluation), Of("std").Average(r => r.Evaluation) - 3, Of("std").Average(r => r.Evaluation) + 3);
+        Assert.True(Of("std-2020").Average(r => r.Profit) > -500, "2020 年标准团队不再是 17 分巨亏");
+
+        Assert.True(Of("rich-hire").Average(r => r.Evaluation) > Of("mid-careful").Average(r => r.Evaluation), "钱买得到人");
+        Assert.True(Of("rich-hire").Average(r => r.Profit) < Of("mid-careful").Average(r => r.Profit), "但第一部不赚（签约金、加价）");
+        Assert.True(Of("rich-hire").Average(r => r.Evaluation) < Of("allstar").Average(r => r.Evaluation) - 15, "名气 0 凑不出全明星");
+    }
+
     /// <summary>v0.13：小作坊（6 人）靠外包能做完一季、利润远好于不外包；不外包做不完、全部亏损（v0.19 临时经济下小作坊 ≈ D～C）。</summary>
     [Fact]
     public void Anchor_TinyStudio_NeedsOutsourcing()

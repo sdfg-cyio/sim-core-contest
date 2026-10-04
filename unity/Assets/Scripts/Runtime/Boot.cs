@@ -144,6 +144,8 @@ namespace AnimeStudio.Unity
             yield return Shot("board");
             ui.Go(Page.Team);
             yield return Shot("team");
+            ui.Go(Page.Talent); // v0.24
+            yield return Shot("talent");
             ui.Go(Page.Department);
             yield return Shot("department");
             ui.Go(Page.Promotion); // v0.23

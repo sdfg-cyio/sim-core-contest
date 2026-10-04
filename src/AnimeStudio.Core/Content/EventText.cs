@@ -113,6 +113,16 @@ public static class EventText
                 return Line(MessageLevel.Info, $"{package.DepartmentName} 开始「{package.PackageName}」（{package.Cost}万，{package.Weeks}周）");
             case PackageCompletedEvent package:
                 return Line(MessageLevel.Good, $"{package.DepartmentName} 完成「{package.PackageName}」（《{package.WorkTitle}》）");
+            // v0.24 人才市场
+            case TalentRefreshedEvent talent:
+                return Line(MessageLevel.Info, talent.Spring ? $"【人才市场】新卒季：{talent.Count} 人在找工作" : $"【人才市场】这一季有 {talent.Count} 人在找工作");
+            case EmployeeHiredEvent hired:
+                return Line(MessageLevel.Good, $"{hired.Name} 入职（{hired.Salary}万/周）");
+            case EmployeeFiredEvent fired:
+                return Line(MessageLevel.Warning, $"解雇了 {fired.Name}（遣散费 {fired.Severance}万），同组士气下降");
+            case ContractCompletedEvent done:
+                return Line(done.Power >= 900 ? MessageLevel.Good : done.Power < 650 ? MessageLevel.Warning : MessageLevel.Info,
+                    $"【外单】交付「{done.Client}」的整话外包 +{done.Pay}万" + (done.Power < 650 ? "（质量不行，只拿一半，口碑下降）" : done.Power >= 900 ? "（对方很满意）" : ""));
             default:
                 return null;
         }

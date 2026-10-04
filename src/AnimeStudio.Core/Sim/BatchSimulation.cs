@@ -36,6 +36,9 @@ public sealed class BatchStrategy
     /// <summary>v0.22：开局年份（人群人数随年份变化）。</summary>
     public int StartYear { get; set; } = 2003;
 
+    /// <summary>开局资金（万，v0.24 资金开局用）；null = balance.startingFunds。利润按这个起点算。</summary>
+    public long? StartFunds { get; set; }
+
     /// <summary>v0.19.1：按种子生成季构成（随机企划用；优先于 Season）。</summary>
     public Func<ulong, string[]>? SeasonFor { get; set; }
 
@@ -217,7 +220,98 @@ public static class BatchSimulation
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },
+
+        // v0.24 人才市场与开局：中等工作室（8 人 + 2 人宣传部）、资金开局（1 亿，从市场招）。
+        new BatchStrategy("mid-careful", "中等工作室 + 海外外包（作画 60%、画面 50%），懂行企划", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("mid-careless", "中等工作室 + 同样外包，随手企划", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.CarelessSeason),
+        new BatchStrategy("mid-solo", "中等工作室，不外包（硬做）", ScenarioSetup.MidPreweeks, MidTeam, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("rich-hire", "资金开局：从人才市场招满（名气 0，招不到大佬）+ 作画 40% 外包", ScenarioSetup.StandardPreweeks, RichTeam,
+            setup: RichSetup, season: ScenarioSetup.ThoughtfulSeason) { Weekly = (s, sim, w) => AutoHire(s, sim, RichTarget, 3000), StartFunds = ScenarioSetup.RichFunds },
     };
+
+    /// <summary>中等工作室 + 2 人宣传部（与 NewGame 的中等开局相同）。</summary>
+    private static void MidTeam(GameState state)
+    {
+        ScenarioSetup.AddMidStudio(state);
+        ScenarioSetup.AddPromotionDepartment(state);
+        TalentSystem.Refresh(state);
+    }
+
+    /// <summary>资金开局：开局就按目标编制从市场招人（第 0 周的那一批）。</summary>
+    private static void RichTeam(GameState state)
+    {
+        ScenarioSetup.SetupRichStart(state);
+        TalentSystem.Refresh(state);
+    }
+
+    private static void RichSetup(GameState state, AnimeWork work)
+    {
+        AutoHire(state, null, RichTarget, 3000);
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 400 }.Apply(state);
+    }
+
+    /// <summary>资金开局的目标编制（与老牌工作室 19 人同构）。</summary>
+    private static Dictionary<string, int> RichTarget => new()
+    {
+        ["screenwriter"] = 1, ["director"] = 1, ["key-animator"] = 9, ["inbetweener"] = 4,
+        ["artist"] = 1, ["finisher"] = 2, ["cg-artist"] = 1,
+    };
+
+    /// <summary>
+    /// 自动招聘（批量用）：按目标编制，每个缺口在市场上挑主技能最高、名气够（不加价）的候选人，资金不低于 reserve 万才招。
+    /// </summary>
+    public static void AutoHire(GameState state, Simulation? sim, Dictionary<string, int> target, long reserve)
+    {
+        foreach (KeyValuePair<string, int> slot in target)
+        {
+            int have = state.Employees.FindAll(e => e.JobId == slot.Key && e.TeamId == Team.StartingTeamId).Count;
+            while (have < slot.Value)
+            {
+                TalentCandidate? best = null;
+                bool bestPremium = false;
+                string dim = TalentSystem.MainDimension(state, slot.Key);
+                foreach (TalentCandidate c in state.Candidates)
+                {
+                    if (c.Employee.JobId != slot.Key)
+                    {
+                        continue;
+                    }
+
+                    // 名气差一档：钱多（premiumReserve 以上）就开 2 倍价钱破例。
+                    bool premium = TalentSystem.ReputationGap(state, c) == 1;
+                    if ((premium && state.Funds < reserve * 2) || TalentSystem.ValidateHire(state, c.Id, Team.StartingTeamId, premium) is not null)
+                    {
+                        continue;
+                    }
+
+                    if (best is null || c.Employee.Skills.Get(dim) > best.Employee.Skills.Get(dim))
+                    {
+                        best = c;
+                        bestPremium = premium;
+                    }
+                }
+
+                if (best is null || state.Funds - TalentSystem.SigningFee(state, best, bestPremium) < reserve)
+                {
+                    break;
+                }
+
+                var command = new HireCommand { CandidateId = best.Id, TeamId = Team.StartingTeamId, Premium = bestPremium };
+                if (sim is null)
+                {
+                    command.Apply(state);
+                }
+                else
+                {
+                    sim.ApplyCommand(command);
+                }
+
+                have++;
+            }
+        }
+    }
 
     // ---- v0.23 宣传做法 ----
 
@@ -329,6 +423,11 @@ public static class BatchSimulation
     public static BatchRun Run(GameData data, BatchStrategy strategy, ulong seed)
     {
         var state = new GameState(strategy.StartYear, seed, data);
+        if (strategy.StartFunds is long funds)
+        {
+            state.Funds = funds;
+        }
+
         long startFunds = state.Funds;
         strategy.Team(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
@@ -353,6 +452,10 @@ public static class BatchSimulation
                 if (e is ExternalContractCompletedEvent done)
                 {
                     external += done.Paid;
+                }
+                else if (e is ContractCompletedEvent contract)
+                {
+                    external += contract.Pay; // v0.24 制作班外单
                 }
             }
 

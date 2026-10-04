@@ -281,7 +281,7 @@ namespace AnimeStudio.Unity
             {
                 var outsourcers = new List<OutsourcerDef>(s.Data.Outsourcers);
                 var names = new List<string> { "本社制作" };
-                names.AddRange(outsourcers.Select(o => $"整话外包给 {o.Name}（质量 {o.Quality} · 约 {EconomySystem.QuoteGrossOutsourcing(ep, o)} 万）"));
+                names.AddRange(outsourcers.Select(o => $"整话外包给 {o.Name}（质量 {o.Quality} · 约 {EconomySystem.QuoteGrossOutsourcing(s, ep, o)} 万）"));
                 int current = ep.GrossOutsourcerId == null ? 0 : outsourcers.FindIndex(o => o.Id == ep.GrossOutsourcerId) + 1;
                 panel.Add(Dropdown("整话外包", names, current, k =>
                 {

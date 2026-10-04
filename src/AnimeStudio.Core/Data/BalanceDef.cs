@@ -255,6 +255,9 @@ public sealed class BalanceDef
     /// <summary>宣传（v0.23，balance.json 的 promotion 段；kinds 为空 = 不启用）。</summary>
     public PromotionBalanceDef Promotion { get; set; } = new();
 
+    /// <summary>人才市场、工作室名气、承接外包、年代成本（v0.24）。</summary>
+    public TalentBalanceDef Talent { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。
