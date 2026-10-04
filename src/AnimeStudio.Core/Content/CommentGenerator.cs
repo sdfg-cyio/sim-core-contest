@@ -465,7 +465,9 @@ public static class CommentGenerator
     }
 
     /// <summary>
-    /// 一话里同一模板最多抽几次：让每句在一季里大约出现 2～3 次（句数 × 5 ÷ 2 ÷ 总话数，至少 1）。
+    /// 一话里同一模板最多抽几次：让每句在一季里大约出现 2～3 次（句数 × 5 ÷ 2 ÷ 总话数，向下取整，至少 1）。
+    /// 保证位那一次也算在内。v0.24.3 起向下取整：5～9 句的交叉句每话最多 1 次，
+    /// 否则「保证位 + 普通抽取」每话 2 次，同一句一季会出 4 次。
     /// 完结总评（没有话）按 12 话算。
     /// </summary>
     private static int PerFeedCap(Context ctx, Candidate c)
@@ -477,7 +479,7 @@ public static class CommentGenerator
         }
 
         episodes = Math.Max(1, episodes == 0 ? 12 : episodes);
-        return Math.Max(1, (c.Variants.Count * 5 + episodes * 2 - 1) / (episodes * 2));
+        return Math.Max(1, c.Variants.Count * 5 / (episodes * 2));
     }
 
     /// <summary>加权抽取；弹幕允许同一模板多次（文字不重复），其余频道每个模板最多一次。结果按热度降序（稳定）。</summary>
@@ -485,6 +487,12 @@ public static class CommentGenerator
         Context ctx, List<Candidate> pool, int count, bool allowRepeat, List<Comment> output, HashSet<string> texts, bool capped = false)
     {
         var remaining = new List<Candidate>(pool);
+        if (capped)
+        {
+            // 保证位已经抽过的模板也计入每话上限
+            remaining.RemoveAll(c => ctx.Draws.TryGetValue(c.Def.Id, out int drawn) && drawn >= PerFeedCap(ctx, c));
+        }
+
         foreach (Comment existing in output)
         {
             texts.Add(existing.Text);
