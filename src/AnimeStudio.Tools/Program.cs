@@ -15,7 +15,7 @@ namespace AnimeStudio.Tools;
 ///   preview   评论区预览器（W7）：随机组合一键生成评论区
 ///   validate  数据校验器（W1～W2）：结构校验走 Core/Data 加载器，这里附加开发专用检查
 /// </summary>
-internal static class Program
+internal static partial class Program
 {
     private static int Main(string[] args)
     {
@@ -49,6 +49,9 @@ internal static class Program
 
             case "score":
                 return RunScore(args);
+
+            case "review":
+                return RunReview(args);
 
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
@@ -790,5 +793,6 @@ internal static class Program
         Console.WriteLine("  sweep     参数扫描：原画×前置二维表 + 加班 1～12 周盈亏（等价 simulate --sweep）");
         Console.WriteLine("  preview   评论区预览器：preview --elements jk,dinosaur --team std|min --episodes 4,6,10 --refresh 50 --seed N");
         Console.WriteLine("  validate  数据校验器：validate [基础目录] [叠加目录…]");
+        Console.WriteLine("  review    弹幕审阅页：review --data <目录> --base data --out <html> --works 8（浏览器打开审阅）");
     }
 }

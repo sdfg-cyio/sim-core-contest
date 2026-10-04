@@ -29,3 +29,7 @@ unity/[Ll]ogs/
 unity/*.sln
 unity/*.csproj
 unity/smoke/
+
+
+# 审阅页（review 命令生成，随时可重建）
+review/
