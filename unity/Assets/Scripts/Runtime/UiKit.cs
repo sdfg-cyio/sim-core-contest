@@ -63,7 +63,10 @@ namespace AnimeStudio.Unity
 
         public static Toggle Toggle(string text, bool value, Action<bool> onChange)
         {
-            var toggle = new Toggle(text) { value = value };
+            // 文字放在勾选框右边（Toggle.text），不用左侧 label：
+            // 否则一排勾选框里文字会贴着上一个框，看起来像错位。
+            var toggle = new Toggle { text = text, value = value };
+            toggle.AddToClassList("check");
             toggle.RegisterValueChangedCallback(e => onChange(e.newValue));
             return toggle;
         }

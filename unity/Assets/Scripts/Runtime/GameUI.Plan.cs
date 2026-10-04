@@ -152,15 +152,29 @@ namespace AnimeStudio.Unity
             info.Add(Text("作品名", p.Title, v => p.Title = v));
             // 主题材 = Elements[0]（必选）；副题材最多 MaxSubElements 个。
             if (p.Elements.Count == 0 && d.Elements.Count > 0) p.Elements.Add(d.Elements[0].Id);
-            int main = d.Elements.FindIndex(e => e.Id == p.Elements[0]);
-            info.Add(Dropdown("主题材", d.Elements.Select(e => e.Name).ToList(), main, k =>
+            // 主题材也用勾选：单选，点已选中的不会取消（必须有一个主题材）。
+            VisualElement mains = Row("wrap");
+            mains.Add(Cell("主题材（选 1 个）", 170, "left", "dim"));
+            foreach (ElementDef element in d.Elements)
             {
-                string id = d.Elements[k].Id;
-                p.Elements.Remove(id);
-                p.Elements[0] = id;
-                p.Forecast = null;
-                Refresh();
-            }));
+                string id = element.Id;
+                Toggle t = Toggle(element.Name, id == p.Elements[0], on =>
+                {
+                    if (on && id != p.Elements[0])
+                    {
+                        // 原来作为副题材勾着的，升成主题材后从副题材里去掉
+                        p.Elements.Remove(id);
+                        p.Elements[0] = id;
+                        p.Forecast = null;
+                    }
+
+                    Refresh();
+                });
+                t.name = "main-element-" + id;
+                mains.Add(t);
+            }
+
+            info.Add(mains);
             VisualElement subs = Row("wrap");
             subs.Add(Cell($"副题材（最多 {CreateWorkCommand.MaxSubElements} 个）", 170, "left", "dim"));
             int subCount = p.Elements.Count - 1;
