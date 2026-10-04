@@ -183,6 +183,7 @@ public sealed class ScheduleSystem
                 }
 
                 work.SpecialBroadcastWeeks.Add(originalBroadcast);
+                PromotionSystem.OnDelayed(state, work); // v0.23：公告后开播前延期 = 跳票
                 break;
 
             case DropOption.Recap:

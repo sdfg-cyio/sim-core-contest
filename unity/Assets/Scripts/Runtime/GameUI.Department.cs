@@ -100,9 +100,15 @@ namespace AnimeStudio.Unity
                 panel.Add(WorkPicker(work.Id, id => { _pkgWorkId = id; _pkgEpisodes.Clear(); }));
             }
 
-            foreach (PackageDef pkg in s.Data.Packages.Where(p => s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId))
+            // v0.23：宣传包（含作画部的 PV、画面部的海报）统一在「宣传」页下单。
+            foreach (PackageDef pkg in s.Data.Packages.Where(p => p.Promo.Length == 0 && s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId))
             {
                 panel.Add(BuildPackageRow(s, team, work, pkg));
+            }
+
+            if (s.Data.Packages.Exists(p => p.Promo.Length > 0 && s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId))
+            {
+                panel.Add(Label("这个部门的宣传活儿（制作公告、PV、海报……）在「宣传」页下单。", "dim", "small"));
             }
 
             return panel;

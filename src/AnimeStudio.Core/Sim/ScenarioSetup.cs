@@ -187,6 +187,28 @@ public static class ScenarioSetup
         return (animation, visual, sound);
     }
 
+    /// <summary>宣传部（v0.23）：开局送 2 名宣传员（技能 55）。返回部门 Id；数据里没有宣传部时返回 0。</summary>
+    public static int AddPromotionDepartment(GameState state, int firstId = 400)
+    {
+        if (state.Data.GetDepartment("promo-dept") is null)
+        {
+            return 0;
+        }
+
+        new CreateDepartmentCommand { DepartmentTypeId = "promo-dept", TeamName = "宣传部", RoomCapacity = 4 }.Apply(state);
+        int teamId = state.Teams[state.Teams.Count - 1].Id;
+        string[] names = { "宣传·森", "宣传·早川" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            Employee e = CreateEmployee(state, firstId + i, names[i], "promoter");
+            e.Skills.Set(Dimensions.Promotion, 55);
+            e.TeamId = teamId;
+            state.AddEmployee(e);
+        }
+
+        return teamId;
+    }
+
     /// <summary>
     /// 默认工程包方案（v0.14 批量用）：开工时下单美术设定集、原创配乐、名场面冲刺（高潮回），
     /// 以及精修画面（高潮回、最终话）。

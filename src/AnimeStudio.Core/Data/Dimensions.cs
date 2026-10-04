@@ -19,4 +19,10 @@ public static class Dimensions
     public static readonly IReadOnlyList<string> All = new[] { Script, Direction, Animation, Visual, Sound };
 
     public static bool IsValid(string key) => ((IList<string>)All).Contains(key);
+
+    /// <summary>宣传技能（v0.23）：只给宣传部用，不是作品质量维度（不在 All 里）。</summary>
+    public const string Promotion = "promotion";
+
+    /// <summary>部门可以用的技能维度 = 五维 + 宣传。</summary>
+    public static bool IsDepartmentSkill(string key) => IsValid(key) || key == Promotion;
 }

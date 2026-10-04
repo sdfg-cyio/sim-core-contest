@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 16;
+    public const int CurrentVersion = 17;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -81,6 +81,9 @@ public static class SnapshotMigrations
                     break;
                 case 15:
                     MigrateV15ToV16(snapshot);
+                    break;
+                case 16:
+                    MigrateV16ToV17(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -461,6 +464,15 @@ public static class SnapshotMigrations
     private static void MigrateV15ToV16(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 16;
+    }
+
+    /// <summary>
+    /// v16（v0.22）→ v17（v0.23 宣传）：作品宣传计划缺省 null（= 没宣传）、员工宣传技能 0。
+    /// 旧档没有宣传部：开局送宣传部只发生在新游戏，旧档要自己建（部门页「新建部门」）。
+    /// </summary>
+    private static void MigrateV16ToV17(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 17;
     }
 
     private static void MigrateV14ToV15(GameSnapshot snapshot)

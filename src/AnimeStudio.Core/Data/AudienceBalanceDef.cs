@@ -111,6 +111,9 @@ public sealed class BroadcastSlotDef
     public int LicenseMultiplier { get; set; } = 1000;
 
     public int StreamingMultiplier { get; set; } = 1000;
+
+    /// <summary>电视广告在这个时段的效果‰（v0.23：深夜档打电视广告，大众 / 儿童看不到你的番）。</summary>
+    public int TvAdEffect { get; set; } = 1000;
 }
 
 /// <summary>调性四维与关系类型（固定词表；名字在 DemographicSystem）。</summary>

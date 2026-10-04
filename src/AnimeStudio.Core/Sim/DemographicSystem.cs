@@ -91,22 +91,66 @@ public static class DemographicSystem
         return Math.Min(1000, best);
     }
 
-    /// <summary>一个人群的盘子（人）。revealed = 计入已显形的关系 / 调性。</summary>
-    public static long GroupPool(GameState state, AnimeWork work, AudienceGroupDef group, int year, bool revealed)
+    /// <summary>
+    /// 一个人群的盘子（人）。revealed = 计入已显形的关系 / 调性（v0.23：以及破圈）。
+    /// v0.23：× 知名度乘数（宣传）；宣传定位在判定前按定位算（观众先信宣传）。不宣传时与 v0.22 相同。
+    /// </summary>
+    public static long GroupPool(GameState state, AnimeWork work, AudienceGroupDef group, int year, bool revealed, bool withBreakout = true)
     {
         BroadcastSlotDef? slot = SlotOf(state, work);
-        if (slot is null || !slot.Coverage.TryGetValue(group.Id, out int coverage))
+        if (slot is null)
         {
             return 0;
         }
 
-        long pool = Population(group, year) * coverage / 1000 * BaseAppeal(state, work, group.Id) / 1000;
-        if (revealed)
+        int coverage = slot.Coverage.TryGetValue(group.Id, out int c) ? c : 0;
+        int appeal = BaseAppeal(state, work, group.Id);
+        if (revealed && withBreakout)
         {
-            pool = pool * (1000 + Modifier(state, work, group)) / 1000;
+            (coverage, appeal) = PromotionSystem.Breakout(state, work, group.Id, coverage, appeal);
         }
 
+        long pool = Population(group, year) * coverage / 1000 * appeal / 1000;
+        int modifier = ClaimActive(work) ? ClaimModifier(state, work, group) : revealed ? Modifier(state, work, group) : 0;
+        pool = pool * (1000 + modifier) / 1000;
+        pool = pool * PromotionSystem.AwarenessMultiplier(state, work, group.Id) / 1000;
         return Math.Max(0, pool);
+    }
+
+    /// <summary>「会感兴趣的人」：盘子不乘知名度、不计显形（黑马的权重用）。</summary>
+    public static long InterestPool(GameState state, AnimeWork work, AudienceGroupDef group, int year)
+    {
+        BroadcastSlotDef? slot = SlotOf(state, work);
+        int coverage = slot is not null && slot.Coverage.TryGetValue(group.Id, out int c) ? c : 0;
+        return Population(group, year) * coverage / 1000 * BaseAppeal(state, work, group.Id) / 1000;
+    }
+
+    /// <summary>宣传定位还在起作用：有定位、还没判定（v0.23）。</summary>
+    public static bool ClaimActive(AnimeWork work)
+    {
+        PromotionPlan? plan = work.Promotion;
+        return plan is not null && plan.Judgement.Length == 0 && (plan.ClaimRelation.Length > 0 || plan.ClaimMood.Length > 0);
+    }
+
+    /// <summary>按宣传定位算的修正‰：关系标签的偏好 + 调性标签按 claimMoodShare 的偏离 × 敏感度。</summary>
+    public static int ClaimModifier(GameState state, AnimeWork work, AudienceGroupDef group)
+    {
+        AudienceBalanceDef audience = state.Data.Balance.Audience;
+        PromotionPlan plan = work.Promotion!;
+        long value = 0;
+        if (plan.ClaimRelation.Length > 0 && group.Relation.TryGetValue(plan.ClaimRelation, out int pref))
+        {
+            value += pref;
+        }
+
+        if (plan.ClaimMood.Length > 0 && group.Mood.TryGetValue(plan.ClaimMood, out int sensitivity))
+        {
+            int baseShare = BaseMood(state, work)[plan.ClaimMood];
+            int claimed = Math.Max(baseShare, state.Data.Balance.Promotion.ClaimMoodShare);
+            value += (long)(claimed - baseShare) * sensitivity / 1000;
+        }
+
+        return (int)Math.Max(-audience.ModifierMax, Math.Min(audience.ModifierMax, value));
     }
 
     /// <summary>还没立项时估算盘子（企划页、挑原作用）：这组题材放在这个时段、这一年，未显形。</summary>
@@ -130,13 +174,13 @@ public static class DemographicSystem
         return total;
     }
 
-    public static long PoolOf(GameState state, AnimeWork work, bool revealed)
+    public static long PoolOf(GameState state, AnimeWork work, bool revealed, bool withBreakout = true)
     {
         int year = AirYear(state, work);
         long total = 0;
         foreach (AudienceGroupDef group in state.Data.Balance.Audience.Groups)
         {
-            total += GroupPool(state, work, group, year, revealed);
+            total += GroupPool(state, work, group, year, revealed, withBreakout);
         }
 
         return total;
@@ -180,9 +224,10 @@ public static class DemographicSystem
         bool revealed = work.Pool > 0;
         long people = 0;
         long weighted = 0;
+        // v0.23：破圈来的路人不摊薄付费意愿（他们自己掏得少，但会带动原有人群一起买），按未破圈的构成算。
         foreach (AudienceGroupDef group in state.Data.Balance.Audience.Groups)
         {
-            long pool = GroupPool(state, work, group, year, revealed);
+            long pool = GroupPool(state, work, group, year, revealed, withBreakout: false);
             people += pool;
             weighted += pool * group.Spend;
         }

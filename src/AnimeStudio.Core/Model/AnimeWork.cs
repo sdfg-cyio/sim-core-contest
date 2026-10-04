@@ -91,6 +91,10 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int RightsFee { get; set; }
 
+    /// <summary>宣传（v0.23，见 PromotionSystem）。null = 没宣传过（不写进快照）。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public PromotionPlan? Promotion { get; set; }
+
     // ---- v0.22 受众（见 DemographicSystem）。全部缺省不写进快照。----
 
     /// <summary>播出时段 ID（balance.audience.slots）。空 = 默认时段（深夜）。</summary>

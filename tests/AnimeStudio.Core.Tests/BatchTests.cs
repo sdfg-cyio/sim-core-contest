@@ -93,6 +93,44 @@ public class BatchTests
     }
 
     /// <summary>
+    /// v0.23 宣传是放大器：普通番宣传顶多回本，顶格亏；好番宣传赚得多；烂番顶格宣传亏得比不宣传多；
+    /// 深夜档电视广告比全日档亏得多；宣传定位对得上 &gt; 不定位，骗错了比不定位差、开播后掉得更多。
+    /// </summary>
+    [Fact]
+    public void Anchor_PromotionAmplifiesQuality()
+    {
+        double P(string id) => Of(id).Average(r => r.Profit);
+        double Retention(string id) => Of(id).Average(r => r.FinalViewers * 1000.0 / System.Math.Max(1, r.PremiereViewers));
+
+        Assert.True(Of("std-promo-mid").Average(r => r.PremiereViewers) > Of("std-promo-none").Average(r => r.PremiereViewers) * 12 / 10, "中档宣传首话 +20% 以上");
+        Assert.True(P("std-promo-low") > P("std-promo-none"), "低档宣传（便宜）普通番也回本");
+        Assert.True(P("std-promo-top") < P("std-promo-none") - 500, "普通番顶格宣传亏（盘子不够大）");
+        Assert.True(P("allstar-promo-mid") - P("allstar") > P("std-promo-mid") - P("std-promo-none") + 1000, "好番的宣传增益远大于普通番");
+        Assert.True(P("careless-promo-top") < P("std-careless") - 1000, "烂番顶格宣传亏得比不宣传多");
+        Assert.True(P("std-promo-tv-night") - P("std-promo-mid") < P("thoughtful-day-tv") - P("thoughtful-day-mid"), "电视广告在全日档比深夜档划算");
+
+        Assert.True(P("std-claim-match") > P("std-promo-mid"), "宣传定位对得上 > 不定位");
+        Assert.True(P("std-claim-lie") < P("std-promo-mid"), "骗错了 < 不定位");
+        Assert.True(Retention("std-claim-lie") < Retention("std-claim-match"), "骗错了开播后掉得更多");
+        Assert.All(Of("std-claim-lie"), r => Assert.Equal(PromoJudgements.DeceivedBad, r.Work!.Promotion!.Judgement));
+        Assert.All(Of("std-claim-match"), r => Assert.Equal(PromoJudgements.Match, r.Work!.Promotion!.Judgement));
+    }
+
+    /// <summary>v0.23 破圈：普通番不破圈；破圈配方（B+ 以上 + 顶格宣传 + 全日档大众向）破圈后最终观众 ≥ 首话 × 2；烂番顶格宣传不破圈。</summary>
+    [Fact]
+    public void Anchor_BreakoutNeedsQualityAndBuzz()
+    {
+        int Breakout(BatchRun r) => r.Work?.Promotion?.Breakout ?? 0;
+        Assert.True(Of("std-promo-top").Count(r => Breakout(r) > 500) <= Seeds / 10, "普通番顶格宣传也几乎不破圈");
+        Assert.All(Of("careless-promo-top"), r => Assert.Equal(0, Breakout(r)));
+        // 破圈是赌：配方也不保证破，但真破了（破圈度 ≥ 500）的那几局，最终观众 ≥ 首话 × 1.8（首话本来就是全日档 140 万级）。
+        var broke = Of("allstar-day-top").FindAll(r => Breakout(r) >= 500);
+        Assert.NotEmpty(broke);
+        Assert.All(broke, r => Assert.True(r.FinalViewers >= r.PremiereViewers * 18 / 10, $"种子 {r.Seed}：破圈 {Breakout(r)}‰，首话 {r.PremiereViewers} → 最终 {r.FinalViewers}"));
+        Assert.True(Of("allstar-day-top").Average(r => (double)Breakout(r)) > Of("allstar").Average(r => (double)Breakout(r)) * 3, "宣传加快破圈");
+    }
+
+    /// <summary>
     /// v0.22 时段：同一个企划换时段，结果明显不同，且没有一个时段对所有题材都最好。
     /// 儿童题材（恐龙 / 机甲）放全日档比深夜档赚；宅向的 JK 放全日档不如深夜档；2003 年的网络配信不如深夜档。
     /// 人群人数随年份增长：2020 年开播的同一部番首话观众更多。

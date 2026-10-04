@@ -22,6 +22,7 @@ namespace AnimeStudio.Core.Rules;
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
 /// | mood | id | 观众眼中的调性（v0.22：healing / comedy / passion / heavy） |
 /// | slot | id | 作品的播出时段（v0.22） |
+/// | promoJudgement | id | 宣传定位判定（v0.23）：match / deceivedGood / deceivedBad / none |
 /// | compare | field, op, value | 数值比较（字段见 CompareFields） |
 /// </summary>
 public static class BuiltInAtoms
@@ -42,7 +43,7 @@ public static class BuiltInAtoms
     public static readonly IReadOnlyList<string> CompareFields = new[]
     {
         "episode.quality", "episode.no", "episode.load", "episode.polish", "episode.swaps",
-        "work.evaluation", "work.stability", "work.airedEpisodes", "work.castSize", "work.profit",
+        "work.evaluation", "work.stability", "work.airedEpisodes", "work.castSize", "work.profit", "work.breakout", "work.promotions",
         "studio.funds", "studio.week",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
@@ -95,6 +96,10 @@ public static class BuiltInAtoms
         new Atom("slot", false,
             (ctx, d) => ctx.Work is not null && DemographicSystem.SlotOf(ctx.State, ctx.Work)?.Id == d.Id,
             (d, data) => DemographicSystem.GetSlot(data, d.Id) is null ? $"播出时段不存在：{d.Id}" : null),
+        // v0.23：宣传定位判定结果（match / deceivedGood / deceivedBad / none）。
+        new Atom("promoJudgement", false,
+            (ctx, d) => ctx.Work?.Promotion is not null && ctx.Work.Promotion.Judgement == d.Id,
+            (d, _) => Contains(PromoJudgements.All, d.Id) ? null : $"未知判定 {d.Id}（可用：{string.Join("/", PromoJudgements.All)}）"),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
             (d, _) => !Contains(CompareFields, d.Field) ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}）"
@@ -182,6 +187,8 @@ public static class BuiltInAtoms
             "work.airedEpisodes" => w?.Episodes.FindAll(x => x.EpisodeNo > 0 && x.DeliveryStatus == DeliveryStatus.Aired).Count,
             "work.castSize" => w?.Cast.Count,
             "work.profit" => w is null ? null : ClampToInt(EconomySystem.ProjectedProfit(w)),
+            "work.breakout" => w?.Promotion?.Breakout ?? 0,
+            "work.promotions" => w?.Promotion?.Records.Count ?? 0,
             "studio.funds" => ClampToInt(ctx.State.Funds),
             "studio.week" => ctx.State.WeekIndex,
             "employee.fatigue" => p?.Fatigue,

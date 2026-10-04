@@ -35,6 +35,12 @@ public static class NewGame
                 break;
         }
 
+        // v0.23：标准工作室和小作坊开局都带一个 2 人宣传部（最小团队是黄金场景用的，不带）。
+        if (type != StartType.Minimum)
+        {
+            ScenarioSetup.AddPromotionDepartment(state);
+        }
+
         return state;
     }
 

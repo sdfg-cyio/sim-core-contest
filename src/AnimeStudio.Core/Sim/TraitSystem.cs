@@ -114,14 +114,5 @@ public static class TraitSystem
         }
     }
 
-    private static int TopSkill(Employee employee)
-    {
-        int top = 0;
-        foreach (string dimension in Dimensions.All)
-        {
-            top = Math.Max(top, employee.Skills.Get(dimension));
-        }
-
-        return top;
-    }
+    private static int TopSkill(Employee employee) => employee.Skills.Top(); // v0.23：含宣传技能
 }

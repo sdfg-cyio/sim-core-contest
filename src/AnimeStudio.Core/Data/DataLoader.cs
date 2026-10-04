@@ -348,7 +348,7 @@ public static partial class DataLoader
                 }
             }
 
-            if (!Dimensions.IsValid(def.SkillDimension))
+            if (!Dimensions.IsDepartmentSkill(def.SkillDimension))
             {
                 errors.Add($"{where} skillDimension \"{def.SkillDimension}\" 不合法。");
             }
@@ -385,9 +385,19 @@ public static partial class DataLoader
                 errors.Add($"{where} cost ≥ 0、weeks ≥ 1、staff ≥ 1、maxTargets ≥ 1、volatilityPermille ∈ [0,5000]。");
             }
 
-            if (def.Effects.Count == 0)
+            if (def.Effects.Count == 0 && def.Promo.Length == 0)
             {
                 errors.Add($"{where} 至少需要一个效果。");
+            }
+
+            if (def.Promo.Length > 0 && !data.Balance.Promotion.Kinds.ContainsKey(def.Promo))
+            {
+                errors.Add($"{where} promo 引用了不存在的宣传种类：{def.Promo}（balance.promotion.kinds）");
+            }
+
+            if (def.FixedPower is < 0 or > 2000)
+            {
+                errors.Add($"{where} fixedPower ∉ [0, 2000]。");
             }
 
             foreach (string effect in def.Effects)

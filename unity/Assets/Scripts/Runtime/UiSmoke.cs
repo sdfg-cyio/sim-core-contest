@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using UnityEngine.UIElements;
 
@@ -38,7 +39,7 @@ namespace AnimeStudio.Unity
             GameSession.SavePath = Path.Combine(Path.GetTempPath(), "acgn-uitest-save.json");
             Refresh();
             Click("开始！");
-            Check(_session.Started && _session.State.Employees.Count == 19, "开局：标准工作室 19 人");
+            Check(_session.Started && _session.State.Employees.Count == 21, "开局：标准工作室 19 人 + 宣传部 2 人");
 
             Click("企划");
             Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");
@@ -98,6 +99,15 @@ namespace AnimeStudio.Unity
             Check(_root.Query<Button>(className: "chip-on").ToList().Count == 1, "部门：话号按钮选中后高亮，且不串到其他工程包");
             Click("下单", enabledOnly: true);
             Check(_session.State.DepartmentJobs.Count == 1, "部门：下单一个工程包");
+
+            // v0.23 宣传：设宣传定位、下制作公告。
+            Click("宣传");
+            Check(_page == Page.Promotion && Find<DropdownField>(d => d.label == "宣传成（关系）") != null, "宣传：宣传计划（目标人群 / 定位 / 主推角色）");
+            Find<DropdownField>(d => d.label == "宣传成（关系）").index = 4; // 百合
+            Check(work.Promotion?.ClaimRelation == RelationIds.Yuri, "宣传：宣传定位设为百合");
+            VisualElement announce = Find<Label>(l => l.text.StartsWith("制作公告")).parent;
+            ClickIn(announce, "下单");
+            Check(_session.State.DepartmentJobs.Any(j => j.PackageId.EndsWith("promo-announce")), "宣传：宣传部开始做制作公告");
 
             Click("存档");
             int week = _session.State.WeekIndex;

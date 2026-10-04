@@ -71,7 +71,8 @@ public static class DepartmentSystem
                 continue; // 每个部门同时最多一张待接的邀约
             }
 
-            var menu = state.Data.Packages.FindAll(p => p.Department == team.DepartmentTypeId && p.Phase == PackagePhases.Production);
+            // v0.23：宣传包不接外单（别家不会把宣传外包给你）。
+            var menu = state.Data.Packages.FindAll(p => p.Department == team.DepartmentTypeId && p.Phase == PackagePhases.Production && p.Promo.Length == 0);
             int free = FreeMembers(state, team).Count;
             menu.RemoveAll(p => p.Staff > free);
             if (menu.Count == 0)
@@ -248,6 +249,13 @@ public static class DepartmentSystem
             return $"{package.Name} 作用于整部作品，不用指定话。";
         }
 
+        // v0.23 宣传包：时机、前置（制作公告 / 声优）。
+        string? promoError = PromotionSystem.Validate(state, package, work);
+        if (promoError is not null)
+        {
+            return promoError;
+        }
+
         int free = FreeMembers(state, team).Count;
         return free < package.Staff ? $"{team.Name} 空闲成员 {free} 人，{package.Name} 需要 {package.Staff} 人。" : null;
     }
@@ -389,6 +397,12 @@ public static class DepartmentSystem
             }
         }
 
+        if (package.Promo.Length > 0)
+        {
+            PromotionSystem.OnPackageCompleted(state, work, package, job.Power); // v0.23
+            applied++;
+        }
+
         team.Reputation = Math.Min(1000, team.Reputation + job.Power / 10);
         if (package.Asset.Length > 0)
         {
@@ -411,6 +425,11 @@ public static class DepartmentSystem
     /// <summary>成功度‰：平均技能 × 1000 ÷ 60，波动 ±(1000 − 平均稳定性) × volatility ÷ 2000（抽 PipelineRng 一次）。</summary>
     private static int Power(GameState state, DepartmentJob job, PackageDef package)
     {
+        if (package.FixedPower > 0)
+        {
+            return package.FixedPower; // v0.23：外包（PV / 海报）质量固定，不看成员、不抽随机数
+        }
+
         DepartmentDef? def = state.Data.GetDepartment(package.Department);
         string dimension = def?.SkillDimension ?? Dimensions.Animation;
         long skill = 0;

@@ -57,8 +57,14 @@ public sealed class PackageDef
     /// <summary>成功度波动放大倍率‰（1000 = 普通；名场面冲刺更赌）。</summary>
     public int VolatilityPermille { get; set; } = 1000;
 
-    /// <summary>效果（见 PackageEffects），数值 × 成功度 ÷ 1000。</summary>
+    /// <summary>效果（见 PackageEffects），数值 × 成功度 ÷ 1000。宣传包（Promo 非空）可以没有。</summary>
     public List<string> Effects { get; set; } = new();
+
+    /// <summary>宣传包（v0.23）：balance.promotion.kinds 的 id。完成时交给 PromotionSystem 记一条宣传记录。</summary>
+    public string Promo { get; set; } = string.Empty;
+
+    /// <summary>固定成功度‰（v0.23：外包 PV / 海报质量固定、不看部门成员）。0 = 按成员技能。</summary>
+    public int FixedPower { get; set; }
 
     /// <summary>完成后给部门留下的资产（按「部门 × 题材」），同题材再做这个包时预算打折。为空 = 不留资产。</summary>
     public string Asset { get; set; } = string.Empty;

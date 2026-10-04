@@ -663,6 +663,11 @@ internal static class Program
                 AnimeWork? w = r[0].Work;
                 string seen = w is null || string.IsNullOrEmpty(w.Mood) ? string.Empty
                     : $"  {DemographicSystem.MoodName(w.Mood)}·{DemographicSystem.RelationName(w.Relation)}（突变 {w.MoodShifts}，打码 {w.Episodes.Count(e => e.Censored)}）";
+                if (w?.Promotion is PromotionPlan plan)
+                {
+                    // v0.23：宣传定位判定、平均破圈度（所有种子）。
+                    seen += $" 定位 {plan.Judgement} 破圈 {r.Average(x => x.Work?.Promotion?.Breakout ?? 0):F0}‰";
+                }
                 Console.WriteLine($"{strategy.Id,-9}{r.Average(x => x.PremiereViewers) / 10000,10:F1}{r.Average(x => x.FinalViewers) / 10000,10:F1}" +
                     $"{r.Average(x => x.License),8:F0}{r.Average(x => x.Streaming),8:F0}{r.Average(x => x.Aftermarket),8:F0}{seen}");
             }

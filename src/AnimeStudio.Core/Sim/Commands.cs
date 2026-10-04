@@ -890,3 +890,81 @@ public sealed class CreateSequelCommand : Command
         ScenarioSetup.CreateSequel(state, prequel, Title, Preweeks);
     }
 }
+
+/// <summary>
+/// 宣传计划（v0.23）：目标人群（0～2 个）、宣传定位（关系 + 调性标签，可留空，可以和真实内容不一样）、主推角色。
+/// 开播后不能再改（宣传已经放出去了）。宣传包本身用 StartPackageCommand 下单。
+/// </summary>
+public sealed class SetPromotionPlanCommand : Command
+{
+    public int WorkId { get; set; }
+
+    public string[] TargetGroups { get; set; } = new string[0];
+
+    public string ClaimRelation { get; set; } = string.Empty;
+
+    public string ClaimMood { get; set; } = string.Empty;
+
+    public int FeaturedCharacterId { get; set; }
+
+    public override string Name => "set-promotion-plan";
+
+    public static string? Validate(GameState state, SetPromotionPlanCommand c)
+    {
+        AnimeWork? work = state.Works.FirstOrDefault(w => w.Id == c.WorkId);
+        if (work is null)
+        {
+            return $"作品不存在：{c.WorkId}";
+        }
+
+        if (work.Hype > 0)
+        {
+            return "已经开播了，宣传定位和目标人群改不了。";
+        }
+
+        if (c.TargetGroups.Length > 2 || c.TargetGroups.Distinct().Count() != c.TargetGroups.Length)
+        {
+            return "目标人群最多 2 个，不能重复。";
+        }
+
+        foreach (string g in c.TargetGroups)
+        {
+            if (!state.Data.Balance.Audience.Groups.Exists(x => x.Id == g))
+            {
+                return $"人群不存在：{g}";
+            }
+        }
+
+        if (c.ClaimRelation.Length > 0 && !Data.RelationIds.All.Contains(c.ClaimRelation))
+        {
+            return $"未知关系标签：{c.ClaimRelation}";
+        }
+
+        if (c.ClaimMood.Length > 0 && !Data.MoodIds.All.Contains(c.ClaimMood))
+        {
+            return $"未知调性标签：{c.ClaimMood}";
+        }
+
+        if (c.FeaturedCharacterId > 0 && !work.Cast.Exists(m => m.CharacterId == c.FeaturedCharacterId))
+        {
+            return "主推角色不在这部作品的演员表里。";
+        }
+
+        return null;
+    }
+
+    public override void Apply(GameState state)
+    {
+        string? error = Validate(state, this);
+        if (error is not null)
+        {
+            throw new ArgumentException(error);
+        }
+
+        PromotionPlan plan = PromotionSystem.PlanOf(state.Works.First(w => w.Id == WorkId));
+        plan.TargetGroups = TargetGroups.ToList();
+        plan.ClaimRelation = ClaimRelation ?? string.Empty;
+        plan.ClaimMood = ClaimMood ?? string.Empty;
+        plan.FeaturedCharacterId = FeaturedCharacterId;
+    }
+}

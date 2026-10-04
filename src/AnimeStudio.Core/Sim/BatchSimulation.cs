@@ -30,6 +30,9 @@ public sealed class BatchStrategy
     /// <summary>季构成；null = 默认 12 话。</summary>
     public string[]? Season { get; }
 
+    /// <summary>v0.23：每周推进前的操作（自动下宣传包）。</summary>
+    public Action<GameState, Simulation, AnimeWork>? Weekly { get; set; }
+
     /// <summary>v0.22：开局年份（人群人数随年份变化）。</summary>
     public int StartYear { get; set; } = 2003;
 
@@ -178,10 +181,100 @@ public static class BatchSimulation
         new BatchStrategy("std-web-2020", "标准企划，2020 年开局，网络配信", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => w.SlotId = "web") { StartYear = 2020 },
 
+        // v0.23 宣传：同一支标准团队 + 2 人宣传部，按档次自动下宣传包（PV / 海报外包，没有作画部 / 画面部）。
+        Promo("std-promo-none", "标准 + 宣传部，不宣传", ScenarioSetup.AddStandardTeam, PromoTier.None),
+        Promo("std-promo-low", "标准 + 低档宣传（公告、杂志、社交运营）", ScenarioSetup.AddStandardTeam, PromoTier.Low),
+        Promo("std-promo-mid", "标准 + 中档宣传（+ 海报、PV、先行上映会）", ScenarioSetup.AddStandardTeam, PromoTier.Mid),
+        Promo("std-promo-top", "标准 + 顶格宣传（+ 电视广告、联名）", ScenarioSetup.AddStandardTeam, PromoTier.Top),
+        Promo("allstar-promo-mid", "全明星 + 中档宣传", AddAllStarTeam, PromoTier.Mid),
+        Promo("allstar-promo-top", "全明星 + 顶格宣传", AddAllStarTeam, PromoTier.Top),
+        Promo("allstar-day-top", "全明星（恐龙 × 乐队，全日档）+ 顶格宣传（破圈配方）", AddAllStarTeam, PromoTier.Top,
+            (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; }, ScenarioSetup.ThoughtfulSeason),
+        Promo("careless-promo-top", "随手企划 + 顶格宣传", ScenarioSetup.AddStandardTeam, PromoTier.Top,
+            (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), ScenarioSetup.CarelessSeason),
+        Promo("thoughtful-day-top", "懂行（全日档）+ 中坚声优 + 顶格宣传", ScenarioSetup.AddStandardTeam, PromoTier.Top,
+            (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; ScenarioSetup.CastVoices(s, w, "mid", 1000); },
+            ScenarioSetup.ThoughtfulSeason),
+        Promo("std-promo-tv-night", "标准（深夜档）+ 中档 + 电视广告", ScenarioSetup.AddStandardTeam, PromoTier.MidTv),
+        Promo("thoughtful-day-mid", "懂行（全日档）+ 中坚声优 + 中档宣传（不打电视广告，对照）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
+            (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; ScenarioSetup.CastVoices(s, w, "mid", 1000); },
+            ScenarioSetup.ThoughtfulSeason),
+        Promo("thoughtful-day-tv", "懂行（全日档）+ 中坚声优 + 中档 + 电视广告", ScenarioSetup.AddStandardTeam, PromoTier.MidTv,
+            (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; ScenarioSetup.CastVoices(s, w, "mid", 1000); },
+            ScenarioSetup.ThoughtfulSeason),
+        Promo("std-claim-match", "标准 + 中档宣传，定位「搞笑·百合」（对得上）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
+            (s, w) => Claim(s, w, RelationIds.Yuri, MoodIds.Comedy)),
+        Promo("std-claim-under", "标准 + 中档宣传，定位「治愈·群像」（骗，但真实的百合更吸引宅男）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
+            (s, w) => Claim(s, w, RelationIds.Ensemble, MoodIds.Healing)),
+        Promo("std-claim-lie", "标准 + 中档宣传，定位「沉重·后宫」（骗，而且宅男宅女都不吃这套）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
+            (s, w) => Claim(s, w, RelationIds.Harem, MoodIds.Heavy)),
+
         // v0.15 外单：同上，空闲时自动接外单。
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },
     };
+
+    // ---- v0.23 宣传做法 ----
+
+    public enum PromoTier { None, Low, Mid, MidTv, Top }
+
+    /// <summary>每档自动下的宣传包（按顺序尝试；做过的、正在做的跳过）。PV / 海报用外包（批量团队没有作画部 / 画面部）。</summary>
+    private static readonly Dictionary<PromoTier, string[]> TierPackages = new()
+    {
+        [PromoTier.None] = new string[0],
+        [PromoTier.Low] = new[] { "promo-announce", "promo-magazine", "promo-sns" },
+        [PromoTier.Mid] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview" },
+        [PromoTier.MidTv] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad" },
+        [PromoTier.Top] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad", "promo-collab", "promo-voice" },
+    };
+
+    private static BatchStrategy Promo(string id, string name, Action<GameState> team, PromoTier tier,
+        Action<GameState, AnimeWork>? setup = null, string[]? season = null)
+    {
+        return new BatchStrategy(id, name, ScenarioSetup.StandardPreweeks, s => { team(s); ScenarioSetup.AddPromotionDepartment(s); }, setup: setup, season: season)
+        {
+            Weekly = (s, sim, w) => AutoPromote(s, sim, w, TierPackages[tier]),
+        };
+    }
+
+    private static void Claim(GameState state, AnimeWork work, string relation, string mood) =>
+        new SetPromotionPlanCommand { WorkId = work.Id, ClaimRelation = relation, ClaimMood = mood }.Apply(state);
+
+    /// <summary>
+    /// 批量用的宣传排期：公告马上发；其余开播前 ≤ 6 周才做（衰减少）；社交运营开播前 1 周开（16 周盖住播出）。
+    /// 能下就下（人手、时机、前置不满足就等下周）。
+    /// </summary>
+    private static void AutoPromote(GameState state, Simulation sim, AnimeWork work, string[] packages)
+    {
+        Team? dept = state.Teams.Find(t => t.DepartmentTypeId == "core:promo-dept" || t.DepartmentTypeId == "promo-dept");
+        if (dept is null || work.Evaluated)
+        {
+            return;
+        }
+
+        int weeksToAir = work.AirStartWeekIndex - state.WeekIndex;
+        foreach (string id in packages)
+        {
+            PackageDef? p = state.Data.GetPackage(id);
+            if (p is null || work.Promotion?.Records.Exists(r => r.PackageId == p.Id) == true
+                || state.DepartmentJobs.Exists(j => j.WorkId == work.Id && j.PackageId == p.Id))
+            {
+                continue;
+            }
+
+            bool announce = p.Promo == "announce";
+            bool sns = p.Promo == "sns";
+            if (!announce && (sns ? weeksToAir > 1 : weeksToAir > 6))
+            {
+                continue;
+            }
+
+            if (DepartmentSystem.Validate(state, dept.Id, p.Id, work.Id, new int[0]) is null)
+            {
+                sim.ApplyCommand(new StartPackageCommand { TeamId = dept.Id, PackageId = p.Id, WorkId = work.Id });
+            }
+        }
+    }
 
     private static void SetElements(AnimeWork work, params string[] ids)
     {
@@ -249,6 +342,7 @@ public static class BatchSimulation
         long external = 0;
         for (int i = 0; i < MaxWeeks && !work.Evaluated; i++)
         {
+            strategy.Weekly?.Invoke(state, sim, work);
             sim.AdvanceWeek();
             foreach (Common.GameEvent e in state.PendingEvents)
             {

@@ -300,6 +300,19 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV17_Loads_WithPromotion_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v17.json");
+        Assert.Equal(17, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        PromotionPlan plan = snapshot.Works[0].Promotion!;
+        Assert.Equal("yuri", plan.ClaimRelation);
+        Assert.Contains(plan.Records, r => r.Kind == "announce");
+        Assert.Contains(snapshot.Employees, e => e.Skills.Promotion > 0);
+        ContinueRunning(snapshot, 4);
+    }
+
     /// <summary>v15 → v16：时段空 = 深夜档；播出中的旧档读档后按现在的人群盘子继续算观众。</summary>
     [Fact]
     public void V15Fixture_DefaultsToLateNight_AndKeepsAiring()
@@ -462,6 +475,15 @@ public class SaveMigrationTests
 
         // v16 起：fixture 放网络配信时段，播出后带人群盘子与关系 / 调性判定。
         fixtureWork.SlotId = "web";
+
+        // v17 起：fixture 带宣传部、宣传计划（目标人群、定位、主推角色）和已完成 / 进行中的宣传包。
+        int promoDept = ScenarioSetup.AddPromotionDepartment(state);
+        new SetPromotionPlanCommand { WorkId = fixtureWork.Id, TargetGroups = new[] { "otakuM" }, ClaimRelation = "yuri", ClaimMood = "healing", FeaturedCharacterId = fixtureWork.Cast[0].CharacterId }.Apply(state);
+        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-announce", WorkId = fixtureWork.Id }.Apply(state);
+        state.PendingEvents.Clear();
+        new Simulation(state).AdvanceWeek();
+        new Simulation(state).AdvanceWeek();
+        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-sns", WorkId = fixtureWork.Id }.Apply(state);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {

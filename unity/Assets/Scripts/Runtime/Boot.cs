@@ -146,6 +146,8 @@ namespace AnimeStudio.Unity
             yield return Shot("team");
             ui.Go(Page.Department);
             yield return Shot("department");
+            ui.Go(Page.Promotion); // v0.23
+            yield return Shot("promotion");
             s.AiredQueue.Clear();
             while (s.State.WeekIndex < s.State.Works[0].AirStartWeekIndex && s.AdvanceWeek()) { }
             ui.Go(Page.Dashboard);

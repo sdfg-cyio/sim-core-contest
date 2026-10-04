@@ -68,4 +68,5 @@ public static class ScoreFactorIds
     public const string Rival = "rival";
     public const string ExpectationGap = "expectation-gap";
     public const string IpFans = "ip-fans";
+    public const string Promotion = "promotion";
 }

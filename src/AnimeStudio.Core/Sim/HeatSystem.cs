@@ -63,6 +63,9 @@ public static class HeatSystem
         // v0.21 IP 粉丝：前作动画粉丝回流、原作读者来看改编（不在声优、题材的凸曲线里，按人数折算）。
         Add(factors, ScoreFactorIds.IpFans, IpSystem.HypeFactor(state, work), state.GetIp(work.IpId)?.Name);
 
+        // v0.23 宣传：PV、声优活动……带来的期待（衰减到开播；跳票扣）。「该有」质量随之变高（期待落差）。
+        Add(factors, ScoreFactorIds.Promotion, PromotionSystem.HypeFactor(state, work));
+
         // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。
         int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
         Add(factors, ScoreFactorIds.Rival, -(int)((long)QualitySystem.RivalSwing(state, week) * heat.RivalExpectScale / 1000));
@@ -107,6 +110,7 @@ public static class HeatSystem
             work.HypeFactors.Clear();
             work.HypeFactors.AddRange(HypeFactors(state, work));
             work.Hype = Hype(heat, work.HypeFactors);
+            PromotionSystem.FreezeAwareness(state, work); // v0.23：开播那一刻的知名度
             if (DemographicSystem.Enabled(state))
             {
                 // v0.22：首话观众 = 题材 × 时段 × 年份的人群盘子（关系 / 调性还没显形）× 期待。
@@ -145,11 +149,18 @@ public static class HeatSystem
                 }
             }
 
+            // v0.23：黑马（没人知道的番好口碑涨得快）× 口碑放大（社交运营）。没有宣传时原样返回。
+            wom = PromotionSystem.ShapeWordOfMouth(state, work, episode, wom);
             change += wom;
         }
 
+        change += PromotionSystem.ChurnCut(state, work);
+
         // v0.22：关系 / 调性显形、突变、打码（未启用受众时为 0）。
         change += DemographicSystem.OnEpisodeAired(state, work, episode);
+
+        // v0.23：先行上映会、宣传定位判定、破圈（没有宣传计划时为 0）。
+        change += PromotionSystem.AfterAired(state, work, episode);
         change = Math.Max(heat.StepMin, Math.Min(heat.StepMax, change));
         long cap = DemographicSystem.CapReference(state, work) * heat.SoftCap / 1000;
         if (change > 0)

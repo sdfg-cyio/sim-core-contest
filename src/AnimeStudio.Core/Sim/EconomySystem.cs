@@ -250,6 +250,7 @@ public static class EconomySystem
             int spend = DemographicSystem.SpendPermille(state, work);
             total = total * spend / 1000;
             tail = tail * spend / 1000 * DemographicSystem.StreamingMultiplier(state, work) / 1000;
+            tail = tail * PromotionSystem.TailMultiplier(state, work) / 1000; // v0.23：完结时社交运营还开着
         }
         else
         {
@@ -445,14 +446,5 @@ public static class EconomySystem
         return episode.Processes.Count > 0;
     }
 
-    private static int TopSkill(Employee employee)
-    {
-        int top = 0;
-        foreach (string dimension in Dimensions.All)
-        {
-            top = Math.Max(top, employee.Skills.Get(dimension));
-        }
-
-        return top;
-    }
+    private static int TopSkill(Employee employee) => employee.Skills.Top(); // v0.23：含宣传技能
 }

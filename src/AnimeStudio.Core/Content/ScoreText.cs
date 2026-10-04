@@ -29,6 +29,7 @@ public static class ScoreText
         [ScoreFactorIds.Rival] = "同季竞品",
         [ScoreFactorIds.ExpectationGap] = "期待落差",
         [ScoreFactorIds.IpFans] = "IP 粉丝",
+        [ScoreFactorIds.Promotion] = "宣传",
     };
 
     private static readonly Dictionary<string, string> Layers = new()
