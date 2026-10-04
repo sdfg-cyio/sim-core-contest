@@ -105,9 +105,9 @@ namespace AnimeStudio.Unity
             Check(_page == Page.Promotion && Find<DropdownField>(d => d.label == "宣传成（关系）") != null, "宣传：宣传计划（目标人群 / 定位 / 主推角色）");
             Find<DropdownField>(d => d.label == "宣传成（关系）").index = 4; // 百合
             Check(work.Promotion?.ClaimRelation == RelationIds.Yuri, "宣传：宣传定位设为百合");
-            VisualElement announce = Find<Label>(l => l.text.StartsWith("制作公告")).parent;
-            ClickIn(announce, "下单");
-            Check(_session.State.DepartmentJobs.Any(j => j.PackageId.EndsWith("promo-announce")), "宣传：宣传部开始做制作公告");
+            VisualElement magazine = Find<Label>(l => l.text.StartsWith("杂志专访")).parent;
+            ClickIn(magazine, "下单");
+            Check(_session.State.DepartmentJobs.Any(j => j.PackageId.EndsWith("promo-magazine")), "宣传：宣传部开始做杂志专访");
 
             Click("存档");
             int week = _session.State.WeekIndex;

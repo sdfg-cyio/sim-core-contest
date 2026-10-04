@@ -27,6 +27,14 @@ public sealed class PromotionBalanceDef
 
     public int AnnounceDecay { get; set; } = 10;
 
+    /// <summary>
+    /// 立项即公告（v0.23.1）：效果‰ = IP 评级（E=0 … S=5）× announcePerRating，≤ announceMax。
+    /// 没人认识的原创 IP（E 级）= 0，不建宣传记录（与不宣传完全一样）。种类效果见 kinds.announce。
+    /// </summary>
+    public int AnnouncePerRating { get; set; } = 300;
+
+    public int AnnounceMax { get; set; } = 1500;
+
     /// <summary>目标人群触达 × targetBoost‰，其余 × otherFactor‰（没选目标人群时都 × 1000）。</summary>
     public int TargetBoost { get; set; } = 1500;
 
@@ -136,9 +144,6 @@ public sealed class PromoKindDef
     /// <summary>什么时候能下单：any / preAir / convention / tvWindow / afterEp1 / airing。</summary>
     public string Window { get; set; } = "any";
 
-    /// <summary>必须先做制作公告。</summary>
-    public bool NeedsAnnounce { get; set; } = true;
-
     /// <summary>必须签了声优。</summary>
     public bool NeedsVoice { get; set; }
 
@@ -149,9 +154,6 @@ public sealed class PromoKindDef
     public int Amplify { get; set; }
 
     public int ChurnCut { get; set; }
-
-    /// <summary>制作公告（前置；衰减慢）。</summary>
-    public bool Announce { get; set; }
 
     /// <summary>附带主推角色预热（主视觉）。</summary>
     public bool Featured { get; set; }

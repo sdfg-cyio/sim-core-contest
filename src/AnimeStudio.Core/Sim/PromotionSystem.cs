@@ -26,8 +26,36 @@ public static class PromotionSystem
 
     public static bool Aired(AnimeWork work) => work.Hype > 0;
 
-    public static bool Announced(AnimeWork work) =>
-        work.Promotion is not null && work.Promotion.Records.Exists(r => r.Kind == "announce");
+    /// <summary>
+    /// 立项即公告（v0.23.1，CreateWorkCommand / 续作 / 批量改编调用）：按 IP 评级（前作粉丝、原作读者）给一条 announce 记录。
+    /// 没人认识的 IP 不建记录（= 不宣传）。
+    /// </summary>
+    public static void Announce(GameState state, AnimeWork work)
+    {
+        if (!Enabled(state) || !state.Data.Balance.Promotion.Kinds.TryGetValue("announce", out PromoKindDef? kind))
+        {
+            return;
+        }
+
+        PromotionBalanceDef promo = state.Data.Balance.Promotion;
+        IpRecord? ip = state.GetIp(work.IpId);
+        int rating = ip is null ? 0 : IpSystem.Rating(state.Data.Balance, ip.TotalFans);
+        int power = Math.Min(promo.AnnounceMax, rating * promo.AnnouncePerRating);
+        if (power <= 0)
+        {
+            return;
+        }
+
+        PromotionPlan plan = PlanOf(work);
+        plan.Records.RemoveAll(r => r.Kind == "announce");
+        var record = new PromoRecord { Kind = "announce", PackageId = string.Empty, Week = state.WeekIndex, Power = power, Hype = kind.Hype * power / 1000, Buzz = kind.Buzz * power / 1000 };
+        foreach (KeyValuePair<string, int> pair in kind.Reach)
+        {
+            record.Reach[pair.Key] = Math.Min(promo.MaxReach, pair.Value * power / 1000);
+        }
+
+        plan.Records.Add(record);
+    }
 
     // ---- 下单 ----
 
@@ -44,16 +72,6 @@ public static class PromotionSystem
         if (!Enabled(state))
         {
             return "宣传没有启用。";
-        }
-
-        if (kind.Announce && Announced(work))
-        {
-            return "已经公告过了。";
-        }
-
-        if (kind.NeedsAnnounce && !Announced(work))
-        {
-            return "先发制作公告（没公布的作品不能放 PV、海报）。";
         }
 
         if (kind.NeedsVoice && !work.Cast.Exists(m => m.VoiceActorId is not null))
@@ -479,7 +497,8 @@ public static class PromotionSystem
     /// <summary>开播前延期（ScheduleSystem 选「延期」时调用）：已公告、还没开播 → 跳票。</summary>
     public static void OnDelayed(GameState state, AnimeWork work)
     {
-        if (Enabled(state) && Announced(work) && !Aired(work))
+        // 立项即公告；有宣传记录（大 IP 自带的公告、做过的宣传）的作品开播前延期 = 跳票。没人知道的作品延期没人在意。
+        if (Enabled(state) && work.Promotion is not null && work.Promotion.Records.Count > 0 && !Aired(work))
         {
             work.Promotion!.Delays++;
         }

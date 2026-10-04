@@ -190,6 +190,11 @@ public static class BatchSimulation
         Promo("allstar-promo-top", "全明星 + 顶格宣传", AddAllStarTeam, PromoTier.Top),
         Promo("allstar-day-top", "全明星（恐龙 × 乐队，全日档）+ 顶格宣传（破圈配方）", AddAllStarTeam, PromoTier.Top,
             (s, w) => { SetElements(w, "core:dinosaur", "core:band"); w.SlotId = "daytime"; }, ScenarioSetup.ThoughtfulSeason),
+        // 诊断（v0.23 之后）：强团队能不能救烂企划 / 放错时段的题材。
+        new BatchStrategy("allstar-careless", "全明星 + 随手企划", ScenarioSetup.StandardPreweeks, AddAllStarTeam,
+            setup: (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), season: ScenarioSetup.CarelessSeason),
+        new BatchStrategy("allstar-dino-night", "全明星 + 恐龙 × 乐队放深夜档（放错时段）", ScenarioSetup.StandardPreweeks, AddAllStarTeam,
+            setup: (s, w) => SetElements(w, "core:dinosaur", "core:band"), season: ScenarioSetup.ThoughtfulSeason),
         Promo("careless-promo-top", "随手企划 + 顶格宣传", ScenarioSetup.AddStandardTeam, PromoTier.Top,
             (s, w) => SetElements(w, "core:isekai", "core:mecha", "core:jk"), ScenarioSetup.CarelessSeason),
         Promo("thoughtful-day-top", "懂行（全日档）+ 中坚声优 + 顶格宣传", ScenarioSetup.AddStandardTeam, PromoTier.Top,
@@ -222,10 +227,10 @@ public static class BatchSimulation
     private static readonly Dictionary<PromoTier, string[]> TierPackages = new()
     {
         [PromoTier.None] = new string[0],
-        [PromoTier.Low] = new[] { "promo-announce", "promo-magazine", "promo-sns" },
-        [PromoTier.Mid] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview" },
-        [PromoTier.MidTv] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad" },
-        [PromoTier.Top] = new[] { "promo-announce", "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad", "promo-collab", "promo-voice" },
+        [PromoTier.Low] = new[] { "promo-magazine", "promo-sns" },
+        [PromoTier.Mid] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview" },
+        [PromoTier.MidTv] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad" },
+        [PromoTier.Top] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad", "promo-collab", "promo-voice" },
     };
 
     private static BatchStrategy Promo(string id, string name, Action<GameState> team, PromoTier tier,
@@ -262,9 +267,8 @@ public static class BatchSimulation
                 continue;
             }
 
-            bool announce = p.Promo == "announce";
             bool sns = p.Promo == "sns";
-            if (!announce && (sns ? weeksToAir > 1 : weeksToAir > 6))
+            if (sns ? weeksToAir > 1 : weeksToAir > 6)
             {
                 continue;
             }

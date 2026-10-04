@@ -36,7 +36,7 @@ public class PromotionTests
         int base0 = s.Data.Balance.Promotion.BaseAwareness;
         Assert.Equal(1000, PromotionSystem.AwarenessMultiplier(s, w, "otakuM")); // 没有宣传计划 = 不变
 
-        Done(s, w, "promo-announce");
+        Done(s, w, "promo-magazine");
         int a1 = PromotionSystem.Awareness(s, w, "otakuM");
         Done(s, w, "promo-pv-out");
         int a2 = PromotionSystem.Awareness(s, w, "otakuM");
@@ -53,7 +53,6 @@ public class PromotionTests
     public void RepeatingThePackage_IsHalfAsEffective()
     {
         (GameState s, AnimeWork w, _) = Setup();
-        Done(s, w, "promo-announce");
         Done(s, w, "promo-pv-out");
         Done(s, w, "promo-pv-out");
         PromoRecord[] pvs = w.Promotion!.Records.Where(r => r.Kind == "pv").ToArray();
@@ -67,11 +66,7 @@ public class PromotionTests
         (GameState s, AnimeWork w, int dept) = Setup();
         string? Check(string id) => DepartmentSystem.Validate(s, dept, id, w.Id, new int[0]);
 
-        Assert.Contains("制作公告", Check("promo-pv-out"));
-        Assert.Null(Check("promo-announce"));
-        Done(s, w, "promo-announce");
-        Assert.Contains("公告过", Check("promo-announce"));
-        Assert.Null(Check("promo-pv-out"));
+        Assert.Null(Check("promo-pv-out")); // v0.23.1：立项即公告，不用先发公告
         Assert.Contains("声优", Check("promo-voice"));             // 没签声优
         Assert.Contains("电视广告", Check("promo-tv-ad"));          // 开播前 11 周，不在 4 周窗口里
         Assert.Contains("先行上映会", Check("promo-preview"));      // 第 1 话还没交片
@@ -89,7 +84,6 @@ public class PromotionTests
     public void OutsourcedPv_HasFixedPower_InHouseFollowsDepartmentSkill()
     {
         (GameState s, AnimeWork w, int dept) = Setup();
-        Done(s, w, "promo-announce");
         var sim = new Simulation(s);
         sim.ApplyCommand(new StartPackageCommand { TeamId = dept, PackageId = Pkg(s, "promo-pv-out").Id, WorkId = w.Id });
         for (int i = 0; i < 6; i++)
@@ -101,11 +95,37 @@ public class PromotionTests
         Assert.Equal(Pkg(s, "promo-pv-out").FixedPower, pv.Power);
     }
 
+    /// <summary>v0.23.1：立项即公告；没人认识的原创 IP 公告没效果（不建记录），大 IP 公告自带知名度与期待。</summary>
+    [Fact]
+    public void Announcement_IsAutomatic_AndScalesWithIpFame()
+    {
+        (GameState s, AnimeWork w, _) = Setup();
+        IpSystem.EnsureIps(s);
+        PromotionSystem.Announce(s, w);
+        Assert.Null(w.Promotion); // E 级原创 IP
+
+        IpRecord ip = s.GetIp(w.IpId)!;
+        ip.Fans = 500_000; // A 级
+        PromotionSystem.Announce(s, w);
+        PromoRecord announce = Assert.Single(w.Promotion!.Records);
+        Assert.Equal("announce", announce.Kind);
+        Assert.True(PromotionSystem.Awareness(s, w, "otakuM") > s.Data.Balance.Promotion.BaseAwareness);
+        Assert.True(PromotionSystem.HypeFactor(s, w) > 0);
+
+        // 命令立项：大 IP 的续作立项时就有公告。
+        var sim = new Simulation(s);
+        Assert.Null(sim.TryApplyCommand(new CreateWorkCommand
+        {
+            Title = "续作", SourceIpId = ip.Id, EpisodeTypeIds = ScenarioSetup.DefaultSeason, AirStartWeekIndex = s.WeekIndex + 11,
+            Cast = w.Cast.Select(m => new CastSpec { CharacterId = m.CharacterId, Role = m.Role }).ToArray(),
+        }));
+        Assert.Contains(s.Works.Last().Promotion!.Records, r => r.Kind == "announce");
+    }
+
     [Fact]
     public void Delay_AfterAnnouncement_CostsHype()
     {
         (GameState s, AnimeWork w, _) = Setup();
-        Done(s, w, "promo-announce");
         Done(s, w, "promo-pv-out");
         int before = PromotionSystem.HypeFactor(s, w);
         PromotionSystem.OnDelayed(s, w);
@@ -130,7 +150,6 @@ public class PromotionTests
     {
         (GameState s, AnimeWork w, _) = Setup();
         new SetPromotionPlanCommand { WorkId = w.Id, TargetGroups = new[] { "overseas" } }.Apply(s);
-        Done(s, w, "promo-announce");
         Done(s, w, "promo-pv-out");
         PromoRecord pv = w.Promotion!.Records.Last();
         Assert.True(pv.Reach["overseas"] > pv.Reach["otakuM"], "PV 对海外和宅男的基础触达相同，选了海外为目标就偏向海外");
@@ -174,7 +193,6 @@ public class PromotionTests
     public void Collab_RevenueFollowsTopCharacterStars()
     {
         (GameState s, AnimeWork w, _) = Setup();
-        Done(s, w, "promo-announce");
         Done(s, w, "promo-collab");
         Character top = s.GetCharacter(w.Cast[0].CharacterId)!;
         top.Affection = 0;

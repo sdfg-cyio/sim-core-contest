@@ -118,7 +118,8 @@ namespace AnimeStudio.Unity
                 foreach (PromoRecord r in plan.Records)
                 {
                     string active = r.ActiveUntil > 0 ? (r.ActiveUntil >= s.WeekIndex ? $"，生效到 W{r.ActiveUntil}" : "，已结束") : "";
-                    panel.Add(Label($"· W{r.Week} {s.Data.GetPackage(r.PackageId)?.Name}（成功度 {r.Power / 10}%{active}）", "dim", "small"));
+                    string name = r.Kind == "announce" ? "制作公告（立项时自动发布，按 IP 名气）" : s.Data.GetPackage(r.PackageId)?.Name ?? r.Kind;
+                    panel.Add(Label($"· W{r.Week} {name}（效果 {r.Power / 10}%{active}）", "dim", "small"));
                 }
             }
 

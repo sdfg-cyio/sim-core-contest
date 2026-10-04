@@ -242,6 +242,7 @@ public static class ScenarioSetup
         {
             sequel.IpId = ip.Id;
             sequel.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
+            PromotionSystem.Announce(state, sequel); // v0.23.1：续作公告带着前作粉丝的知名度
         }
 
         AssignFeatured(state, sequel);
@@ -298,6 +299,7 @@ public static class ScenarioSetup
         work.RightsFee = price;
         work.Cost += price;
         state.Funds -= price;
+        PromotionSystem.Announce(state, work); // v0.23.1：改编公告带着原作读者的知名度
         foreach (Character c in IpSystem.CharactersOf(state, ip.Id))
         {
             ProductionSetup.AddToCast(state, work, c.Id, IpSystem.SourceRole(state, c));

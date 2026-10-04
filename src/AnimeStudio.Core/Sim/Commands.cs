@@ -745,6 +745,7 @@ public sealed class CreateWorkCommand : Command
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
         work.SlotId = SlotId ?? string.Empty;
+        PromotionSystem.Announce(state, work); // v0.23.1：立项即公告，大 IP 自带知名度
         if (fee > 0)
         {
             work.RightsFee = fee;

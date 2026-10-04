@@ -479,7 +479,7 @@ public class SaveMigrationTests
         // v17 起：fixture 带宣传部、宣传计划（目标人群、定位、主推角色）和已完成 / 进行中的宣传包。
         int promoDept = ScenarioSetup.AddPromotionDepartment(state);
         new SetPromotionPlanCommand { WorkId = fixtureWork.Id, TargetGroups = new[] { "otakuM" }, ClaimRelation = "yuri", ClaimMood = "healing", FeaturedCharacterId = fixtureWork.Cast[0].CharacterId }.Apply(state);
-        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-announce", WorkId = fixtureWork.Id }.Apply(state);
+        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-magazine", WorkId = fixtureWork.Id }.Apply(state);
         state.PendingEvents.Clear();
         new Simulation(state).AdvanceWeek();
         new Simulation(state).AdvanceWeek();
