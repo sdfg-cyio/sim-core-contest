@@ -204,8 +204,41 @@ public sealed class IncidentSystem
             IncidentTriggers.WorkAcclaim => WorkAcclaimCandidates(t),
             IncidentTriggers.AiredBreakdown => AiredCandidates(t, streak: false),
             IncidentTriggers.AiredStreak => AiredCandidates(t, streak: true),
+            IncidentTriggers.SkillGrowth => SkillGrowthCandidates(),
             _ => new List<PendingIncident>(),
         };
+    }
+
+    /// <summary>skillGrowth（v0.24.1）：主技能比上次定薪时高 raiseGap 以上的在队员工（不在培养室），Id 升序。</summary>
+    private List<PendingIncident> SkillGrowthCandidates()
+    {
+        var result = new List<PendingIncident>();
+        int gap = _state.Data.Balance.Talent.RaiseGap;
+        if (!GrowthSystem.Enabled(_state) || gap <= 0)
+        {
+            return result;
+        }
+
+        foreach (Employee e in ActiveEmployees())
+        {
+            int skill = e.Skills.Get(TalentSystem.MainDimension(_state, e.JobId));
+            if (e.SalarySkill <= 0 || skill - e.SalarySkill < gap || GrowthSystem.InTraining(_state, e))
+            {
+                continue;
+            }
+
+            result.Add(new PendingIncident
+            {
+                EmployeeId = e.Id,
+                TeamId = e.TeamId,
+                TargetKey = $"e:{e.Id}",
+                Value = skill,
+                Cause = "staffing",
+                Reason = $"{e.Name} 技能从 {e.SalarySkill} 涨到 {skill}，觉得该涨工资了",
+            });
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -984,6 +1017,7 @@ public sealed class IncidentSystem
                     }
 
                     e.WeeklySalary = Math.Max(1, e.WeeklySalary + delta);
+                    e.SalarySkill = e.Skills.Get(TalentSystem.MainDimension(state, e.JobId)); // v0.24.1：这次谈过了
                     break;
             }
         }

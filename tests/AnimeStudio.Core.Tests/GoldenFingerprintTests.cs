@@ -19,7 +19,7 @@ public class GoldenFingerprintTests
     //       Rng 不变（人气不抽随机数；粉丝呼声在此场景没有候选，不抽 EventRng），曲线不变。
     // v0.19：分数体系（技能分值、相对质量、因子层）改变了质量 → 崩坏判定与事件触发随之变化 → rng、snapshot 变更；曲线不变。
     // v0.19.1：声优表演改为凸曲线、基准 620 → 720 → rng、snapshot 变更。
-    private const string ExpectedRng = "d80d6b2bc91939742a35d48d56a4fadf113a9c590fc9b6dec8f77e01d18c37e1";
+    private const string ExpectedRng = "4d2965ddd9f9faacd8e967e1c91fbd48d505871fc8b6bd0a8849a339672ba0b2";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -38,7 +38,8 @@ public class GoldenFingerprintTests
     // v0.23.2：SchemaVersion 17 → 18、每话新增口碑因子 WomFactors（各条之和 = 观众变化）；公式不变（batch 输出逐字节相同）→ 只有 snapshot 变更。
     // v0.24：SchemaVersion 18 → 19；员工新增天赋上限 / 入行年份，快照带人才市场候选人（本地 Rng 派生，不消耗三路随机流）。
     //       基准不再随年份涨，但此场景 46 周没跨年 → 数值不变；rng、curves 不变，只有 snapshot 变更。
-    private const string ExpectedSnapshot = "05460e41469c4d8ca14a53bd0cefcbc4b89fb4e6d94447930d09fa7293b96b8d";
+    // v0.24.1：SchemaVersion 19 → 20；员工边干边学（46 周里最小团队技能涨了 1～3）→ 质量 → 崩坏 / 事件判定变化 → rng、snapshot 变更；curves 不变。
+    private const string ExpectedSnapshot = "0503c432a739b5da58f416485381f9f08165bda46b92fd72a82a4dc5f0b6ef70";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

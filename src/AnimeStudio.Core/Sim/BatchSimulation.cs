@@ -39,6 +39,12 @@ public sealed class BatchStrategy
     /// <summary>开局资金（万，v0.24 资金开局用）；null = balance.startingFunds。利润按这个起点算。</summary>
     public long? StartFunds { get; set; }
 
+    /// <summary>连做几部（v0.24.1）：上一部完结立刻立下一部。利润按全程算。</summary>
+    public int Works { get; set; } = 1;
+
+    /// <summary>两部之间（第 index 部立项前）调用：招人、送培养室。</summary>
+    public Action<GameState, Simulation, int>? BetweenWorks { get; set; }
+
     /// <summary>v0.19.1：按种子生成季构成（随机企划用；优先于 Season）。</summary>
     public Func<ulong, string[]>? SeasonFor { get; set; }
 
@@ -96,6 +102,14 @@ public sealed class BatchRun
 
     /// <summary>外单收入（v0.15）。</summary>
     public long ExternalIncome { get; set; }
+
+    /// <summary>每部作品的评价（v0.24.1 连做；单部 = 1 项）。</summary>
+    public List<int> Evaluations { get; set; } = new();
+
+    /// <summary>结束时全社最高技能、超过天赋上限的员工数（必须为 0）。</summary>
+    public int TopSkill { get; set; }
+
+    public int OverPotential { get; set; }
 
     /// <summary>这一局的作品（v0.19 评分拆解用；不进汇总）。</summary>
     [Newtonsoft.Json.JsonIgnore]
@@ -250,6 +264,120 @@ public static class BatchSimulation
     {
         AutoHire(state, null, RichTarget, 3000);
         new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 400 }.Apply(state);
+    }
+
+    // ---- v0.24.1 连做 6 部：成长与培养室（中等工作室起步，懂行企划 + 外包） ----
+
+    public static IReadOnlyList<BatchStrategy> GrowthStrategies { get; } = new[]
+    {
+        new BatchStrategy("grow-ojt", "中等工作室连做 6 部，只靠边干边学（不招人）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason) { Works = 6 },
+        new BatchStrategy("grow-room", "同上 + 培养室（建 300 万；最强原画当讲师；招 4 名看着有灵气的新人动画师进去练；人手够了少外包）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
+        {
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim),
+        },
+        new BatchStrategy("grow-room-solo", "同上，但培养室不派讲师（最强原画留在制作线上；学员练得没那么快、最多练到 60）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
+        {
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, lecturer: false), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim, lecturer: false),
+        },
+        new BatchStrategy("grow-mix", "买人 + 不派讲师的培养室（新卒进去练，现成的人直接上线）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
+        {
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, lecturer: false),
+            BetweenWorks = (s, sim, i) => { AutoHire(s, sim, BuyTarget(s), 1500); FillTrainingRoom(s, sim, lecturer: false); },
+        },
+        new BatchStrategy("grow-buy", "同上，但每部之间用赚的钱买现成的骨干 / 中坚（原画 2、动画 1；人手够了少外包）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
+        {
+            Works = 6, BetweenWorks = (s, sim, i) => AutoHire(s, sim, BuyTarget(s), 1500),
+        },
+    };
+
+    /// <summary>按一号团队的作画人数决定作画外包比例：中等工作室 4 人 = 60%，每多 1 人 −8%，最低 20%（画面外包照旧 50%）。</summary>
+    private static void OutsourceByHeadcount(GameState state, AnimeWork work)
+    {
+        int animators = state.Employees.FindAll(e => e.TeamId == Team.StartingTeamId && (e.JobId == "key-animator" || e.JobId == "inbetweener")).Count;
+        int share = Math.Max(200, 600 - Math.Max(0, animators - 4) * 60);
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = share }.Apply(state);
+        new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "visual", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);
+    }
+
+    /// <summary>grow-buy：在现有编制上原画 +2、动画 +1。</summary>
+    private static Dictionary<string, int> BuyTarget(GameState state)
+    {
+        int Count(string job) => state.Employees.FindAll(e => e.JobId == job && e.TeamId == Team.StartingTeamId).Count;
+        return new Dictionary<string, int> { ["key-animator"] = Count("key-animator") + 2, ["inbetweener"] = Count("inbetweener") + 1 };
+    }
+
+    private const string TrainingRoomName = "培养室";
+
+    /// <summary>grow-room：第 0 周建培养室并招人；之后每周看一眼（没学员了讲师回制作班）。</summary>
+    private static void RoomWeekly(GameState state, Simulation sim, AnimeWork work, bool lecturer = true)
+    {
+        Team? room = state.Teams.Find(t => GrowthSystem.IsTrainingRoom(state, t));
+        if (room is null && state.WeekIndex == 0)
+        {
+            sim.ApplyCommand(new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = TrainingRoomName, RoomCapacity = 5 });
+            FillTrainingRoom(state, sim, lecturer);
+            return;
+        }
+
+        // 新卒季（4 月第一周刷新后）再招一批。
+        if (room is not null && GameClock.GetDate(state.WeekIndex, state.StartYear) is { Month: 4, WeekOfMonth: 1 })
+        {
+            FillTrainingRoom(state, sim, lecturer);
+        }
+
+        if (room is not null && room.LeaderId > 0 && !state.Employees.Exists(e => e.TeamId == room.Id && e.Id != room.LeaderId))
+        {
+            sim.ApplyCommand(new MoveEmployeeToTeamCommand { EmployeeId = room.LeaderId, TeamId = Team.StartingTeamId });
+        }
+    }
+
+    /// <summary>招新人动画师进培养室（看暗示和印象挑，不看隐藏的天赋上限）；有学员就让一号团队最强的原画进去当讲师。</summary>
+    private static void FillTrainingRoom(GameState state, Simulation sim, bool lecturer = true)
+    {
+        Team? room = state.Teams.Find(t => GrowthSystem.IsTrainingRoom(state, t));
+        if (room is null)
+        {
+            return;
+        }
+
+        int Promise(TalentCandidate c) => (c.Hint == "这孩子手感不一样" ? 300 : c.Hint == "学东西很快" ? 200 : c.Hint.Length == 0 ? 100 : 0) + c.ShownMax;
+        var rookies = state.Candidates.FindAll(c => c.TierId == "rookie" && c.Employee.JobId == "inbetweener");
+        rookies.Sort((a, b) => Promise(b) != Promise(a) ? Promise(b).CompareTo(Promise(a)) : a.Id.CompareTo(b.Id));
+        foreach (TalentCandidate c in rookies)
+        {
+            if (state.CountMembers(room.Id) >= room.RoomCapacity - 1 || state.Funds < 2000
+                || state.CountMembers(Team.StartingTeamId) + state.CountMembers(room.Id) >= state.GetTeam(Team.StartingTeamId)!.RoomCapacity
+                || TalentSystem.ValidateHire(state, c.Id, room.Id, false) is not null)
+            {
+                continue;
+            }
+
+            sim.ApplyCommand(new HireCommand { CandidateId = c.Id, TeamId = room.Id });
+        }
+
+        if (lecturer && room.LeaderId == 0 && state.Employees.Exists(e => e.TeamId == room.Id))
+        {
+            Employee? best = null;
+            foreach (Employee e in state.Employees)
+            {
+                if (e.TeamId == Team.StartingTeamId && e.JobId == "key-animator" && TalentSystem.ValidateFire(state, e.Id) is null
+                    && (best is null || e.Skills.Animation > best.Skills.Animation))
+                {
+                    best = e;
+                }
+            }
+
+            if (best is not null)
+            {
+                sim.ApplyCommand(new MoveEmployeeToTeamCommand { EmployeeId = best.Id, TeamId = room.Id });
+                sim.ApplyCommand(new SetTeamLeaderCommand { TeamId = room.Id, EmployeeId = best.Id });
+            }
+        }
     }
 
     /// <summary>资金开局的目标编制（与老牌工作室 19 人同构）。</summary>
@@ -443,6 +571,17 @@ public static class BatchSimulation
         var sim = new Simulation(state);
         int drops = 0;
         long external = 0;
+        var evaluations = new List<int>();
+        for (int index = 0; index < Math.Max(1, strategy.Works); index++)
+        {
+        if (index > 0)
+        {
+            // v0.24.1 连做：上一部完结后立刻立下一部（同样的前置、同样的构成），中间调用 BetweenWorks（招人、培养）。
+            strategy.BetweenWorks?.Invoke(state, sim, index);
+            work = ScenarioSetup.CreateSeason(state, $"批量{index + 1}", state.WeekIndex + strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
+            strategy.Setup?.Invoke(state, work);
+        }
+
         for (int i = 0; i < MaxWeeks && !work.Evaluated; i++)
         {
             strategy.Weekly?.Invoke(state, sim, work);
@@ -478,6 +617,9 @@ public static class BatchSimulation
             }
         }
 
+        evaluations.Add(work.Evaluation);
+        }
+
         var run = new BatchRun
         {
             StrategyId = strategy.Id,
@@ -486,8 +628,12 @@ public static class BatchSimulation
             Evaluation = work.Evaluation,
             Cost = work.Cost,
             // v0.15：利润按工作室算——资金变化 + 尚未到账的完结收益。包括签约金、部门工资、外单收入这些不属于作品的收支。
-            Profit = state.Funds - startFunds + (work.CompletionRevenueTotal - work.CompletionRevenuePaid),
+            // v0.24.1 连做：加上所有作品还没到账的完结收益（不能只算最后一部，前作的分期可能还没收完）。
+            Profit = state.Funds - startFunds + UnpaidCompletion(state),
             ExternalIncome = external,
+            Evaluations = evaluations,
+            TopSkill = TopSkillOf(state),
+            OverPotential = state.Employees.FindAll(OverPotential).Count,
             Drops = drops,
             Weeks = state.WeekIndex,
             Incidents = state.IncidentLog.Count + state.PendingIncidents.Count,
@@ -512,6 +658,42 @@ public static class BatchSimulation
         }
 
         return run;
+    }
+
+    private static long UnpaidCompletion(GameState state)
+    {
+        long sum = 0;
+        foreach (AnimeWork w in state.Works)
+        {
+            sum += w.CompletionRevenueTotal - w.CompletionRevenuePaid;
+        }
+
+        return sum;
+    }
+
+    private static int TopSkillOf(GameState state)
+    {
+        int top = 0;
+        foreach (Employee e in state.Employees)
+        {
+            top = Math.Max(top, e.Skills.Top());
+        }
+
+        return top;
+    }
+
+    /// <summary>有没有哪一维技能超过天赋上限（成长的硬约束，任何时候都必须为 false）。</summary>
+    public static bool OverPotential(Employee e)
+    {
+        foreach (string dim in new[] { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion })
+        {
+            if (e.Skills.Get(dim) > e.Potential.Get(dim))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>种子 1..count。</summary>

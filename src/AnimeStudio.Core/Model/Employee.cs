@@ -89,4 +89,39 @@ public sealed class Employee
     /// <summary>入行年份（v0.24；0 = 不知道，旧档迁移补）。v0.24.1 衰退用。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int CareerStartYear { get; set; }
+
+    // ---- v0.24.1 成长（GrowthSystem），全部隐藏 ----
+
+    /// <summary>每维经验（攒够一档技能 +1）。</summary>
+    public SkillSet Experience { get; set; } = new();
+
+    public bool ShouldSerializeExperience() => Experience.Top() > 0;
+
+    /// <summary>上次定薪时的主技能（涨了 raiseGap 以上会要求加薪）。0 = 入职时补。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int SalarySkill { get; set; }
+
+    /// <summary>培养室：从哪个团队来（结业回去）、已经学了几周、入室时的技能（结业报告用）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int TrainingFrom { get; set; }
+
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int TrainingWeeks { get; set; }
+
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int TrainingStartSkill { get; set; }
+
+    /// <summary>进修累计周数与抵消衰退的次数。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int RefresherWeeks { get; set; }
+
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int DeclineShield { get; set; }
+
+    /// <summary>上次季度成长报告时的主技能（报告「作画 +2」用）、是否已经提示过瓶颈。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int ReportedSkill { get; set; }
+
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool PlateauNoted { get; set; }
 }

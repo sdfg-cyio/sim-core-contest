@@ -99,6 +99,11 @@ public static class EconomySystem
             }
 
             long pay = employee.WeeklySalary;
+            if (GrowthSystem.IsTrainee(state, employee))
+            {
+                pay = pay * balance.Talent.TrainingPay / 1000; // v0.24.1：培养室学员只发津贴
+            }
+
             if (IsWorkingOvertime(state, employee))
             {
                 pay = pay * balance.OvertimePayMultiplier / 1000;

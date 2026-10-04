@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 19;
+    public const int CurrentVersion = 20;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -90,6 +90,9 @@ public static class SnapshotMigrations
                     break;
                 case 18:
                     MigrateV18ToV19(snapshot);
+                    break;
+                case 19:
+                    MigrateV19ToV20(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -508,6 +511,33 @@ public static class SnapshotMigrations
 
         snapshot.SchemaVersion = 19;
     }
+
+    /// <summary>
+    /// v19（v0.24）→ v20（v0.24.1 成长）：经验从 0 攒；定薪技能 = 当前主技能（读档不会立刻全员要求加薪）；
+    /// 没有培养室、没有进修记录。员工主维度按职种的第一道工序 / jobs.json dimension（迁移里写死映射，不读配置）。
+    /// </summary>
+    private static void MigrateV19ToV20(GameSnapshot snapshot)
+    {
+        foreach (Employee e in snapshot.Employees)
+        {
+            if (e.SalarySkill <= 0)
+            {
+                e.SalarySkill = e.Skills.Get(V19MainDimension(e.JobId));
+            }
+        }
+
+        snapshot.SchemaVersion = 20;
+    }
+
+    private static string V19MainDimension(string jobId) => jobId switch
+    {
+        "screenwriter" => Data.Dimensions.Script,
+        "director" or "producer" => Data.Dimensions.Direction,
+        "artist" or "finisher" or "cg-artist" => Data.Dimensions.Visual,
+        "sound-engineer" => Data.Dimensions.Sound,
+        "promoter" => Data.Dimensions.Promotion,
+        _ => Data.Dimensions.Animation,
+    };
 
     private static void MigrateV14ToV15(GameSnapshot snapshot)
     {

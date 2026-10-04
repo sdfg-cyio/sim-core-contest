@@ -145,6 +145,9 @@ public sealed class GameState
     /// <summary>本周外包费（v0.13，流水线结算时累加，EconomySystem.RunWeek 汇报后清零）。不进快照：每周内产生、当周清空。</summary>
     public long WeekOutsourceSpend { get; internal set; }
 
+    /// <summary>本周谁在哪一维干了活（v0.24.1，流水线写、GrowthSystem 同周读）。不进快照：每周开头清空。</summary>
+    public HashSet<(int EmployeeId, string Dimension)> WeekWork { get; } = new();
+
     /// <summary>命令日志（含周序号），调试回放用。不进快照。</summary>
     public List<CommandLogEntry> CommandLog { get; } = new();
 
@@ -208,6 +211,11 @@ public sealed class GameState
         if (employee.CareerStartYear <= 0)
         {
             employee.CareerStartYear = EraSystem.Year(this) - 5;
+        }
+
+        if (employee.SalarySkill <= 0)
+        {
+            employee.SalarySkill = employee.Skills.Get(TalentSystem.MainDimension(this, employee.JobId)); // v0.24.1：涨了 raiseGap 会要求加薪
         }
 
         // v0.15：明星特质与签约金（普通员工两者都没有，行为与 v0.14 相同）。

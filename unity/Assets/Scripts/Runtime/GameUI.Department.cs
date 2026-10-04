@@ -39,7 +39,8 @@ namespace AnimeStudio.Unity
             {
                 string id = def.Id;
                 string name = def.Name;
-                row.Add(Button($"+ {name}", () =>
+                long cost = EraSystem.Cost(s, def.BuildCost);
+                row.Add(Button(cost > 0 ? $"+ {name}（{cost} 万）" : $"+ {name}", () =>
                 {
                     _session.Apply(new CreateDepartmentCommand { DepartmentTypeId = id, TeamName = RenameTeamCommand.NextFreeName(s, name), RoomCapacity = 6 });
                     Refresh();
@@ -58,8 +59,66 @@ namespace AnimeStudio.Unity
             return page;
         }
 
+        private static readonly string[] CourseOptions =
+            { Dimensions.Animation, Dimensions.Direction, Dimensions.Script, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion, GrowthSystem.Refresher };
+
+        /// <summary>
+        /// 培养室（v0.24.1）：课程方向、讲师（= 班长）、学员进度。学员不干活、只发一半工资，12 周结业回原团队。
+        /// 能练到多少不显示（天赋上限隐藏），结业时只报「作画 41 → 52」。
+        /// </summary>
+        private VisualElement BuildTrainingPanel(GameState s, Team team)
+        {
+            TalentBalanceDef t = s.Data.Balance.Talent;
+            List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
+            VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人");
+            panel.Add(RenameRow(team));
+            int index = System.Math.Max(0, System.Array.IndexOf(CourseOptions, team.Course));
+            int tid = team.Id;
+            panel.Add(Dropdown("课程", CourseOptions.Select(TalentSystem.DimensionName).ToList(), index, k =>
+            {
+                _session.Apply(new SetCourseCommand { TeamId = tid, Course = CourseOptions[k] });
+                Refresh();
+            }));
+
+            Employee? lecturer = s.Employees.Find(e => e.Id == team.LeaderId && e.TeamId == team.Id);
+            string course = team.Course ?? Dimensions.Animation;
+            if (course == GrowthSystem.Refresher)
+            {
+                panel.Add(Label($"进修：入行 {t.RefresherYears} 年以上的老手每进修 {t.RefresherWeeks} 周，抵消一年「手生」。不涨技能。", "dim", "small", "wrap-text"));
+            }
+            else if (lecturer != null)
+            {
+                panel.Add(Label($"讲师：{lecturer.Name}（{TalentSystem.DimensionName(course)} {lecturer.Skills.Get(course)}）· 学员最多练到 {System.Math.Min(lecturer.Skills.Get(course) - 5, t.GrowthCap)}，讲师越强学得越快。讲师这段时间也不参加制作。",
+                    "dim", "small", "wrap-text"));
+            }
+            else
+            {
+                panel.Add(Label($"没有讲师：学员自己练，最多练到 {t.TrainingSoloCap}。在「团队」页把一个老手调进来、设为班长，就是讲师。", "dim", "small", "wrap-text"));
+            }
+
+            foreach (Employee e in members.Where(e => e.Id != team.LeaderId))
+            {
+                string skill = course == GrowthSystem.Refresher ? $"入行 {GrowthSystem.CareerYears(s, e)} 年" : $"{TalentSystem.DimensionName(course)} {e.TrainingStartSkill} → {e.Skills.Get(course)}";
+                panel.Add(Label($"· {e.Name}（{s.Data.GetJob(e.JobId)?.Name}）{skill} · 第 {e.TrainingWeeks}/{t.TrainingWeeks} 周", "small"));
+            }
+
+            if (members.Count == 0)
+            {
+                panel.Add(Label("还没有学员。在「团队」页把人调进来，或在「人才市场」直接招进培养室。", "dim"));
+            }
+
+            panel.Add(Label($"学员不做本社作品、工资只发 {t.TrainingPay / 10}%，{t.TrainingWeeks} 周后结业回原来的团队（忠诚 +）。练出来的人会要求加薪。" +
+                $"培养最多练到 {t.GrowthCap}：再往上只能靠做出好作品。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
         private VisualElement BuildDepartmentPanel(GameState s, Team team)
         {
+            if (GrowthSystem.IsTrainingRoom(s, team))
+            {
+                return BuildTrainingPanel(s, team);
+            }
+
             DepartmentDef? def = s.Data.GetDepartment(team.DepartmentTypeId!);
             List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
             int free = DepartmentSystem.FreeMembers(s, team).Count;

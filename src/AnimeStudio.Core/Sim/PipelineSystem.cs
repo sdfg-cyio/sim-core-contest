@@ -54,6 +54,7 @@ public sealed class PipelineSystem
 
     public void RunWeek()
     {
+        _state.WeekWork.Clear();
         var worked = new Dictionary<int, bool>(); // employeeId → 本周是否加班工作
 
         // 周初完成集：本周开工资格以此判定（取消同周串联的关键）。
@@ -265,6 +266,7 @@ public sealed class PipelineSystem
 
                 d.Process.WorkloadDone += alloc;
                 AddContribution(d.Process, employee.Id, alloc);
+                _state.WeekWork.Add((employee.Id, def.SkillDimension)); // v0.24.1：边干边学（GrowthSystem 读）
                 allocated[d.Episode] += alloc;
                 remaining -= alloc;
                 worked[employee.Id] = overtime;

@@ -239,7 +239,7 @@ public class IncidentTests
     {
         GameData data = TestEnv.LoadRealData();
 
-        Assert.Equal(11, data.Incidents.Count);
+        Assert.Equal(12, data.Incidents.Count); // v0.24.1：+「练出来了，要加薪」
         foreach (IncidentDef def in data.Incidents)
         {
             Assert.Contains(def.Choices, c => c.Id == def.Default);

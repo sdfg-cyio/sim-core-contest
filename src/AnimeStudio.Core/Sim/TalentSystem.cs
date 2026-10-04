@@ -189,6 +189,12 @@ public static class TalentSystem
 
         int year = EraSystem.Year(state);
         e.CareerStartYear = year - Math.Max(0, (skill - 25) / 5 + rng.Next(0, 3));
+
+        // v0.24.1：骨干以上有一部分会带新人（当班长时，组员成长更快）。
+        if (!tier.RollPotential && rng.ChancePermille(talent.MentorTraitPermille) && state.Data.GetTrait(talent.MentorTrait) is not null)
+        {
+            e.Traits.Add(talent.MentorTrait);
+        }
         if (e.Famous && talent.CreditTitles.Count > 0)
         {
             e.Credits.Add($"《{rng.Pick(talent.CreditTitles)}》{CreditRole(jobId)}");
@@ -222,6 +228,19 @@ public static class TalentSystem
 
     private static readonly string[] AllDimensions =
         { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion };
+
+    /// <summary>技能维度的显示名。</summary>
+    public static string DimensionName(string dim) => dim switch
+    {
+        Dimensions.Script => "剧本",
+        Dimensions.Direction => "演出",
+        Dimensions.Animation => "作画",
+        Dimensions.Visual => "画面",
+        Dimensions.Sound => "声音",
+        Dimensions.Promotion => "宣传",
+        GrowthSystem.Refresher => "进修",
+        _ => dim,
+    };
 
     private static int RollPotential(TalentBalanceDef talent, Rng rng)
     {
@@ -466,12 +485,10 @@ public static class TalentSystem
             return gap == 1 ? "对你们没兴趣（名气差一档：可以开 2 倍价钱试试）。" : "对你们没兴趣（工作室名气不够）。";
         }
 
-        Employee probe = Clone(c.Employee);
-        probe.WeeklySalary = OfferSalary(state, c, premium);
-        int fee = TraitSystem.SigningFee(state, probe);
+        int fee = SigningFee(state, c, premium);
         if (fee > 0 && state.Funds < fee)
         {
-            return $"签约金 {fee} 万，资金不够。";
+            return $"签约金 / 入职费 {fee} 万，资金不够。";
         }
 
         return null;
@@ -483,7 +500,14 @@ public static class TalentSystem
         Employee probe = Clone(c.Employee);
         probe.WeeklySalary = OfferSalary(state, c, premium);
         TraitSystem.AssignOnHire(state, probe);
-        return TraitSystem.SigningFee(state, probe);
+        return TraitSystem.SigningFee(state, probe) + RecruitFee(state, c, premium);
+    }
+
+    /// <summary>中介 / 入职费（v0.24.1）：周薪 × 档位的 recruitFeeWeeks（新卒 0）。</summary>
+    public static int RecruitFee(GameState state, TalentCandidate c, bool premium)
+    {
+        TalentTierDef? tier = state.Data.Balance.Talent.Tiers.Find(t => t.Id == c.TierId);
+        return tier is null ? 0 : OfferSalary(state, c, premium) * tier.RecruitFeeWeeks;
     }
 
     public static Employee Hire(GameState state, int candidateId, int teamId, bool premium)
@@ -505,7 +529,10 @@ public static class TalentSystem
         e.Id = nextId;
         e.TeamId = teamId;
         e.WeeklySalary = OfferSalary(state, c, premium);
+        state.Funds -= RecruitFee(state, c, premium); // v0.24.1：中介 / 入职费（签约金在 AddEmployee 里扣）
         state.AddEmployee(e);
+        // v0.24.1：直接招进培养室 = 先培养，结业去第一个制作班。
+        GrowthSystem.OnMoved(state, e, state.Teams.Find(t => !t.IsDepartment)?.Id ?? Team.NoTeam);
         state.Candidates.Remove(c);
         state.PendingEvents.Add(new EmployeeHiredEvent(state.WeekIndex, e.Id, e.Name, e.WeeklySalary));
         return e;

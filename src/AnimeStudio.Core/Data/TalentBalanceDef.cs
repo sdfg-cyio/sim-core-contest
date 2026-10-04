@@ -91,6 +91,71 @@ public sealed class TalentBalanceDef
 
     public List<string> ReputationNames { get; set; } = new() { "无人知晓", "小有名气", "业界知名", "一线", "顶级" };
 
+    // ---- v0.24.1 成长与培养室（GrowthSystem）。growthExp ≤ 0 = 不成长 ----
+
+    /// <summary>本周在某一维干了活（工序 / 工程包）→ 这一维经验 +growthExp × 带教倍率‰。</summary>
+    public int GrowthExp { get; set; }
+
+    public bool GrowthEnabled => GrowthExp > 0;
+
+    /// <summary>制作班有作品在做、本周轮不到自己工序的人：经验 × idleExp‰（在现场看着也学一点）。</summary>
+    public int IdleExp { get; set; } = 400;
+
+    /// <summary>技能 +1 需要的经验（按当前技能插值）。</summary>
+    public List<CurvePoint> GrowthCost { get; set; } = new();
+
+    /// <summary>离天赋上限 ≤ nearCapGap 时，所需经验 × nearCapFactor‰（越接近越慢）。</summary>
+    public int NearCapGap { get; set; } = 3;
+
+    public int NearCapFactor { get; set; } = 2000;
+
+    /// <summary>边干边学和培养室都只能练到这里；再往上只靠好作品（每部 +workBonus，评价 ≥ workBonusEvaluation）。</summary>
+    public int GrowthCap { get; set; } = 70;
+
+    public int WorkBonus { get; set; } = 1;
+
+    public int WorkBonusEvaluation { get; set; } = 60;
+
+    /// <summary>带教：同队有这一维比自己高 mentorGap 以上的人 → × mentorFactor‰；班长带「带新人」特质 → × mentorTraitFactor‰。</summary>
+    public int MentorGap { get; set; } = 10;
+
+    public int MentorFactor { get; set; } = 1300;
+
+    public int MentorTraitFactor { get; set; } = 1600;
+
+    public string MentorTrait { get; set; } = "mentor";
+
+    /// <summary>骨干以上候选人带「带新人」特质的概率‰。</summary>
+    public int MentorTraitPermille { get; set; } = 150;
+
+    /// <summary>（v0.24.1）培养室：没有讲师 × trainingBase‰、最多练到 trainingSoloCap；有讲师 × (trainingBase + (讲师技能 − 50) × trainingPerSkill)‰、最多练到 min(讲师 − 5, growthCap)。</summary>
+    public int TrainingBase { get; set; } = 1500;
+
+    public int TrainingPerSkill { get; set; } = 50;
+
+    public int TrainingSoloCap { get; set; } = 60;
+
+    public int TrainingWeeks { get; set; } = 12;
+
+    /// <summary>培养室里只发津贴：工资 × trainingPay‰（不干活；讲师照常发）。</summary>
+    public int TrainingPay { get; set; } = 1000;
+
+    /// <summary>培养室结业：忠诚 +（在一个地方被带出来的人更有归属感）。</summary>
+    public int TrainingLoyalty { get; set; } = 100;
+
+    /// <summary>衰退：入行满 declineYears 年后每年第一周所有维度 −1（上限也 −1）。进修：入行满 refresherYears 年可以进修，每 refresherWeeks 周抵消 1 年。</summary>
+    public int DeclineYears { get; set; } = 15;
+
+    public int RefresherYears { get; set; } = 10;
+
+    public int RefresherWeeks { get; set; } = 8;
+
+    /// <summary>主技能比上次定薪时高 raiseGap 以上 → 要求加薪（事件 skillGrowth）。</summary>
+    public int RaiseGap { get; set; } = 5;
+
+    /// <summary>转职：职种 → 可转去的职种与门槛（目标职种主维度 ≥ min）。</summary>
+    public List<JobChangeDef> JobChanges { get; set; } = new();
+
     // ---- 承接外包（グロス請け，制作班接别家的话） ----
 
     /// <summary>每周生成外单的概率‰（名气每档 +contractChancePerRep）；同时最多 contractMax 张。</summary>
@@ -128,6 +193,17 @@ public sealed class TalentBalanceDef
     public List<string> ContractClients { get; set; } = new();
 }
 
+/// <summary>一条转职路线（v0.24.1）。</summary>
+public sealed class JobChangeDef
+{
+    public string From { get; set; } = string.Empty;
+
+    public string To { get; set; } = string.Empty;
+
+    /// <summary>目标职种主维度的技能门槛。</summary>
+    public int Min { get; set; }
+}
+
 /// <summary>一档候选人。</summary>
 public sealed class TalentTierDef
 {
@@ -162,6 +238,9 @@ public sealed class TalentTierDef
     public int StabilityMin { get; set; } = 400;
 
     public int StabilityMax { get; set; } = 600;
+
+    /// <summary>中介 / 入职费（v0.24.1）：周薪 × recruitFeeWeeks，招进来时一次付清（新卒 0）。</summary>
+    public int RecruitFeeWeeks { get; set; }
 
     /// <summary>挂牌周数（0 = 挂到下次刷新）。</summary>
     public int ListedWeeks { get; set; }

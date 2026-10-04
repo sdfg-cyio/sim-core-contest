@@ -120,6 +120,18 @@ public static class EventText
                 return Line(MessageLevel.Good, $"{hired.Name} 入职（{hired.Salary}万/周）");
             case EmployeeFiredEvent fired:
                 return Line(MessageLevel.Warning, $"解雇了 {fired.Name}（遣散费 {fired.Severance}万），同组士气下降");
+            // v0.24.1 成长
+            case TrainingFinishedEvent trained:
+                return Line(MessageLevel.Good, trained.Course == Sim.GrowthSystem.Refresher
+                    ? $"【培养室】{trained.Name} 进修结业" + (trained.Unassigned ? "（原团队满了，先待命）" : "")
+                    : $"【培养室】{trained.Name} 结业：{Sim.TalentSystem.DimensionName(trained.Course)} {trained.Before} → {trained.After}" + (trained.Unassigned ? "（原团队满了，先待命）" : ""));
+            case GrowthNoteEvent note:
+                return note.Kind switch
+                {
+                    GrowthNoteEvent.Grew => Line(MessageLevel.Good, $"【成长】{note.Name} {Sim.TalentSystem.DimensionName(note.Dimension)} +{note.Delta}"),
+                    GrowthNoteEvent.Plateau => Line(MessageLevel.Info, $"【成长】{note.Name}：最近好像遇到瓶颈了"),
+                    _ => Line(MessageLevel.Warning, $"【成长】{note.Name}：新软件用不惯，手有点生了"),
+                };
             case ContractCompletedEvent done:
                 return Line(done.Power >= 900 ? MessageLevel.Good : done.Power < 650 ? MessageLevel.Warning : MessageLevel.Info,
                     $"【外单】交付「{done.Client}」的整话外包 +{done.Pay}万" + (done.Power < 650 ? "（质量不行，只拿一半，口碑下降）" : done.Power >= 900 ? "（对方很满意）" : ""));

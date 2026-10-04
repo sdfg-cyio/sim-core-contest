@@ -94,7 +94,11 @@ namespace AnimeStudio.Unity
                 row.Add(Cell((e.Morale / 10).ToString(), 50, e.Morale < 300 ? "bad" : ""));
                 row.Add(Cell((e.Loyalty / 10).ToString(), 50, e.Loyalty < 300 ? "bad" : ""));
                 row.Add(Cell(e.WeeklySalary + "万", 54));
-                row.Add(Cell(e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周" : string.Join(" ", e.Traits.Select(t => s.Data.GetTrait(t)?.Name ?? t)), 120, "left", "small"));
+                string status = e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周"
+                    : TalentSystem.IsOnContract(s, e.Id) ? "外单中"
+                    : GrowthSystem.IsTrainee(s, e) ? $"培养中 {e.TrainingWeeks}/{s.Data.Balance.Talent.TrainingWeeks}周"
+                    : string.Join(" ", e.Traits.Select(t => s.Data.GetTrait(t)?.Name ?? t));
+                row.Add(Cell(status, 120, "left", "small"));
                 int id = e.Id;
 
                 // 加班只在看板按工序开；这里只显示状态。事件会单独让某人加班（如「全队开始加班」），那种可以在这里停掉。
@@ -137,6 +141,21 @@ namespace AnimeStudio.Unity
                 move.style.width = 150;
                 move.AddToClassList("move");
                 row.Add(move);
+
+                // v0.24.1：转职（技能够了才亮）。
+                foreach (JobChangeDef route in GrowthSystem.RoutesFrom(s, e))
+                {
+                    string to = route.To;
+                    string? invalid = GrowthSystem.ValidateJobChange(s, id, to);
+                    if (invalid != null && invalid.Contains("还不到"))
+                    {
+                        continue; // 还没到门槛的路线不显示，免得一排灰按钮
+                    }
+
+                    Button change = Button($"转{s.Data.GetJob(to)?.Name}", () => { _session.Apply(new ChangeJobCommand { EmployeeId = id, JobId = to }); Refresh(); });
+                    change.SetEnabled(invalid == null);
+                    row.Add(change);
+                }
 
                 // v0.24：解雇（遣散费 = 几周工资，同组士气下降）。
                 Button fire = Button("解雇", () => { _session.Apply(new FireCommand { EmployeeId = id }); Refresh(); });

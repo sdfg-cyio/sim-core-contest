@@ -50,6 +50,13 @@ namespace AnimeStudio.Unity
             Click("招聘", enabledOnly: true);
             Check(_session.State.Employees.Count == 22, "人才市场：招聘一名候选人");
 
+            // v0.24.1 培养室：在专业部门页建，带课程选择。
+            Click("专业部门");
+            long fundsBefore = _session.State.Funds;
+            Click("+ 培养室", prefix: true);
+            Check(_session.State.Teams.Exists(t => GrowthSystem.IsTrainingRoom(_session.State, t)) && _session.State.Funds < fundsBefore
+                && Find<DropdownField>(d => d.label == "课程") != null, "培养室：建造（花建造费）并显示课程选择（v0.24.1）");
+
             Click("企划");
             Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");
             Click("详细试跑");

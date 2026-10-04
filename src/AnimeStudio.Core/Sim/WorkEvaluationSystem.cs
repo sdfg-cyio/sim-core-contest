@@ -62,6 +62,7 @@ public static class WorkEvaluationSystem
         EconomySystem.OnWorkEvaluated(state, work);
         IpSystem.OnWorkEvaluated(state, work); // v0.21：核心粉丝并入 IP（读 EconomySystem 刚算好的 CoreFans）
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
+        GrowthSystem.OnWorkEvaluated(state, work); // v0.24.1：70 分以上只靠好作品成长
     }
 
     /// <summary>

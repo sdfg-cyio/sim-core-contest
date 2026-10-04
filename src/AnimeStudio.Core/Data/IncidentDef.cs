@@ -102,10 +102,13 @@ public static class IncidentTriggers
     /// <summary>播出类（v0.10）：本周播出后，本作最近 weeks 话正片总质量都 ≥ threshold。对象：作品。追溯码 staffing。</summary>
     public const string AiredStreak = "airedStreak";
 
+    /// <summary>成长类（v0.24.1）：员工主技能比上次定薪时高 talent.raiseGap 以上（练出来了，要加薪）。对象：员工（Id 小者优先）。追溯码 staffing。</summary>
+    public const string SkillGrowth = "skillGrowth";
+
     public static readonly IReadOnlyList<string> All = new[]
     {
         FatigueStreak, DeadlineRisk, SoloProcess, LowProcessQuality, LowLoyalty, LowMoralePair, FanDemand, WorkAcclaim,
-        AiredBreakdown, AiredStreak,
+        AiredBreakdown, AiredStreak, SkillGrowth,
     };
 
     /// <summary>该触发类型下效果可用的目标。</summary>
@@ -117,7 +120,7 @@ public static class IncidentTriggers
         SoloProcess => new[] { "employee", "process", "team" },
         LowProcessQuality => new[] { "process", "team" },
         FanDemand => new[] { "episode", "character", "team" },
-        WorkAcclaim => new[] { "employee", "team" },
+        WorkAcclaim or SkillGrowth => new[] { "employee", "team" },
         AiredBreakdown or AiredStreak => new[] { "work", "team" },
         _ => new string[0],
     };

@@ -70,6 +70,29 @@ public class BatchTests
         Assert.True(Of("rich-hire").Average(r => r.Evaluation) < Of("allstar").Average(r => r.Evaluation) - 15, "名气 0 凑不出全明星");
     }
 
+    private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 10, BatchSimulation.GrowthStrategies));
+
+    private static List<BatchRun> Grow(string id) => GrowthRuns.Value.FindAll(r => r.StrategyId == id);
+
+    /// <summary>
+    /// v0.24.1 连做 6 部（10 种子）：谁都不超过天赋上限；光靠培养练不出 85 以上；
+    /// 只靠边干边学也会慢慢变好；买人评价最高；培养比买人便宜（花得少）但比不上买人——培养是「没钱、招不到人」时的路。
+    /// </summary>
+    [Fact]
+    public void Anchor_Growth_OverSixWorks()
+    {
+        Assert.All(GrowthRuns.Value, r => Assert.True(r.Completed && r.Evaluations.Count == 6, $"{r.StrategyId} 种子 {r.Seed}"));
+        Assert.All(GrowthRuns.Value, r => Assert.Equal(0, r.OverPotential));
+        Assert.All(Grow("grow-ojt").Concat(Grow("grow-room")).Concat(Grow("grow-room-solo")), r => Assert.True(r.TopSkill < 85, $"{r.StrategyId} 练出了 {r.TopSkill}"));
+
+        double Last(string id) => Grow(id).Average(r => r.Evaluations[5]);
+        double First(string id) => Grow(id).Average(r => r.Evaluations[0]);
+        Assert.True(Last("grow-ojt") > First("grow-ojt") + 4, "边干边学：6 部之后明显变好");
+        Assert.True(Last("grow-room-solo") > Last("grow-ojt"), "培养室：评价高过只靠边干边学");
+        Assert.True(Last("grow-buy") > Last("grow-room-solo"), "买现成的人评价最高");
+        Assert.True(Grow("grow-buy").Average(r => r.Headcount) > Grow("grow-room-solo").Average(r => r.Headcount));
+    }
+
     /// <summary>v0.13：小作坊（6 人）靠外包能做完一季、利润远好于不外包；不外包做不完、全部亏损（v0.19 临时经济下小作坊 ≈ D～C）。</summary>
     [Fact]
     public void Anchor_TinyStudio_NeedsOutsourcing()

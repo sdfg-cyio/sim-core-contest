@@ -244,9 +244,44 @@ public sealed class CreateDepartmentCommand : Command
     {
         Data.DepartmentDef def = state.Data.GetDepartment(DepartmentTypeId)
             ?? throw new ArgumentException($"部门类型不存在：{DepartmentTypeId}");
+        long cost = EraSystem.Cost(state, def.BuildCost); // v0.24.1：培养室要建造费
+        if (cost > 0 && state.Funds < cost)
+        {
+            throw new ArgumentException($"建{def.Name}要 {cost} 万，资金不够。");
+        }
+
         Team team = state.AddTeam(TeamName, RoomCapacity);
         team.DepartmentTypeId = def.Id;
+        state.Funds -= cost;
+        if (def.Training)
+        {
+            team.Course = def.SkillDimension;
+        }
     }
+}
+
+/// <summary>培养室的课程方向（v0.24.1）：技能维度，或 "refresher"（进修，给老员工抵消衰退）。</summary>
+public sealed class SetCourseCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public string Course { get; set; } = string.Empty;
+
+    public override string Name => "set-course";
+
+    public override void Apply(GameState state) => GrowthSystem.SetCourse(state, TeamId, Course);
+}
+
+/// <summary>转职（v0.24.1）：目标职种主维度技能达到门槛。工资按新职种重定（不降）。</summary>
+public sealed class ChangeJobCommand : Command
+{
+    public int EmployeeId { get; set; }
+
+    public string JobId { get; set; } = string.Empty;
+
+    public override string Name => "change-job";
+
+    public override void Apply(GameState state) => GrowthSystem.ChangeJob(state, EmployeeId, JobId);
 }
 
 /// <summary>团队 / 部门改名（v0.18）：名字去首尾空白后不能为空，不能与其他团队同名。</summary>
@@ -437,7 +472,9 @@ public sealed class MoveEmployeeToTeamCommand : Command
             source.LeaderId = 0;
         }
 
+        int from = employee.TeamId;
         employee.TeamId = TeamId;
+        GrowthSystem.OnMoved(state, employee, from); // v0.24.1：进 / 出培养室
     }
 }
 

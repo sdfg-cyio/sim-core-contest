@@ -629,6 +629,11 @@ internal static class Program
             return 1;
         }
 
+        if (options.ContainsKey("growth"))
+        {
+            return RunGrowthBatch(loadResult.Data!, seeds);
+        }
+
         List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
         if (options.TryGetValue("only", out string? only) && !string.IsNullOrWhiteSpace(only))
         {
@@ -701,6 +706,25 @@ internal static class Program
 
         Console.WriteLine();
         Console.WriteLine(dominant.Count == 0 ? "万能解检查：没有一种做法压倒所有其他做法。" : $"⚠ 万能解：{string.Join("、", dominant)} 压倒了所有其他做法。");
+        return 0;
+    }
+
+    /// <summary>batch --growth（v0.24.1）：连做 6 部的成长做法，打印每部评价、全程利润、最终最高技能。</summary>
+    private static int RunGrowthBatch(GameData data, int seeds)
+    {
+        List<BatchRun> runs = BatchSimulation.RunAll(data, seeds, BatchSimulation.GrowthStrategies);
+        Console.WriteLine($"=== 连做多部：{BatchSimulation.GrowthStrategies.Count} 种做法 × {seeds} 个种子 ===");
+        Console.WriteLine($"{"做法",-10}{"人数",5}{"第1部",7}{"第2部",7}{"最后",7}{"全程利润(万) 均/低/高",24}{"盈利率",7}{"周数",6}{"最高技能",8}{"超上限",7}");
+        foreach (BatchStrategy strategy in BatchSimulation.GrowthStrategies)
+        {
+            List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            string Eval(int i) => r.Average(x => x.Evaluations[i < 0 ? x.Evaluations.Count - 1 : Math.Min(i, x.Evaluations.Count - 1)]).ToString("F1");
+            Console.WriteLine($"{strategy.Id,-10}{r.Average(x => x.Headcount),5:F0}{Eval(0),7}{Eval(1),7}{Eval(-1),7}" +
+                $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",24}" +
+                $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%{r.Average(x => x.Weeks),6:F0}{r.Max(x => x.TopSkill),8}{r.Sum(x => x.OverPotential),7}" +
+                (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
+        }
+
         return 0;
     }
 

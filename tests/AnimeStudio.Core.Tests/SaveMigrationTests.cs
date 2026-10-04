@@ -338,6 +338,37 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV20_Loads_WithTrainingRoom_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v20.json");
+        Assert.Equal(20, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Contains(snapshot.Teams, t => t.DepartmentTypeId == "core:training-room" && t.Course == Dimensions.Animation);
+        Assert.Contains(snapshot.Employees, e => e.Experience.Top() > 0);
+        Assert.All(snapshot.Employees, e => Assert.True(e.SalarySkill > 0 || e.Skills.Top() == 0));
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v19 → v20：定薪技能 = 当前主技能（读档不会立刻全员要求加薪），经验从 0 攒。</summary>
+    [Fact]
+    public void V19Fixture_GetsSalarySkill_NoInstantRaiseDemands()
+    {
+        GameSnapshot snapshot = LoadFixture("v19.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.All(snapshot.Employees, e => Assert.True(e.SalarySkill > 0));
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        try
+        {
+            new Simulation(state).AdvanceWeek();
+        }
+        catch (InvalidOperationException) when (state.PendingDecisions.Count > 0)
+        {
+        }
+
+        Assert.DoesNotContain(state.PendingIncidents, p => p.IncidentId == "core:growth_raise");
+    }
+
     /// <summary>v18 → v19：旧员工天赋上限 = 当前 + 5（不会凭空冒出天才）、明星 = 知名；读档后推进一周人才市场就刷新。</summary>
     [Fact]
     public void V18Fixture_GetsPotential_AndMarketOpensOnNextWeek()
@@ -570,6 +601,12 @@ public class SaveMigrationTests
         state.ContractOffers.Add(new ContractOffer { Id = state.NextContractId++, Client = "fixture 社", Staff = 2, Weeks = 30, Pay = 300, ExpiresWeek = 40 });
         new AcceptContractCommand { OfferId = state.ContractOffers[0].Id, TeamId = 1 }.Apply(state);
         state.ContractStanding = 50;
+
+        // v20 起：fixture 带培养室（课程、讲师、学员）、经验与定薪技能。
+        new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = "培养室", RoomCapacity = 4 }.Apply(state);
+        Team fixtureRoom = state.Teams[state.Teams.Count - 1];
+        Employee fixtureTrainee = state.Employees.First(e => e.JobId == "inbetweener" && e.TeamId == 1);
+        new MoveEmployeeToTeamCommand { EmployeeId = fixtureTrainee.Id, TeamId = fixtureRoom.Id }.Apply(state);
         var sim = new Simulation(state);
         while (state.WeekIndex < 20)
         {
