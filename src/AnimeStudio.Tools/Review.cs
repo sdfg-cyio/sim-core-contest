@@ -33,6 +33,20 @@ internal static partial class Program
     {
         Dictionary<string, string> options = ParseArgs(args);
         string dataDir = options.TryGetValue("data", out string? d) && d.Length > 0 ? d : "data";
+        string source = Path.GetFullPath(dataDir);
+        // --branch：审阅「合入后的样子」= 当前 data/ + 该分支自分叉以来改过的 data 文件（三点 diff），
+        // 不会把分支上过时的其他文件（比如旧的 balance.json）带进来。
+        if (options.TryGetValue("branch", out string? branch) && branch.Length > 0)
+        {
+            string? merged = OverlayBranch(dataDir, branch, out string changed);
+            if (merged is null)
+            {
+                return 1;
+            }
+
+            source = $"main 的 data/ + 分支 {branch} 改动的 {changed}";
+            dataDir = merged;
+        }
         string outPath = options.TryGetValue("out", out string? o) && o.Length > 0 ? o : "弹幕审阅.html";
         int works = options.TryGetValue("works", out string? w) && int.TryParse(w, out int wv) ? Math.Clamp(wv, 1, 40) : 8;
         ulong seed = options.TryGetValue("seed", out string? s) && ulong.TryParse(s, out ulong sv) ? sv : 20260926UL;
@@ -70,7 +84,7 @@ internal static partial class Program
         int variantTotal = data.CommentTemplates.Sum(t => data.Text.GetList($"template.{t.Id}").Count);
         int newTemplates = baseTemplates.Count == 0 ? 0 : data.CommentTemplates.Count(t => !baseTemplates.Contains(t.Id));
         html.Append(ReviewHead());
-        html.Append($"<h1>弹幕 / 评论审阅</h1><p class=dim>数据：{E(Path.GetFullPath(dataDir))}　生成于 {DateTime.Now:yyyy-MM-dd HH:mm}<br>");
+        html.Append($"<h1>弹幕 / 评论审阅</h1><p class=dim>数据：{E(source)}　生成于 {DateTime.Now:yyyy-MM-dd HH:mm}<br>");
         html.Append($"模板 {data.CommentTemplates.Count} 个（新增 {newTemplates}），句子 {variantTotal} 句；题材 {data.Elements.Count} 个。");
         html.Append("<br>页面上的弹幕是游戏用同一套生成器实际抽出来的；鼠标悬停可以看到它来自哪个模板。</p>");
         html.Append("<p><input id=q placeholder=\"搜索句子或模板 id…\" oninput=\"filter(this.value)\"></p>");
@@ -81,7 +95,9 @@ internal static partial class Program
         for (int i = 0; i < cases.Count; i++)
         {
             // 每部换一个种子，免得样片之间角色名、名场面都一样
-            html.Append(ReviewWork(data, seed + (ulong)i, cases[i].Elements, cases[i].Min, cases[i].Label));
+            // 年代轮换 1996 / 2008 / 2019：带 years 的句子只在对应年代出现
+            int year = ReviewYears[i % ReviewYears.Length];
+            html.Append(ReviewWork(data, seed + (ulong)i, year, cases[i].Elements, cases[i].Min, cases[i].Label));
         }
 
         // —— 2. 模板库 ——
@@ -98,7 +114,7 @@ internal static partial class Program
                     string cond = t.Conditions.Count > 0 ? JsonSerializer.Serialize(t.Conditions, ReviewJson) : string.Empty;
                     string trig = JsonSerializer.Serialize(t.Trigger, ReviewJson);
                     html.Append($"<div class=tpl><div class=tid>{(isNew ? "<span class=new>新</span>" : string.Empty)}<b>{E(t.Id)}</b>");
-                    html.Append($" <span class=dim>权重 {t.Weight}　触发 {E(trig)}{(cond.Length > 0 ? "　条件 " + E(cond) : string.Empty)}</span></div><ul>");
+                    html.Append($" <span class=dim>{(t.Years.Count == 2 ? $"{t.Years[0]}～{t.Years[1]} 年　" : string.Empty)}权重 {t.Weight}　触发 {E(trig)}{(cond.Length > 0 ? "　条件 " + E(cond) : string.Empty)}</span></div><ul>");
                     foreach (string v in data.Text.GetList($"template.{t.Id}"))
                     {
                         bool vNew = baseVariants.Count > 0 && !baseVariants.Contains(t.Id + "\u0001" + v);
@@ -124,6 +140,67 @@ internal static partial class Program
         return 0;
     }
 
+    /// <summary>把 baseDir 复制到 review/.data，再用 git show 覆盖分支改过的 data 文件。返回合成目录。</summary>
+    private static string? OverlayBranch(string baseDir, string branch, out string changed)
+    {
+        changed = string.Empty;
+        string target = Path.GetFullPath(Path.Combine("review", ".data"));
+        if (Directory.Exists(target))
+        {
+            Directory.Delete(target, recursive: true);
+        }
+
+        string baseFull = Path.GetFullPath(baseDir);
+        foreach (string file in Directory.GetFiles(baseFull, "*", SearchOption.AllDirectories))
+        {
+            string dest = Path.Combine(target, Path.GetRelativePath(baseFull, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(file, dest);
+        }
+
+        (int code, string list) = Git($"diff --name-only main...{branch} -- data/");
+        if (code != 0)
+        {
+            Console.WriteLine($"读不到分支 {branch}：{list}");
+            return null;
+        }
+
+        var files = list.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        foreach (string path in files)
+        {
+            (int showCode, string content) = Git($"show {branch}:{path}");
+            string dest = Path.Combine(target, path.Substring("data/".Length));
+            if (showCode != 0)
+            {
+                // 分支上删掉的文件
+                File.Delete(dest);
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.WriteAllText(dest, content, new UTF8Encoding(false));
+        }
+
+        changed = files.Count == 0 ? "（无改动）" : string.Join("、", files);
+        return target;
+    }
+
+    private static (int Code, string Output) Git(string arguments)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("git", "-c core.quotepath=off " + arguments)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            StandardOutputEncoding = Encoding.UTF8,
+        };
+        using System.Diagnostics.Process p = System.Diagnostics.Process.Start(info)!;
+        string output = p.StandardOutput.ReadToEnd();
+        string error = p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        return (p.ExitCode, p.ExitCode == 0 ? output : error);
+    }
+
     /// <summary>样片组合：每个题材至少当一次主题材，副题材轮换；一半最小团队（质量低，能看到「低能」弹幕）。</summary>
     private static List<(string[] Elements, bool Min, string Label)> ReviewCases(GameData data, int count)
     {
@@ -142,9 +219,12 @@ internal static partial class Program
         return list;
     }
 
-    private static string ReviewWork(GameData data, ulong seed, string[] elements, bool min, string label)
+    private static readonly int[] ReviewYears = { 1996, 2008, 2019 };
+
+    private static string ReviewWork(GameData data, ulong seed, int year, string[] elements, bool min, string label)
     {
-        var state = new GameState(2003, seed, data);
+        var state = new GameState(year, seed, data);
+        label = $"{year} 年 · {label}";
         if (min)
         {
             ScenarioSetup.AddMinimumTeam(state);
@@ -171,6 +251,7 @@ internal static partial class Program
 
         var sb = new StringBuilder();
         var seen = new HashSet<string>();
+        var counts = new Dictionary<string, int>();
         int danmakuTotal = 0;
         var body = new StringBuilder();
         foreach (Episode ep in work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.EpisodeNo))
@@ -193,13 +274,15 @@ internal static partial class Program
             {
                 danmakuTotal++;
                 seen.Add(c.Text);
+                counts[c.Text] = counts.TryGetValue(c.Text, out int n) ? n + 1 : 1;
             }
         }
 
         body.Append("<div class=ep><div class=eph>完结总评</div>").Append(FeedHtml(CommentGenerator.ForWork(state, work))).Append("</div>");
-        int repeatPct = danmakuTotal == 0 ? 0 : 100 - seen.Count * 100 / danmakuTotal;
+        // 「同一句一季最多出现几次」比重复率直观：追番的人在意的是某句是不是刷屏
+        KeyValuePair<string, int> top = counts.OrderByDescending(kv => kv.Value).FirstOrDefault();
         sb.Append($"<details class=work><summary>《{E(work.Title)}》　{E(label)}　评价 {work.Evaluation}　");
-        sb.Append($"<span class=dim>弹幕 {danmakuTotal} 条，不重复 {seen.Count} 条（重复 {repeatPct}%）</span></summary>");
+        sb.Append($"<span class=dim>全季弹幕 {danmakuTotal} 条、{seen.Count} 种句子；出现最多的一句 {top.Value} 次「{E(top.Key)}」</span></summary>");
         sb.Append(body).Append("</details>");
         return sb.ToString();
     }

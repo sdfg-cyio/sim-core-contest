@@ -258,6 +258,9 @@ public sealed class BalanceDef
     /// <summary>人才市场、工作室名气、承接外包、年代成本（v0.24）。</summary>
     public TalentBalanceDef Talent { get; set; } = new();
 
+    /// <summary>评论区条数（v0.24.2，balance.json 的 comments 段；纯内容层，不影响模拟）。</summary>
+    public CommentBalanceDef Comments { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。
@@ -269,4 +272,29 @@ public sealed class BalanceDef
 
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();
+}
+
+/// <summary>
+/// 评论区条数（v0.24.2）。x = 本话观众（万人），y = 条数，分段线性；曲线为空时用固定条数（v0.10 口径 8 / 5 / 3）。
+/// 现实参照：冷门番一话几十条弹幕，爆款刷屏；游戏里只展示「抽样」，所以 15～60 条就够看出冷热。
+/// </summary>
+public sealed class CommentBalanceDef
+{
+    public List<CurvePoint> DanmakuByViewers { get; set; } = new();
+
+    public List<CurvePoint> CommentByViewers { get; set; } = new();
+
+    public List<CurvePoint> TrendByViewers { get; set; } = new();
+
+    /// <summary>每话保证出现的「最贴合本话」句子数（具体度 ≥ guaranteeMinSpecificity 的候选里取最高的几个）。</summary>
+    public int Guaranteed { get; set; }
+
+    /// <summary>参与保证的最低具体度（原子条件个数；触发器本身不算）。</summary>
+    public int GuaranteeMinSpecificity { get; set; } = 2;
+
+    /// <summary>
+    /// 同一作品内同一模板的冷却（话）：上一次被保证选中后，这么多话内不再被保证（仍可按权重自然抽中）。
+    /// 用「话号轮换」实现，不存状态：评论区始终是只读的。
+    /// </summary>
+    public int GuaranteeCooldown { get; set; }
 }

@@ -146,6 +146,12 @@ public static class CommentGenerator
         public int TopCharacter { get; }
 
         public string Scene { get; set; } = string.Empty;
+
+        /// <summary>本次生成里每个模板已抽了几次（句子轮换用）。</summary>
+        public Dictionary<string, int> Draws { get; } = new();
+
+        /// <summary>本次生成里每个模板在窗口内的起点。</summary>
+        public Dictionary<string, int> Offsets { get; } = new();
     }
 
     /// <summary>一次触发得到的绑定：填占位符与记录事实都用它。</summary>
@@ -192,10 +198,13 @@ public static class CommentGenerator
         }
 
         List<CommentTemplateDef> templates = ctx.State.Data.CommentTemplates;
+        var resting = new List<Candidate>();
+        int year = AirYear(ctx.State, ctx.Work, ctx.Episode);
         foreach (int templateIndex in ctx.State.Data.CommentTemplateCandidates(ctx.Work.ElementIds))
         {
             CommentTemplateDef def = templates[templateIndex];
-            if (def.Scope != scope)
+            // v0.24.2：年代过滤（按评论生成时的游戏年份：播出当周生成，即播出年）
+            if (def.Scope != scope || !def.InYear(year))
             {
                 continue;
             }
@@ -218,34 +227,282 @@ public static class CommentGenerator
             int channel = IndexOf(CommentChannels.All, def.Channel);
             if (usable.Count > 0 && channel >= 0)
             {
-                byChannel[channel].Add(new Candidate(def, binding, usable));
+                var candidate = new Candidate(def, binding, usable);
+                if (Resting(ctx, def, usable.Count))
+                {
+                    resting.Add(candidate);
+                }
+                else
+                {
+                    byChannel[channel].Add(candidate);
+                }
             }
         }
 
-        Pick(ctx, byChannel[IndexOf(CommentChannels.All, CommentChannels.Danmaku)], DanmakuCount, allowRepeat: true, feed.Danmaku);
-        Pick(ctx, byChannel[IndexOf(CommentChannels.All, CommentChannels.Comment)], CommentCount, allowRepeat: false, feed.Comments);
-        Pick(ctx, byChannel[IndexOf(CommentChannels.All, CommentChannels.Trend)], TrendCount, allowRepeat: false, feed.Trends);
+        CommentBalanceDef cb = ctx.State.Data.Balance.Comments;
+        int viewers = ViewersWan(ctx);
+        List<Candidate> danmaku = byChannel[IndexOf(CommentChannels.All, CommentChannels.Danmaku)];
+        var texts = new HashSet<string>();
+        // v0.24.2：先放「最贴合本话」的点睛句，再按权重抽
+        if (ctx.Episode is not null)
+        {
+            Guarantee(ctx, danmaku, cb, feed.Danmaku, texts);
+        }
+
+        // 条数还受素材量限制：本话可用句子的一半（至少旧口径 8 条）。素材少时宁可少几条，也不让同一句每话都刷。
+        int lines = 0;
+        foreach (Candidate c in danmaku)
+        {
+            lines += c.Variants.Count;
+        }
+
+        foreach (Candidate c in resting)
+        {
+            lines += c.Variants.Count;
+        }
+
+        int danmakuCount = DanmakuTarget(ctx.State.Data, viewers, lines);
+        Pick(ctx, danmaku, danmakuCount, allowRepeat: true, feed.Danmaku, texts, capped: true);
+        // 素材不够时补齐：休息的模板、每话上限都放开（只保证同一话里文字不重复）。宁可重复，不让弹幕区空着。
+        if (feed.Danmaku.Count < danmakuCount)
+        {
+            danmaku.AddRange(resting);
+            Pick(ctx, danmaku, danmakuCount, allowRepeat: true, feed.Danmaku, texts, capped: false);
+        }
+        Pick(ctx, byChannel[IndexOf(CommentChannels.All, CommentChannels.Comment)], CountFor(cb.CommentByViewers, viewers, CommentCount), allowRepeat: false, feed.Comments, new HashSet<string>());
+        Pick(ctx, byChannel[IndexOf(CommentChannels.All, CommentChannels.Trend)], CountFor(cb.TrendByViewers, viewers, TrendCount), allowRepeat: false, feed.Trends, new HashSet<string>());
         return feed;
     }
 
+    /// <summary>
+    /// 评论所属年份 = 本话播出那年（片库里回看旧作时，弹幕也是当年的用语）；
+    /// 完结总评 / 还没播的话按作品开播年，再没有就按当前年份。
+    /// </summary>
+    public static int AirYear(GameState state, AnimeWork work, Episode? episode)
+    {
+        int week = episode is not null && episode.BroadcastWeekIndex > 0 ? episode.BroadcastWeekIndex
+            : work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
+        return GameClock.GetDate(Math.Max(0, week), state.StartYear).Year;
+    }
+
+    /// <summary>一话弹幕条数 = min(观众曲线, max(8, 可用句子 ÷ 2))。viewersWan = 本话观众（万人）。</summary>
+    public static int DanmakuTarget(GameData data, int viewersWan, int lines) =>
+        Math.Min(CountFor(data.Balance.Comments.DanmakuByViewers, viewersWan, DanmakuCount), Math.Max(DanmakuCount, lines / 2));
+
+    /// <summary>条数：曲线为空时用 v0.10 的固定条数。</summary>
+    private static int CountFor(List<CurvePoint> curve, int viewersWan, int fallback) =>
+        curve.Count == 0 ? fallback : Math.Max(1, Capacity.Interpolate(curve, viewersWan));
+
+    /// <summary>本话观众（万人）；完结总评取全季最高一话。热度没启用时为 0（条数取曲线起点）。</summary>
+    private static int ViewersWan(Context ctx)
+    {
+        long viewers = 0;
+        if (ctx.Episode is not null)
+        {
+            viewers = ctx.Episode.Viewers;
+        }
+        else
+        {
+            foreach (Episode e in ctx.Work.Episodes)
+            {
+                viewers = Math.Max(viewers, e.Viewers);
+            }
+        }
+
+        return (int)Math.Min(int.MaxValue, viewers / 10000);
+    }
+
+    /// <summary>
+    /// 保证位（v0.24.2）：具体度 ≥ guaranteeMinSpecificity 的候选里，按具体度降序取前 guaranteed 个，
+    /// 让观众显得「懂这部番」。冷却：同一模板上一话也成立、且它在本话的轮换相位没到时让位，
+    /// 避免「每话都是同一句点睛」；第一次成立（新事实，比如最终话、第三话）总是可以。
+    /// 只读：上一话是否成立是重新判定出来的，不存任何状态。
+    /// </summary>
+    private static void Guarantee(Context ctx, List<Candidate> pool, CommentBalanceDef cb, List<Comment> output, HashSet<string> texts)
+    {
+        if (cb.Guaranteed <= 0 || pool.Count == 0)
+        {
+            return;
+        }
+
+        Episode? previous = PreviousRegular(ctx.Work, ctx.Episode!);
+        var ranked = new List<(Candidate C, int Spec, int Order)>();
+        for (int i = 0; i < pool.Count; i++)
+        {
+            int spec = Rules.RuleEngine.Specificity(pool[i].Def.Conditions);
+            if (spec < cb.GuaranteeMinSpecificity)
+            {
+                continue;
+            }
+
+            if (cb.GuaranteeCooldown > 0 && previous is not null && HeldOn(ctx, pool[i].Def, previous)
+                && (ctx.Episode!.EpisodeNo + StableHash(pool[i].Def.Id)) % (cb.GuaranteeCooldown + 1) != 0)
+            {
+                continue;
+            }
+
+            // 同具体度时按本话的随机次序（不总是同一个模板领先）
+            ranked.Add((pool[i], spec, ctx.Rng.Next(1 << 20)));
+        }
+
+        ranked.Sort((a, b) => a.Spec != b.Spec ? b.Spec.CompareTo(a.Spec) : a.Order.CompareTo(b.Order));
+        for (int i = 0; i < ranked.Count && output.Count < cb.Guaranteed; i++)
+        {
+            Comment comment = Fill(ctx, ranked[i].C);
+            if (texts.Add(comment.Text))
+            {
+                output.Add(comment);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 句子少的弹幕模板「休息」（v0.24.2 冷却）：一季里每句大约出现 2～3 次就够了，
+    /// 所以句数少的模板只在部分话出场——周期 = 总话数 × 2 ÷ (句数 × 5)，按话号轮换相位。
+    /// 例：12 话、只有 1 句的「恐龙 × JK」交叉句约每 4 话出现一次；5 句以上的模板每话都可以出。
+    /// 新事实不休息：上一话不成立、这话才成立（第三话、最终话、神作画）总是可以出。
+    /// </summary>
+    private static bool Resting(Context ctx, CommentTemplateDef def, int variants)
+    {
+        Episode? ep = ctx.Episode;
+        if (ep is null || ep.EpisodeNo <= 0 || def.Channel != CommentChannels.Danmaku)
+        {
+            return false;
+        }
+
+        int episodes = 0;
+        foreach (Episode e in ctx.Work.Episodes)
+        {
+            episodes = Math.Max(episodes, e.EpisodeNo);
+        }
+
+        int period = episodes * 2 / Math.Max(1, variants * 5);
+        if (period <= 1 || (ep.EpisodeNo + StableHash(def.Id)) % period == 0)
+        {
+            return false;
+        }
+
+        Episode? previous = PreviousRegular(ctx.Work, ep);
+        return previous is not null && HeldOn(ctx, def, previous);
+    }
+
+    /// <summary>同一模板在另一话（上一话）是否也成立（只判定触发与条件，不填词）。</summary>
+    private static bool HeldOn(Context ctx, CommentTemplateDef def, Episode other)
+    {
+        var otherCtx = new Context(ctx.State, ctx.Work, other, new Rng(1, 1));
+        Binding? binding = Match(otherCtx, def);
+        return binding is not null && ConditionsHold(otherCtx, def, binding);
+    }
+
+    /// <summary>
+    /// 句子轮换（v0.24.2 冷却）：同一作品里，同一模板每话从「窗口」里取句，窗口随话号前移，
+    /// 相邻几话用到的是不同的句子，追番时不会每话看到同一句。窗口内起点随机，所以刷新仍会变。
+    /// 窗口宽 = 句数 ÷ 3（至少 1）；同一话内同一模板第 k 次抽取顺延 k 句。
+    /// </summary>
+    private static string PickVariant(Context ctx, Candidate candidate)
+    {
+        List<string> variants = candidate.Variants;
+        if (variants.Count <= 1)
+        {
+            return variants[0];
+        }
+
+        string id = candidate.Def.Id;
+        ctx.Draws.TryGetValue(id, out int k);
+        ctx.Draws[id] = k + 1;
+        int window = Math.Max(1, variants.Count / 3);
+        int episodeNo = ctx.Episode?.EpisodeNo ?? 0;
+        if (k == 0)
+        {
+            ctx.Offsets[id] = ctx.Rng.Next(window);
+        }
+
+        long index = StableHash(ctx.Work.Id + ":" + id) + (long)episodeNo * window + ctx.Offsets[id] + k;
+        return variants[(int)(index % variants.Count)];
+    }
+
+    /// <summary>本话之前最近的一话正片（总集篇不算）。</summary>
+    internal static Episode? PreviousRegular(AnimeWork work, Episode episode)
+    {
+        Episode? best = null;
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.EpisodeNo > 0 && e.EpisodeNo < episode.EpisodeNo && (best is null || e.EpisodeNo > best.EpisodeNo))
+            {
+                best = e;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>跨平台稳定的字符串散列（不能用 string.GetHashCode：每次进程随机）。</summary>
+    private static int StableHash(string s)
+    {
+        uint h = 2166136261;
+        foreach (char ch in s)
+        {
+            h = (h ^ ch) * 16777619;
+        }
+
+        return (int)(h & 0x7FFFFFFF);
+    }
+
+    /// <summary>
+    /// 弹幕的抽取权重（v0.24.2）：再乘「句子够不够多」——只有 2 句的模板如果和 10 句的同权重，
+    /// 追番 12 话下来那 2 句会刷屏。按句数 ÷ 8 打折（8 句及以上不打折，最低 1/4）。评论 / 热搜每个模板只出一次，不打折。
+    /// </summary>
+    private static long DrawWeight(Candidate c, bool allowRepeat)
+    {
+        long w = EffectiveWeight(c.Def);
+        if (!allowRepeat)
+        {
+            return w;
+        }
+
+        int v = Math.Clamp(c.Variants.Count, 2, 8);
+        return Math.Max(1, w * v / 8);
+    }
+
+    /// <summary>
+    /// 一话里同一模板最多抽几次：让每句在一季里大约出现 2～3 次（句数 × 5 ÷ 2 ÷ 总话数，至少 1）。
+    /// 完结总评（没有话）按 12 话算。
+    /// </summary>
+    private static int PerFeedCap(Context ctx, Candidate c)
+    {
+        int episodes = 0;
+        foreach (Episode e in ctx.Work.Episodes)
+        {
+            episodes = Math.Max(episodes, e.EpisodeNo);
+        }
+
+        episodes = Math.Max(1, episodes == 0 ? 12 : episodes);
+        return Math.Max(1, (c.Variants.Count * 5 + episodes * 2 - 1) / (episodes * 2));
+    }
+
     /// <summary>加权抽取；弹幕允许同一模板多次（文字不重复），其余频道每个模板最多一次。结果按热度降序（稳定）。</summary>
-    private static void Pick(Context ctx, List<Candidate> pool, int count, bool allowRepeat, List<Comment> output)
+    private static void Pick(
+        Context ctx, List<Candidate> pool, int count, bool allowRepeat, List<Comment> output, HashSet<string> texts, bool capped = false)
     {
         var remaining = new List<Candidate>(pool);
-        var texts = new HashSet<string>();
+        foreach (Comment existing in output)
+        {
+            texts.Add(existing.Text);
+        }
+
         for (int attempt = 0; attempt < count * 4 && output.Count < count && remaining.Count > 0; attempt++)
         {
             long total = 0;
             foreach (Candidate c in remaining)
             {
-                total += EffectiveWeight(c.Def);
+                total += DrawWeight(c, allowRepeat);
             }
 
             long roll = ctx.Rng.Next((int)Math.Min(total, int.MaxValue));
             int index = 0;
             for (; index < remaining.Count - 1; index++)
             {
-                roll -= EffectiveWeight(remaining[index].Def);
+                roll -= DrawWeight(remaining[index], allowRepeat);
                 if (roll < 0)
                 {
                     break;
@@ -253,7 +510,8 @@ public static class CommentGenerator
             }
 
             Candidate chosen = remaining[index];
-            if (!allowRepeat)
+            ctx.Draws.TryGetValue(chosen.Def.Id, out int drawn);
+            if (!allowRepeat || (capped && drawn + 1 >= PerFeedCap(ctx, chosen)))
             {
                 remaining.RemoveAt(index);
             }
@@ -472,7 +730,7 @@ public static class CommentGenerator
 
     private static Comment Fill(Context ctx, Candidate candidate)
     {
-        string variant = ctx.Rng.Pick(candidate.Variants);
+        string variant = PickVariant(ctx, candidate);
         var comment = new Comment { TemplateId = candidate.Def.Id, Channel = candidate.Def.Channel };
         var facts = new List<string> { $"work:{ctx.Work.Id}" };
         if (ctx.Episode is not null)

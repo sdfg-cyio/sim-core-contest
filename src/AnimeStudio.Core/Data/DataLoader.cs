@@ -730,6 +730,19 @@ public static partial class DataLoader
         // 速度曲线：至少 2 个点、x 严格递增、y 为正。
         ValidateCurve(balance.SpeedCurve, "balance.speedCurve", errors);
         ValidateCurve(balance.FatigueCurve, "balance.fatigueCurve", errors);
+        // v0.24.2：评论条数曲线（可选，为空 = 固定条数）
+        foreach ((List<CurvePoint> curve, string name) in new[]
+        {
+            (balance.Comments.DanmakuByViewers, "danmakuByViewers"),
+            (balance.Comments.CommentByViewers, "commentByViewers"),
+            (balance.Comments.TrendByViewers, "trendByViewers"),
+        })
+        {
+            if (curve.Count > 0)
+            {
+                ValidateCurve(curve, "balance.comments." + name, errors);
+            }
+        }
 
         if (balance.LoadMultipliers.Count != 5)
         {

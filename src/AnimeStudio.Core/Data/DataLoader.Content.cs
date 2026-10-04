@@ -215,6 +215,11 @@ public static partial class DataLoader
                 errors.Add($"{where} weight 必须 ≥ 1、heat 不能为负。");
             }
 
+            if (def.Years.Count != 0 && (def.Years.Count != 2 || def.Years[0] > def.Years[1]))
+            {
+                errors.Add($"{where} years 必须是 [起, 止] 两个年份且起 ≤ 止。");
+            }
+
             if (def.Trigger.Type is CommentTriggers.EpisodeTag or CommentTriggers.IncidentTag && string.IsNullOrWhiteSpace(def.Trigger.Tag))
             {
                 errors.Add($"{where} trigger.tag 不能为空。");

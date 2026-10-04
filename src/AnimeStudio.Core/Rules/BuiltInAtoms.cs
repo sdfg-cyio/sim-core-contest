@@ -33,7 +33,12 @@ public static class BuiltInAtoms
     {
         "forced", "unfinished", "breakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
         "outsourced", "gross", "censored", "moodShift",
+        // v0.24.2：话位（按正片话号；总集篇都不算）
+        "first", "third", "penultimate", "last",
     };
+
+    /// <summary>v0.24.2：compare 的动态字段前缀：audience.&lt;人群 id&gt; = 本作观众里该人群的占比‰。</summary>
+    public const string AudiencePrefix = "audience.";
 
     public static readonly IReadOnlyList<string> Roles = new[] { "lead", "main", "support", "core", "any" };
 
@@ -45,6 +50,8 @@ public static class BuiltInAtoms
         "episode.quality", "episode.no", "episode.load", "episode.polish", "episode.swaps",
         "work.evaluation", "work.stability", "work.airedEpisodes", "work.castSize", "work.profit", "work.breakout", "work.promotions",
         "studio.funds", "studio.week",
+        // v0.24.2：年份、总话数、本话比上一话正片的质量差、本话观众（万人）
+        "studio.year", "work.totalEpisodes", "episode.qualityDelta", "episode.viewers",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
         "character.stars", "character.voiceFame", "character.voiceActing",
@@ -78,7 +85,7 @@ public static class BuiltInAtoms
             (ctx, d) => ctx.Episode is not null && (ctx.State.Data.GetEpisodeType(ctx.Episode.EpisodeTypeId)?.Tags.Contains(d.Tag) ?? false),
             (d, _) => d.Tag.Length == 0 ? "缺少 tag" : null),
         new Atom("episodeFlag", false,
-            (ctx, d) => ctx.Episode is not null && Flag(ctx.Episode, d.Id),
+            (ctx, d) => ctx.Episode is not null && (Flag(ctx.Episode, d.Id) || Position(ctx, d.Id)),
             (d, _) => Contains(EpisodeFlags, d.Id) ? null : $"未知标记 {d.Id}（可用：{string.Join("/", EpisodeFlags)}）"),
         new Atom("employeeTrait", false,
             (ctx, d) => ctx.Employee is not null && ctx.Employee.Traits.Contains(d.Id),
@@ -102,7 +109,8 @@ public static class BuiltInAtoms
             (d, _) => Contains(PromoJudgements.All, d.Id) ? null : $"未知判定 {d.Id}（可用：{string.Join("/", PromoJudgements.All)}）"),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
-            (d, _) => !Contains(CompareFields, d.Field) ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}）"
+            (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data)
+                    ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>）"
                 : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
     };
 
@@ -149,6 +157,71 @@ public static class BuiltInAtoms
 
     private static string ArchetypeOf(RuleContext ctx, int characterId) => ctx.State.GetCharacter(characterId)?.ArchetypeId ?? string.Empty;
 
+    private static bool IsAudienceField(string field, GameData data) =>
+        field.StartsWith(AudiencePrefix, StringComparison.Ordinal)
+        && data.Balance.Audience.Groups.Exists(g => g.Id == field.Substring(AudiencePrefix.Length));
+
+    /// <summary>总话数 = 最大正片话号（总集篇话号为 0，不算）。</summary>
+    private static int TotalEpisodes(AnimeWork w)
+    {
+        int max = 0;
+        foreach (Episode x in w.Episodes)
+        {
+            max = Math.Max(max, x.EpisodeNo);
+        }
+
+        return max;
+    }
+
+    /// <summary>话位标记需要作品（总话数）。</summary>
+    private static bool Position(RuleContext ctx, string id)
+    {
+        Episode? e = ctx.Episode;
+        if (e is null || e.EpisodeNo <= 0)
+        {
+            return false;
+        }
+
+        int total = ctx.Work is null ? 0 : TotalEpisodes(ctx.Work);
+        return id switch
+        {
+            "first" => e.EpisodeNo == 1,
+            "third" => e.EpisodeNo == 3,
+            "last" => total > 0 && e.EpisodeNo == total,
+            "penultimate" => total > 1 && e.EpisodeNo == total - 1,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// 本作观众里某人群的占比‰ = 该人群吸引度 × 人口，在全部人群里归一（按播出年）。
+    /// 现实含义：「这番主要是谁在看」，决定弹幕的口吻（儿童番 / 宅向番）。受众没启用时取不到（条件不成立）。
+    /// </summary>
+    private static int? AudienceShare(RuleContext ctx, string groupId)
+    {
+        AnimeWork? w = ctx.Work;
+        List<AudienceGroupDef> groups = ctx.State.Data.Balance.Audience.Groups;
+        if (w is null || groups.Count == 0)
+        {
+            return null;
+        }
+
+        int year = DemographicSystem.AirYear(ctx.State, w);
+        long total = 0;
+        long mine = 0;
+        foreach (AudienceGroupDef g in groups)
+        {
+            long v = (long)DemographicSystem.BaseAppeal(ctx.State, w, g.Id) * DemographicSystem.Population(g, year);
+            total += v;
+            if (g.Id == groupId)
+            {
+                mine = v;
+            }
+        }
+
+        return total <= 0 ? 0 : (int)(mine * 1000 / total);
+    }
+
     private static bool Flag(Episode e, string id) => id switch
     {
         "forced" => e.ForcedDelivery && !e.Unfinished,
@@ -191,6 +264,14 @@ public static class BuiltInAtoms
             "work.promotions" => w?.Promotion?.Records.Count ?? 0,
             "studio.funds" => ClampToInt(ctx.State.Funds),
             "studio.week" => ctx.State.WeekIndex,
+            // 有作品时取播出年（与 years 过滤同口径），否则当前年份
+            "studio.year" => w is null ? EraSystem.Year(ctx.State) : Content.CommentGenerator.AirYear(ctx.State, w, e),
+            "work.totalEpisodes" => w is null ? null : TotalEpisodes(w),
+            "episode.qualityDelta" => e is null || w is null || e.EpisodeNo <= 0
+                ? null
+                : Content.CommentGenerator.PreviousRegular(w, e) is Episode prev ? e.OverallQuality - prev.OverallQuality : null,
+            "episode.viewers" => e is null ? null : ClampToInt(e.Viewers / 10000),
+            _ when field.StartsWith(AudiencePrefix, StringComparison.Ordinal) => AudienceShare(ctx, field.Substring(AudiencePrefix.Length)),
             "employee.fatigue" => p?.Fatigue,
             "employee.morale" => p?.Morale,
             "employee.loyalty" => p?.Loyalty,

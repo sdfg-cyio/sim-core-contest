@@ -57,6 +57,14 @@ public sealed class CommentTemplateDef
     /// 越具体越优先：实际权重 = weight × (1 + 原子条件个数)。
     /// </summary>
     public List<Rules.ConditionDef> Conditions { get; set; } = new();
+
+    /// <summary>
+    /// v0.24.2：可用年份 [起, 止]（含两端，按作品播出年）。空 = 不分年代。
+    /// 年代只是过滤：带梗的句子标上年份，不会让每层内容乘上年代数。不计入具体度。
+    /// </summary>
+    public List<int> Years { get; set; } = new();
+
+    public bool InYear(int year) => Years.Count < 2 || (year >= Years[0] && year <= Years[1]);
 }
 
 public sealed class CommentTriggerDef
