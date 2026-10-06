@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 20;
+    public const int CurrentVersion = 21;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -93,6 +93,9 @@ public static class SnapshotMigrations
                     break;
                 case 19:
                     MigrateV19ToV20(snapshot);
+                    break;
+                case 20:
+                    MigrateV20ToV21(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -527,6 +530,15 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 20;
+    }
+
+    /// <summary>
+    /// v20（v0.24.1）→ v21（v0.25 制作规格）：旧作品每话都是标准档（Episode.BudgetTier 空）；
+    /// 已开播的旧作品不是大制作、没有缩水（AnimeWork.BigProduction / Shrunk = false）。全部是反序列化默认值，只升版本号。
+    /// </summary>
+    private static void MigrateV20ToV21(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 21;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

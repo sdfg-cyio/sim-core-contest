@@ -66,6 +66,9 @@ public static class HeatSystem
         // v0.23 宣传：PV、声优活动……带来的期待（衰减到开播；跳票扣）。「该有」质量随之变高（期待落差）。
         Add(factors, ScoreFactorIds.Promotion, PromotionSystem.HypeFactor(state, work));
 
+        // v0.25 大制作：制作发表 + PV 让人知道「这部很有钱」（开播前按现在的计划算，开播后是当时的判定）。
+        Add(factors, ScoreFactorIds.BigProduction, BudgetSystem.HypeFactor(state, work));
+
         // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。
         int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
         Add(factors, ScoreFactorIds.Rival, -(int)((long)QualitySystem.RivalSwing(state, week) * heat.RivalExpectScale / 1000));
@@ -107,6 +110,7 @@ public static class HeatSystem
 
         if (work.Hype <= 0)
         {
+            BudgetSystem.JudgeAtPremiere(state, work); // v0.25：大制作在开播这一刻定下
             work.HypeFactors.Clear();
             work.HypeFactors.AddRange(HypeFactors(state, work));
             work.Hype = Hype(heat, work.HypeFactors);
@@ -153,7 +157,15 @@ public static class HeatSystem
                 {
                     wom = Step(factors, ScoreFactorIds.WomDarkHorse, wom, (int)((long)wom * (2000 - work.Hype) / 1000));
                 }
+
+                // v0.25：大制作做砸了骂得更狠（「预算都花哪了」）。
+                wom = Step(factors, ScoreFactorIds.WomBigProduction, wom, BudgetSystem.Disappoint(state, work, wom));
             }
+
+            // v0.25：大制作播出中缩水（计划里的精良话跌破门槛）。
+            int shrink = BudgetSystem.ShrinkWom(state, work);
+            wom += shrink;
+            AddWom(factors, ScoreFactorIds.WomShrink, shrink);
 
             // v0.23：知名度（宣传做得多 → 好口碑没那么惊喜）× 口碑放大（社交运营）。没有宣传时原样返回。
             wom = Step(factors, ScoreFactorIds.WomFame, wom, PromotionSystem.FameDamping(state, work, wom));

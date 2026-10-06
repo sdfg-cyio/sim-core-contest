@@ -103,6 +103,10 @@ public sealed class Episode
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool MoodShift { get; set; }
 
+    /// <summary>预算档 ID（v0.25，balance.budget.tiers）。null = 默认档（标准），不写进快照。分镜开工后锁定。</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? BudgetTier { get; set; }
+
     /// <summary>崩坏标记：作画质量打折。</summary>
     public bool Breakdown { get; set; }
 

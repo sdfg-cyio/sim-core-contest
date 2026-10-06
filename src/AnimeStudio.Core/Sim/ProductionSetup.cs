@@ -77,6 +77,14 @@ public static class ProductionSetup
         return (int)(load * EraSystem.WorkloadFactor(state) / 1000);
     }
 
+    /// <summary>v0.25：再 × 这一话预算档的工作量‰（标准档 = 1000，与上面相同）。换卡按新卡重算时用。</summary>
+    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, Episode episode)
+    {
+        int permille = BudgetSystem.WorkloadPermille(BudgetSystem.TierOf(state, episode), process.Id);
+        int load = Workload(state, process, type);
+        return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+    }
+
     /// <summary>把角色加入作品演员表（v0.8）。角色必须存在，同一角色不能重复加入。</summary>
     public static void AddToCast(GameState state, AnimeWork work, int characterId, CastRole role)
     {

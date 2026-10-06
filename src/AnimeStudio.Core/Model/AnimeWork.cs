@@ -121,6 +121,16 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public long Pool { get; set; }
 
+    // ---- v0.25 制作规格（见 BudgetSystem）。false 不写进快照。----
+
+    /// <summary>大制作：开播那一刻按立项计划判定（精良以上占比 + 宣传花费），之后不再变。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool BigProduction { get; set; }
+
+    /// <summary>大制作播出中缩水（计划里精良以上的话跌破门槛），一次。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool Shrunk { get; set; }
+
     // ---- v0.20 热度（见 HeatSystem）。旧档为 0。----
 
     /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>

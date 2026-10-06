@@ -70,6 +70,35 @@ public class BatchTests
         Assert.True(Of("rich-hire").Average(r => r.Evaluation) < Of("allstar").Average(r => r.Evaluation) - 15, "名气 0 凑不出全明星");
     }
 
+    /// <summary>
+    /// v0.25 制作规格：精良档要强团队（中等工作室硬上全精良会落下、评价更低）；节约档省事但掉评价；
+    /// 懂行分配（吃作画的话精良、文戏节约）不亏；全明星全剧场级评价最高但不最赚；
+    /// 24 话前置够就有得赚；大制作期待更高；缩水不比硬撑赚。
+    /// </summary>
+    [Fact]
+    public void Anchor_ProductionBudget()
+    {
+        double Eval(string id) => Of(id).Average(r => r.Evaluation);
+        double Profit(string id) => Of(id).Average(r => r.Profit);
+
+        Assert.True(Of("mid-premium-all").Average(r => r.Forced + r.Unfinished + r.Drops) >= 5, "中等工作室硬上全精良要赶工 / 落下");
+        Assert.True(Eval("mid-premium-all") < Eval("mid-careful") - 3, "硬上高档吃亏");
+        Assert.True(Profit("mid-premium-all") < Profit("mid-careful"));
+
+        Assert.True(Of("mid-frugal").Average(r => r.Forced + r.Unfinished) <= Of("mid-careful").Average(r => r.Forced + r.Unfinished));
+        Assert.True(Eval("mid-frugal") < Eval("mid-careful") - 1.5, "节约档掉评价");
+        Assert.True(Eval("mid-budget-smart") >= Eval("mid-careful") - 1 && Profit("mid-budget-smart") > Profit("mid-careful") - 300, "懂行分配不亏");
+
+        Assert.True(Eval("allstar-theater") > Eval("allstar"), "全明星全剧场级评价最高");
+        Assert.True(Profit("allstar-theater") < Profit("allstar"), "但不最赚");
+
+        Assert.True(Profit("std-24-safe") > Profit("std-safe") + 500, "24 话前置够就有得赚");
+        Assert.True(Of("std-24").Average(r => r.Forced + r.Unfinished) > Of("std").Average(r => r.Forced + r.Unfinished), "24 话前置不够更容易赶工");
+
+        Assert.True(Of("std-big").Average(r => r.PremiereViewers) > Of("std-premium-promo").Average(r => r.PremiereViewers) * 1.15, "大制作开播更热");
+        Assert.True(Profit("std-shrink") <= Profit("std-big-rush") + 100, "缩水不比硬撑赚");
+    }
+
     private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 10, BatchSimulation.GrowthStrategies));
 
     private static List<BatchRun> Grow(string id) => GrowthRuns.Value.FindAll(r => r.StrategyId == id);

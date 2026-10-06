@@ -243,7 +243,83 @@ public static class BatchSimulation
         new BatchStrategy("mid-solo", "中等工作室，不外包（硬做）", ScenarioSetup.MidPreweeks, MidTeam, season: ScenarioSetup.ThoughtfulSeason),
         new BatchStrategy("rich-hire", "资金开局：从人才市场招满（名气 0，招不到大佬）+ 作画 40% 外包", ScenarioSetup.StandardPreweeks, RichTeam,
             setup: RichSetup, season: ScenarioSetup.ThoughtfulSeason) { Weekly = (s, sim, w) => AutoHire(s, sim, RichTarget, 3000), StartFunds = ScenarioSetup.RichFunds },
+
+        // v0.25 制作规格：预算档（节约 / 精良 / 剧场级）、关键话加预算、24 话、大制作与缩水。
+        new BatchStrategy("mid-frugal", "中等工作室 + 外包，懂行企划，全节约", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); Budget(s, w, "frugal"); }, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("mid-premium-all", "中等工作室 + 外包，懂行企划，全精良（人手不变）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); Budget(s, w, "premium"); }, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("mid-budget-smart", "中等工作室 + 外包，懂行企划：吃作画的话精良、文戏话节约，前置多 2 周", ScenarioSetup.MidPreweeks + 2, MidTeam,
+            setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); SmartBudget(s, w, "premium", "frugal"); }, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("std-premium", "标准团队 19 人，全精良，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => Budget(s, w, "premium")),
+        new BatchStrategy("std-premium-key", "标准团队，吃作画的话剧场级、其余标准，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SmartBudget(s, w, "theater", null)),
+        new BatchStrategy("std-frugal", "标准团队，全节约", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => Budget(s, w, "frugal")),
+        new BatchStrategy("allstar-theater", "全明星 19 人，全剧场级，前置 16 周", 16, AddAllStarTeam,
+            setup: (s, w) => Budget(s, w, "theater")),
+        new BatchStrategy("std-24", "标准团队，24 话（两季度）通用模板", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            season: ScenarioSetup.LongSeason),
+        new BatchStrategy("std-24-safe", "标准团队，24 话，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
+            season: ScenarioSetup.LongSeason),
+        BigProduction("std-premium-promo", "标准 + 宣传部 + 低档宣传，全精良，前置 16 周（花的宣传费不够，不是大制作）", PromoTier.Low, shrink: false),
+        BigProduction("std-big", "同上 + 中档宣传（挂上大制作）", PromoTier.Mid, shrink: false),
+        BigProduction("std-big-rush", "大制作，前置 10 周（硬撑精良）", PromoTier.Mid, shrink: false, preweeks: 10),
+        BigProduction("std-shrink", "同上，开播后把没开工的话全改节约（缩水）", PromoTier.Mid, shrink: true, preweeks: 10),
     };
+
+    /// <summary>v0.25：整部作品改成同一个预算档。</summary>
+    private static void Budget(GameState state, AnimeWork work, string tier)
+    {
+        foreach (Episode e in work.Episodes)
+        {
+            BudgetSystem.SetTier(state, e, tier);
+        }
+    }
+
+    /// <summary>
+    /// v0.25 懂行的预算分配：作画 + 画面权重占这张卡 ≥ 1/3 的话（引入、角色回、高潮、泳装、演唱会）用 heavy 档，
+    /// 其余（文戏）用 light 档（null = 不动）。
+    /// </summary>
+    private static void SmartBudget(GameState state, AnimeWork work, string heavy, string? light)
+    {
+        foreach (Episode e in work.Episodes)
+        {
+            EpisodeTypeDef? type = state.Data.GetEpisodeType(e.EpisodeTypeId);
+            bool sakuga = type is not null && BudgetSystem.SakugaShare(type) >= 333;
+            if (sakuga || light is not null)
+            {
+                BudgetSystem.SetTier(state, e, sakuga ? heavy : light!);
+            }
+        }
+    }
+
+    /// <summary>
+    /// v0.25 大制作：标准团队 + 宣传部，全精良；shrink = 开播后把没锁的话全改节约。
+    /// 前置 16 周时开播前分镜早就全画完了，没东西可缩；缩水对照用前置 10 周（后半季分镜还没开工）。
+    /// </summary>
+    private static BatchStrategy BigProduction(string id, string name, PromoTier promo, bool shrink, int preweeks = 16)
+    {
+        return new BatchStrategy(id, name, preweeks, s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddPromotionDepartment(s); },
+            setup: (s, w) => Budget(s, w, "premium"))
+        {
+            Weekly = (s, sim, w) =>
+            {
+                AutoPromote(s, sim, w, TierPackages[promo]);
+                if (shrink && w.Hype > 0)
+                {
+                    foreach (Episode e in w.Episodes)
+                    {
+                        if (BudgetSystem.Validate(s, e, "frugal") is null && e.BudgetTier != "frugal")
+                        {
+                            BudgetSystem.SetTier(s, e, "frugal");
+                        }
+                    }
+                }
+            },
+        };
+    }
 
     /// <summary>中等工作室 + 2 人宣传部（与 NewGame 的中等开局相同）。</summary>
     private static void MidTeam(GameState state)

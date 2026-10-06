@@ -39,7 +39,8 @@ public class GoldenFingerprintTests
     // v0.24：SchemaVersion 18 → 19；员工新增天赋上限 / 入行年份，快照带人才市场候选人（本地 Rng 派生，不消耗三路随机流）。
     //       基准不再随年份涨，但此场景 46 周没跨年 → 数值不变；rng、curves 不变，只有 snapshot 变更。
     // v0.24.1：SchemaVersion 19 → 20；员工边干边学（46 周里最小团队技能涨了 1～3）→ 质量 → 崩坏 / 事件判定变化 → rng、snapshot 变更；curves 不变。
-    private const string ExpectedSnapshot = "0503c432a739b5da58f416485381f9f08165bda46b92fd72a82a4dc5f0b6ef70";
+    // v0.25：SchemaVersion 20 → 21（预算档 / 大制作字段为默认值时不写进快照；此场景全标准档）→ 只有 snapshot 变更（逐字段对比只差版本号）。
+    private const string ExpectedSnapshot = "14f6664364803d4969f5f941457b02375d8ee559699ea44e7923bdb262416fa5";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

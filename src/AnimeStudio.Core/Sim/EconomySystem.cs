@@ -291,6 +291,12 @@ public static class EconomySystem
         {
             total = total * regular / StandardSeasonEpisodes;
         }
+        else if (regular > StandardSeasonEpisodes)
+        {
+            // v0.25：2 季度番 BD 拆成更多卷，单卷销量下降——超过 12 话的部分按 longSeriesRevenuePermille 折算（0 = 不加，旧口径）。
+            long extra = balance.Budget.LongSeriesRevenuePermille;
+            total += total * (regular - StandardSeasonEpisodes) * extra / StandardSeasonEpisodes / 1000;
+        }
 
         // v0.16 周边：每名演员角色每比 1 星多一星，+merchPerStar 万（角色要红到一定程度才出得了周边）。
         foreach (CastMember member in work.Cast)

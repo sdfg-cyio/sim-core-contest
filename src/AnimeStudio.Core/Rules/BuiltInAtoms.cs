@@ -52,6 +52,8 @@ public static class BuiltInAtoms
         "studio.funds", "studio.week",
         // v0.24.2：年份、总话数、本话比上一话正片的质量差、本话观众（万人）
         "studio.year", "work.totalEpisodes", "episode.qualityDelta", "episode.viewers",
+        // v0.25：本话预算档高低（节约 0、标准 1、精良 2、剧场级 3）、大制作 / 缩水（1 / 0）
+        "episode.budget", "work.bigProduction", "work.shrunk",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
         "character.stars", "character.voiceFame", "character.voiceActing",
@@ -262,6 +264,9 @@ public static class BuiltInAtoms
             "work.profit" => w is null ? null : ClampToInt(EconomySystem.ProjectedProfit(w)),
             "work.breakout" => w?.Promotion?.Breakout ?? 0,
             "work.promotions" => w?.Promotion?.Records.Count ?? 0,
+            "episode.budget" => e is null ? null : BudgetSystem.TierOf(ctx.State, e)?.Rank ?? 1,
+            "work.bigProduction" => w is null ? null : BudgetSystem.IsBigProduction(ctx.State, w) ? 1 : 0,
+            "work.shrunk" => w is null ? null : w.Shrunk ? 1 : 0,
             "studio.funds" => ClampToInt(ctx.State.Funds),
             "studio.week" => ctx.State.WeekIndex,
             // 有作品时取播出年（与 years 过滤同口径），否则当前年份

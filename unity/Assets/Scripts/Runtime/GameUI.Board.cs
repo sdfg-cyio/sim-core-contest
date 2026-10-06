@@ -107,7 +107,9 @@ namespace AnimeStudio.Unity
                 if (ep.EpisodeId == _boardEpisodeId) row.AddToClassList("selected");
                 row.Add(Cell(ep.EpisodeNo == 0 ? "总集" : ep.EpisodeNo.ToString(), 44));
                 bool locked = CardSystem.IsLocked(s, ep);
-                Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId), 150, "left", "clickable");
+                BudgetTierDef? tier = ep.EpisodeNo > 0 ? BudgetSystem.TierOf(s, ep) : null;
+                string tierTag = tier == null || tier.Id == s.Data.Balance.Budget.DefaultTier ? "" : $"［{tier.Name}］";
+                Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId) + tierTag, 150, "left", "clickable");
                 int id = ep.EpisodeId;
                 type.RegisterCallback<ClickEvent>(_ => { _boardEpisodeId = _boardEpisodeId == id ? 0 : id; Refresh(); });
                 row.Add(type);
@@ -123,13 +125,17 @@ namespace AnimeStudio.Unity
                     // 第二行：累积分（每周往上涨）· 照现在的做法做完时的质量。
                     cell.Add(Cell(pv == null ? "" : $"{pv.Value.Score} · 质{(p.IsCompleted ? "" : "≈")}{pv.Value.Quality}", ProcessCellWidth, "small", "dim"));
                     cell.tooltip = $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 分数 {pv?.Score ?? 0}" +
-                        "\n「质≈」只是这道工序的手艺，不含话型位置、企划、声优表演等加成；成片质量交片时才算。";
+                        "\n「质≈」只是这道工序的手艺，不含预算档、话型位置、企划、声优表演等加成；右边「质量」一栏是含这些的成片预估。";
                     row.Add(cell);
                 }
 
                 row.Add(Cell(DeliveryText(s, ep), 150, "left"));
-                row.Add(Cell(ep.QualitySettled ? ep.OverallQuality.ToString() : "", 60,
-                    ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
+                // v0.25：没交片的话显示成片预估（含预算档与单话因子层，不抽随机数）。
+                int? estimate = ep.QualitySettled ? null : QualitySystem.EstimateEpisode(s, work, ep);
+                Label quality = Cell(ep.QualitySettled ? ep.OverallQuality.ToString() : estimate != null ? $"≈{estimate}" : "", 60,
+                    ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ep.QualitySettled ? "" : "dim");
+                if (estimate != null) quality.tooltip = "照现在的做法做完时的成片质量（含预算档、话型位置、主角色、声优表演、打磨）。不含之后的事件、强行交片和崩坏。";
+                row.Add(quality);
                 grid.Add(row);
             }
 
@@ -190,7 +196,7 @@ namespace AnimeStudio.Unity
             }
 
             panel.Add(Label($"★ = 这部作品的系列构成最看重的两维：{DimensionNames[top[0]]}、{DimensionNames[top[1]]}。" +
-                "质量看「谁在做」：参与者技能按画了多少加权，班长往上拉，外包看公司。工作量只决定做没做完。", "dim", "small", "wrap-text"));
+                "质量看「谁在做」：参与者技能按画了多少加权，班长往上拉，外包看公司。工作量只决定做没做完；预算档另外按档位加减作画、画面（和一点演出）。", "dim", "small", "wrap-text"));
             return panel;
         }
 
@@ -241,12 +247,33 @@ namespace AnimeStudio.Unity
         private VisualElement BuildEpisodeEditor(GameState s, AnimeWork work, Episode ep)
         {
             VisualElement panel = Panel($"第 {ep.EpisodeNo} 话");
+            BudgetTierDef? tierDef = BudgetSystem.TierOf(s, ep);
             if (CardSystem.IsLocked(s, ep))
             {
-                panel.Add(Label("分镜已经开工（或已交片），这一话的卡锁定了。", "dim"));
+                panel.Add(Label("分镜已经开工（或已交片），这一话的卡和预算档锁定了。" + (tierDef != null ? $"预算：{tierDef.Name}。" : ""), "dim"));
             }
             else
             {
+                // v0.25 预算档：分镜开工前可以改；工作量按新档等比重算。
+                List<BudgetTierDef> tiers = s.Data.Balance.Budget.Tiers;
+                if (tiers.Count > 0 && tierDef != null)
+                {
+                    VisualElement budgetRow = Row();
+                    foreach (BudgetTierDef tier in tiers)
+                    {
+                        BudgetTierDef t = tier;
+                        budgetRow.Add(Button(t.Name, () =>
+                        {
+                            _session.Apply(new SetEpisodeBudgetCommand { EpisodeId = ep.EpisodeId, TierId = t.Id });
+                            Refresh();
+                        }, t.Id == tierDef.Id ? "tier-on" : "tier"));
+                    }
+
+                    panel.Add(Label("预算档", "dim", "small"));
+                    panel.Add(budgetRow);
+                    panel.Add(Label(tierDef.Hint, "dim", "small", "wrap-text"));
+                }
+
                 List<EpisodeTypeDef> cards = s.Data.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
                 int typeIndex = cards.FindIndex(t => t.Id == ep.EpisodeTypeId);
                 var picks = new List<int>(ep.CharacterIds);

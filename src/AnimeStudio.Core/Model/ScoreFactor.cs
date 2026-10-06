@@ -47,6 +47,12 @@ public static class ScoreLayers
     /// </summary>
     public const string Wom = "wom";
 
+    /// <summary>
+    /// 制作（v0.25，不参与 Apply）：已经算进制作分（CraftScore）的变化，只用来在界面上说明「制作分为什么高 / 低」。
+    /// 目前只有预算档：作画、画面维度分 ±‰ 之后，制作分比不加时变了多少‰。
+    /// </summary>
+    public const string Craft = "craft";
+
     public static readonly IReadOnlyList<string> Episode = new[] { EpisodePlan, Performance, Finish };
 
     public static readonly IReadOnlyList<string> Work = new[] { WorkPlan, WorkAdjust };
@@ -75,6 +81,18 @@ public static class ScoreFactorIds
     public const string ExpectationGap = "expectation-gap";
     public const string IpFans = "ip-fans";
     public const string Promotion = "promotion";
+
+    /// <summary>预算档（v0.25）：作画、画面两维的加减在制作分里带来的变化（layer = craft，只显示，不再乘一次）。</summary>
+    public const string Budget = "budget";
+
+    /// <summary>大制作带来的开播期待（v0.25，hype 层）。</summary>
+    public const string BigProduction = "big-production";
+
+    /// <summary>大制作前三话做砸了，骂得更狠（v0.25，口碑层）。</summary>
+    public const string WomBigProduction = "wom-big-production";
+
+    /// <summary>大制作播出中缩水（v0.25，口碑层）。</summary>
+    public const string WomShrink = "wom-shrink";
 
     // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
 

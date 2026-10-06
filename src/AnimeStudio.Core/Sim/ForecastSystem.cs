@@ -51,7 +51,8 @@ public sealed class ScheduleForecast
 /// </summary>
 public static class ForecastSystem
 {
-    public const int DefaultMaxWeeks = 80;
+    /// <summary>v0.25：24 话 + 40 周前置也能跑完（原 80）。</summary>
+    public const int DefaultMaxWeeks = 104;
 
     public static ScheduleForecast Run(GameState state, int workId, DropOption onDrop = DropOption.Delay, int maxWeeks = DefaultMaxWeeks)
     {

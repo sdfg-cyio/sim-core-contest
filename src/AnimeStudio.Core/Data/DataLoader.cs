@@ -963,6 +963,49 @@ public static partial class DataLoader
             CheckRange("heat.gapMax", heat.GapMax, 0, 900);
         }
 
+        // v0.25 制作规格。
+        BudgetBalanceDef budget = balance.Budget;
+        if (budget.Enabled)
+        {
+            var tierIds = new HashSet<string>();
+            foreach (BudgetTierDef tier in budget.Tiers)
+            {
+                if (string.IsNullOrWhiteSpace(tier.Id) || !tierIds.Add(tier.Id))
+                {
+                    errors.Add($"[balance] budget.tiers：id 为空或重复（{tier.Id}）。");
+                }
+
+                foreach (KeyValuePair<string, int> w in tier.Workload)
+                {
+                    if (!processes.Exists(p => p.Id == w.Key))
+                    {
+                        errors.Add($"[balance] budget.tiers({tier.Id}).workload：未知工序 {w.Key}。");
+                    }
+
+                    CheckRange($"budget.tiers({tier.Id}).workload.{w.Key}", w.Value, 100, 5000);
+                }
+
+                foreach (KeyValuePair<string, int> d in tier.DimensionBonus)
+                {
+                    if (!Dimensions.IsValid(d.Key))
+                    {
+                        errors.Add($"[balance] budget.tiers({tier.Id}).dimensionBonus：未知维度 {d.Key}。");
+                    }
+
+                    CheckRange($"budget.tiers({tier.Id}).dimensionBonus.{d.Key}", d.Value, -900, 5000);
+                }
+            }
+
+            if (!tierIds.Contains(budget.DefaultTier))
+            {
+                errors.Add($"[balance] budget.defaultTier（{budget.DefaultTier}）不在 tiers 里。");
+            }
+
+            CheckRange("budget.longSeriesRevenuePermille", budget.LongSeriesRevenuePermille, 0, 1000);
+            CheckRange("budget.bigProductionShare", budget.BigProductionShare, 1, 1000);
+            CheckRange("budget.shrinkWom", budget.ShrinkWom, -500, 0);
+        }
+
         string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };
         foreach (SlotRuleDef rule in score.SlotRules)
         {

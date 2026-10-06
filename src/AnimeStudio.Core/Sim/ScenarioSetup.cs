@@ -451,6 +451,20 @@ public static class ScenarioSetup
     public static readonly string[] ShortFilm = { EpisodeTypeIds.Intro, EpisodeTypeIds.Character, EpisodeTypeIds.Finale };
 
     /// <summary>
+    /// v0.25 两季度（24 话）通用模板：前半季照通用模板走到第 12 话的阶段高潮，后半季再起一轮（新事件 → 转折 → 最终高潮 → 收尾）。
+    /// 不犯软规则（第 3 话不是日常、没有连续 3 话日常、高潮前有转折）。
+    /// </summary>
+    public static readonly string[] LongSeason =
+    {
+        EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Relationship, EpisodeTypeIds.Event, EpisodeTypeIds.Swimsuit,
+        EpisodeTypeIds.Character, EpisodeTypeIds.Daily, EpisodeTypeIds.Turning, EpisodeTypeIds.Climax,
+        EpisodeTypeIds.Event, EpisodeTypeIds.Daily, EpisodeTypeIds.Character, EpisodeTypeIds.Relationship,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character, EpisodeTypeIds.Relationship,
+        EpisodeTypeIds.Turning, EpisodeTypeIds.Event, EpisodeTypeIds.Climax, EpisodeTypeIds.Finale,
+    };
+
+    /// <summary>
     /// 按季构成创建 12 话作品；开播周 = preweeks + 1。
     /// v0.8：数据里有角色原型时同时建立默认演员表（DefaultCast），并按 AssignFeatured 规则给角色回 / 关系回指定主角色。
     /// </summary>

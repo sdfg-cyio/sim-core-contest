@@ -134,6 +134,28 @@ public sealed class SwapEpisodeCardCommand : Command
 }
 
 /// <summary>
+/// 改一话的预算档（v0.25）：分镜开工前可以改，和换卡同一时点锁定。工作量按新档等比重算。见 BudgetSystem。
+/// </summary>
+public sealed class SetEpisodeBudgetCommand : Command
+{
+    public int EpisodeId { get; set; }
+
+    public string TierId { get; set; } = string.Empty;
+
+    public override string Name => "set-budget";
+
+    public override void Apply(GameState state)
+    {
+        if (!CardSystem.TryFind(state, EpisodeId, out _, out Episode episode))
+        {
+            throw new ArgumentException($"话不存在：EpisodeId = {EpisodeId}");
+        }
+
+        BudgetSystem.SetTier(state, episode, TierId);
+    }
+}
+
+/// <summary>
 /// 设置外包（v0.13）：把作品某道工序的 SharePermille‰ 交给外包公司。OutsourcerId 为空 = 取消该工序的外包。
 /// 每道工序最多一张订单（再设就是改）。外包公司必须能做这道工序；比例 1～1000。已做完的进度不受影响。
 /// </summary>
@@ -558,6 +580,11 @@ public sealed class CreateWorkCommand : Command
     /// <summary>播出时段（v0.22，balance.audience.slots）。空 = 默认时段（深夜）。</summary>
     public string SlotId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// 每话预算档（v0.25，balance.budget.tiers）。空数组 = 全部默认档；否则长度 = 话数，每项为空 = 默认档。
+    /// </summary>
+    public string[] BudgetTiers { get; set; } = new string[0];
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
@@ -732,6 +759,22 @@ public sealed class CreateWorkCommand : Command
             }
         }
 
+        if (c.BudgetTiers is not null && c.BudgetTiers.Length > 0)
+        {
+            if (c.BudgetTiers.Length != c.EpisodeTypeIds.Length)
+            {
+                return $"预算档有 {c.BudgetTiers.Length} 项，话数是 {c.EpisodeTypeIds.Length}。";
+            }
+
+            foreach (string tier in c.BudgetTiers)
+            {
+                if (!string.IsNullOrEmpty(tier) && state.Data.Balance.Budget.Tiers.Find(t => t.Id == tier) is null)
+                {
+                    return $"预算档不存在：{tier}";
+                }
+            }
+        }
+
         if (c.AirStartWeekIndex <= state.WeekIndex)
         {
             return $"开播周 W{c.AirStartWeekIndex} 必须晚于本周 W{state.WeekIndex}。";
@@ -782,6 +825,18 @@ public sealed class CreateWorkCommand : Command
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
         work.SlotId = SlotId ?? string.Empty;
+        if (BudgetTiers is not null && BudgetTiers.Length > 0)
+        {
+            // v0.25：EpisodeTypeIds 与 work.Episodes 一一对应（CreateWork 按顺序建）。
+            for (int i = 0; i < BudgetTiers.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(BudgetTiers[i]))
+                {
+                    BudgetSystem.ApplyTier(state, work.Episodes[i], BudgetTiers[i]);
+                }
+            }
+        }
+
         PromotionSystem.Announce(state, work); // v0.23.1：立项即公告，大 IP 自带知名度
         if (fee > 0)
         {

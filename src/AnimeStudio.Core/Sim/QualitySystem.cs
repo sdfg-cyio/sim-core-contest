@@ -360,9 +360,11 @@ public static class QualitySystem
         int benchmark = Benchmark(state, work);
         episode.Quality.Clear();
         episode.DimensionScores.Clear();
+        // v0.25 预算档：作画、画面维度分 ± 档位加成（乘在维度分上，神作画看的作画分也跟着变）。旧口径不加。
+        BudgetTierDef? tier = balance.Score.Enabled ? BudgetSystem.TierOf(state, episode) : null;
         foreach (string dimension in Dimensions.All)
         {
-            int score = DimensionScore(state, work, episode, dimension);
+            int score = BudgetSystem.ApplyDimension(tier, dimension, DimensionScore(state, work, episode, dimension));
             episode.DimensionScores.Add(score);
             episode.Quality.Add(Rating(balance, score, benchmark));
         }
@@ -391,7 +393,8 @@ public static class QualitySystem
         }
 
         episode.Breakdown = breakdown;
-        episode.GodAnimation = !breakdown && episode.Quality[animationIndex] >= balance.GodAnimationThreshold;
+        episode.GodAnimation = !breakdown && episode.Quality[animationIndex] >= balance.GodAnimationThreshold
+            && BudgetSystem.AllowsGodAnimation(state, episode); // v0.25：节约档张数不够，画不出神作画
 
         state.PendingEvents.Add(new EpisodeQualitySettledEvent(
             state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo,
@@ -416,8 +419,108 @@ public static class QualitySystem
         episode.CraftScore = Weighted(type, episode.DimensionScores);
         episode.ScoreFactors.Clear();
         ScoreSystem.EpisodeFactors(state, work, episode, type, episode.ScoreFactors);
+        AddBudgetFactor(state, type, episode, episode.DimensionScores, episode.CraftScore, episode.ScoreFactors);
         episode.Score = ScoreSystem.Apply(balance.Score, episode.CraftScore, episode.ScoreFactors, ScoreLayers.Episode);
         episode.OverallQuality = Rating(balance, episode.Score, benchmark);
+    }
+
+    /// <summary>
+    /// v0.25：预算档让制作分变了多少‰，记一条 budget 因子（layer = craft，Apply 不读，只给界面看）。
+    /// 不加档位时的维度分 = 加后 × 1000 ÷ (1000 + 加成)。
+    /// </summary>
+    private static void AddBudgetFactor(GameState state, EpisodeTypeDef type, Episode episode, List<int> scores, int craft, List<ScoreFactor> into)
+    {
+        BudgetTierDef? tier = BudgetSystem.TierOf(state, episode);
+        if (tier is null || tier.DimensionBonus.Count == 0)
+        {
+            return;
+        }
+
+        var raw = new List<int>(scores.Count);
+        for (int i = 0; i < scores.Count; i++)
+        {
+            int bonus = BudgetSystem.DimensionBonus(tier, Dimensions.All[i]);
+            raw.Add(bonus == 0 ? scores[i] : (int)((long)scores[i] * 1000 / (1000 + bonus)));
+        }
+
+        int before = Weighted(type, raw);
+        int value = before <= 0 ? 0 : (int)((long)(craft - before) * 1000 / before);
+        if (value != 0)
+        {
+            into.Add(new ScoreFactor { Id = ScoreFactorIds.Budget, Layer = ScoreLayers.Craft, Value = value, Arg = tier.Name });
+        }
+    }
+
+    /// <summary>
+    /// 单话质量预估（v0.25，问题清单 #7）：照现在的做法做完时的成片质量，含预算档、单话因子层；不改状态、不抽随机数。
+    /// 已结算返回结算值；总集篇、或还有员工工序没人做过时返回 null。
+    /// 完全做完的话，预估与结算只差在打磨（交片前还在涨）和事件。
+    /// </summary>
+    public static int? EstimateEpisode(GameState state, AnimeWork work, Episode episode)
+    {
+        if (episode.QualitySettled)
+        {
+            return episode.Quality.Count > 0 ? episode.OverallQuality : null;
+        }
+
+        EpisodeTypeDef? type = state.Data.GetEpisodeType(episode.EpisodeTypeId);
+        BalanceDef balance = state.Data.Balance;
+        if (type is null || type.NoQuality || !balance.Score.Enabled)
+        {
+            return null;
+        }
+
+        int benchmark = Benchmark(state, work);
+        BudgetTierDef? tier = BudgetSystem.TierOf(state, episode);
+        var scores = new List<int>();
+        foreach (string dimension in Dimensions.All)
+        {
+            int? score = ProjectedDimensionScore(state, work, episode, dimension, benchmark);
+            if (score is null)
+            {
+                return null;
+            }
+
+            scores.Add(BudgetSystem.ApplyDimension(tier, dimension, score.Value));
+        }
+
+        int craft = Weighted(type, scores);
+        var factors = new List<ScoreFactor>();
+        ScoreSystem.EpisodeFactors(state, work, episode, type, factors);
+        return Rating(balance, ScoreSystem.Apply(balance.Score, craft, factors, ScoreLayers.Episode), benchmark);
+    }
+
+    /// <summary>维度分预估：完工用已写入的分；未完工按「照这样做完」现算（不加波动）+ 待加成；没人做过的员工工序 = null。</summary>
+    private static int? ProjectedDimensionScore(GameState state, AnimeWork work, Episode episode, string dimension, int benchmark)
+    {
+        foreach (ProcessDef def in state.Data.Processes)
+        {
+            if (def.SkillDimension != dimension)
+            {
+                continue;
+            }
+
+            ProcessState? process = episode.Processes.Find(p => p.ProcessId == def.Id);
+            if (process is null)
+            {
+                return 0;
+            }
+
+            if (process.IsCompleted)
+            {
+                return process.Score;
+            }
+
+            if (process.Contributions.Count == 0 && def.AllowedJobs.Count > 0)
+            {
+                return null;
+            }
+
+            return ComputeScore(state, work, process, def, rng: null, projected: true)
+                + PointsToScore(state.Data.Balance, process.PendingQualityBonus, benchmark);
+        }
+
+        return 0;
     }
 
     /// <summary>维度分：取该维度第一道工序（按工序 order）。完工的用已写入的分，未完工的按当前进度现算（会消耗 PipelineRng）。</summary>

@@ -261,6 +261,9 @@ public sealed class BalanceDef
     /// <summary>评论区条数（v0.24.2，balance.json 的 comments 段；纯内容层，不影响模拟）。</summary>
     public CommentBalanceDef Comments { get; set; } = new();
 
+    /// <summary>制作规格：每话预算档、大制作（v0.25，balance.json 的 budget 段；tiers 为空 = 不启用）。</summary>
+    public BudgetBalanceDef Budget { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

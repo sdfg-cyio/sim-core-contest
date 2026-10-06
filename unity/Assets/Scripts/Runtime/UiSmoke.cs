@@ -63,6 +63,18 @@ namespace AnimeStudio.Unity
             Check(Find<Label>(l => l.text == "详细试跑") != null, "企划：展开详细试跑");
             Check(_plan!.Cast.All(m => m.Position != CharacterPosition.Unspecified), "企划：默认角色都有定位");
             Check(Find<Label>(l => l.text.StartsWith("深夜档：")) != null, "企划：播出时段默认深夜档，带说明（v0.22）");
+
+            // v0.25 制作规格：24 话预设能试跑；整部 / 单话预算档；回到 12 话、第 1 话精良再开工。
+            Click("两季度（24 话）");
+            Check(_plan!.Episodes.Count == 24 && _plan.Budgets.Count == 24 && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null,
+                "企划：两季度 24 话预设，试跑能跑完（v0.25）");
+            Click("精良");
+            Check(_plan.Budgets.All(b => b == "premium") && Find<Label>(l => l.text.StartsWith("按这个预算，总工作量比全标准 +")) != null,
+                "企划：整部改成精良，提示工作量多了多少");
+            Click("套用通用模板（12 话）");
+            Click("标准");
+            Find<DropdownField>(f => f.label == "预算").index = 2; // 第 1 话 → 精良
+            Check(_plan.Budgets.Count == 12 && _plan.Budgets[0] == "premium" && _plan.Budgets.Skip(1).All(string.IsNullOrEmpty), "企划：单话改预算档");
             Click("开工！");
             Check(_session.State.Works.Count == 1 && _page == Page.Board, "企划：开工后建好作品并跳到看板");
             AnimeWork work = _session.State.Works[0];
@@ -74,6 +86,11 @@ namespace AnimeStudio.Unity
             type.value = "泳装回";
             Click("换卡");
             Check(ep10.EpisodeTypeId == "core:swimsuit", "看板：第 10 话换成泳装回");
+            Check(work.Episodes[0].BudgetTier == "premium", "立项：第 1 话带着精良档开工（v0.25）");
+            int animBefore = ep10.Processes.First(p => p.ProcessId == "animation").WorkloadTotal;
+            Click("剧场级");
+            Check(ep10.BudgetTier == "theater" && ep10.Processes.First(p => p.ProcessId == "animation").WorkloadTotal == animBefore * 2,
+                "看板：第 10 话改剧场级，作画工作量翻倍");
 
             VisualElement row = Find<Label>(l => l.text == "作画" && l.ClassListContains("cell") && l.parent.Q<DropdownField>() != null).parent;
             DropdownField outsource = row.Q<DropdownField>();

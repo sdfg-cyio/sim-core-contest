@@ -79,6 +79,38 @@ public static class VoiceSystem
     public static int SeasonOf(GameState state, AnimeWork work) =>
         Season(work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex);
 
+    /// <summary>v0.25：作品占几季档期 = ⌈正片话数 ÷ 12⌉（12 话及以下 = 1，24 话 = 2）。</summary>
+    public static int SeasonSpan(AnimeWork work)
+    {
+        int regular = 0;
+        foreach (Episode e in work.Episodes)
+        {
+            regular += e.EpisodeNo > 0 ? 1 : 0;
+        }
+
+        return Math.Max(1, (regular + SeasonWeeks - 1) / SeasonWeeks);
+    }
+
+    /// <summary>作品是否占着这一季的档期（开播季起 SeasonSpan 季）。</summary>
+    public static bool Occupies(GameState state, AnimeWork work, int season)
+    {
+        int start = SeasonOf(state, work);
+        return season >= start && season < start + SeasonSpan(work);
+    }
+
+    /// <summary>这部作品占的各季里，这名声优最满的那一季已接几部。</summary>
+    private static int BookedFor(GameState state, VoiceActorDef def, AnimeWork work)
+    {
+        int start = SeasonOf(state, work);
+        int most = 0;
+        for (int i = 0; i < SeasonSpan(work); i++)
+        {
+            most = Math.Max(most, Booked(state, def, start + i));
+        }
+
+        return most;
+    }
+
     // ---- 状态与查询（不推进随机流）----
 
     /// <summary>取声优状态；不存在且 create 时按初始值建立。</summary>
@@ -133,7 +165,7 @@ public static class VoiceSystem
         int count = 0;
         foreach (AnimeWork work in state.Works)
         {
-            if (!work.Evaluated && SeasonOf(state, work) == season && work.Cast.Exists(m => m.VoiceActorId == def.Id))
+            if (!work.Evaluated && Occupies(state, work, season) && work.Cast.Exists(m => m.VoiceActorId == def.Id))
             {
                 count++;
             }
@@ -245,8 +277,9 @@ public static class VoiceSystem
             return $"{def.Name} 第 {s.CooldownUntilWeek} 周前不再谈（上次谈判失败）。";
         }
 
-        int season = SeasonOf(state, work);
-        return Booked(state, def, season) >= def.Slots ? $"{def.Name} 这一季的档期已经排满。" : null;
+        return BookedFor(state, def, work) >= def.Slots
+            ? (SeasonSpan(work) > 1 ? $"{def.Name} 这两季里有一季档期已经排满。" : $"{def.Name} 这一季的档期已经排满。")
+            : null;
     }
 
     /// <summary>同意概率‰ 与逐项来源（面板显示，不抽随机数）。</summary>
@@ -274,7 +307,7 @@ public static class VoiceSystem
             factors.Add(new($"合作关系 {relation}", relationBonus));
         }
 
-        int booked = Booked(state, def, SeasonOf(state, work));
+        int booked = BookedFor(state, def, work);
         factors.Add(new($"本季已接 {booked} 部", booked == 0 ? v.IdleBonus : booked == 1 ? v.OneBookingBonus : -v.BusyPenalty));
 
         if (member.Role == CastRole.Lead)

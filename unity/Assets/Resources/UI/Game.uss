@@ -115,6 +115,8 @@ Button:disabled { color: #5d626e; }
 .swatch { width: 10px; height: 22px; margin-right: 6px; border-radius: 2px; align-self: center; }
 .chip { width: 34px; height: 26px; margin: 2px; padding: 0; -unity-text-align: middle-center; }
 .chip-on { background-color: var(--accent); color: #10131a; -unity-font-style: bold; }
+/* v0.25 预算档按钮 */
+.tier-on { background-color: var(--accent); color: #10131a; -unity-font-style: bold; }
 .check { margin-right: 14px; }
 .check .unity-toggle__text { margin-left: 4px; }
 .package { margin-bottom: 8px; padding: 6px 8px; background-color: var(--panel-2); border-radius: 4px; }

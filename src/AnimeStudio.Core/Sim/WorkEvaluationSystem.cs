@@ -77,7 +77,7 @@ public static class WorkEvaluationSystem
 
         work.SoftRuleIds.Clear();
         work.SoftRuleIds.AddRange(SoftRules(work, regular));
-        work.AnimationStability = AnimationStability(balance, regular);
+        work.AnimationStability = AnimationStability(state, work, regular);
         work.Benchmark = QualitySystem.Benchmark(state, work);
         work.ScoreFactors.Clear();
         var scored = regular.FindAll(e => e.Quality.Count > 0);
@@ -221,15 +221,21 @@ public static class WorkEvaluationSystem
         return hits;
     }
 
-    private static int AnimationStability(BalanceDef balance, List<Episode> regular)
+    private static int AnimationStability(GameState state, AnimeWork work, List<Episode> regular)
     {
+        BalanceDef balance = state.Data.Balance;
         int animationIndex = AnimationIndex();
+        int benchmark = QualitySystem.Benchmark(state, work);
         var values = new List<int>();
         foreach (Episode episode in regular)
         {
             if (episode.Quality.Count > animationIndex)
             {
-                values.Add(episode.Quality[animationIndex]);
+                // v0.25：稳定度看「画得稳不稳」，不看预算档——关键话故意加预算不算作画不稳，节约档也不算。
+                int bonus = BudgetSystem.DimensionBonus(BudgetSystem.TierOf(state, episode), Dimensions.Animation);
+                values.Add(bonus == 0 || !balance.Score.Enabled || episode.DimensionScores.Count <= animationIndex
+                    ? episode.Quality[animationIndex]
+                    : QualitySystem.Rating(balance, (int)((long)episode.DimensionScores[animationIndex] * 1000 / (1000 + bonus)), benchmark));
             }
         }
 

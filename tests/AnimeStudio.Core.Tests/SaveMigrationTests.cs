@@ -350,6 +350,31 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    [Fact]
+    public void FixtureV21_Loads_WithBudgetTiers_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v21.json");
+        Assert.Equal(21, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        List<Episode> eps = snapshot.Works[0].Episodes;
+        Assert.Equal("premium", eps[0].BudgetTier);
+        Assert.Equal("frugal", eps[1].BudgetTier);
+        Assert.Equal("theater", eps[9].BudgetTier);
+        Assert.Null(eps[2].BudgetTier);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v20 → v21：旧作品全是标准档、不是大制作。</summary>
+    [Fact]
+    public void V20Fixture_IsAllStandardBudget()
+    {
+        GameSnapshot snapshot = LoadFixture("v20.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        Assert.All(snapshot.Works, w => Assert.False(w.BigProduction || w.Shrunk));
+        Assert.All(snapshot.Works.SelectMany(w => w.Episodes), e => Assert.Null(e.BudgetTier));
+    }
+
     /// <summary>v19 → v20：定薪技能 = 当前主技能（读档不会立刻全员要求加薪），经验从 0 攒。</summary>
     [Fact]
     public void V19Fixture_GetsSalarySkill_NoInstantRaiseDemands()
@@ -561,6 +586,11 @@ public class SaveMigrationTests
         var state = new GameState(2003, 20260926UL, TestEnv.LoadRealData());
         ScenarioSetup.AddMinimumTeam(state);
         AnimeWork fixtureWork = ScenarioSetup.CreateSeason(state, $"v{SnapshotMigrations.CurrentVersion} 存档", preweeks: 12);
+
+        // v21 起：fixture 带预算档（第 1 话精良、第 2 话节约、第 10 话剧场级，其余标准）。
+        BudgetSystem.SetTier(state, fixtureWork.Episodes[0], "premium");
+        BudgetSystem.SetTier(state, fixtureWork.Episodes[1], "frugal");
+        BudgetSystem.SetTier(state, fixtureWork.Episodes[9], "theater");
 
         // v9 起：fixture 带外包订单与外包贡献，守护外包字段的存档格式。
         new SetOutsourcingCommand { WorkId = fixtureWork.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);

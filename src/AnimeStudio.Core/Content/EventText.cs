@@ -132,6 +132,11 @@ public static class EventText
                     GrowthNoteEvent.Plateau => Line(MessageLevel.Info, $"【成长】{note.Name}：最近好像遇到瓶颈了"),
                     _ => Line(MessageLevel.Warning, $"【成长】{note.Name}：新软件用不惯，手有点生了"),
                 };
+            // v0.25 制作规格
+            case BigProductionEvent big:
+                return big.Shrunk
+                    ? Line(MessageLevel.Warning, $"《{big.WorkTitle}》被看出预算缩水了：「PV 和正片是两部番」，之后的口碑会受影响")
+                    : Line(MessageLevel.Good, $"《{big.WorkTitle}》被当成本季大作：期待更高，前三话做砸了也会骂得更狠");
             case ContractCompletedEvent done:
                 return Line(done.Power >= 900 ? MessageLevel.Good : done.Power < 650 ? MessageLevel.Warning : MessageLevel.Info,
                     $"【外单】交付「{done.Client}」的整话外包 +{done.Pay}万" + (done.Power < 650 ? "（质量不行，只拿一半，口碑下降）" : done.Power >= 900 ? "（对方很满意）" : ""));

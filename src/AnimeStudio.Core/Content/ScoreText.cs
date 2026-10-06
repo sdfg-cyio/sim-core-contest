@@ -46,6 +46,11 @@ public static class ScoreText
         [ScoreFactorIds.WomJudgement] = "宣传定位",
         [ScoreFactorIds.WomLimit] = "单话涨跌封顶",
         [ScoreFactorIds.WomSaturation] = "能来的人差不多都来了",
+        // v0.25 制作规格
+        [ScoreFactorIds.Budget] = "预算",
+        [ScoreFactorIds.BigProduction] = "大制作",
+        [ScoreFactorIds.WomBigProduction] = "大作翻车",
+        [ScoreFactorIds.WomShrink] = "预算缩水",
     };
 
     private static readonly Dictionary<string, string> Layers = new()
@@ -57,6 +62,7 @@ public static class ScoreText
         [ScoreLayers.WorkAdjust] = "整体",
         [ScoreLayers.Hype] = "期待",
         [ScoreLayers.Wom] = "口碑",
+        [ScoreLayers.Craft] = "制作",
     };
 
     private static readonly Dictionary<string, string> SoftRules = new()

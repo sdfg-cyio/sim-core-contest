@@ -166,7 +166,7 @@ public static class CardSystem
             ProcessDef? def = state.Data.GetProcess(process.ProcessId);
             if (def is not null)
             {
-                process.WorkloadTotal = ProductionSetup.Workload(state, def, type);
+                process.WorkloadTotal = ProductionSetup.Workload(state, def, type, episode); // v0.25：保留这一话的预算档
             }
 
             // 锁卡工序之前的进度（脚本）作废重写；Phase 回到 NotStarted，下周由流水线重新判定并发事件。
