@@ -52,6 +52,33 @@ public sealed class CommissionBalanceDef
 
     public int RepLoss { get; set; }
 
+    /// <summary>
+    /// v0.27：每达成一条对赌，外单信誉再加这么多（repGain 是没对赌也能拿的底数）。
+    /// 信誉按冒的风险给——只接稳妥单子攒信誉要慢得多。
+    /// </summary>
+    public int RepPerKpi { get; set; }
+
+    /// <summary>
+    /// v0.27 交付底线：每张委托书隐含一条「完结评价 ≥ floorEvaluation」（0 = 不启用）。
+    /// 没达到扣制作费 floorPenaltyPermille‰，外单信誉按没守约处理。
+    /// </summary>
+    public int FloorEvaluation { get; set; }
+
+    public int FloorPenaltyPermille { get; set; }
+
+    /// <summary>
+    /// v0.27 按实绩报价：最近 trackWorks 部完结作品（自制、承包都算）的平均评价落在哪一档，制作费就乘那一档的‰。
+    /// 按 minEvaluation 升序；一部都没完结 = trackDefaultPermille。空列表 = 不启用（全部 1000‰）。
+    /// </summary>
+    public List<CommissionTrackDef> TrackRecord { get; set; } = new();
+
+    public int TrackWorks { get; set; } = 2;
+
+    public int TrackDefaultPermille { get; set; } = 1000;
+
+    /// <summary>v0.27：最晚开播离挂出不到这么多周（扣掉立项那一周），委托书标「档期紧」。</summary>
+    public int TightPreweeks { get; set; }
+
     /// <summary>一张单子最多带几条加分条款 / 对赌条款。</summary>
     public int MaxBonusClauses { get; set; } = 2;
 
@@ -90,6 +117,14 @@ public sealed class CommissionClientDef
 
     /// <summary>委托书开头（{client} = 公司名）。</summary>
     public string Opening { get; set; } = string.Empty;
+}
+
+/// <summary>实绩报价的一档：最近几部平均评价 ≥ MinEvaluation → 制作费 × FeePermille‰。</summary>
+public sealed class CommissionTrackDef
+{
+    public int MinEvaluation { get; set; }
+
+    public int FeePermille { get; set; } = 1000;
 }
 
 /// <summary>单子档次：名气 ≥ MinReputation 才会挂到你的公告板上；越高制作费越多、对赌门槛越高。</summary>

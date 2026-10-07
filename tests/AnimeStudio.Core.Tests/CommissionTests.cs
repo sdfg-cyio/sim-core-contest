@@ -67,7 +67,10 @@ public class CommissionTests
             Assert.True(c.Fee > 0 && c.AirByWeek > a.WeekIndex);
             List<string> letter = CommissionSystem.Letter(a, c);
             Assert.Contains(letter, l => l.Contains($"制作费 {c.Fee} 万"));
-            Assert.Equal(c.Clauses.Count, letter.Count(l => l.StartsWith("对赌") || l.StartsWith("加分")));
+            Assert.Equal(c.Clauses.Count, letter.Count(l => l.StartsWith("对赌") || l.StartsWith("加分") || l.StartsWith("底线")));
+            Assert.Single(c.Clauses, k => k.Kind == CommissionKinds.Floor); // v0.27：每张都有交付底线
+            Assert.Equal(900, c.TrackPermille); // 还没有作品 = 新工作室按 90% 报价
+            Assert.Contains(letter, l => l.Contains("按贵社实绩报价 90%"));
             Assert.Equal(c.Source is null, c.ElementId.Length > 0);
         }
     }
@@ -158,6 +161,78 @@ public class CommissionTests
         Assert.Equal(c.Paid + c.ClauseNet, work.CommissionRevenue);
         Assert.False(BudgetSystem.Qualifies(s, work)); // 承包作品不算大制作
         Assert.Equal(0, s.ContractStanding); // 有对赌没达成 → 信誉 −（已经是 0）
+    }
+
+    /// <summary>v0.27：按实绩报价看最近 2 部完结作品的平均评价；没有作品 = 90%。</summary>
+    [Fact]
+    public void TrackRecord_PricesByRecentAverage()
+    {
+        GameState s = Std();
+        Assert.Equal(900, CommissionSystem.TrackPermille(s));
+        AnimeWork Done(string title, int evaluation)
+        {
+            AnimeWork w = ScenarioSetup.CreateSeason(s, title, 10);
+            w.Evaluated = true;
+            w.Evaluation = evaluation;
+            return w;
+        }
+
+        Done("一", 30);
+        Assert.Equal(850, CommissionSystem.TrackPermille(s));  // < 40
+        Done("二", 70);
+        Assert.Equal(1100, CommissionSystem.TrackPermille(s)); // (30+70)/2 = 50
+        Done("三", 64);
+        Assert.Equal(1200, CommissionSystem.TrackPermille(s)); // 只看最近 2 部：(70+64)/2 = 67
+        ScenarioSetup.CreateSeason(s, "四（还在做）", 10);
+        Assert.Equal(1200, CommissionSystem.TrackPermille(s)); // 没完结的不算
+    }
+
+    /// <summary>v0.27：守约 = repGain + 每条达成的对赌 repPerKpi；底线没达到算没守约、扣钱。</summary>
+    [Fact]
+    public void Standing_RewardsRisk_AndFloorBinds()
+    {
+        GameState s = Std();
+        CommissionBalanceDef def = s.Data.Balance.Commission;
+        AnimeWork Settle(string title, int evaluation, bool floor, params CommissionClause[] clauses)
+        {
+            AnimeWork w = ScenarioSetup.CreateSeason(s, title, 10);
+            Commission c = CommissionSystem.AttachSynthetic(s, w, 0, clauses);
+            if (floor)
+            {
+                var f = new CommissionClause { Kind = CommissionKinds.Floor, Timing = CommissionKinds.Evaluation, Penalty = 100 };
+                f.Conditions.Add(new Rules.ConditionDef { Type = "compare", Field = "work.evaluation", Op = ">=", Value = def.FloorEvaluation });
+                c.Clauses.Add(f);
+            }
+
+            w.Evaluated = true;
+            w.Evaluation = evaluation;
+            CommissionSystem.OnWorkEvaluated(s, w);
+            return w;
+        }
+
+        Settle("稳妥", 50, floor: true);
+        Assert.Equal(def.RepGain, s.ContractStanding);
+        Settle("对赌", 50, floor: true, CommissionSystem.Kpi("work.evaluation", 45, 0, 0));
+        Assert.Equal(def.RepGain * 2 + def.RepPerKpi, s.ContractStanding);
+        AnimeWork bad = Settle("烂尾", def.FloorEvaluation - 1, floor: true);
+        Assert.Equal(Math.Max(0, def.RepGain * 2 + def.RepPerKpi - def.RepLoss), s.ContractStanding);
+        Assert.Equal(-100, bad.Commission!.ClauseNet); // 底线扣钱
+        Assert.Equal(bad.Commission.Paid + bad.Commission.ClauseNet, bad.CommissionRevenue);
+    }
+
+    /// <summary>v0.27：委托方持有的 IP 不进名气的 IP 评级（别人的读者不让你出名）。</summary>
+    [Fact]
+    public void ClientOwnedIp_DoesNotBuildReputation()
+    {
+        GameState s = Std();
+        s.ReputationBonus = 0;
+        AnimeWork w = ScenarioSetup.CreateSeason(s, "大 IP", 10);
+        IpSystem.EnsureIps(s);
+        IpRecord ip = s.GetIp(w.IpId)!;
+        ip.Readers = 100_000_000; // 远超 IP 评级门槛
+        int famous = TalentSystem.Reputation(s);
+        ip.ClientOwned = true;
+        Assert.True(TalentSystem.Reputation(s) < famous);
     }
 
     [Fact]

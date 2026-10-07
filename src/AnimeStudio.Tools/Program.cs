@@ -759,7 +759,7 @@ internal static partial class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine($"{"策略",-15}{"自制 部/评价/利润",20}{"承包 部/评价/利润",20}{"改编",6}{"对赌 达成/失败",16}{"加分 达成/失败",16}{"条款净额",9}{"赶工",6}{"落下",6}");
+        Console.WriteLine($"{"策略",-15}{"自制 部/评价/利润",20}{"承包 部/评价/利润",20}{"改编",6}{"对赌 达成/失败",16}{"加分 达成/失败",16}{"底线失守",9}{"条款净额",9}{"赶工",6}{"落下",6}");
         foreach (CareerStrategy strategy in strategies)
         {
             List<CareerWork> works = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).ToList();
@@ -768,7 +768,7 @@ internal static partial class Program
             string Part(List<CareerWork> p) => p.Count == 0 ? "—" : $"{p.Count}/{p.Average(w => w.Evaluation):F0}/{p.Average(w => w.Profit):F0}";
             Console.WriteLine($"{strategy.Id,-15}{Part(self),20}{Part(cm),20}{cm.Count(w => w.Adaptation),6}" +
                 $"{$"{cm.Sum(w => w.KpiMet)}/{cm.Sum(w => w.KpiFailed)}",16}{$"{cm.Sum(w => w.BonusMet)}/{cm.Sum(w => w.BonusFailed)}",16}" +
-                $"{(cm.Count == 0 ? 0 : cm.Average(w => w.ClauseNet)),9:F0}{works.Average(w => w.Forced),6:F1}{works.Average(w => w.Unfinished),6:F1}");
+                $"{cm.Count(w => w.FloorFailed),9}{(cm.Count == 0 ? 0 : cm.Average(w => w.ClauseNet)),9:F0}{works.Average(w => w.Forced),6:F1}{works.Average(w => w.Unfinished),6:F1}");
         }
 
         Console.WriteLine();

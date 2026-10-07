@@ -42,7 +42,9 @@ public class GoldenFingerprintTests
     // v0.25：SchemaVersion 20 → 21（预算档 / 大制作字段为默认值时不写进快照；此场景全标准档）→ 只有 snapshot 变更（逐字段对比只差版本号）。
     // v0.26：SchemaVersion 21 → 22；快照带委托公告板（本地 Rng 派生，不消耗三路随机流；此场景不接委托）
     //       → 只有 snapshot 变更（逐字段对比：只差版本号 + 公告板一块）。
-    private const string ExpectedSnapshot = "3bfb8e2ea57e2e5bdf5aeb3d6b9dfbbc94accab5ed90910ad7430cc193397f8c";
+    // v0.27（承包调整）：公告板委托书的制作费（按实绩报价、每话基准 395 → 430）、每张多一条交付底线 → 只有 snapshot 变更；
+    //       此场景不接委托，作品数值不变；rng、curves 不变。schema 不升（新字段默认值不写）。
+    private const string ExpectedSnapshot = "bc80e3b825a92e976addd3bbe22cd832a83393fd95f377a1a7f63e874aef0a14";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

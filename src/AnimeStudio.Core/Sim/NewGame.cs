@@ -55,6 +55,7 @@ public static class NewGame
         }
 
         TalentSystem.Refresh(state); // v0.24：第 0 周人才市场就开放
+        CommissionSystem.Refresh(state); // v0.27：第 0 周委托公告板也挂出第一季的单子
         return state;
     }
 

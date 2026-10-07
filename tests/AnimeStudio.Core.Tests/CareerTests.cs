@@ -73,7 +73,7 @@ public class CareerTests
             foreach (CareerWork w in r.Works)
             {
                 int expected = !w.Commissioned ? standing
-                    : w.KpiFailed == 0 && w.Unfinished == 0 ? standing + def.RepGain
+                    : w.KpiFailed == 0 && !w.FloorFailed && w.Unfinished == 0 ? standing + def.RepGain + w.KpiMet * def.RepPerKpi
                     : Math.Max(0, standing - def.RepLoss);
                 Assert.True(expected == w.Standing, $"{r.StrategyId} 种子 {r.Seed}《{w.Title}》信誉 {w.Standing}，应为 {expected}");
                 standing = w.Standing;

@@ -1074,6 +1074,22 @@ public static partial class DataLoader
             {
                 errors.Add("[balance] commission.airByWeeksMin / Max：范围不对。");
             }
+
+            // v0.27：信誉、交付底线、按实绩报价。
+            CheckRange("commission.repPerKpi", commission.RepPerKpi, 0, 1000);
+            CheckRange("commission.floorEvaluation", commission.FloorEvaluation, 0, 100);
+            CheckRange("commission.floorPenaltyPermille", commission.FloorPenaltyPermille, 0, 1000);
+            CheckRange("commission.trackWorks", commission.TrackWorks, 1, 20);
+            CheckRange("commission.trackDefaultPermille", commission.TrackDefaultPermille, 1, 5000);
+            CheckRange("commission.tightPreweeks", commission.TightPreweeks, 0, 100);
+            for (int i = 0; i < commission.TrackRecord.Count; i++)
+            {
+                CheckRange($"commission.trackRecord[{i}].feePermille", commission.TrackRecord[i].FeePermille, 1, 5000);
+                if (i > 0 && commission.TrackRecord[i].MinEvaluation <= commission.TrackRecord[i - 1].MinEvaluation)
+                {
+                    errors.Add("[balance] commission.trackRecord：minEvaluation 要严格升序。");
+                }
+            }
         }
 
         string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };

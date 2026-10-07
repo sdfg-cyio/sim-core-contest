@@ -50,6 +50,10 @@ public sealed class Commission
     /// <summary>制作费总额（万）。</summary>
     public long Fee { get; set; }
 
+    /// <summary>v0.27 按实绩报价的‰（已乘进 Fee，显示用；0 = 没按实绩报价，旧存档 / 合成委托）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int TrackPermille { get; set; }
+
     /// <summary>委托书挂到这一周还没人接就撤掉。</summary>
     public int ExpiresWeek { get; set; }
 
@@ -107,6 +111,9 @@ public static class CommissionKinds
 {
     public const string Bonus = "bonus";
     public const string Kpi = "kpi";
+
+    /// <summary>v0.27 交付底线（每张委托书隐含一条）：达到不加钱，没达到扣钱、算没守约，但不算对赌。</summary>
+    public const string Floor = "floor";
 
     public const string Premiere = "premiere";
     public const string Evaluation = "evaluation";

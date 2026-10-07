@@ -101,6 +101,9 @@ public sealed class CareerWork
 
     public int BonusFailed { get; set; }
 
+    /// <summary>没达到交付底线（v0.27）。</summary>
+    public bool FloorFailed { get; set; }
+
     /// <summary>条款净额（万）。</summary>
     public long ClauseNet { get; set; }
 
@@ -459,10 +462,12 @@ public static class CareerSimulation
         foreach (CommissionClause clause in c?.Clauses ?? new List<CommissionClause>())
         {
             bool kpi = clause.Kind == CommissionKinds.Kpi;
+            bool bonus = clause.Kind == CommissionKinds.Bonus;
             record.KpiMet += kpi && clause.Result > 0 ? 1 : 0;
             record.KpiFailed += kpi && clause.Result < 0 ? 1 : 0;
-            record.BonusMet += !kpi && clause.Result > 0 ? 1 : 0;
-            record.BonusFailed += !kpi && clause.Result < 0 ? 1 : 0;
+            record.BonusMet += bonus && clause.Result > 0 ? 1 : 0;
+            record.BonusFailed += bonus && clause.Result < 0 ? 1 : 0;
+            record.FloorFailed |= clause.Kind == CommissionKinds.Floor && clause.Result < 0;
         }
 
         foreach (Episode e in work.Episodes)

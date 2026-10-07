@@ -23,7 +23,9 @@ namespace AnimeStudio.Core.Sim;
 /// 条款（数据驱动，判定统一走规则引擎）：
 ///   bonus：做到就多拿钱（完结时判）——指定主角声优、再加一个题材、作画稳定……
 ///   kpi：对赌——首话观众（开播时判）/ 完结评价（完结时判）；达成拿奖金，没达成扣钱。
-///   完结时对赌全部达成、没有落下 → 外单信誉 +repGain；否则 −repLoss（名气来源之一）。
+///   floor（v0.27）：每张委托书隐含的交付底线（完结评价 ≥ floorEvaluation），没达到扣钱。
+///   完结时对赌、底线全部达成、没有落下 → 外单信誉 +repGain + 每条达成的对赌 repPerKpi；否则 −repLoss（名气来源之一）。
+/// 制作费（v0.27）按实绩报价：最近几部完结作品的平均评价决定一个‰（见 TrackPermille）。
 /// 大制作只算自主出资的作品（承包作品是委员会的大作，不是你的）。
 /// </summary>
 public static class CommissionSystem
@@ -164,11 +166,75 @@ public static class CommissionSystem
 
         int jitter = def.FeeJitter <= 0 ? 0 : rng.Next(def.FeeJitter * 2 + 1) - def.FeeJitter;
         fee = fee * (1000 + jitter) / 1000;
+        if (def.TrackRecord.Count > 0)
+        {
+            c.TrackPermille = TrackPermille(state); // v0.27：按实绩报价（不抽随机数）
+            fee = fee * c.TrackPermille / 1000;
+        }
+
         c.Fee = Math.Max(1, EraSystem.Cost(state, fee) / 10 * 10); // 取整到 10 万
 
         AddClauses(state, rng, c, CommissionKinds.Bonus, rng.Next(def.MaxBonusClauses + 1));
         AddClauses(state, rng, c, CommissionKinds.Kpi, rng.Next(def.MaxKpiClauses + 1));
+        AddFloor(state, c);
         return c;
+    }
+
+    /// <summary>
+    /// v0.27 按实绩报价：最近 trackWorks 部完结作品（按立项顺序，自制、承包都算）的平均评价 → trackRecord 里的那一档‰。
+    /// 现实：委员会看你上一部、上上部做得怎么样再开价；没有作品的新工作室按 trackDefaultPermille。
+    /// </summary>
+    public static int TrackPermille(GameState state)
+    {
+        CommissionBalanceDef def = state.Data.Balance.Commission;
+        if (def.TrackRecord.Count == 0)
+        {
+            return 1000;
+        }
+
+        int sum = 0;
+        int count = 0;
+        for (int i = state.Works.Count - 1; i >= 0 && count < Math.Max(1, def.TrackWorks); i--)
+        {
+            if (state.Works[i].Evaluated)
+            {
+                sum += state.Works[i].Evaluation;
+                count++;
+            }
+        }
+
+        if (count == 0)
+        {
+            return def.TrackDefaultPermille;
+        }
+
+        int average = sum / count;
+        int permille = def.TrackRecord[0].FeePermille;
+        foreach (CommissionTrackDef t in def.TrackRecord)
+        {
+            permille = average >= t.MinEvaluation ? t.FeePermille : permille;
+        }
+
+        return permille;
+    }
+
+    /// <summary>v0.27 交付底线：每张委托书隐含「完结评价 ≥ floorEvaluation」，没达到扣钱、算没守约。</summary>
+    private static void AddFloor(GameState state, Commission c)
+    {
+        CommissionBalanceDef def = state.Data.Balance.Commission;
+        if (def.FloorEvaluation <= 0)
+        {
+            return;
+        }
+
+        var clause = new CommissionClause
+        {
+            TemplateId = "floor", Kind = CommissionKinds.Floor, Timing = CommissionKinds.Evaluation,
+            Text = $"完结评价至少 {def.FloorEvaluation}（交付底线）",
+            Penalty = c.Fee * def.FloorPenaltyPermille / 1000 / 10 * 10,
+        };
+        clause.Conditions.Add(new ConditionDef { Type = "compare", Field = "work.evaluation", Op = ">=", Value = def.FloorEvaluation });
+        c.Clauses.Add(clause);
     }
 
     private static void AddClauses(GameState state, Rng rng, Commission c, string kind, int count)
@@ -375,13 +441,17 @@ public static class CommissionSystem
         SettleClauses(state, work, null);
         c.Settled = true;
         bool kept = !work.Episodes.Exists(e => e.EpisodeNo > 0 && e.Unfinished);
+        int kpiMet = 0;
         foreach (CommissionClause clause in c.Clauses)
         {
-            kept &= clause.Kind != CommissionKinds.Kpi || clause.Result > 0;
+            bool binding = clause.Kind == CommissionKinds.Kpi || clause.Kind == CommissionKinds.Floor;
+            kept &= !binding || clause.Result > 0;
+            kpiMet += clause.Kind == CommissionKinds.Kpi && clause.Result > 0 ? 1 : 0;
         }
 
+        // v0.27：守约 = repGain + 每条达成的对赌 repPerKpi（冒的风险越大、信誉涨得越多）；没守约 −repLoss。
         CommissionBalanceDef def = state.Data.Balance.Commission;
-        state.ContractStanding = kept ? state.ContractStanding + def.RepGain : Math.Max(0, state.ContractStanding - def.RepLoss);
+        state.ContractStanding = kept ? state.ContractStanding + def.RepGain + kpiMet * def.RepPerKpi : Math.Max(0, state.ContractStanding - def.RepLoss);
         state.PendingEvents.Add(new CommissionEvent(state.WeekIndex, work.Title, c.ClientName, "settled", c.Paid + c.ClauseNet, string.Empty, kept));
     }
 
@@ -464,14 +534,24 @@ public static class CommissionSystem
         lines.Add($"{slot} · {c.Episodes} 话 · 最晚 {GameClock.GetDate(c.AirByWeek, state.StartYear)} 开播" +
             (c.MinTierRank > 1 ? $" · 每话至少「{TierName(state, c.MinTierRank)}」档" : string.Empty) +
             (c.MinReputation > 0 ? $" · 只找名气「{ReputationName(state, c.MinReputation)}」以上的工作室" : string.Empty));
+        int prep = c.AirByWeek - state.WeekIndex - 1;
+        if (def.TightPreweeks > 0 && c.Paid == 0 && prep < def.TightPreweeks)
+        {
+            lines.Add($"档期紧：现在立项最多只有 {Math.Max(0, prep)} 周前置。");
+        }
+
         long advance = c.Fee * def.AdvancePermille / 1000;
-        lines.Add($"制作费 {c.Fee} 万：签约付 {advance} 万，其余每播一话付一笔（约 {(c.Fee - advance) / Math.Max(1, c.Episodes)} 万）；" +
+        string track = c.TrackPermille > 0 && c.TrackPermille != 1000 ? $"（按贵社实绩报价 {c.TrackPermille / 10}%）" : string.Empty;
+        lines.Add($"制作费 {c.Fee} 万{track}：签约付 {advance} 万，其余每播一话付一笔（约 {(c.Fee - advance) / Math.Max(1, c.Episodes)} 万）；" +
             $"赶工硬交的话只付 {def.ForcedPayPermille / 10}%，{(def.UnfinishedPayPermille == 0 ? "落下的话不付" : $"落下的话只付 {def.UnfinishedPayPermille / 10}%")}。");
         foreach (CommissionClause clause in c.Clauses)
         {
-            lines.Add(clause.Kind == CommissionKinds.Kpi
-                ? $"对赌：{clause.Text} → 达成 +{clause.Reward} 万，没达成 −{clause.Penalty} 万"
-                : $"加分：{clause.Text} → +{clause.Reward} 万");
+            lines.Add(clause.Kind switch
+            {
+                CommissionKinds.Kpi => $"对赌：{clause.Text} → 达成 +{clause.Reward} 万，没达成 −{clause.Penalty} 万",
+                CommissionKinds.Floor => $"底线：{clause.Text} → 没达到扣 {clause.Penalty} 万，以后的委托方也会知道",
+                _ => $"加分：{clause.Text} → +{clause.Reward} 万",
+            });
         }
 
         lines.Add("授权费、配信、BD 周边归制作委员会，版权归委托方（续作要等对方再来找）；加班、外包、声优片酬由贵社负担。");
@@ -504,6 +584,11 @@ public static class CommissionSystem
             ExpiresWeek = state.WeekIndex + 1,
             Fee = EraSystem.Cost(state, (long)regular * def.FeePerEpisode * permille / 1000),
         };
+        if (def.TrackRecord.Count > 0)
+        {
+            c.TrackPermille = TrackPermille(state); // v0.27：和公告板一样按实绩报价
+            c.Fee = c.Fee * c.TrackPermille / 1000;
+        }
         foreach (CommissionClause clause in clauses)
         {
             clause.Reward = c.Fee * clause.Reward / 1000;

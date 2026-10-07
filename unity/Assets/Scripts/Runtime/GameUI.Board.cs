@@ -66,7 +66,7 @@ namespace AnimeStudio.Unity
                 head.Add(Label($"承包（{c.ClientName}）：制作费 {c.Fee} 万，已收 {c.Paid} 万；授权、配信、BD 周边归委员会。赶工硬交、落下都会扣钱。", "dim", "wrap-text"));
                 foreach (CommissionClause clause in c.Clauses)
                 {
-                    head.Add(Label($"  {(clause.Kind == CommissionKinds.Kpi ? "对赌" : "加分")}：{clause.Text} —— {CommissionSystem.ClauseStatus(clause)}",
+                    head.Add(Label($"  {(clause.Kind == CommissionKinds.Kpi ? "对赌" : clause.Kind == CommissionKinds.Floor ? "底线" : "加分")}：{clause.Text} —— {CommissionSystem.ClauseStatus(clause)}",
                         clause.Result < 0 ? "warn" : clause.Result > 0 ? "good" : "dim", "small"));
                 }
             }

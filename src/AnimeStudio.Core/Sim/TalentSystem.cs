@@ -417,7 +417,8 @@ public static class TalentSystem
         int ipRating = 0;
         foreach (IpRecord ip in state.Ips)
         {
-            ipRating = Math.Max(ipRating, IpSystem.Rating(state.Data.Balance, ip.TotalFans));
+            // v0.27：委托方持有的 IP（承包作品）不算——原作的读者是出版社的，不让工作室出名；作品本身的评价照样算。
+            ipRating = ip.ClientOwned ? ipRating : Math.Max(ipRating, IpSystem.Rating(state.Data.Balance, ip.TotalFans));
         }
 
         foreach (int t in talent.ReputationIpRating)
