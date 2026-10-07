@@ -1,0 +1,480 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Rules;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>生涯模拟里每一部怎么出资（v0.27 大测试）。</summary>
+public enum FundingPolicy
+{
+    /// <summary>只自主出资（对照组）。</summary>
+    Self,
+
+    /// <summary>只从公告板接单；等不到能接的单子（MaxWaitWeeks 周）才自己出资。</summary>
+    Board,
+
+    /// <summary>手头紧（资金 &lt; CashFloor）就从公告板接单，宽裕了就自主出资。</summary>
+    Mixed,
+}
+
+/// <summary>生涯模拟的一种「玩家」：团队 + 出资策略 + 挑单口味。</summary>
+public sealed class CareerStrategy
+{
+    public CareerStrategy(string id, string name, Action<GameState> team, FundingPolicy policy)
+    {
+        Id = id;
+        Name = name;
+        Team = team;
+        Policy = policy;
+    }
+
+    public string Id { get; }
+
+    public string Name { get; }
+
+    public Action<GameState> Team { get; }
+
+    public FundingPolicy Policy { get; }
+
+    /// <summary>连做几部。</summary>
+    public int Works { get; set; } = 6;
+
+    public int StartYear { get; set; } = 2003;
+
+    /// <summary>定档前置（周）；承包时取它和委托书「最晚开播」中更早的一个。</summary>
+    public int Preweeks { get; set; } = ScenarioSetup.StandardPreweeks;
+
+    /// <summary>承包时前置少于这么多周就不接（来不及做）。</summary>
+    public int MinPreweeks { get; set; } = 8;
+
+    /// <summary>Board / Mixed：最多等几周公告板换单，等不到就自主出资。</summary>
+    public int MaxWaitWeeks { get; set; } = 13;
+
+    /// <summary>不接带对赌的单子。</summary>
+    public bool AvoidKpi { get; set; }
+
+    /// <summary>不接要求精良档以上的单子。</summary>
+    public bool AvoidPremium { get; set; }
+
+    /// <summary>Mixed：资金低于这个数（万）才接单。</summary>
+    public long CashFloor { get; set; } = 3000;
+
+    /// <summary>立项后的额外设置（外包等），两种出资方式都调用。</summary>
+    public Action<GameState, AnimeWork>? Setup { get; set; }
+}
+
+/// <summary>生涯里的一部作品。</summary>
+public sealed class CareerWork
+{
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>是不是承包。</summary>
+    public bool Commissioned { get; set; }
+
+    public string ClientId { get; set; } = string.Empty;
+
+    public int Grade { get; set; }
+
+    public long Fee { get; set; }
+
+    /// <summary>委托方带原作（改编）。</summary>
+    public bool Adaptation { get; set; }
+
+    /// <summary>委托书要求精良档以上。</summary>
+    public bool Premium { get; set; }
+
+    public int Episodes { get; set; }
+
+    public int Evaluation { get; set; }
+
+    /// <summary>这一部从立项到完结（含等单的周）的资金变化 + 未到账完结收益变化。</summary>
+    public long Profit { get; set; }
+
+    public int KpiMet { get; set; }
+
+    public int KpiFailed { get; set; }
+
+    public int BonusMet { get; set; }
+
+    public int BonusFailed { get; set; }
+
+    /// <summary>条款净额（万）。</summary>
+    public long ClauseNet { get; set; }
+
+    public int Forced { get; set; }
+
+    public int Unfinished { get; set; }
+
+    /// <summary>立项前等单的周数。</summary>
+    public int WaitWeeks { get; set; }
+
+    /// <summary>完结时的外单信誉 / 名气。</summary>
+    public int Standing { get; set; }
+
+    public int Reputation { get; set; }
+
+    /// <summary>这一部前后外单信誉的变化。</summary>
+    public int StandingDelta { get; set; }
+}
+
+/// <summary>一局生涯（一个种子 × 一种策略）。</summary>
+public sealed class CareerRun
+{
+    public string StrategyId { get; set; } = string.Empty;
+
+    public ulong Seed { get; set; }
+
+    public List<CareerWork> Works { get; set; } = new();
+
+    public long Profit { get; set; }
+
+    /// <summary>全程最低资金（万）——承包的意义之一是现金流。</summary>
+    public long MinFunds { get; set; }
+
+    public int Weeks { get; set; }
+
+    public int FinalReputation { get; set; }
+
+    public int FinalStanding { get; set; }
+
+    /// <summary>看过的委托书张数、接不了的原因（每张只记第一次看到时的原因）。</summary>
+    public int OffersSeen { get; set; }
+
+    public Dictionary<string, int> Rejections { get; set; } = new();
+
+    /// <summary>Board 策略等不到单、退回自主出资的次数。</summary>
+    public int Fallbacks { get; set; }
+
+    public bool Completed { get; set; }
+}
+
+/// <summary>
+/// 生涯模拟（v0.27 大测试，先做承包部分）：连做多部，每部按策略在「自主出资」与「真公告板上的委托书」之间选，
+/// 全部走 CreateWorkCommand（和玩家同一条路：CheckPlan 硬性要求、签约预付、IP 归委托方）。
+/// 和 BatchSimulation 的区别：批量里的承包是公式造的合成委托；这里是公告板按名气、年份、种子真抽出来的单子，
+/// 名气 / 外单信誉会随对赌结果变化、反过来决定下一季能看到哪档的单子。
+/// 自动玩家：两部之间不重叠（上一部完结才立下一部）；落下一律延期、事件一律默认；所有演员请中坚声优，
+/// 委托指定主角声优时先去谈那一位（片酬不超过加分奖金才谈）。
+/// </summary>
+public static class CareerSimulation
+{
+    public const int MaxWeeksPerWork = 150;
+
+    public static IReadOnlyList<CareerStrategy> Strategies { get; } = new[]
+    {
+        new CareerStrategy("self-std", "标准团队连做 6 部，全部自主出资", ScenarioSetup.AddStandardTeam, FundingPolicy.Self),
+        new CareerStrategy("board-std", "标准团队连做 6 部，只接公告板（挑每话制作费最高的）", ScenarioSetup.AddStandardTeam, FundingPolicy.Board),
+        new CareerStrategy("board-std-safe", "同上，但不接对赌、不接精良档的单子", ScenarioSetup.AddStandardTeam, FundingPolicy.Board)
+        {
+            AvoidKpi = true, AvoidPremium = true,
+        },
+        new CareerStrategy("mixed-std", "标准团队，资金低于开局资金就接单、宽裕了自主出资", ScenarioSetup.AddStandardTeam, FundingPolicy.Mixed),
+        new CareerStrategy("self-mid", "中等工作室 + 外包连做 6 部，全部自主出资", MidTeam, FundingPolicy.Self)
+        {
+            Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("board-mid", "中等工作室 + 外包，只接公告板", MidTeam, FundingPolicy.Board)
+        {
+            Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("self-tiny", "小作坊 + 海外外包连做 6 部，全部自主出资", ScenarioSetup.AddTinyStudio, FundingPolicy.Self)
+        {
+            Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
+        },
+        new CareerStrategy("board-tiny", "小作坊 + 海外外包，只接公告板", ScenarioSetup.AddTinyStudio, FundingPolicy.Board)
+        {
+            Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
+        },
+    };
+
+    private static void MidTeam(GameState state)
+    {
+        ScenarioSetup.AddMidStudio(state);
+        TalentSystem.Refresh(state);
+    }
+
+    /// <summary>种子 1..count。</summary>
+    public static List<CareerRun> RunAll(GameData data, int seeds, IReadOnlyList<CareerStrategy>? strategies = null)
+    {
+        var runs = new List<CareerRun>();
+        foreach (CareerStrategy strategy in strategies ?? Strategies)
+        {
+            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            {
+                runs.Add(Run(data, strategy, seed));
+            }
+        }
+
+        return runs;
+    }
+
+    public static CareerRun Run(GameData data, CareerStrategy strategy, ulong seed)
+    {
+        var state = new GameState(strategy.StartYear, seed, data);
+        strategy.Team(state);
+        long startFunds = state.Funds;
+        var sim = new Simulation(state);
+        var run = new CareerRun { StrategyId = strategy.Id, Seed = seed, MinFunds = state.Funds, Completed = true };
+        var seen = new HashSet<int>();
+        CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
+
+        for (int index = 0; index < Math.Max(1, strategy.Works); index++)
+        {
+            long before = state.Funds + BatchSimulation.UnpaidCompletion(state);
+            int standingBefore = state.ContractStanding;
+            int waited = 0;
+            CreateWorkCommand? plan = null;
+            Commission? signed = null;
+            bool wantBoard = strategy.Policy == FundingPolicy.Board
+                || (strategy.Policy == FundingPolicy.Mixed && state.Funds < strategy.CashFloor);
+            while (wantBoard)
+            {
+                signed = Choose(state, strategy, index, seen, run, out plan);
+                if (signed is not null || waited >= strategy.MaxWaitWeeks)
+                {
+                    break;
+                }
+
+                Advance(state, sim, run); // 等一周公告板换单（工资照发）
+                waited++;
+            }
+
+            if (signed is null)
+            {
+                run.Fallbacks += wantBoard ? 1 : 0;
+                plan = SelfPlan(state, strategy, index);
+            }
+
+            sim.ApplyCommand(plan!);
+            AnimeWork work = state.Works[state.Works.Count - 1];
+            strategy.Setup?.Invoke(state, work);
+            if (signed is not null)
+            {
+                CastClauseVoice(state, work);
+            }
+
+            ScenarioSetup.CastVoices(state, work, "mid", 1000);
+            for (int i = 0; i < MaxWeeksPerWork && !work.Evaluated; i++)
+            {
+                Advance(state, sim, run);
+            }
+
+            run.Completed &= work.Evaluated;
+            run.Works.Add(Record(state, work, before, standingBefore, waited));
+        }
+
+        run.Profit = state.Funds - startFunds + BatchSimulation.UnpaidCompletion(state);
+        run.Weeks = state.WeekIndex;
+        run.FinalReputation = TalentSystem.Reputation(state);
+        run.FinalStanding = state.ContractStanding;
+        return run;
+    }
+
+    private static void Advance(GameState state, Simulation sim, CareerRun run)
+    {
+        sim.AdvanceWeek();
+        state.PendingEvents.Clear();
+        while (state.PendingDecisions.Count > 0)
+        {
+            sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+        }
+
+        run.MinFunds = Math.Min(run.MinFunds, state.Funds);
+    }
+
+    // ---- 挑单 ----
+
+    /// <summary>
+    /// 看一遍公告板：按策略口味和硬性要求筛，能接的里挑「(制作费 + 加分奖金) / 话数」最高的（对赌按风险中性不计）。
+    /// 每张委托书只在第一次看到时记一次接不了的原因。
+    /// </summary>
+    private static Commission? Choose(GameState state, CareerStrategy strategy, int index, HashSet<int> seen, CareerRun run, out CreateWorkCommand? plan)
+    {
+        plan = null;
+        Commission? best = null;
+        long bestValue = long.MinValue;
+        foreach (Commission c in state.Commissions)
+        {
+            bool first = seen.Add(c.Id);
+            run.OffersSeen += first ? 1 : 0;
+            CreateWorkCommand cmd = CommissionPlan(state, strategy, c, index);
+            string? reason = null;
+            if (strategy.AvoidKpi && c.Clauses.Exists(k => k.Kind == CommissionKinds.Kpi))
+            {
+                reason = "不接对赌";
+            }
+            else if (strategy.AvoidPremium && c.MinTierRank > 1)
+            {
+                reason = "不接精良档";
+            }
+            else if (cmd.AirStartWeekIndex - state.WeekIndex < strategy.MinPreweeks)
+            {
+                reason = "档期太近";
+            }
+            else if (CreateWorkCommand.Validate(state, cmd) is string error)
+            {
+                reason = Classify(error);
+            }
+
+            if (reason is not null)
+            {
+                if (first)
+                {
+                    run.Rejections[reason] = run.Rejections.TryGetValue(reason, out int n) ? n + 1 : 1;
+                }
+
+                continue;
+            }
+
+            long value = c.Fee;
+            foreach (CommissionClause clause in c.Clauses)
+            {
+                value += clause.Kind == CommissionKinds.Bonus ? clause.Reward : 0;
+            }
+
+            value /= Math.Max(1, c.Episodes);
+            if (value > bestValue)
+            {
+                best = c;
+                bestValue = value;
+                plan = cmd;
+            }
+        }
+
+        return best;
+    }
+
+    private static string Classify(string error) =>
+        error.Contains("名气") ? "名气不够" : error.Contains("撤") ? "已撤" : error.Contains("开播") ? "开播期限" : $"其他（{error}）";
+
+    /// <summary>按委托书填企划：话数、时段、主题材（原创）、预算档下限；加题材的加分条款顺手满足。</summary>
+    private static CreateWorkCommand CommissionPlan(GameState state, CareerStrategy strategy, Commission c, int index)
+    {
+        var elements = new List<string>();
+        if (c.Source is null)
+        {
+            elements.Add(c.ElementId);
+            foreach (string id in ScenarioSetup.DefaultElements)
+            {
+                if (elements.Count < 2 && !elements.Contains(id) && state.Data.GetElement(id) is not null)
+                {
+                    elements.Add(id);
+                }
+            }
+
+            foreach (CommissionClause clause in c.Clauses)
+            {
+                foreach (ConditionDef cond in clause.Conditions)
+                {
+                    if (cond.Type == BuiltInAtoms.Element && !elements.Contains(cond.Id) && elements.Count < 1 + CreateWorkCommand.MaxSubElements)
+                    {
+                        elements.Add(cond.Id);
+                    }
+                }
+            }
+        }
+
+        string[] episodes = c.Episodes > 12 ? ScenarioSetup.LongSeason : ScenarioSetup.DefaultSeason;
+        string? tier = c.MinTierRank > 1 ? state.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id : null;
+        return new CreateWorkCommand
+        {
+            Title = c.Source?.Name ?? $"{c.ClientName}委托{index + 1}",
+            ElementIds = elements.ToArray(),
+            Cast = c.Source is null ? DefaultCast() : new CastSpec[0], // 原作角色自动出场
+            EpisodeTypeIds = episodes,
+            AirStartWeekIndex = Math.Min(state.WeekIndex + strategy.Preweeks + 1, c.AirByWeek),
+            SlotId = c.SlotId,
+            BudgetTiers = tier is null ? new string[0] : Enumerable.Repeat(tier, episodes.Length).ToArray(),
+            CommissionId = c.Id,
+        };
+    }
+
+    /// <summary>自主出资：默认企划（JK × 恐龙、默认演员表、12 话、深夜档）。</summary>
+    private static CreateWorkCommand SelfPlan(GameState state, CareerStrategy strategy, int index) => new()
+    {
+        Title = $"自制{index + 1}",
+        ElementIds = ScenarioSetup.DefaultElements.Where(id => state.Data.GetElement(id) is not null).ToArray(),
+        Cast = DefaultCast(),
+        EpisodeTypeIds = ScenarioSetup.DefaultSeason,
+        AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
+    };
+
+    private static CastSpec[] DefaultCast()
+    {
+        var cast = new CastSpec[ScenarioSetup.DefaultCast.Length];
+        for (int i = 0; i < cast.Length; i++)
+        {
+            (string name, string archetypeId, CastRole role) = ScenarioSetup.DefaultCast[i];
+            cast[i] = new CastSpec { Name = name, ArchetypeId = archetypeId, Role = role, Position = ScenarioSetup.DefaultPositions[i] };
+        }
+
+        return cast;
+    }
+
+    /// <summary>委托指定主角声优：总片酬不超过加分奖金 2 倍（好声优本身也加分）就按要价去谈，谈不成算了。</summary>
+    private static void CastClauseVoice(GameState state, AnimeWork work)
+    {
+        Commission c = work.Commission!;
+        CastMember? lead = work.Cast.Find(m => m.Role == CastRole.Lead);
+        foreach (CommissionClause clause in c.Clauses)
+        {
+            ConditionDef? cond = clause.Conditions.Find(x => x.Type == BuiltInAtoms.CastVoice);
+            VoiceActorDef? def = cond is null ? null : state.Data.VoiceActors.Find(v => v.Id == cond.Id);
+            if (lead is null || def is null)
+            {
+                continue;
+            }
+
+            int offer = Math.Max(1, VoiceSystem.Ask(state, def));
+            if ((long)offer * c.Episodes <= clause.Reward * 2 && VoiceSystem.Validate(state, work.Id, lead.CharacterId, def.Id, offer) is null)
+            {
+                VoiceSystem.Negotiate(state, work.Id, lead.CharacterId, def.Id, offer);
+            }
+        }
+    }
+
+    private static CareerWork Record(GameState state, AnimeWork work, long before, int standingBefore, int waited)
+    {
+        Commission? c = work.Commission;
+        var record = new CareerWork
+        {
+            Title = work.Title,
+            Commissioned = c is not null,
+            ClientId = c?.ClientId ?? string.Empty,
+            Grade = c?.Grade ?? 0,
+            Fee = c?.Fee ?? 0,
+            Adaptation = c?.Source is not null,
+            Premium = c is not null && c.MinTierRank > 1,
+            Evaluation = work.Evaluation,
+            Profit = state.Funds + BatchSimulation.UnpaidCompletion(state) - before,
+            ClauseNet = c?.ClauseNet ?? 0,
+            WaitWeeks = waited,
+            Standing = state.ContractStanding,
+            StandingDelta = state.ContractStanding - standingBefore,
+            Reputation = TalentSystem.Reputation(state),
+        };
+        foreach (CommissionClause clause in c?.Clauses ?? new List<CommissionClause>())
+        {
+            bool kpi = clause.Kind == CommissionKinds.Kpi;
+            record.KpiMet += kpi && clause.Result > 0 ? 1 : 0;
+            record.KpiFailed += kpi && clause.Result < 0 ? 1 : 0;
+            record.BonusMet += !kpi && clause.Result > 0 ? 1 : 0;
+            record.BonusFailed += !kpi && clause.Result < 0 ? 1 : 0;
+        }
+
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.EpisodeNo > 0)
+            {
+                record.Episodes++;
+                record.Forced += e.ForcedDelivery && !e.Unfinished ? 1 : 0;
+                record.Unfinished += e.Unfinished ? 1 : 0;
+            }
+        }
+
+        return record;
+    }
+}

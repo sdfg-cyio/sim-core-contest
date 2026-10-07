@@ -761,7 +761,7 @@ public static class BatchSimulation
         return run;
     }
 
-    private static long UnpaidCompletion(GameState state)
+    internal static long UnpaidCompletion(GameState state)
     {
         long sum = 0;
         foreach (AnimeWork w in state.Works)

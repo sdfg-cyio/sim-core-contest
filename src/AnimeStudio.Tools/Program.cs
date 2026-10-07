@@ -637,6 +637,11 @@ internal static partial class Program
             return RunGrowthBatch(loadResult.Data!, seeds);
         }
 
+        if (options.ContainsKey("career"))
+        {
+            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"));
+        }
+
         List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
         if (options.TryGetValue("only", out string? only) && !string.IsNullOrWhiteSpace(only))
         {
@@ -726,6 +731,75 @@ internal static partial class Program
                 $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",24}" +
                 $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%{r.Average(x => x.Weeks),6:F0}{r.Max(x => x.TopSkill),8}{r.Sum(x => x.OverPotential),7}" +
                 (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// batch --career [--detail]（v0.27 大测试）：连做 6 部、按策略在自主出资和真公告板委托之间选。
+    /// 打印全程利润 / 最低资金 / 名气 / 外单信誉、承包占比与条款达成率、接不了的原因；--detail 打印种子 1 每一部。
+    /// </summary>
+    private static int RunCareerBatch(GameData data, int seeds, bool detail)
+    {
+        IReadOnlyList<CareerStrategy> strategies = CareerSimulation.Strategies;
+        List<CareerRun> runs = CareerSimulation.RunAll(data, seeds, strategies);
+        Console.WriteLine($"=== 生涯模拟：{strategies.Count} 种策略 × {seeds} 个种子，每局连做 {strategies[0].Works} 部 ===");
+        Console.WriteLine($"{"策略",-15}{"评价均",7}{"全程利润(万) 均/低/高",24}{"盈利率",7}{"最低资金均",10}{"名气",6}{"信誉",6}{"承包",6}{"等单周",7}{"年数",6}");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            List<CareerWork> works = r.SelectMany(x => x.Works).ToList();
+            Console.WriteLine($"{strategy.Id,-15}{works.Average(w => w.Evaluation),7:F1}" +
+                $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",24}" +
+                $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%{r.Average(x => x.MinFunds),10:F0}" +
+                $"{r.Average(x => x.FinalReputation),6:F1}{r.Average(x => x.FinalStanding),6:F0}" +
+                $"{works.Count(w => w.Commissioned) * 100 / works.Count,5}%{works.Average(w => w.WaitWeeks),7:F1}{r.Average(x => x.Weeks) / 48.0,6:F1}" +
+                (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"{"策略",-15}{"自制 部/评价/利润",20}{"承包 部/评价/利润",20}{"改编",6}{"对赌 达成/失败",16}{"加分 达成/失败",16}{"条款净额",9}{"赶工",6}{"落下",6}");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerWork> works = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).ToList();
+            List<CareerWork> self = works.Where(w => !w.Commissioned).ToList();
+            List<CareerWork> cm = works.Where(w => w.Commissioned).ToList();
+            string Part(List<CareerWork> p) => p.Count == 0 ? "—" : $"{p.Count}/{p.Average(w => w.Evaluation):F0}/{p.Average(w => w.Profit):F0}";
+            Console.WriteLine($"{strategy.Id,-15}{Part(self),20}{Part(cm),20}{cm.Count(w => w.Adaptation),6}" +
+                $"{$"{cm.Sum(w => w.KpiMet)}/{cm.Sum(w => w.KpiFailed)}",16}{$"{cm.Sum(w => w.BonusMet)}/{cm.Sum(w => w.BonusFailed)}",16}" +
+                $"{(cm.Count == 0 ? 0 : cm.Average(w => w.ClauseNet)),9:F0}{works.Average(w => w.Forced),6:F1}{works.Average(w => w.Unfinished),6:F1}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("看过的委托书 / 接不了的原因（全部种子合计，每张只记第一次）：");
+        foreach (CareerStrategy strategy in strategies.Where(s => s.Policy != FundingPolicy.Self))
+        {
+            List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            var reasons = new Dictionary<string, int>();
+            foreach (KeyValuePair<string, int> kv in r.SelectMany(x => x.Rejections))
+            {
+                reasons[kv.Key] = reasons.TryGetValue(kv.Key, out int n) ? n + kv.Value : kv.Value;
+            }
+
+            var grades = r.SelectMany(x => x.Works).Where(w => w.Commissioned).GroupBy(w => w.Grade).OrderBy(g => g.Key).Select(g => $"档{g.Key}×{g.Count()}");
+            Console.WriteLine($"  {strategy.Id,-15} 看过 {r.Sum(x => x.OffersSeen)} 张，等不到退回自制 {r.Sum(x => x.Fallbacks)} 次；接的档次 {string.Join(" ", grades)}；" +
+                string.Join("，", reasons.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}")));
+        }
+
+        if (detail)
+        {
+            foreach (CareerStrategy strategy in strategies)
+            {
+                CareerRun run = runs.First(x => x.StrategyId == strategy.Id);
+                Console.WriteLine();
+                Console.WriteLine($"--- {strategy.Id} 种子 {run.Seed}：{strategy.Name} ---");
+                foreach (CareerWork w in run.Works)
+                {
+                    string mode = w.Commissioned ? $"承包 {w.ClientId} 档{w.Grade} 费{w.Fee}{(w.Adaptation ? " 改编" : string.Empty)} 对赌{w.KpiMet}/{w.KpiFailed} 加分{w.BonusMet}/{w.BonusFailed} 条款{w.ClauseNet:+0;-0}" : "自制";
+                    Console.WriteLine($"  {w.Title,-14} {w.Episodes}话 等{w.WaitWeeks}周 评价{w.Evaluation} 利润{w.Profit,6} 信誉{w.Standing}({w.StandingDelta:+0;-0}) 名气{w.Reputation}  {mode}");
+                }
+            }
         }
 
         return 0;
