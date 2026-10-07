@@ -89,6 +89,13 @@ public static class BudgetSystem
             return $"第 {episode.EpisodeNo} 话分镜已开工（或已交片），预算档已锁定。";
         }
 
+        // v0.26：承包作品的预算档不能低于委托书的下限。
+        if (CardSystem.TryFind(state, episode.EpisodeId, out AnimeWork work, out _) && work.Commission is not null
+            && state.Data.Balance.Budget.Tiers.Find(t => t.Id == tierId)!.Rank < work.Commission.MinTierRank)
+        {
+            return $"委托要求每话至少「{CommissionSystem.TierName(state, work.Commission.MinTierRank)}」档。";
+        }
+
         return null;
     }
 
@@ -169,7 +176,9 @@ public static class BudgetSystem
     public static bool Qualifies(GameState state, AnimeWork work)
     {
         BudgetBalanceDef budget = state.Data.Balance.Budget;
+        // v0.26：还要是自主出资——承包作品是委员会的大作，不是你的。
         return budget.Enabled
+            && work.Commission is null
             && PremiumShare(state, work) >= budget.BigProductionShare
             && PromotionSpend(state, work) >= budget.BigProductionPromotion;
     }

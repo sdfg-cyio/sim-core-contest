@@ -253,7 +253,12 @@ public static class IpSystem
         }
     }
 
-    private static RightsOffer? Generate(GameState state, Rng rng)
+    private static RightsOffer? Generate(GameState state, Rng rng) => Generate(state, rng, pooled: true);
+
+    /// <summary>
+    /// 生成一部原作。pooled = false（v0.26 委托方自带的原作）：不占版权池的 Id、不进版权池，来源 / 版权费由调用方改写。
+    /// </summary>
+    internal static RightsOffer? Generate(GameState state, Rng rng, bool pooled)
     {
         IpBalanceDef ip = state.Data.Balance.Ip;
         List<ElementDef> elements = state.Data.Elements;
@@ -293,7 +298,7 @@ public static class IpSystem
         long readers = chosen.Min + (chosen.Max - chosen.Min) * rng.Next(1001) / 1000;
         var offer = new RightsOffer
         {
-            Id = state.NextRightsOfferId++,
+            Id = pooled ? state.NextRightsOfferId++ : 0,
             Name = Title(state, rng, main, sub),
             Source = source,
             Readers = readers,
@@ -366,6 +371,14 @@ public static class IpSystem
             }
         }
 
+        foreach (Commission c in state.Commissions)
+        {
+            if (c.Source?.Name == name)
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -401,7 +414,7 @@ public static class IpSystem
     /// <summary>买下原作：变成外部 IP（持有一部的改编权）并生成原作角色。不扣钱（立项时随作品扣）。</summary>
     public static IpRecord Acquire(GameState state, RightsOffer offer)
     {
-        state.RightsOffers.Remove(offer);
+        state.RightsOffers.Remove(offer); // 委托方自带的原作不在版权池里，Remove 什么都不做
         IpRecord record = CreateIp(state, offer.Name, offer.Source, offer.ElementIds);
         record.Readers = offer.Readers;
         record.RightsHeld = true;

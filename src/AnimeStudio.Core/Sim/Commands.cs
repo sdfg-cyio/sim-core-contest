@@ -585,6 +585,12 @@ public sealed class CreateWorkCommand : Command
     /// </summary>
     public string[] BudgetTiers { get; set; } = new string[0];
 
+    /// <summary>
+    /// 承包（v0.26）：接下公告板上的这张委托书（0 = 自主出资）。必须满足委托书的硬性要求（CommissionSystem.CheckPlan）；
+    /// 委托方带原作时按改编处理（原作题材、原作角色锁定，不收版权费），不能再同时选续作 / 改编。IP 归委托方。
+    /// </summary>
+    public int CommissionId { get; set; }
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
@@ -614,9 +620,25 @@ public sealed class CreateWorkCommand : Command
 
         IpRecord? ip = null;
         RightsOffer? offer = null;
-        if (c.RightsOfferId > 0)
+        if (c.CommissionId > 0)
         {
-            offer = state.RightsOffers.FirstOrDefault(o => o.Id == c.RightsOfferId);
+            Commission? commission = state.Commissions.FirstOrDefault(x => x.Id == c.CommissionId);
+            if (commission is null)
+            {
+                return "这张委托已经撤了（委员会找了别家）。";
+            }
+
+            if (c.SourceIpId > 0 || c.RightsOfferId > 0)
+            {
+                return "承包作品的来源由委托书决定，不能再选续作或改编。";
+            }
+
+            offer = commission.Source; // 委托方带原作 = 改编（版权费 0）；原创企划 = null
+        }
+
+        if (offer is not null || c.RightsOfferId > 0)
+        {
+            offer ??= state.RightsOffers.FirstOrDefault(o => o.Id == c.RightsOfferId);
             if (offer is null)
             {
                 return "这部原作已经下架（被别家买走了）。";
@@ -635,6 +657,11 @@ public sealed class CreateWorkCommand : Command
             if (ip is null)
             {
                 return $"IP 不存在：{c.SourceIpId}";
+            }
+
+            if (ip.ClientOwned)
+            {
+                return $"《{ip.Name}》的版权在委托方手里，续作要等对方再来委托。";
             }
 
             elements = new List<string>(ip.ElementIds);
@@ -791,6 +818,22 @@ public sealed class CreateWorkCommand : Command
             return $"{team.Name} 是专业部门，不接整部作品。";
         }
 
+        Commission? commission = c.CommissionId > 0 ? state.Commissions.FirstOrDefault(x => x.Id == c.CommissionId) : null;
+        if (commission is not null)
+        {
+            string? planError = CommissionSystem.CheckPlan(state, commission, resolvedElements, c.EpisodeTypeIds, c.SlotId, c.AirStartWeekIndex, c.BudgetTiers);
+            if (planError is not null)
+            {
+                return planError;
+            }
+
+            // 电视台自己指定的时段：好时段的门槛（评价）由委托方担保，不再卡。
+            if (commission.SlotId.Length > 0)
+            {
+                return null;
+            }
+        }
+
         return DemographicSystem.SlotError(state, c.SlotId);
     }
 
@@ -803,8 +846,13 @@ public sealed class CreateWorkCommand : Command
         }
 
         Resolve(state, this, out List<string> elements, out List<Member> cast, out int fee);
+        Commission? commission = CommissionId > 0 ? state.Commissions.First(x => x.Id == CommissionId) : null;
         IpRecord ip;
-        if (RightsOfferId > 0)
+        if (commission?.Source is not null)
+        {
+            ip = IpSystem.Acquire(state, commission.Source);
+        }
+        else if (RightsOfferId > 0)
         {
             ip = IpSystem.Acquire(state, state.RightsOffers.First(o => o.Id == RightsOfferId));
         }
@@ -818,6 +866,7 @@ public sealed class CreateWorkCommand : Command
         }
 
         ip.RightsHeld = false; // 一部作品用掉一次改编权（原创 IP 本来就是 false）
+        ip.ClientOwned |= commission is not null; // v0.26：承包作品的 IP 归委托方
 
         AnimeWork work = ProductionSetup.CreateWork(state, Title, AirStartWeekIndex, EpisodeTypeIds);
         work.TeamId = TeamId;
@@ -835,6 +884,11 @@ public sealed class CreateWorkCommand : Command
                     BudgetSystem.ApplyTier(state, work.Episodes[i], BudgetTiers[i]);
                 }
             }
+        }
+
+        if (commission is not null)
+        {
+            CommissionSystem.Sign(state, work, commission); // v0.26：挂到作品上，付预付款
         }
 
         PromotionSystem.Announce(state, work); // v0.23.1：立项即公告，大 IP 自带知名度

@@ -89,6 +89,19 @@ public sealed class GameSnapshot
     /// <summary>下一个版权条目 Id（v15 起，下架后不复用）。</summary>
     public int NextRightsOfferId { get; set; } = 1;
 
+    /// <summary>v0.26 委托公告板。空列表 / 默认值不写进快照。</summary>
+    public List<Commission> Commissions { get; set; } = new();
+
+    public bool ShouldSerializeCommissions() => Commissions.Count > 0;
+
+    public int CommissionSeason { get; set; } = -1;
+
+    public bool ShouldSerializeCommissionSeason() => CommissionSeason != -1;
+
+    public int NextCommissionId { get; set; } = 1;
+
+    public bool ShouldSerializeNextCommissionId() => NextCommissionId != 1;
+
     /// <summary>v0.24 人才市场 / 外单 / 名气。空列表不写进快照（旧档、未启用时结构不变）。</summary>
     public List<TalentCandidate> Candidates { get; set; } = new();
 

@@ -102,7 +102,14 @@ namespace AnimeStudio.Unity
                     if (!_libraryCollapsed.Remove(target.Id)) _libraryCollapsed.Add(target.Id);
                     Refresh();
                 }));
-                head.Add(Button(fee > 0 ? $"做续作（版权 {fee} 万）" : "做续作", () => { _plan = PlanDraft.Sequel(s, target); _plan.Preweeks = NewGame.SuggestedPreweeks(_session.StartType); Go(Page.Plan); }));
+                if (ip.ClientOwned)
+                {
+                    head.Add(Label("  版权在委托方（承包作品）", "dim")); // v0.26：续作要等对方再来委托
+                }
+                else
+                {
+                    head.Add(Button(fee > 0 ? $"做续作（版权 {fee} 万）" : "做续作", () => { _plan = PlanDraft.Sequel(s, target); _plan.Preweeks = NewGame.SuggestedPreweeks(_session.StartType); Go(Page.Plan); }));
+                }
                 ips.Add(head);
                 if (!open)
                 {

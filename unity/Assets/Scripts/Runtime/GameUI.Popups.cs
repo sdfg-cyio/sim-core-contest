@@ -139,7 +139,15 @@ namespace AnimeStudio.Unity
 
             // v0.21：续作走企划页（来源预选为这个 IP），可以改话型卡、角色戏份；作品库里也能随时做续作。
             IpRecord? ip = s.GetIp(work.IpId);
-            if (ip != null)
+            if (work.Commission != null)
+            {
+                // v0.26 承包：收入只有制作费和条款；版权在委托方。
+                Commission c = work.Commission;
+                m.Add(Label($"承包结项（{c.ClientName}）：制作费 {c.Paid} 万" + (c.ClauseNet != 0 ? $"，条款 {(c.ClauseNet > 0 ? "+" : "")}{c.ClauseNet} 万" : "") +
+                    "。作品卖得好不好是委员会的事；版权在委托方，续作要等对方再来找。", "dim", "small", "wrap-text"));
+            }
+
+            if (ip != null && !ip.ClientOwned)
             {
                 m.Add(Label($"IP《{ip.Name}》现在 {IpSystem.RatingName(s.Data.Balance, ip.TotalFans)} 级 · 粉丝 {ScoreText.Viewers(ip.TotalFans)}。做续作：沿用角色和题材，前作粉丝回流，声优要重新谈（换人粉丝会不满）。",
                     "dim", "small", "wrap-text"));

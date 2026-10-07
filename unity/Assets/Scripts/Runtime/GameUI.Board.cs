@@ -59,6 +59,18 @@ namespace AnimeStudio.Unity
             headRow.Add(Label($"  {WorkStatus(work)}"));
             head.Add(headRow);
             head.Add(Label($"开播 {GameClock.GetDate(work.AirStartWeekIndex, s.StartYear)}（W{work.AirStartWeekIndex}）· 交片 = 播出前 {s.Data.Balance.DeliveryLeadWeeks} 周", "dim"));
+            if (work.Commission != null)
+            {
+                // v0.26 承包：制作费收了多少、条款判了没有。
+                Commission c = work.Commission;
+                head.Add(Label($"承包（{c.ClientName}）：制作费 {c.Fee} 万，已收 {c.Paid} 万；授权、配信、BD 周边归委员会。赶工硬交、落下都会扣钱。", "dim", "wrap-text"));
+                foreach (CommissionClause clause in c.Clauses)
+                {
+                    head.Add(Label($"  {(clause.Kind == CommissionKinds.Kpi ? "对赌" : "加分")}：{clause.Text} —— {CommissionSystem.ClauseStatus(clause)}",
+                        clause.Result < 0 ? "warn" : clause.Result > 0 ? "good" : "dim", "small"));
+                }
+            }
+
             string? bottleneck = Bottleneck(s, work);
             if (bottleneck != null)
             {

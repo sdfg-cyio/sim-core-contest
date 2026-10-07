@@ -99,6 +99,34 @@ public class BatchTests
         Assert.True(Profit("std-shrink") <= Profit("std-big-rush") + 100, "缩水不比硬撑赚");
     }
 
+    /// <summary>
+    /// v0.26 出资方式（路线图验收：前期承包能稳住现金流；自主出资方差最大）：
+    /// 同一团队同一企划，承包的利润几乎不波动、小团队稳赚；赶工 / 慢工都吃制作费；全明星承包血亏（赚的被封顶，工资照付）。
+    /// </summary>
+    [Fact]
+    public void Anchor_Commission()
+    {
+        double Profit(string id) => Of(id).Average(r => r.Profit);
+        long Spread(string id) => Of(id).Max(r => r.Profit) - Of(id).Min(r => r.Profit);
+
+        foreach (string id in new[] { "std", "mid-careful", "tiny" })
+        {
+            Assert.True(Spread(id) > Spread(CmOf(id)) * 5 + 1, $"{id}：自主出资方差远大于承包");
+            Assert.True(Of(CmOf(id)).All(r => r.Profit > 0), $"{CmOf(id)}：按时交片的承包稳赚");
+            Assert.Equal(Eval(id), Eval(CmOf(id))); // 出资方式不改作品本身
+        }
+
+        Assert.True(Profit("tiny-cm") > Profit("tiny") + 300, "小作坊接承包比自己出资划算");
+        Assert.True(Profit("std-rush-cm") < Profit("std-cm") - 500, "承包时赶工硬交被扣钱，不比按时交划算");
+        Assert.True(Profit("std-safe-cm") < Profit("std-cm"), "承包时慢工多付工资，制作费不变");
+        Assert.True(Profit("min-cm") < 0, "人手不够接承包也亏");
+        Assert.True(Profit("allstar-cm") < Profit("allstar") - 3000, "强团队承包被封顶");
+        Assert.InRange(Of("std-cm-kpi").Count(r => r.Profit > Profit("std-cm")), 4, 16); // 对赌：一半一半
+
+        static string CmOf(string id) => id == "mid-careful" ? "mid-cm" : id + "-cm";
+        double Eval(string id) => Of(id).Average(r => r.Evaluation);
+    }
+
     private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 10, BatchSimulation.GrowthStrategies));
 
     private static List<BatchRun> Grow(string id) => GrowthRuns.Value.FindAll(r => r.StrategyId == id);
@@ -231,7 +259,9 @@ public class BatchTests
         double Retention(string id) => Of(id).Average(r => r.FinalViewers * 1000.0 / Math.Max(1, r.PremiereViewers));
         Assert.True(Retention("allstar") > 1000, "好番中后期观众上涨");
         Assert.True(Retention("std-random") < Retention("std"), "烂番观众掉得更多");
-        Assert.All(Runs.Value, r => Assert.True(r.License > 0 && r.Streaming > 0, $"{r.StrategyId} 三个渠道都应有收入"));
+        // v0.26：承包（-cm）的授权 / 配信归委员会，不算在内。
+        Assert.All(Runs.Value.Where(r => !r.StrategyId.EndsWith("-cm") && !r.StrategyId.Contains("-cm-")),
+            r => Assert.True(r.License > 0 && r.Streaming > 0, $"{r.StrategyId} 三个渠道都应有收入"));
     }
 
     /// <summary>

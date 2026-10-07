@@ -34,6 +34,9 @@ namespace AnimeStudio.Unity
         public int SourceIpId;
         public int RightsOfferId;
 
+        /// <summary>承包（v0.26）：公告板上接下的委托书 Id；0 = 自主出资。</summary>
+        public int CommissionId;
+
         /// <summary>播出时段（v0.22）。空 = 默认（深夜档）。</summary>
         public string SlotId = string.Empty;
 
@@ -65,6 +68,7 @@ namespace AnimeStudio.Unity
             TeamId = TeamId,
             SourceIpId = SourceIpId,
             RightsOfferId = RightsOfferId,
+            CommissionId = CommissionId,
         };
 
         /// <summary>续作草稿：沿用 IP 的题材，上一部的演员按原戏份出场（原作角色由命令自动加入）。</summary>
@@ -92,6 +96,31 @@ namespace AnimeStudio.Unity
                 }
             }
 
+            return draft;
+        }
+
+        /// <summary>
+        /// 委托草稿（v0.26）：按委托书预填话数、时段、预算档下限、主题材；委托方带原作时按改编锁定。
+        /// 开播前周数取能赶上「最晚开播」的最大值（不超过 16 周）。
+        /// </summary>
+        public static PlanDraft FromCommission(GameState s, Commission c)
+        {
+            PlanDraft draft = c.Source != null ? Adapt(c.Source) : new PlanDraft();
+            draft.RightsOfferId = 0;
+            draft.CommissionId = c.Id;
+            draft.SlotId = c.SlotId;
+            if (c.Source == null)
+            {
+                draft.Title = c.Title;
+                draft.Elements.Remove(c.ElementId);
+                draft.Elements.Insert(0, c.ElementId);
+                while (draft.Elements.Count > 1 + CreateWorkCommand.MaxSubElements) draft.Elements.RemoveAt(draft.Elements.Count - 1);
+            }
+
+            draft.Episodes = new List<string>(c.Episodes == 24 ? ScenarioSetup.LongSeason : ScenarioSetup.DefaultSeason);
+            string tier = c.MinTierRank > 1 ? s.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id ?? string.Empty : string.Empty;
+            draft.Budgets = draft.Episodes.Select(_ => tier).ToList();
+            draft.Preweeks = System.Math.Max(1, System.Math.Min(16, c.AirByWeek - s.WeekIndex - 1));
             return draft;
         }
 
@@ -144,14 +173,24 @@ namespace AnimeStudio.Unity
             VisualElement page = Col();
             page.Add(Label("企划", "h1"));
             page.Add(BuildSource(p, s));
+            if (_showCommissions) page.Add(BuildCommissionBoard(s));
+
+            Commission? commission = p.CommissionId > 0 ? s.Commissions.FirstOrDefault(c => c.Id == p.CommissionId) : null;
+            if (p.CommissionId > 0 && commission == null)
+            {
+                page.Add(Label("这张委托已经撤了（委员会找了别家），请换一个企划来源。", "bad"));
+                p.CommissionId = 0;
+            }
 
             IpRecord? sourceIp = p.SourceIpId > 0 ? s.GetIp(p.SourceIpId) : null;
-            RightsOffer? offer = p.RightsOfferId > 0 ? s.RightsOffers.FirstOrDefault(o => o.Id == p.RightsOfferId) : null;
+            RightsOffer? offer = commission?.Source ?? (p.RightsOfferId > 0 ? s.RightsOffers.FirstOrDefault(o => o.Id == p.RightsOfferId) : null);
             if (p.RightsOfferId > 0 && offer == null)
             {
                 page.Add(Label("这部原作已经被别家买走了，请换一个企划来源。", "bad"));
                 p.RightsOfferId = 0;
             }
+
+            if (commission != null) page.Add(BuildCommissionCheck(p, s, commission));
 
             if (sourceIp != null || offer != null)
             {
@@ -188,6 +227,7 @@ namespace AnimeStudio.Unity
                     Refresh();
                 });
                 t.name = "main-element-" + id;
+                t.SetEnabled(commission == null || id == commission.ElementId); // v0.26：委托指定了主题材
                 mains.Add(t);
             }
 
@@ -281,6 +321,7 @@ namespace AnimeStudio.Unity
             int current = 0;
             foreach (IpRecord ip in s.Ips)
             {
+                if (ip.ClientOwned) continue; // v0.26：承包作品的版权在委托方手里，不能自己立续作
                 IpRecord target = ip;
                 if (ip.Id == p.SourceIpId) current = labels.Count;
                 int fee = ip.IsExternal && !ip.RightsHeld ? IpSystem.RightsPrice(s.Data.Balance, ip.Source, ip.TotalFans) : 0;
@@ -296,16 +337,88 @@ namespace AnimeStudio.Unity
                 picks.Add(() => PlanDraft.Adapt(target));
             }
 
+            foreach (Commission c in s.Commissions)
+            {
+                Commission target = c;
+                if (c.Id == p.CommissionId) current = labels.Count;
+                labels.Add($"承包：{c.ClientName}《{c.Title}》（制作费 {c.Fee} 万）");
+                picks.Add(() => PlanDraft.FromCommission(s, target));
+            }
+
             panel.Add(Dropdown("来源", labels, current, k =>
             {
                 PlanDraft next = picks[k]();
-                next.Preweeks = p.Preweeks;
+                if (next.CommissionId == 0) next.Preweeks = p.Preweeks;
                 next.TeamId = p.TeamId;
-                if (next.SourceIpId == 0) next.SlotId = p.SlotId;
+                if (next.SourceIpId == 0 && next.CommissionId == 0) next.SlotId = p.SlotId;
                 _plan = next;
                 Refresh();
             }));
             panel.Add(Label("原创便宜但没人认识；续作有前作粉丝回流；改编要付版权费，换来原作读者，但原作党要求也高。原作题材与原作角色锁定。", "dim", "small", "wrap-text"));
+            if (s.Data.Balance.Commission.Enabled)
+            {
+                panel.Add(Button(_showCommissions ? "收起委托公告板" : $"委托公告板（{s.Commissions.Count} 张）", () => { _showCommissions = !_showCommissions; Refresh(); }));
+                panel.Add(Label("以上都是自主出资：成本自己扛，收入和版权全归自己，大赚大亏。承包 = 接委员会的委托：拿固定制作费，作品火了也是别人的，赚的是做得省。",
+                    "dim", "small", "wrap-text"));
+            }
+
+            return panel;
+        }
+
+        private bool _showCommissions;
+
+        /// <summary>委托公告板（v0.26）：每张委托书原样列出，名气够就能接。</summary>
+        private VisualElement BuildCommissionBoard(GameState s)
+        {
+            VisualElement board = Panel("委托公告板");
+            if (s.Commissions.Count == 0)
+            {
+                board.Add(Label("这一季没有委托。下一季会有新的。", "dim"));
+                return board;
+            }
+
+            int reputation = TalentSystem.Reputation(s);
+            foreach (Commission c in s.Commissions)
+            {
+                Commission target = c;
+                VisualElement letter = Panel($"{c.ClientName}（{CommissionSystem.ClientOf(s, c)?.Kind}）·《{c.Title}》");
+                foreach (string line in CommissionSystem.Letter(s, c))
+                {
+                    letter.Add(Label(line, line.StartsWith("对赌") ? "warn" : line.StartsWith("加分") ? "good" : "dim", "small", "wrap-text"));
+                }
+
+                letter.Add(Label($"挂到 {GameClock.GetDate(c.ExpiresWeek, s.StartYear)} 为止", "dim", "small"));
+                bool able = c.MinReputation <= reputation;
+                Button accept = Button(able ? "接下这单" : $"名气不够（要「{CommissionSystem.ReputationName(s, c.MinReputation)}」）", () =>
+                {
+                    PlanDraft next = PlanDraft.FromCommission(s, target);
+                    next.TeamId = _plan?.TeamId ?? Team.StartingTeamId;
+                    _plan = next;
+                    _showCommissions = false;
+                    Refresh();
+                }, "primary");
+                accept.name = $"accept-commission-{c.Id}";
+                accept.SetEnabled(able);
+                letter.Add(accept);
+                board.Add(letter);
+            }
+
+            return board;
+        }
+
+        /// <summary>委托要求核对（v0.26）：现在的企划满足委托书没有（和开工时的校验同一个函数）。</summary>
+        private VisualElement BuildCommissionCheck(PlanDraft p, GameState s, Commission c)
+        {
+            VisualElement panel = Panel($"承包：{c.ClientName}《{c.Title}》");
+            p.SyncBudgets();
+            List<string> elements = c.Source != null ? c.Source.ElementIds : p.Elements;
+            string? error = CommissionSystem.CheckPlan(s, c, elements, p.Episodes, p.SlotId, s.WeekIndex + p.Preweeks + 1, p.Budgets);
+            panel.Add(Label(error == null ? "委托要求：都满足了。" : "委托要求：" + error, error == null ? "good" : "warn", "wrap-text"));
+            foreach (string line in CommissionSystem.Letter(s, c).Skip(1))
+            {
+                panel.Add(Label(line, "dim", "small", "wrap-text"));
+            }
+
             return panel;
         }
 
@@ -529,7 +642,14 @@ namespace AnimeStudio.Unity
 
             // v0.22 播出时段：决定能覆盖哪些观众、尺度上限。具体会吸引谁不明示，播出后看评论和报表。
             List<BroadcastSlotDef> slots = s.Data.Balance.Audience.Slots;
-            if (slots.Count > 0)
+            Commission? commission = p.CommissionId > 0 ? s.Commissions.FirstOrDefault(c => c.Id == p.CommissionId) : null;
+            if (commission != null && commission.SlotId.Length > 0)
+            {
+                // v0.26：委托指定的时段不能改（好时段的门槛由委托方担保）。
+                schedule.Add(Label($"播出时段：{DemographicSystem.GetSlot(s.Data, commission.SlotId)?.Name}（委托指定）"));
+                schedule.Add(Label(SlotHint(DemographicSystem.GetSlot(s.Data, commission.SlotId)), "dim", "small", "wrap-text"));
+            }
+            else if (slots.Count > 0)
             {
                 int best = DemographicSystem.BestEvaluation(s);
                 int currentSlot = System.Math.Max(0, slots.FindIndex(x => x.Id == (string.IsNullOrEmpty(p.SlotId) ? s.Data.Balance.Audience.DefaultSlot : p.SlotId)));

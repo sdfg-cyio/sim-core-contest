@@ -60,6 +60,7 @@ public static class WorkEvaluationSystem
         AudienceSystem.Generate(state, work);
         PromotionSystem.OnWorkEvaluated(state, work); // v0.23：联名收入（并进 PackageRevenueBonus，经济系统接着并入完结收益）
         EconomySystem.OnWorkEvaluated(state, work);
+        CommissionSystem.OnWorkEvaluated(state, work); // v0.26：承包作品判剩下的条款、改外单信誉（没有委托时什么都不做）
         IpSystem.OnWorkEvaluated(state, work); // v0.21：核心粉丝并入 IP（读 EconomySystem 刚算好的 CoreFans）
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
         GrowthSystem.OnWorkEvaluated(state, work); // v0.24.1：70 分以上只靠好作品成长

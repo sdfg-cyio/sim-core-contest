@@ -224,6 +224,16 @@ public static class EconomySystem
             license += voiceFame * balance.Voice.LicensePerFame / 1000;
         }
 
+        // v0.26 承包：授权费、配信归委员会，我们拿这一话的制作费（观众照算，对赌和评论要用）。
+        long commission = 0;
+        if (work.Commission is not null)
+        {
+            license = 0;
+            streaming = 0;
+            commission = CommissionSystem.Installment(state, work, episode);
+            work.CommissionRevenue += commission;
+        }
+
         work.LicenseRevenue += license;
         work.StreamingRevenue += streaming;
 
@@ -239,11 +249,15 @@ public static class EconomySystem
         // v0.16：声优片酬（签约价，每播一话付一次），计入外包费一栏。
         outsource += VoiceSystem.EpisodeFees(work);
 
-        work.Revenue += license + streaming;
+        work.Revenue += license + streaming + commission;
         work.Cost += outsource;
-        state.Funds += license + streaming - outsource;
-        state.PendingEvents.Add(new EpisodeIncomeEvent(state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, license, outsource, streaming, episode.Viewers));
+        state.Funds += license + streaming + commission - outsource;
+        state.PendingEvents.Add(new EpisodeIncomeEvent(state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, license, outsource, streaming, episode.Viewers)
+        {
+            CommissionFee = commission,
+        });
         CheckNegative(state, before);
+        CommissionSystem.AfterEpisodeAired(state, work); // 首话播出：判开播时的对赌
     }
 
     /// <summary>作品评价后确定完结收益总额，下周起分 completionRevenueWeeks 周到账。</summary>
@@ -310,6 +324,13 @@ public static class EconomySystem
 
         total += work.PackageRevenueBonus;
         work.PackageRevenueBonus = 0;
+        if (work.Commission is not null)
+        {
+            // v0.26 承包：BD、周边、配信长尾都归委员会（核心粉丝照算，进 IP，委托方以后找你做续作时有用）。
+            total = 0;
+            tail = 0;
+        }
+
         work.AftermarketRevenue = total;
         work.StreamingRevenue += tail;
         total += tail;
@@ -449,7 +470,7 @@ public static class EconomySystem
         return false;
     }
 
-    private static void CheckNegative(GameState state, long before)
+    internal static void CheckNegative(GameState state, long before)
     {
         if (before >= 0 && state.Funds < 0)
         {

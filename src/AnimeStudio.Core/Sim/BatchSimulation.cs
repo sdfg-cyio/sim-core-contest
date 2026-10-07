@@ -267,7 +267,32 @@ public static class BatchSimulation
         BigProduction("std-big", "同上 + 中档宣传（挂上大制作）", PromoTier.Mid, shrink: false),
         BigProduction("std-big-rush", "大制作，前置 10 周（硬撑精良）", PromoTier.Mid, shrink: false, preweeks: 10),
         BigProduction("std-shrink", "同上，开播后把没开工的话全改节约（缩水）", PromoTier.Mid, shrink: true, preweeks: 10),
+
+        // v0.26 出资方式：同一支团队、同一个企划，改成承包（制作费按市场价，授权 / 配信 / BD 周边归委员会）。
+        Commissioned("std-cm", "标准团队承包（档次 0，无对赌），对照 std", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, 0),
+        Commissioned("std-cm-kpi", "标准团队承包 + 对赌完结评价 ≥ 45（±10%）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, 0, kpi: 45),
+        Commissioned("std-safe-cm", "标准团队承包，前置 16 周，对照 std-safe", 16, ScenarioSetup.AddStandardTeam, 0),
+        Commissioned("std-rush-cm", "标准团队承包，前置 6 周（赶不上就只拿一半），对照 std-rush", 6, ScenarioSetup.AddStandardTeam, 0),
+        Commissioned("mid-cm", "中等工作室 + 外包承包（档次 0），对照 mid-careful", ScenarioSetup.MidPreweeks, MidTeam, 0,
+            setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason),
+        Commissioned("min-cm", "最小团队承包，前置 12 周，对照 min", 12, ScenarioSetup.AddMinimumTeam, 0),
+        Commissioned("tiny-cm", "小作坊 + 海外外包承包，对照 tiny", ScenarioSetup.TinyPreweeks, ScenarioSetup.AddTinyStudio, 0,
+            setup: ScenarioSetup.ApplyTinyStudioOutsourcing),
+        Commissioned("allstar-cm", "全明星承包（档次 2），对照 allstar", ScenarioSetup.StandardPreweeks, AddAllStarTeam, 2),
     };
+
+    /// <summary>v0.26：立项后（外包等 setup 之后）按公式签一张委托；kpi &gt; 0 = 加一条「完结评价 ≥ kpi」的对赌（±10%）。</summary>
+    private static BatchStrategy Commissioned(string id, string name, int preweeks, Action<GameState> team, int grade,
+        Action<GameState, AnimeWork>? setup = null, string[]? season = null, int kpi = 0)
+    {
+        return new BatchStrategy(id, name, preweeks, team, setup: (s, w) =>
+        {
+            setup?.Invoke(s, w);
+            CommissionSystem.AttachSynthetic(s, w, grade, kpi > 0
+                ? new[] { CommissionSystem.Kpi("work.evaluation", kpi, 100, 100) }
+                : new CommissionClause[0]);
+        }, season: season);
+    }
 
     /// <summary>v0.25：整部作品改成同一个预算档。</summary>
     private static void Budget(GameState state, AnimeWork work, string tier)

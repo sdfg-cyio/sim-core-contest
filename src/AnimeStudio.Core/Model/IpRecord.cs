@@ -46,6 +46,10 @@ public sealed class IpRecord
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool RightsHeld { get; set; }
 
+    /// <summary>委托方持有（v0.26 承包作品）：我们不能自己立续作，只能等委托方再来找。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool ClientOwned { get; set; }
+
     /// <summary>粉丝总数（人，派生）。</summary>
     [JsonIgnore]
     public long TotalFans => Readers + Fans;

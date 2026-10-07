@@ -105,6 +105,14 @@ public sealed class GameState
 
     public int NextRightsOfferId { get; set; } = 1;
 
+    /// <summary>委托公告板（v0.26），按 Id 升序。接下的委托挂到作品上（AnimeWork.Commission）。</summary>
+    public List<Commission> Commissions { get; } = new();
+
+    /// <summary>公告板上次刷新的季（-1 = 还没生成过）。</summary>
+    public int CommissionSeason { get; set; } = -1;
+
+    public int NextCommissionId { get; set; } = 1;
+
     // ---- v0.24 人才市场、外单、名气（见 TalentSystem） ----
 
     /// <summary>人才市场的候选人。</summary>
@@ -379,6 +387,9 @@ public sealed class GameState
             RightsOffers = RightsOffers,
             RightsSeason = RightsSeason,
             NextRightsOfferId = NextRightsOfferId,
+            Commissions = Commissions,
+            CommissionSeason = CommissionSeason,
+            NextCommissionId = NextCommissionId,
             Candidates = Candidates,
             TalentPeriod = TalentPeriod,
             NextCandidateId = NextCandidateId,
@@ -427,6 +438,9 @@ public sealed class GameState
         state.RightsOffers.AddRange(snapshot.RightsOffers);
         state.RightsSeason = snapshot.RightsSeason;
         state.NextRightsOfferId = snapshot.NextRightsOfferId;
+        state.Commissions.AddRange(snapshot.Commissions);
+        state.CommissionSeason = snapshot.CommissionSeason;
+        state.NextCommissionId = snapshot.NextCommissionId;
         state.Candidates.AddRange(snapshot.Candidates);
         state.TalentPeriod = snapshot.TalentPeriod;
         state.NextCandidateId = snapshot.NextCandidateId;

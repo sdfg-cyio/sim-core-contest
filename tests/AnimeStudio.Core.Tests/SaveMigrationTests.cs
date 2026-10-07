@@ -364,6 +364,35 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    /// <summary>v22（v0.26）：承包作品（委托 + 对赌条款）和公告板原样读回、能接着跑。</summary>
+    [Fact]
+    public void FixtureV22_Loads_WithCommission_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v22.json");
+        Assert.Equal(22, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        Commission? c = snapshot.Works[0].Commission;
+        Assert.NotNull(c);
+        Assert.Equal(2, c!.Clauses.Count);
+        Assert.Equal("work.premiereViewers", c.Clauses[0].Conditions[0].Field);
+        Assert.True(c.Paid > 0 && c.Paid == snapshot.Works[0].CommissionRevenue);
+        Assert.NotEmpty(snapshot.Commissions);
+        Assert.Contains(snapshot.Ips, ip => ip.ClientOwned);
+        ContinueRunning(snapshot, 4);
+    }
+
+    /// <summary>v21 → v22：旧作品全是自主出资、旧 IP 都归自己。</summary>
+    [Fact]
+    public void V21Fixture_IsAllSelfFunded()
+    {
+        GameSnapshot snapshot = LoadFixture("v21.json");
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        Assert.All(snapshot.Works, w => Assert.Null(w.Commission));
+        Assert.All(snapshot.Ips, ip => Assert.False(ip.ClientOwned));
+        Assert.Empty(snapshot.Commissions);
+    }
+
     /// <summary>v20 → v21：旧作品全是标准档、不是大制作。</summary>
     [Fact]
     public void V20Fixture_IsAllStandardBudget()
@@ -591,6 +620,12 @@ public class SaveMigrationTests
         BudgetSystem.SetTier(state, fixtureWork.Episodes[0], "premium");
         BudgetSystem.SetTier(state, fixtureWork.Episodes[1], "frugal");
         BudgetSystem.SetTier(state, fixtureWork.Episodes[9], "theater");
+
+        // v22 起：fixture 是承包作品（档次 1，一条首话观众对赌 + 一条完结评价对赌），公告板带委托书。
+        CommissionSystem.AttachSynthetic(state, fixtureWork, 1,
+            CommissionSystem.Kpi("work.premiereViewers", 20, 80, 80, CommissionKinds.Premiere),
+            CommissionSystem.Kpi("work.evaluation", 50, 100, 100));
+        CommissionSystem.RunWeek(state);
 
         // v9 起：fixture 带外包订单与外包贡献，守护外包字段的存档格式。
         new SetOutsourcingCommand { WorkId = fixtureWork.Id, ProcessId = "animation", OutsourcerId = "core:overseas", SharePermille = 500 }.Apply(state);

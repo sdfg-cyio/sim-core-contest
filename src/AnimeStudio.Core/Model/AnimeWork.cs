@@ -131,6 +131,17 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public bool Shrunk { get; set; }
 
+    /// <summary>
+    /// 出资方式（v0.26）：null = 自主出资（成本自己扛、收入和 IP 全拿）；非 null = 承包（委员会付制作费，
+    /// 授权 / 配信 / BD 周边归委员会，IP 归委托方）。见 CommissionSystem。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public Commission? Commission { get; set; }
+
+    /// <summary>承包收入（制作费 + 条款奖金 − 扣款，万）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long CommissionRevenue { get; set; }
+
     // ---- v0.20 热度（见 HeatSystem）。旧档为 0。----
 
     /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>

@@ -23,11 +23,14 @@ namespace AnimeStudio.Core.Rules;
 /// | mood | id | 观众眼中的调性（v0.22：healing / comedy / passion / heavy） |
 /// | slot | id | 作品的播出时段（v0.22） |
 /// | promoJudgement | id | 宣传定位判定（v0.23）：match / deceivedGood / deceivedBad / none |
+/// | castVoice | id, role | 作品里定位为 role 的演员由声优 id 配音（v0.26 委托条款） |
 /// | compare | field, op, value | 数值比较（字段见 CompareFields） |
 /// </summary>
 public static class BuiltInAtoms
 {
     public const string Element = "element";
+
+    public const string CastVoice = "castVoice";
 
     public static readonly IReadOnlyList<string> EpisodeFlags = new[]
     {
@@ -54,6 +57,8 @@ public static class BuiltInAtoms
         "studio.year", "work.totalEpisodes", "episode.qualityDelta", "episode.viewers",
         // v0.25：本话预算档高低（节约 0、标准 1、精良 2、剧场级 3）、大制作 / 缩水（1 / 0）
         "episode.budget", "work.bigProduction", "work.shrunk",
+        // v0.26：首话观众（万人）、是否承包（1 / 0）
+        "work.premiereViewers", "work.commissioned",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
         "character.stars", "character.voiceFame", "character.voiceActing",
@@ -109,6 +114,10 @@ public static class BuiltInAtoms
         new Atom("promoJudgement", false,
             (ctx, d) => ctx.Work?.Promotion is not null && ctx.Work.Promotion.Judgement == d.Id,
             (d, _) => Contains(PromoJudgements.All, d.Id) ? null : $"未知判定 {d.Id}（可用：{string.Join("/", PromoJudgements.All)}）"),
+        // v0.26：作品里定位为 role 的演员由声优 id 配音（委托条款「主角请 XXX 来配」）。
+        new Atom(CastVoice, false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Cast.Exists(m => RoleMatches(m.Role, d.Role) && m.VoiceActorId == d.Id),
+            (d, data) => data.GetVoiceActor(d.Id) is null ? $"声优不存在：{d.Id}" : RoleError(d)),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
             (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data)
@@ -267,6 +276,8 @@ public static class BuiltInAtoms
             "episode.budget" => e is null ? null : BudgetSystem.TierOf(ctx.State, e)?.Rank ?? 1,
             "work.bigProduction" => w is null ? null : BudgetSystem.IsBigProduction(ctx.State, w) ? 1 : 0,
             "work.shrunk" => w is null ? null : w.Shrunk ? 1 : 0,
+            "work.premiereViewers" => w is null ? null : ClampToInt(w.PremiereViewers / 10000),
+            "work.commissioned" => w is null ? null : w.Commission is null ? 0 : 1,
             "studio.funds" => ClampToInt(ctx.State.Funds),
             "studio.week" => ctx.State.WeekIndex,
             // 有作品时取播出年（与 years 过滤同口径），否则当前年份

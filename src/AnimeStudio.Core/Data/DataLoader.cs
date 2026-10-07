@@ -1006,6 +1006,76 @@ public static partial class DataLoader
             CheckRange("budget.shrinkWom", budget.ShrinkWom, -500, 0);
         }
 
+        // v0.26 出资方式 / 委托公告板。
+        CommissionBalanceDef commission = balance.Commission;
+        if (commission.Enabled)
+        {
+            var clientIds = new HashSet<string>();
+            foreach (CommissionClientDef client in commission.Clients)
+            {
+                if (string.IsNullOrWhiteSpace(client.Id) || !clientIds.Add(client.Id))
+                {
+                    errors.Add($"[balance] commission.clients：id 为空或重复（{client.Id}）。");
+                }
+
+                if (client.Source.Length > 0 && Array.IndexOf(new[] { "manga", "lightNovel", "game" }, client.Source) < 0)
+                {
+                    errors.Add($"[balance] commission.clients({client.Id}).source：未知来源 {client.Source}（可用：manga / lightNovel / game，空 = 原创）。");
+                }
+
+                if (client.Slot.Length > 0 && !balance.Audience.Slots.Exists(s => s.Id == client.Slot))
+                {
+                    errors.Add($"[balance] commission.clients({client.Id}).slot：时段不存在 {client.Slot}。");
+                }
+
+                CheckRange($"commission.clients({client.Id}).longChance", client.LongChance, 0, 1000);
+                CheckRange($"commission.clients({client.Id}).premiumChance", client.PremiumChance, 0, 1000);
+            }
+
+            var clauseIds = new HashSet<string>();
+            string[] clauseFields = { "", "voice", "element" };
+            foreach (CommissionClauseDef clause in commission.Clauses)
+            {
+                if (string.IsNullOrWhiteSpace(clause.Id) || !clauseIds.Add(clause.Id))
+                {
+                    errors.Add($"[balance] commission.clauses：id 为空或重复（{clause.Id}）。");
+                }
+
+                if (clause.Kind != "bonus" && clause.Kind != "kpi")
+                {
+                    errors.Add($"[balance] commission.clauses({clause.Id}).kind：只能是 bonus / kpi。");
+                }
+
+                if (clause.Timing != "premiere" && clause.Timing != "evaluation")
+                {
+                    errors.Add($"[balance] commission.clauses({clause.Id}).timing：只能是 premiere / evaluation。");
+                }
+
+                if (Array.IndexOf(clauseFields, clause.Param) < 0)
+                {
+                    errors.Add($"[balance] commission.clauses({clause.Id}).param：只能是空 / voice / element。");
+                }
+                else if (clause.Param.Length == 0
+                    && (!System.Linq.Enumerable.Contains(Rules.BuiltInAtoms.CompareFields, clause.Field)
+                        || !System.Linq.Enumerable.Contains(Rules.BuiltInAtoms.Ops, clause.Op) || clause.Thresholds.Count == 0))
+                {
+                    errors.Add($"[balance] commission.clauses({clause.Id})：field / op 不是 compare 可用的字段、比较符，或 values 为空。");
+                }
+
+                CheckRange($"commission.clauses({clause.Id}).rewardPermille", clause.RewardPermille, 0, 1000);
+                CheckRange($"commission.clauses({clause.Id}).penaltyPermille", clause.PenaltyPermille, 0, 1000);
+            }
+
+            CheckRange("commission.advancePermille", commission.AdvancePermille, 0, 1000);
+            CheckRange("commission.unfinishedPayPermille", commission.UnfinishedPayPermille, 0, 1000);
+            CheckRange("commission.feeJitter", commission.FeeJitter, 0, 500);
+            CheckRange("commission.feePerEpisode", commission.FeePerEpisode, 1, 100000);
+            if (commission.AirByWeeksMax < commission.AirByWeeksMin || commission.AirByWeeksMin < 1)
+            {
+                errors.Add("[balance] commission.airByWeeksMin / Max：范围不对。");
+            }
+        }
+
         string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };
         foreach (SlotRuleDef rule in score.SlotRules)
         {

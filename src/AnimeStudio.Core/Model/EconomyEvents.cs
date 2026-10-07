@@ -52,6 +52,9 @@ public sealed class EpisodeIncomeEvent : GameEvent
     /// <summary>本话观众（人，v0.20）。</summary>
     public long Viewers { get; }
 
+    /// <summary>承包作品这一话的制作费（v0.26；自主出资为 0）。</summary>
+    public long CommissionFee { get; set; }
+
     public EpisodeIncomeEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, long licenseFee, long outsourceCost, long streaming = 0, long viewers = 0)
         : base(weekIndex)
     {

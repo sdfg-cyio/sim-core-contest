@@ -90,7 +90,7 @@ public static class EventText
             case AudienceReactionEvent reaction:
                 return Line(MessageLevel.Info, $"观众印象：{string.Join("；", reaction.Impressions.Select(n => AudienceSystem.Render(state, n)))}");
             case EpisodeIncomeEvent income:
-                return Line(MessageLevel.Detail, $"第{income.EpisodeNo}话授权费 +{income.LicenseFee}万" +
+                return Line(MessageLevel.Detail, (income.CommissionFee > 0 ? $"第{income.EpisodeNo}话制作费 +{income.CommissionFee}万" : $"第{income.EpisodeNo}话授权费 +{income.LicenseFee}万") +
                     (income.OutsourceCost > 0 ? $"（配音外包 −{income.OutsourceCost}万）" : string.Empty));
             case WeeklyFinanceEvent:
                 return null; // 顶栏直接显示资金，不刷屏
@@ -137,6 +137,17 @@ public static class EventText
                 return big.Shrunk
                     ? Line(MessageLevel.Warning, $"《{big.WorkTitle}》被看出预算缩水了：「PV 和正片是两部番」，之后的口碑会受影响")
                     : Line(MessageLevel.Good, $"《{big.WorkTitle}》被当成本季大作：期待更高，前三话做砸了也会骂得更狠");
+            case CommissionEvent commission:
+                return commission.Stage switch
+                {
+                    "signed" => Line(MessageLevel.Good, $"【委托】接下「{commission.ClientName}」的《{commission.WorkTitle}》，预付制作费 +{commission.Amount}万"),
+                    "clause" => Line(commission.Met ? MessageLevel.Good : MessageLevel.Warning,
+                        $"【委托】《{commission.WorkTitle}》{(commission.Met ? "达成" : "没达成")}：{commission.Text}" +
+                        (commission.Amount != 0 ? $"（{(commission.Amount > 0 ? "+" : "−")}{System.Math.Abs(commission.Amount)}万）" : string.Empty)),
+                    _ => Line(commission.Met ? MessageLevel.Good : MessageLevel.Warning,
+                        $"【委托】《{commission.WorkTitle}》结项，共收 {commission.Amount}万" +
+                        (commission.Met ? $"，「{commission.ClientName}」很满意（外单信誉上升）" : $"，「{commission.ClientName}」不太满意（外单信誉下降）")),
+                };
             case ContractCompletedEvent done:
                 return Line(done.Power >= 900 ? MessageLevel.Good : done.Power < 650 ? MessageLevel.Warning : MessageLevel.Info,
                     $"【外单】交付「{done.Client}」的整话外包 +{done.Pay}万" + (done.Power < 650 ? "（质量不行，只拿一半，口碑下降）" : done.Power >= 900 ? "（对方很满意）" : ""));

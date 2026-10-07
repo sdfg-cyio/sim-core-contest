@@ -198,6 +198,22 @@ namespace AnimeStudio.Unity
             if (_root.Query<Button>().ToList().Any(x => x.text == "改编立项" && x.enabledInHierarchy)) Click("改编立项", enabledOnly: true);
             else StartAdaptation(_session.State.RightsOffers[0]);
             Check(_page == Page.Plan && _plan != null && _plan.RightsOfferId > 0, "版权市场：改编立项跳到企划页并锁定原作");
+
+            // v0.26 委托公告板：看委托书、接下一单 → 企划页按委托书锁定要求，开工后作品挂上委托（承包）。
+            Click("企划");
+            Click("委托公告板", prefix: true);
+            Check(_showCommissions && Find<Label>(l => l.text.StartsWith("制作费 ")) != null, "委托公告板：展开后能看到委托书（制作费 / 要求 / 条款）");
+            Commission? pick = _session.State.Commissions.FirstOrDefault(c => c.MinReputation <= TalentSystem.Reputation(_session.State));
+            if (pick != null)
+            {
+                Invoke(_root.Query<Button>().ToList().FirstOrDefault(b => b.name == $"accept-commission-{pick.Id}"), "接下这单");
+                Check(_plan != null && _plan.CommissionId == pick.Id && _plan.Episodes.Count(e => e != EpisodeTypeIds.Recap) == pick.Episodes
+                    && Find<Label>(l => l.text.StartsWith("委托要求")) != null, "委托：接下后企划页按委托书锁定话数、显示要求核对");
+                int works = _session.State.Works.Count;
+                string? error = _session.Apply(_plan!.ToCommand(_session.State.WeekIndex));
+                Check(error != null || _session.State.Works.Count == works + 1 && _session.State.Works.Last().Commission != null,
+                    $"委托：开工后作品是承包（{error ?? "已签约"}）");
+            }
         }
 
         private void Check(bool ok, string what)
