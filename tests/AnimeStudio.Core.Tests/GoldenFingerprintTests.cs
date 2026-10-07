@@ -44,7 +44,9 @@ public class GoldenFingerprintTests
     //       → 只有 snapshot 变更（逐字段对比：只差版本号 + 公告板一块）。
     // v0.27（承包调整）：公告板委托书的制作费（按实绩报价、每话基准 395 → 430）、每张多一条交付底线 → 只有 snapshot 变更；
     //       此场景不接委托，作品数值不变；rng、curves 不变。schema 不升（新字段默认值不写）。
-    private const string ExpectedSnapshot = "bc80e3b825a92e976addd3bbe22cd832a83393fd95f377a1a7f63e874aef0a14";
+    // v0.27（工作室评级）：SchemaVersion 22 → 23；快照带星数 / 进度 / 评级日志（不抽随机数）；此场景完结评价 45 → 评级进度 +50。
+    //       rng、curves 不变，只有 snapshot 变更。
+    private const string ExpectedSnapshot = "3c271809aa101c88bcdbecaea5992b053cf192460e01c3b0656a66943cdd8b89";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -398,8 +398,15 @@ public static class TalentSystem
 
     // ---- 名气 ----
 
-    /// <summary>工作室名气 0～4。</summary>
-    public static int Reputation(GameState state)
+    /// <summary>
+    /// 工作室名气 0～4（各系统的门槛用它）。v0.27 起 = 工作室评级星数 − 1（1★ = 0），只升不降；
+    /// 评级没启用时用 v0.24 的旧公式（LegacyReputation）。
+    /// </summary>
+    public static int Reputation(GameState state) =>
+        StudioRatingSystem.Enabled(state) ? StudioRatingSystem.Stars(state) - 1 : LegacyReputation(state);
+
+    /// <summary>v0.24 旧公式：最好评价档 + IP 评级档 + 外单信誉档 + 开局加成，钳制 [0, 4]。旧存档换算星数也用它。</summary>
+    public static int LegacyReputation(GameState state)
     {
         TalentBalanceDef talent = state.Data.Balance.Talent;
         int best = 0;
@@ -436,6 +443,11 @@ public static class TalentSystem
 
     public static string ReputationName(GameState state)
     {
+        if (StudioRatingSystem.Enabled(state))
+        {
+            return $"{StudioRatingSystem.Stars(state)}★「{StudioRatingSystem.Name(state)}」";
+        }
+
         List<string> names = state.Data.Balance.Talent.ReputationNames;
         int rep = Reputation(state);
         return rep < names.Count ? names[rep] : rep.ToString();
@@ -766,6 +778,7 @@ public static class TalentSystem
         if (power >= talent.ContractGoodPower)
         {
             state.ContractStanding += talent.ContractRepGain;
+            StudioRatingSystem.OnContractGood(state, job.Client); // v0.27：评级进度
         }
         else if (power < talent.ContractBadPower)
         {

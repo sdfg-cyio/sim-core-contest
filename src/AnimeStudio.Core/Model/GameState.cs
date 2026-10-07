@@ -133,8 +133,20 @@ public sealed class GameState
     /// <summary>外单信誉（做得好 +、做砸 −；名气的一项来源）。</summary>
     public int ContractStanding { get; set; }
 
-    /// <summary>开局自带的名气档（老牌工作室 = 2）。</summary>
+    /// <summary>开局自带的名气档（老牌工作室 = 2）。v0.27 起只用于评级没启用时、和旧存档换算星数。</summary>
     public int ReputationBonus { get; set; }
+
+    /// <summary>工作室评级（v0.27）：星数（1 起；0 = 还没初始化，读档 / 第一次用时按旧名气换算）。只升不降。</summary>
+    public int StudioStars { get; set; }
+
+    /// <summary>当前这根进度条攒了多少点。</summary>
+    public int StarProgress { get; set; }
+
+    /// <summary>升到当前星数的那一周（每档至少待 minWeeksPerStar 周）。</summary>
+    public int StarSinceWeek { get; set; }
+
+    /// <summary>最近的评级进度（最多 studioRating.logSize 条，新的在后）。</summary>
+    public List<StarGain> StarLog { get; } = new();
 
     /// <summary>按 Id 查 IP；不存在返回 null。</summary>
     public IpRecord? GetIp(int ipId)
@@ -168,6 +180,7 @@ public sealed class GameState
         ContentRng = new Rng(seed, StreamContent);
         Funds = data.Balance.StartingFunds;
         WorldSeed = seed;
+        StudioStars = data.Balance.StudioRating.Enabled ? 1 : 0; // v0.27：新工作室 1★（开局类型由 NewGame 改）
         Teams.Add(new Team
         {
             Id = Team.StartingTeamId,
@@ -398,6 +411,10 @@ public sealed class GameState
             NextContractId = NextContractId,
             ContractStanding = ContractStanding,
             ReputationBonus = ReputationBonus,
+            StudioStars = StudioStars,
+            StarProgress = StarProgress,
+            StarSinceWeek = StarSinceWeek,
+            StarLog = StarLog,
         };
     }
 
@@ -449,6 +466,11 @@ public sealed class GameState
         state.NextContractId = snapshot.NextContractId;
         state.ContractStanding = snapshot.ContractStanding;
         state.ReputationBonus = snapshot.ReputationBonus;
+        state.StudioStars = snapshot.StudioStars;
+        state.StarProgress = snapshot.StarProgress;
+        state.StarSinceWeek = snapshot.StarSinceWeek;
+        state.StarLog.AddRange(snapshot.StarLog);
+        Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
         return state;
     }
 }

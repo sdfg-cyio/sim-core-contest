@@ -125,7 +125,7 @@ public static class CommissionSystem
             ClientName = client.Names.Count == 0 ? client.Kind : client.Names[rng.Next(client.Names.Count)],
             Grade = def.Grades.IndexOf(grade),
             MinReputation = grade.MinReputation,
-            Episodes = rng.Next(1000) < client.LongChance ? 24 : 12,
+            Episodes = rng.Next(1000) < Math.Max(client.LongChance, grade.MinLongChance) ? 24 : 12,
             SlotId = client.Slot,
             ExpiresWeek = state.WeekIndex + Math.Max(1, def.OfferWeeks),
         };
@@ -156,7 +156,7 @@ public static class CommissionSystem
             c.Title = $"{element.Name}企划（暂定）";
         }
 
-        bool premium = rng.Next(1000) < client.PremiumChance;
+        bool premium = rng.Next(1000) < Math.Max(client.PremiumChance, grade.MinPremiumChance);
         c.MinTierRank = premium ? state.Data.Balance.Budget.PremiumRank : 1;
         long fee = (long)c.Episodes * def.FeePerEpisode * grade.FeePermille / 1000;
         if (premium)
@@ -452,6 +452,10 @@ public static class CommissionSystem
         // v0.27：守约 = repGain + 每条达成的对赌 repPerKpi（冒的风险越大、信誉涨得越多）；没守约 −repLoss。
         CommissionBalanceDef def = state.Data.Balance.Commission;
         state.ContractStanding = kept ? state.ContractStanding + def.RepGain + kpiMet * def.RepPerKpi : Math.Max(0, state.ContractStanding - def.RepLoss);
+        if (kept)
+        {
+            StudioRatingSystem.OnCommissionKept(state, work, kpiMet); // v0.27：评级进度（违约不扣，只扣外单信誉）
+        }
         state.PendingEvents.Add(new CommissionEvent(state.WeekIndex, work.Title, c.ClientName, "settled", c.Paid + c.ClauseNet, string.Empty, kept));
     }
 
@@ -494,6 +498,11 @@ public static class CommissionSystem
 
     public static string ReputationName(GameState state, int reputation)
     {
+        if (StudioRatingSystem.Enabled(state))
+        {
+            return $"{reputation + 1}★{StudioRatingSystem.Name(state, reputation + 1)}"; // v0.27：名气 n = (n+1)★
+        }
+
         List<string> names = state.Data.Balance.Talent.ReputationNames;
         return reputation >= 0 && reputation < names.Count ? names[reputation] : reputation.ToString();
     }
@@ -513,7 +522,8 @@ public static class CommissionSystem
         CommissionClientDef? client = ClientOf(state, c);
         CommissionBalanceDef def = state.Data.Balance.Commission;
         string opening = client?.Opening ?? "{client}委托贵社制作一部 TV 动画。";
-        lines.Add(opening.Replace("{client}", c.ClientName));
+        string gradeName = c.Grade >= 0 && c.Grade < def.Grades.Count ? def.Grades[c.Grade].Name : string.Empty;
+        lines.Add((gradeName.Length > 0 ? $"【{gradeName}】" : string.Empty) + opening.Replace("{client}", c.ClientName));
         if (c.Source is not null)
         {
             string kind = c.Source.Source switch { IpSource.LightNovel => "轻小说", IpSource.Game => "游戏", _ => "漫画" };

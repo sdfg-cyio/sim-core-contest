@@ -45,6 +45,7 @@ public sealed class Simulation
         State.PendingEvents.Add(
             new WeekPassedEvent(State.WeekIndex, GameClock.GetDate(State.WeekIndex, State.StartYear)));
         IpSystem.RunWeek(State); // v0.21：补 IP、版权池刷新 / 下架、IP 粉丝衰减（不消耗三路随机流）
+        StudioRatingSystem.RunWeek(State); // v0.27：条满了、待够周数的升星（在公告板 / 人才市场刷新之前，新星数当周生效）
         CommissionSystem.RunWeek(State); // v0.26：委托公告板撤旧换新（本地 Rng，不消耗三路随机流）
         TalentSystem.RunWeek(State); // v0.24：人才市场刷新、外单（本地 Rng，不消耗三路随机流）
         PopularitySystem.DecayWeekly(State);

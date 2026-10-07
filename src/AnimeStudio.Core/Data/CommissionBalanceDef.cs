@@ -137,6 +137,16 @@ public sealed class CommissionGradeDef
 
     /// <summary>抽中的权重。</summary>
     public int Weight { get; set; } = 1;
+
+    /// <summary>
+    /// v0.27：这一档的名字（「大型委员会」；委托书开头显示，空 = 不显示），
+    /// 以及 24 话 / 要求精良的概率‰下限（大单子：取委托方自己的概率和这个中较大的）。
+    /// </summary>
+    public string Name { get; set; } = string.Empty;
+
+    public int MinLongChance { get; set; }
+
+    public int MinPremiumChance { get; set; }
 }
 
 /// <summary>

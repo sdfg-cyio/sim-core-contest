@@ -148,6 +148,8 @@ public static class EventText
                         $"【委托】《{commission.WorkTitle}》结项，共收 {commission.Amount}万" +
                         (commission.Met ? $"，「{commission.ClientName}」很满意（外单信誉上升）" : $"，「{commission.ClientName}」不太满意（外单信誉下降）")),
                 };
+            case StudioStarEvent star:
+                return Line(MessageLevel.Good, $"【评级】工作室升到 {star.Stars}★「{star.Name}」：更好的人才、更大的委托会找上门来");
             case ContractCompletedEvent done:
                 return Line(done.Power >= 900 ? MessageLevel.Good : done.Power < 650 ? MessageLevel.Warning : MessageLevel.Info,
                     $"【外单】交付「{done.Client}」的整话外包 +{done.Pay}万" + (done.Power < 650 ? "（质量不行，只拿一半，口碑下降）" : done.Power >= 900 ? "（对方很满意）" : ""));

@@ -59,6 +59,8 @@ public static class BuiltInAtoms
         "episode.budget", "work.bigProduction", "work.shrunk",
         // v0.26：首话观众（万人）、是否承包（1 / 0）
         "work.premiereViewers", "work.commissioned",
+        // v0.27：工作室评级星数（1★ 十八线 ～ 5★ 顶级；评论 / 弹幕「某某社出品稳了」「十八线居然……」用）
+        "studio.stars",
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
         "character.stars", "character.voiceFame", "character.voiceActing",
@@ -278,6 +280,7 @@ public static class BuiltInAtoms
             "work.shrunk" => w is null ? null : w.Shrunk ? 1 : 0,
             "work.premiereViewers" => w is null ? null : ClampToInt(w.PremiereViewers / 10000),
             "work.commissioned" => w is null ? null : w.Commission is null ? 0 : 1,
+            "studio.stars" => Sim.StudioRatingSystem.Stars(ctx.State),
             "studio.funds" => ClampToInt(ctx.State.Funds),
             "studio.week" => ctx.State.WeekIndex,
             // 有作品时取播出年（与 years 过滤同口径），否则当前年份

@@ -148,6 +148,11 @@ public sealed class CareerRun
 
     public Dictionary<string, int> Rejections { get; set; } = new();
 
+    /// <summary>v0.27 工作室评级：最终星数、升到第 n 星的周（下标 = 星数；没升到 = 0）。</summary>
+    public int FinalStars { get; set; }
+
+    public int[] StarWeeks { get; set; } = new int[7];
+
     /// <summary>Board 策略等不到单、退回自主出资的次数。</summary>
     public int Fallbacks { get; set; }
 
@@ -200,21 +205,22 @@ public static class CareerSimulation
     }
 
     /// <summary>种子 1..count。</summary>
-    public static List<CareerRun> RunAll(GameData data, int seeds, IReadOnlyList<CareerStrategy>? strategies = null)
+    public static List<CareerRun> RunAll(GameData data, int seeds, IReadOnlyList<CareerStrategy>? strategies = null, int works = 0)
     {
         var runs = new List<CareerRun>();
         foreach (CareerStrategy strategy in strategies ?? Strategies)
         {
             for (ulong seed = 1; seed <= (ulong)seeds; seed++)
             {
-                runs.Add(Run(data, strategy, seed));
+                runs.Add(Run(data, strategy, seed, works));
             }
         }
 
         return runs;
     }
 
-    public static CareerRun Run(GameData data, CareerStrategy strategy, ulong seed)
+    /// <summary>works &gt; 0 覆盖策略的连做部数（看长期节奏用）。</summary>
+    public static CareerRun Run(GameData data, CareerStrategy strategy, ulong seed, int works = 0)
     {
         var state = new GameState(strategy.StartYear, seed, data);
         strategy.Team(state);
@@ -224,7 +230,7 @@ public static class CareerSimulation
         var seen = new HashSet<int>();
         CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
 
-        for (int index = 0; index < Math.Max(1, strategy.Works); index++)
+        for (int index = 0; index < Math.Max(1, works > 0 ? works : strategy.Works); index++)
         {
             long before = state.Funds + BatchSimulation.UnpaidCompletion(state);
             int standingBefore = state.ContractStanding;
@@ -273,12 +279,21 @@ public static class CareerSimulation
         run.Weeks = state.WeekIndex;
         run.FinalReputation = TalentSystem.Reputation(state);
         run.FinalStanding = state.ContractStanding;
+        run.FinalStars = StudioRatingSystem.Stars(state);
         return run;
     }
 
     private static void Advance(GameState state, Simulation sim, CareerRun run)
     {
         sim.AdvanceWeek();
+        foreach (Common.GameEvent e in state.PendingEvents)
+        {
+            if (e is StudioStarEvent star && star.Stars < run.StarWeeks.Length)
+            {
+                run.StarWeeks[star.Stars] = state.WeekIndex;
+            }
+        }
+
         state.PendingEvents.Clear();
         while (state.PendingDecisions.Count > 0)
         {

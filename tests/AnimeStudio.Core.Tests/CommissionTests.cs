@@ -220,19 +220,25 @@ public class CommissionTests
         Assert.Equal(bad.Commission.Paid + bad.Commission.ClauseNet, bad.CommissionRevenue);
     }
 
-    /// <summary>v0.27：委托方持有的 IP 不进名气的 IP 评级（别人的读者不让你出名）。</summary>
+    /// <summary>v0.27：委托方持有的 IP 不给工作室评级加点（别人的读者不让你出名）；旧名气公式也不算它。</summary>
     [Fact]
     public void ClientOwnedIp_DoesNotBuildReputation()
     {
         GameState s = Std();
-        s.ReputationBonus = 0;
         AnimeWork w = ScenarioSetup.CreateSeason(s, "大 IP", 10);
         IpSystem.EnsureIps(s);
         IpRecord ip = s.GetIp(w.IpId)!;
         ip.Readers = 100_000_000; // 远超 IP 评级门槛
-        int famous = TalentSystem.Reputation(s);
+        int famous = TalentSystem.LegacyReputation(s);
+        int before = s.StarLog.Count;
+        StudioRatingSystem.OnWorkEvaluated(s, w);
+        Assert.Contains(s.StarLog.Skip(before), g => g.Source.Contains("自家 IP"));
+
         ip.ClientOwned = true;
-        Assert.True(TalentSystem.Reputation(s) < famous);
+        Assert.True(TalentSystem.LegacyReputation(s) < famous);
+        before = s.StarLog.Count;
+        StudioRatingSystem.OnWorkEvaluated(s, w);
+        Assert.DoesNotContain(s.StarLog.Skip(before), g => g.Source.Contains("自家 IP"));
     }
 
     [Fact]

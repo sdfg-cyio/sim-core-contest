@@ -54,6 +54,8 @@ public static class NewGame
             ScenarioSetup.AddPromotionDepartment(state);
         }
 
+        // v0.27：开局星数（老牌工作室 3★；按开局类型，见 balance.studioRating.startStars）。要在人才市场、公告板刷新之前。
+        StudioRatingSystem.SetStart(state, type.ToString().ToLowerInvariant());
         TalentSystem.Refresh(state); // v0.24：第 0 周人才市场就开放
         CommissionSystem.Refresh(state); // v0.27：第 0 周委托公告板也挂出第一季的单子
         return state;

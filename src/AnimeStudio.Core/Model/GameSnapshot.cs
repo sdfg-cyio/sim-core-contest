@@ -128,4 +128,21 @@ public sealed class GameSnapshot
     public int ReputationBonus { get; set; }
 
     public bool ShouldSerializeReputationBonus() => ReputationBonus != 0;
+
+    /// <summary>工作室评级（v0.27）。0 = 旧存档没有，读档时换算。</summary>
+    public int StudioStars { get; set; }
+
+    public bool ShouldSerializeStudioStars() => StudioStars != 0;
+
+    public int StarProgress { get; set; }
+
+    public bool ShouldSerializeStarProgress() => StarProgress != 0;
+
+    public int StarSinceWeek { get; set; }
+
+    public bool ShouldSerializeStarSinceWeek() => StarSinceWeek != 0;
+
+    public List<StarGain> StarLog { get; set; } = new();
+
+    public bool ShouldSerializeStarLog() => StarLog.Count > 0;
 }

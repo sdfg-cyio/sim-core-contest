@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 22;
+    public const int CurrentVersion = 23;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -99,6 +99,9 @@ public static class SnapshotMigrations
                     break;
                 case 21:
                     MigrateV21ToV22(snapshot);
+                    break;
+                case 22:
+                    MigrateV22ToV23(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -551,6 +554,15 @@ public static class SnapshotMigrations
     private static void MigrateV21ToV22(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 22;
+    }
+
+    /// <summary>
+    /// v0.27：工作室评级（StudioStars / StarProgress / StarSinceWeek / StarLog）。
+    /// 旧快照没有星数（= 0）；换算要读数据表和作品，在 GameState.Restore 里做（StudioRatingSystem.EnsureInitialized）。
+    /// </summary>
+    private static void MigrateV22ToV23(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 23;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

@@ -1075,6 +1075,12 @@ public static partial class DataLoader
                 errors.Add("[balance] commission.airByWeeksMin / Max：范围不对。");
             }
 
+            foreach (CommissionGradeDef g in commission.Grades)
+            {
+                CheckRange("commission.grades.minLongChance", g.MinLongChance, 0, 1000);
+                CheckRange("commission.grades.minPremiumChance", g.MinPremiumChance, 0, 1000);
+            }
+
             // v0.27：信誉、交付底线、按实绩报价。
             CheckRange("commission.repPerKpi", commission.RepPerKpi, 0, 1000);
             CheckRange("commission.floorEvaluation", commission.FloorEvaluation, 0, 100);
@@ -1089,6 +1095,38 @@ public static partial class DataLoader
                 {
                     errors.Add("[balance] commission.trackRecord：minEvaluation 要严格升序。");
                 }
+            }
+        }
+
+        // v0.27 工作室评级。
+        StudioRatingDef rating = balance.StudioRating;
+        if (rating.Enabled)
+        {
+            if (rating.Names.Count < rating.MaxStars)
+            {
+                errors.Add($"[balance] studioRating.names：至少要 {rating.MaxStars} 个名字（bars 有 {rating.Bars.Count} 根条）。");
+            }
+
+            for (int i = 0; i < rating.Bars.Count; i++)
+            {
+                CheckRange($"studioRating.bars[{i}]", rating.Bars[i], 1, 1_000_000);
+            }
+
+            CheckRange("studioRating.carryPermille", rating.CarryPermille, 0, 1000);
+            CheckRange("studioRating.minWeeksPerStar", rating.MinWeeksPerStar, 0, 1000);
+            CheckRange("studioRating.commissionedPermille", rating.CommissionedPermille, 0, 1000);
+            CheckRange("studioRating.logSize", rating.LogSize, 1, 100);
+            for (int i = 1; i < rating.EvaluationPoints.Count; i++)
+            {
+                if (rating.EvaluationPoints[i].X <= rating.EvaluationPoints[i - 1].X)
+                {
+                    errors.Add("[balance] studioRating.evaluationPoints：x 要严格递增。");
+                }
+            }
+
+            foreach (KeyValuePair<string, int> start in rating.StartStars)
+            {
+                CheckRange($"studioRating.startStars.{start.Key}", start.Value, 1, rating.MaxStars);
             }
         }
 

@@ -114,8 +114,23 @@ namespace AnimeStudio.Unity
             // v0.24：工作室名气（决定谁愿意来、外单多不多）。
             if (TalentSystem.Enabled(s))
             {
-                page.Add(Label($"业界名气：{TalentSystem.ReputationName(s)}（评价、IP 名气、外单口碑）· 人才市场 {s.Candidates.Count} 人" +
+                page.Add(Label((StudioRatingSystem.Enabled(s) ? string.Empty : $"业界名气：{TalentSystem.ReputationName(s)} · ") + $"人才市场 {s.Candidates.Count} 人" +
                     (s.ContractOffers.Count > 0 ? $" · 外单 {s.ContractOffers.Count} 张" : ""), "dim"));
+            }
+
+            // v0.27：工作室评级进度条（只升不降；每档至少待满半年）。
+            if (StudioRatingSystem.Enabled(s))
+            {
+                int bar = StudioRatingSystem.Bar(s);
+                string next = bar <= 0
+                    ? (StudioRatingSystem.Stars(s) < s.Data.Balance.StudioRating.Names.Count ? "（更高的「" + StudioRatingSystem.Name(s, StudioRatingSystem.Stars(s) + 1) + "」以后开放）" : "（已是最高）")
+                    : $"→ {StudioRatingSystem.Stars(s) + 1}★「{StudioRatingSystem.Name(s, StudioRatingSystem.Stars(s) + 1)}」进度 {s.StarProgress} / {bar}";
+                page.Add(Label($"工作室评级：{StudioRatingSystem.Stars(s)}★「{StudioRatingSystem.Name(s)}」 {next}", "dim"));
+                if (s.StarLog.Count > 0)
+                {
+                    StarGain last = s.StarLog[s.StarLog.Count - 1];
+                    page.Add(Label($"  最近：{last.Source} +{last.Points}", "dim"));
+                }
             }
 
             VisualElement todo = Panel("待办");

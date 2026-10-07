@@ -127,7 +127,7 @@ public class TalentTests
         Assert.Null(TalentSystem.ValidateHire(s, 900, 1, premium: true));
         Assert.NotNull(TalentSystem.ValidateHire(s, 901, 1, premium: true)); // 差两档：加价也不来
 
-        s.ReputationBonus = 2;
+        s.StudioStars = 3; // v0.27：名气 = 星数 − 1
         Assert.Null(TalentSystem.ValidateHire(s, 901, 1, premium: false));
         Employee hired = TalentSystem.Hire(s, 900, 1, premium: true);
         Assert.Equal(20, hired.WeeklySalary);

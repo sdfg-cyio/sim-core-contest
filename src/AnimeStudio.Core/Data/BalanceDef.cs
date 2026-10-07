@@ -267,6 +267,9 @@ public sealed class BalanceDef
     /// <summary>v0.26 出资方式 / 委托公告板（clients 为空 = 不启用，全部自主出资）。</summary>
     public CommissionBalanceDef Commission { get; set; } = new();
 
+    /// <summary>工作室评级（v0.27）。</summary>
+    public StudioRatingDef StudioRating { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

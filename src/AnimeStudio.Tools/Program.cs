@@ -639,7 +639,8 @@ internal static partial class Program
 
         if (options.ContainsKey("career"))
         {
-            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"));
+            int works = options.TryGetValue("works", out string? wv) && int.TryParse(wv, out int wn) ? Math.Max(1, wn) : 0;
+            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"), works);
         }
 
         List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
@@ -740,12 +741,12 @@ internal static partial class Program
     /// batch --career [--detail]（v0.27 大测试）：连做 6 部、按策略在自主出资和真公告板委托之间选。
     /// 打印全程利润 / 最低资金 / 名气 / 外单信誉、承包占比与条款达成率、接不了的原因；--detail 打印种子 1 每一部。
     /// </summary>
-    private static int RunCareerBatch(GameData data, int seeds, bool detail)
+    private static int RunCareerBatch(GameData data, int seeds, bool detail, int workCount)
     {
         IReadOnlyList<CareerStrategy> strategies = CareerSimulation.Strategies;
-        List<CareerRun> runs = CareerSimulation.RunAll(data, seeds, strategies);
-        Console.WriteLine($"=== 生涯模拟：{strategies.Count} 种策略 × {seeds} 个种子，每局连做 {strategies[0].Works} 部 ===");
-        Console.WriteLine($"{"策略",-15}{"评价均",7}{"全程利润(万) 均/低/高",24}{"盈利率",7}{"最低资金均",10}{"名气",6}{"信誉",6}{"承包",6}{"等单周",7}{"年数",6}");
+        List<CareerRun> runs = CareerSimulation.RunAll(data, seeds, strategies, workCount);
+        Console.WriteLine($"=== 生涯模拟：{strategies.Count} 种策略 × {seeds} 个种子，每局连做 {(workCount > 0 ? workCount : strategies[0].Works)} 部 ===");
+        Console.WriteLine($"{"策略",-15}{"评价均",7}{"全程利润(万) 均/低/高",24}{"盈利率",7}{"最低资金均",10}{"星数",6}{"信誉",6}{"承包",6}{"等单周",7}{"年数",6}");
         foreach (CareerStrategy strategy in strategies)
         {
             List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
@@ -753,7 +754,7 @@ internal static partial class Program
             Console.WriteLine($"{strategy.Id,-15}{works.Average(w => w.Evaluation),7:F1}" +
                 $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",24}" +
                 $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%{r.Average(x => x.MinFunds),10:F0}" +
-                $"{r.Average(x => x.FinalReputation),6:F1}{r.Average(x => x.FinalStanding),6:F0}" +
+                $"{r.Average(x => x.FinalStars),6:F1}{r.Average(x => x.FinalStanding),6:F0}" +
                 $"{works.Count(w => w.Commissioned) * 100 / works.Count,5}%{works.Average(w => w.WaitWeeks),7:F1}{r.Average(x => x.Weeks) / 48.0,6:F1}" +
                 (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
         }
@@ -769,6 +770,20 @@ internal static partial class Program
             Console.WriteLine($"{strategy.Id,-15}{Part(self),20}{Part(cm),20}{cm.Count(w => w.Adaptation),6}" +
                 $"{$"{cm.Sum(w => w.KpiMet)}/{cm.Sum(w => w.KpiFailed)}",16}{$"{cm.Sum(w => w.BonusMet)}/{cm.Sum(w => w.BonusFailed)}",16}" +
                 $"{cm.Count(w => w.FloorFailed),9}{(cm.Count == 0 ? 0 : cm.Average(w => w.ClauseNet)),9:F0}{works.Average(w => w.Forced),6:F1}{works.Average(w => w.Unfinished),6:F1}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("工作室评级（v0.27）：最终星数分布；升到 n★ 的局数 / 平均第几年（开局 1★，老牌 3★ 不在这里）：");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            string dist = string.Join(" ", r.GroupBy(x => x.FinalStars).OrderBy(g => g.Key).Select(g => $"{g.Key}★×{g.Count()}"));
+            string reach = string.Join("  ", Enumerable.Range(2, 4).Select(n =>
+            {
+                var hit = r.Where(x => x.StarWeeks[n] > 0).ToList();
+                return hit.Count == 0 ? $"{n}★ —" : $"{n}★ {hit.Count}局/第{hit.Average(x => x.StarWeeks[n]) / 48.0 + 1:F1}年";
+            }));
+            Console.WriteLine($"  {strategy.Id,-15} {dist,-20} {reach}");
         }
 
         Console.WriteLine();
