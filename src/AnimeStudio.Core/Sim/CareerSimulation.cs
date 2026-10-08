@@ -64,6 +64,15 @@ public sealed class CareerStrategy
 
     /// <summary>立项后的额外设置（外包等），两种出资方式都调用。</summary>
     public Action<GameState, AnimeWork>? Setup { get; set; }
+
+    /// <summary>会带人：事件不按默认，选「士气 + 忠诚」效果合计最高的选项（平手取默认）。看士气能不能靠玩家维持。</summary>
+    public bool CareStaff { get; set; }
+
+    /// <summary>&gt; 0：自主出资时做上一部自制的续作，一个 IP 最多做这么多季，满了换新企划（0 = 每部都是新原创）。</summary>
+    public int SequelLimit { get; set; }
+
+    /// <summary>设了就按玩家真实开局建档（NewGame.Create：开局星数、宣传部、第 0 周人才市场 / 公告板），Team 不再调用。</summary>
+    public StartType? Start { get; set; }
 }
 
 /// <summary>生涯里的一部作品。</summary>
@@ -121,6 +130,24 @@ public sealed class CareerWork
 
     /// <summary>这一部前后外单信誉的变化。</summary>
     public int StandingDelta { get; set; }
+
+    // ---- 诊断（长期曲线用）：完结时的团队与这一部的市场表现 ----
+
+    public long PremiereViewers { get; set; }
+
+    public long Cost { get; set; }
+
+    public int Headcount { get; set; }
+
+    /// <summary>员工最高单项技能的平均值。</summary>
+    public int AvgTopSkill { get; set; }
+
+    /// <summary>完结时全员周薪合计（万）。</summary>
+    public long WeeklyWages { get; set; }
+
+    public int AvgMorale { get; set; }
+
+    public int Year { get; set; }
 }
 
 /// <summary>一局生涯（一个种子 × 一种策略）。</summary>
@@ -188,6 +215,35 @@ public static class CareerSimulation
         {
             Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
         },
+        new CareerStrategy("self-std-care", "标准团队自主出资，事件都选对人最好的", ScenarioSetup.AddStandardTeam, FundingPolicy.Self) { CareStaff = true },
+        new CareerStrategy("board-std-care", "标准团队只接公告板，事件都选对人最好的", ScenarioSetup.AddStandardTeam, FundingPolicy.Board) { CareStaff = true },
+        // 真实开局（NewGame.Create）+ 会带人：老牌 3★ 开局、中等、小作坊，各看自制和接单。
+        new CareerStrategy("new-vet-self", "老牌工作室开局（3★），自主出资", NoTeam, FundingPolicy.Self) { Start = StartType.Standard, CareStaff = true },
+        new CareerStrategy("new-vet-board", "老牌工作室开局（3★），只接公告板", NoTeam, FundingPolicy.Board) { Start = StartType.Standard, CareStaff = true },
+        new CareerStrategy("new-mid-self", "中等工作室开局 + 外包，自主出资", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("new-mid-board", "中等工作室开局 + 外包，只接公告板", NoTeam, FundingPolicy.Board)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("new-mid-seq3", "中等工作室开局，自主出资，每个 IP 做到第 3 季再换", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, SequelLimit = 3, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("new-mid-seqall", "中等工作室开局，自主出资，一直做同一个 IP 的续作", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, SequelLimit = 99, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+        },
+        new CareerStrategy("new-tiny-self","小作坊开局 + 海外外包，自主出资", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Tiny, CareStaff = true, Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
+        },
+        new CareerStrategy("new-tiny-board", "小作坊开局 + 海外外包，只接公告板", NoTeam, FundingPolicy.Board)
+        {
+            Start = StartType.Tiny, CareStaff = true, Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
+        },
         new CareerStrategy("self-tiny", "小作坊 + 海外外包连做 6 部，全部自主出资", ScenarioSetup.AddTinyStudio, FundingPolicy.Self)
         {
             Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
@@ -197,6 +253,10 @@ public static class CareerSimulation
             Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
         },
     };
+
+    private static void NoTeam(GameState state)
+    {
+    }
 
     private static void MidTeam(GameState state)
     {
@@ -222,13 +282,22 @@ public static class CareerSimulation
     /// <summary>works &gt; 0 覆盖策略的连做部数（看长期节奏用）。</summary>
     public static CareerRun Run(GameData data, CareerStrategy strategy, ulong seed, int works = 0)
     {
-        var state = new GameState(strategy.StartYear, seed, data);
-        strategy.Team(state);
+        GameState state;
+        if (strategy.Start is StartType start)
+        {
+            state = NewGame.Create(data, seed, strategy.StartYear, start); // 已含第 0 周人才市场 / 公告板
+        }
+        else
+        {
+            state = new GameState(strategy.StartYear, seed, data);
+            strategy.Team(state);
+            CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
+        }
+
         long startFunds = state.Funds;
         var sim = new Simulation(state);
         var run = new CareerRun { StrategyId = strategy.Id, Seed = seed, MinFunds = state.Funds, Completed = true };
         var seen = new HashSet<int>();
-        CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
 
         for (int index = 0; index < Math.Max(1, works > 0 ? works : strategy.Works); index++)
         {
@@ -247,7 +316,7 @@ public static class CareerSimulation
                     break;
                 }
 
-                Advance(state, sim, run); // 等一周公告板换单（工资照发）
+                Advance(state, sim, run, strategy); // 等一周公告板换单（工资照发）
                 waited++;
             }
 
@@ -268,7 +337,7 @@ public static class CareerSimulation
             ScenarioSetup.CastVoices(state, work, "mid", 1000);
             for (int i = 0; i < MaxWeeksPerWork && !work.Evaluated; i++)
             {
-                Advance(state, sim, run);
+                Advance(state, sim, run, strategy);
             }
 
             run.Completed &= work.Evaluated;
@@ -283,8 +352,13 @@ public static class CareerSimulation
         return run;
     }
 
-    private static void Advance(GameState state, Simulation sim, CareerRun run)
+    private static void Advance(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy)
     {
+        if (strategy.CareStaff)
+        {
+            CareForStaff(state, sim);
+        }
+
         sim.AdvanceWeek();
         foreach (Common.GameEvent e in state.PendingEvents)
         {
@@ -301,6 +375,47 @@ public static class CareerSimulation
         }
 
         run.MinFunds = Math.Min(run.MinFunds, state.Funds);
+    }
+
+    /// <summary>CareStaff：推进前把待处理事件按「士气 + 忠诚」效果合计最高的选项处理（平手取默认）。</summary>
+    private static void CareForStaff(GameState state, Simulation sim)
+    {
+        foreach (PendingIncident incident in state.PendingIncidents.ToList())
+        {
+            IncidentDef? def = state.Data.GetIncident(incident.IncidentId);
+            if (def is null || def.Choices.Count == 0)
+            {
+                continue;
+            }
+
+            IncidentChoiceDef best = def.Choices.Find(c => c.Id == def.Default) ?? def.Choices[0];
+            int bestValue = PeopleValue(best);
+            foreach (IncidentChoiceDef choice in def.Choices)
+            {
+                if (PeopleValue(choice) > bestValue)
+                {
+                    best = choice;
+                    bestValue = PeopleValue(choice);
+                }
+            }
+
+            sim.ApplyCommand(new ResolveIncidentCommand { IncidentId = incident.Id, ChoiceId = best.Id });
+        }
+    }
+
+    private static int PeopleValue(IncidentChoiceDef choice)
+    {
+        int value = 0;
+        foreach (string effect in choice.Effects)
+        {
+            int colon = effect.LastIndexOf(':');
+            if (colon > 0 && (effect.Contains(".morale:") || effect.Contains(".loyalty:")) && int.TryParse(effect.Substring(colon + 1), out int n))
+            {
+                value += n;
+            }
+        }
+
+        return value;
     }
 
     // ---- 挑单 ----
@@ -410,15 +525,36 @@ public static class CareerSimulation
         };
     }
 
-    /// <summary>自主出资：默认企划（JK × 恐龙、默认演员表、12 话、深夜档）。</summary>
-    private static CreateWorkCommand SelfPlan(GameState state, CareerStrategy strategy, int index) => new()
+    /// <summary>
+    /// 自主出资：默认企划（JK × 恐龙、默认演员表、12 话、深夜档）。
+    /// Sequels：有上一部自制作品就做它的续作（同一 IP、原班角色），连续 SequelLimit 季后换新企划。
+    /// </summary>
+    private static CreateWorkCommand SelfPlan(GameState state, CareerStrategy strategy, int index)
     {
-        Title = $"自制{index + 1}",
-        ElementIds = ScenarioSetup.DefaultElements.Where(id => state.Data.GetElement(id) is not null).ToArray(),
-        Cast = DefaultCast(),
-        EpisodeTypeIds = ScenarioSetup.DefaultSeason,
-        AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
-    };
+        AnimeWork? prequel = strategy.SequelLimit > 0 ? state.Works.LastOrDefault(w => w.Commission is null && w.Evaluated) : null;
+        IpRecord? ip = prequel is null ? null : state.GetIp(prequel.IpId);
+        if (prequel is not null && ip is not null && !ip.ClientOwned && IpSystem.WorksOf(state, ip.Id).Count < strategy.SequelLimit)
+        {
+            return new CreateWorkCommand
+            {
+                Title = $"{ip.Name} 第{IpSystem.WorksOf(state, ip.Id).Count + 1}季",
+                SourceIpId = ip.Id,
+                Cast = prequel.Cast.Select(m => new CastSpec { CharacterId = m.CharacterId, Role = m.Role }).ToArray(),
+                EpisodeTypeIds = ScenarioSetup.DefaultSeason,
+                AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
+                SlotId = prequel.SlotId,
+            };
+        }
+
+        return new CreateWorkCommand
+        {
+            Title = $"自制{index + 1}",
+            ElementIds = ScenarioSetup.DefaultElements.Where(id => state.Data.GetElement(id) is not null).ToArray(),
+            Cast = DefaultCast(),
+            EpisodeTypeIds = ScenarioSetup.DefaultSeason,
+            AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
+        };
+    }
 
     private static CastSpec[] DefaultCast()
     {
@@ -495,6 +631,13 @@ public static class CareerSimulation
             }
         }
 
+        record.PremiereViewers = work.PremiereViewers;
+        record.Cost = work.Cost;
+        record.Headcount = state.Employees.Count;
+        record.AvgTopSkill = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(x => x.Skills.Top());
+        record.WeeklyWages = state.Employees.Sum(x => (long)x.WeeklySalary);
+        record.AvgMorale = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(x => x.Morale);
+        record.Year = EraSystem.Year(state);
         return record;
     }
 }

@@ -640,7 +640,9 @@ internal static partial class Program
         if (options.ContainsKey("career"))
         {
             int works = options.TryGetValue("works", out string? wv) && int.TryParse(wv, out int wn) ? Math.Max(1, wn) : 0;
-            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"), works);
+            string[]? onlyCareer = options.TryGetValue("only", out string? oc) && !string.IsNullOrWhiteSpace(oc)
+                ? oc.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : null;
+            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"), works, onlyCareer);
         }
 
         List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
@@ -741,9 +743,11 @@ internal static partial class Program
     /// batch --career [--detail]（v0.27 大测试）：连做 6 部、按策略在自主出资和真公告板委托之间选。
     /// 打印全程利润 / 最低资金 / 名气 / 外单信誉、承包占比与条款达成率、接不了的原因；--detail 打印种子 1 每一部。
     /// </summary>
-    private static int RunCareerBatch(GameData data, int seeds, bool detail, int workCount)
+    private static int RunCareerBatch(GameData data, int seeds, bool detail, int workCount, string[]? only = null)
     {
-        IReadOnlyList<CareerStrategy> strategies = CareerSimulation.Strategies;
+        IReadOnlyList<CareerStrategy> strategies = only is null
+            ? CareerSimulation.Strategies
+            : CareerSimulation.Strategies.Where(x => only.Contains(x.Id)).ToList();
         List<CareerRun> runs = CareerSimulation.RunAll(data, seeds, strategies, workCount);
         Console.WriteLine($"=== 生涯模拟：{strategies.Count} 种策略 × {seeds} 个种子，每局连做 {(workCount > 0 ? workCount : strategies[0].Works)} 部 ===");
         Console.WriteLine($"{"策略",-15}{"评价均",7}{"全程利润(万) 均/低/高",24}{"盈利率",7}{"最低资金均",10}{"星数",6}{"信誉",6}{"承包",6}{"等单周",7}{"年数",6}");
@@ -802,8 +806,41 @@ internal static partial class Program
                 string.Join("，", reasons.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}")));
         }
 
+        Console.WriteLine();
+        Console.WriteLine("按委托档次（部数 / 话数均 / 评价 / 每部利润 / 每话利润），自制作对照：");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerWork> works = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).ToList();
+            string Cell(IEnumerable<CareerWork> g)
+            {
+                var l = g.ToList();
+                return l.Count == 0 ? "—" : $"{l.Count}/{l.Average(w => w.Episodes):F0}/{l.Average(w => w.Evaluation):F0}/{l.Average(w => w.Profit):F0}/{l.Sum(w => w.Profit) / Math.Max(1, l.Sum(w => w.Episodes))}";
+            }
+
+            Console.WriteLine($"  {strategy.Id,-15} 自制 {Cell(works.Where(w => !w.Commissioned)),-20}" +
+                string.Concat(works.Where(w => w.Commissioned).GroupBy(w => w.Grade).OrderBy(g => g.Key).Select(g => $" 档{g.Key} {Cell(g),-20}")));
+        }
+
         if (detail)
         {
+            // 长期曲线：第 n 部（所有种子平均），看哪一部开始变差、是市场还是团队的原因。
+            foreach (CareerStrategy strategy in strategies)
+            {
+                List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+                Console.WriteLine();
+                Console.WriteLine($"--- {strategy.Id} 第 n 部（{r.Count} 种子平均）---");
+                Console.WriteLine($"  {"部",3}{"年",6}{"评价",6}{"利润",7}{"首话万人",9}{"成本",7}{"人数",5}{"技能",5}{"周薪",6}{"士气",5}{"承包%",6}{"星",5}");
+                int count = r.Max(x => x.Works.Count);
+                for (int n = 0; n < count; n++)
+                {
+                    List<CareerWork> w = r.Where(x => x.Works.Count > n).Select(x => x.Works[n]).ToList();
+                    List<int> stars = r.Where(x => x.Works.Count > n).Select(x => x.Works[n].Reputation + 1).ToList();
+                    Console.WriteLine($"  {n + 1,3}{w.Average(x => x.Year),6:F1}{w.Average(x => x.Evaluation),6:F1}{w.Average(x => x.Profit),7:F0}" +
+                        $"{w.Average(x => x.PremiereViewers) / 10000,9:F1}{w.Average(x => x.Cost),7:F0}{w.Average(x => x.Headcount),5:F0}{w.Average(x => x.AvgTopSkill),5:F0}" +
+                        $"{w.Average(x => x.WeeklyWages),6:F0}{w.Average(x => x.AvgMorale),5:F0}{w.Count(x => x.Commissioned) * 100 / w.Count,6}{stars.Average(),5:F1}");
+                }
+            }
+
             foreach (CareerStrategy strategy in strategies)
             {
                 CareerRun run = runs.First(x => x.StrategyId == strategy.Id);
