@@ -54,6 +54,10 @@ public sealed class Commission
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int TrackPermille { get; set; }
 
+    /// <summary>v0.27 参股分成‰（授权、配信、完结收益按这个比例分给工作室；0 = 纯承包，旧存档）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int SharePermille { get; set; }
+
     /// <summary>委托书挂到这一周还没人接就撤掉。</summary>
     public int ExpiresWeek { get; set; }
 

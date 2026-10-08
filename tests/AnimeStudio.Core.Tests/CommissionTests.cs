@@ -163,6 +163,32 @@ public class CommissionTests
         Assert.Equal(0, s.ContractStanding); // 有对赌没达成 → 信誉 −（已经是 0）
     }
 
+    /// <summary>v0.27：参股的单子按 sharePermille 分回授权、配信和完结收益；同一部作品，分成 = 自主出资收入 × ‰。</summary>
+    [Fact]
+    public void SharedCommission_EarnsShareOfRevenue()
+    {
+        (GameState s, AnimeWork work, Commission c) Run(int share)
+        {
+            GameState s = Std();
+            Commission c = Offer(s, airBy: 40, minTier: 1);
+            c.SharePermille = share;
+            new Simulation(s).ApplyCommand(Cmd(c, air: 16));
+            AnimeWork work = s.Works.Last();
+            RunToEnd(s, work);
+            return (s, work, c);
+        }
+
+        (_, AnimeWork plain, _) = Run(0);
+        (GameState ss, AnimeWork shared, Commission sc) = Run(100);
+        Assert.Equal(0, plain.LicenseRevenue);
+        Assert.Equal(0, plain.CompletionRevenueTotal);
+        Assert.True(shared.LicenseRevenue > 0);
+        Assert.True(shared.StreamingRevenue > 0);
+        Assert.True(shared.CompletionRevenueTotal > 0);
+        Assert.Equal(sc.Paid + sc.ClauseNet, shared.CommissionRevenue); // 分成不算进制作费一栏
+        Assert.Contains(CommissionSystem.Letter(ss, sc), l => l.Contains("参股 10%"));
+    }
+
     /// <summary>v0.27：按实绩报价看最近 2 部完结作品的平均评价；没有作品 = 90%。</summary>
     [Fact]
     public void TrackRecord_PricesByRecentAverage()

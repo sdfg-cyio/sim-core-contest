@@ -125,6 +125,7 @@ public static class CommissionSystem
             ClientName = client.Names.Count == 0 ? client.Kind : client.Names[rng.Next(client.Names.Count)],
             Grade = def.Grades.IndexOf(grade),
             MinReputation = grade.MinReputation,
+            SharePermille = grade.SharePermille,
             Episodes = rng.Next(1000) < Math.Max(client.LongChance, grade.MinLongChance) ? 24 : 12,
             SlotId = client.Slot,
             ExpiresWeek = state.WeekIndex + Math.Max(1, def.OfferWeeks),
@@ -564,7 +565,9 @@ public static class CommissionSystem
             });
         }
 
-        lines.Add("授权费、配信、BD 周边归制作委员会，版权归委托方（续作要等对方再来找）；加班、外包、声优片酬由贵社负担。");
+        lines.Add(c.SharePermille > 0
+            ? $"贵社参股 {c.SharePermille / 10}%：授权费、配信、BD 周边按这个比例分给贵社，其余归制作委员会；版权归委托方（续作要等对方再来找）；加班、外包、声优片酬由贵社负担。"
+            : "授权费、配信、BD 周边归制作委员会，版权归委托方（续作要等对方再来找）；加班、外包、声优片酬由贵社负担。");
         return lines;
     }
 
@@ -581,9 +584,11 @@ public static class CommissionSystem
     {
         CommissionBalanceDef def = state.Data.Balance.Commission;
         int regular = work.Episodes.FindAll(e => e.EpisodeNo > 0).Count;
-        int permille = def.Grades.Count == 0 ? 1000 : def.Grades[Math.Min(grade, def.Grades.Count - 1)].FeePermille;
+        CommissionGradeDef? gradeDef = def.Grades.Count == 0 ? null : def.Grades[Math.Min(grade, def.Grades.Count - 1)];
+        int permille = gradeDef?.FeePermille ?? 1000;
         var c = new Commission
         {
+            SharePermille = gradeDef?.SharePermille ?? 0,
             Id = state.NextCommissionId++,
             ClientId = def.Clients.Count > 0 ? def.Clients[0].Id : string.Empty,
             ClientName = "批量委员会",

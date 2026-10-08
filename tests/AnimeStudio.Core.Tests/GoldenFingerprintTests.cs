@@ -48,7 +48,9 @@ public class GoldenFingerprintTests
     //       rng、curves 不变，只有 snapshot 变更。
     // v0.27（事件清空 + 士气 0～100）：SchemaVersion 23 → 24；正式数据里的事件全部移除 → 不再抽事件随机数 → rng 变更；
     //       士气改 0～100、每周回到基线 50 → snapshot 变更。curves 不变。续作观众此场景不涉及。
-    private const string ExpectedSnapshot = "0d7e0677b46d8a0ea86fc0433c3dba40f863363943e707df16f65d3ce085d871";
+    // v0.27（委托制作费 = 成本 + 薄利）：档次倍率压到 950 / 1000 / 1050 / 1100‰、高两档参股分成 → 公告板委托书制作费变
+    //       → 只有 snapshot 变更（此场景不接委托）；rng、curves 不变，schema 不升（新字段默认值不写）。
+    private const string ExpectedSnapshot = "40662e2fc243ea20bcd19d2b2f552c279df073bce06edad34dd81bec3df0ecb1";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -225,11 +225,12 @@ public static class EconomySystem
         }
 
         // v0.26 承包：授权费、配信归委员会，我们拿这一话的制作费（观众照算，对赌和评论要用）。
+        // v0.27：参股的单子按 sharePermille 分回一部分。
         long commission = 0;
         if (work.Commission is not null)
         {
-            license = 0;
-            streaming = 0;
+            license = license * work.Commission.SharePermille / 1000;
+            streaming = streaming * work.Commission.SharePermille / 1000;
             commission = CommissionSystem.Installment(state, work, episode);
             work.CommissionRevenue += commission;
         }
@@ -327,8 +328,9 @@ public static class EconomySystem
         if (work.Commission is not null)
         {
             // v0.26 承包：BD、周边、配信长尾都归委员会（核心粉丝照算，进 IP，委托方以后找你做续作时有用）。
-            total = 0;
-            tail = 0;
+            // v0.27：参股的单子按 sharePermille 分回一部分。
+            total = total * work.Commission.SharePermille / 1000;
+            tail = tail * work.Commission.SharePermille / 1000;
         }
 
         work.AftermarketRevenue = total;

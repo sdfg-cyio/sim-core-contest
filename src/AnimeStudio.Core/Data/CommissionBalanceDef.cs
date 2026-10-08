@@ -147,6 +147,12 @@ public sealed class CommissionGradeDef
     public int MinLongChance { get; set; }
 
     public int MinPremiumChance { get; set; }
+
+    /// <summary>
+    /// v0.27：委员会让工作室参股的‰（授权、配信、BD 周边、长尾都按这个比例分给工作室；0 = 纯承包）。
+    /// 现实：大委员会常让制作公司出资挂名、分一点收益——高档单子多赚的是「做火了的分成」，而不是制作费利润率更高。
+    /// </summary>
+    public int SharePermille { get; set; }
 }
 
 /// <summary>

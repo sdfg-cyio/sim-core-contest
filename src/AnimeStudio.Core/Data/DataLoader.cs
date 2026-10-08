@@ -1079,6 +1079,7 @@ public static partial class DataLoader
             {
                 CheckRange("commission.grades.minLongChance", g.MinLongChance, 0, 1000);
                 CheckRange("commission.grades.minPremiumChance", g.MinPremiumChance, 0, 1000);
+                CheckRange("commission.grades.sharePermille", g.SharePermille, 0, 1000);
             }
 
             // v0.27：信誉、交付底线、按实绩报价。
