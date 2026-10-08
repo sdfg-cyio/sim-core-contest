@@ -60,10 +60,14 @@ public sealed class Employee
     public bool ShouldSerializeStyleTags() => StyleTags.Count > 0;
 
     /// <summary>
-    /// 周薪（万日元，v0.9）。入职时按市价（EconomySystem.MarketSalary）确定，之后只随事件（涨薪）变化。
+    /// 周薪（万日元，v0.9）。入职时按市价（EconomySystem.MarketSalary）确定，之后随事件（涨薪）、转职、每年定期涨薪（v0.27）变化。
     /// 0 = 尚未定薪（旧档 / 直接构造的员工）：第一次发薪时按市价补定。
     /// </summary>
     public int WeeklySalary { get; set; }
+
+    /// <summary>v0.27 年度涨薪攒下的零头（千分之一万；满 1000 = 周薪 +1 万）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int RaiseCarry { get; set; }
 
     /// <summary>风格标签（萌系、动作、机甲……），与题材匹配用。有序、去重由加载/创建侧保证。</summary>
     public List<string> StyleTags { get; } = new();

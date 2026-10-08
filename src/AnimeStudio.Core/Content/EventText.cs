@@ -153,6 +153,10 @@ public static class EventText
                     mood.Delta > 0
                         ? $"【士气】《{mood.WorkTitle}》口碑好（评价 {mood.Evaluation}），负责团队 {mood.Employees} 人士气 +{mood.Delta}"
                         : $"【士气】《{mood.WorkTitle}》挨骂了（评价 {mood.Evaluation}），负责团队 {mood.Employees} 人士气 {mood.Delta}");
+            case AnnualRaiseEvent raise:
+                return Line(MessageLevel.Info, raise.Employees > 0
+                    ? $"【工资】{raise.Year} 年定期涨薪 {raise.Permille / 10}.{raise.Permille % 10}%：{raise.Employees} 人周薪上调，合计每周多付 {raise.WeeklyTotal}万"
+                    : $"【工资】{raise.Year} 年定期涨薪 {raise.Permille / 10}.{raise.Permille % 10}%：涨幅不到 1 万的先攒着，明年一起涨");
             case StudioStarEvent star:
                 return Line(MessageLevel.Good, $"【评级】工作室升到 {star.Stars}★「{star.Name}」：更好的人才、更大的委托会找上门来");
             case ContractCompletedEvent done:

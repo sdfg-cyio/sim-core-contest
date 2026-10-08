@@ -65,6 +65,12 @@ public sealed class TalentBalanceDef
 
     public int FireMoraleHit { get; set; } = 3;
 
+    /// <summary>
+    /// v0.27 每年定期涨薪‰（跨年第一周，所有在职员工；0 = 不涨）。现实里日本动画公司的年度调薪只有 1～3%，
+    /// 真正的涨薪靠事件（要求加薪）、转职和跳槽。周薪是整数万，不到 1 万的零头记在 Employee.RaiseCarry 里攒着。
+    /// </summary>
+    public int AnnualRaisePermille { get; set; }
+
     /// <summary>扩建：每次 +roomExpandSeats 座，装修费（万，随年代涨）。</summary>
     public int RoomExpandSeats { get; set; } = 5;
 

@@ -54,6 +54,7 @@ public sealed class Simulation
         MoraleSystem.RunWeek(State); // v0.27：士气每周向基线 50 靠拢（内耗之后，流水线之前）
         _pipeline.RunWeek();
         _schedule.RunWeek();
+        SalarySystem.RunWeek(State); // v0.27：跨年第一周定期涨薪（发工资之前，当周就按新周薪发）
         EconomySystem.RunWeek(State);
         GrowthSystem.RunWeek(State); // v0.24.1：边干边学、培养室、衰退（工程包结算之前，本周在做的包也算干活）
         _incidents.RunWeek();
