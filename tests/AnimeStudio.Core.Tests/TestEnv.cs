@@ -15,6 +15,17 @@ public static class TestEnv
         return result.Data!;
     }
 
+    /// <summary>
+    /// 真实数据 + 事件示例包（tests/fixtures/incidents-example，命名空间 example）。
+    /// v0.27 起正式 data/ 里没有事件（等之后重写），验证事件系统本身的测试用这个。
+    /// </summary>
+    public static GameData LoadWithExampleIncidents()
+    {
+        DataLoadResult result = DataLoader.Load(Path.Combine(FindRepoRoot(), "data"), FixturePath("incidents-example"));
+        Assert.True(result.Ok, string.Join("\n", result.Errors));
+        return result.Data!;
+    }
+
     /// <summary>真实数据但关掉 v0.19 分数体系（旧口径：质量 = 技能加权平均 0～100）。验证 v0.6～v0.18 机制本身的测试用。</summary>
     public static GameData LoadLegacyScoreData()
     {

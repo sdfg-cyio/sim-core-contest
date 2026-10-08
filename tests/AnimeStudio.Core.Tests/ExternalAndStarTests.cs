@@ -53,7 +53,7 @@ public class ExternalAndStarTests
         lone.Traits.Add("star");
         var sim = new Simulation(state);
         sim.AdvanceWeek();
-        Assert.Equal(500, lone.Morale);
+        Assert.Equal(50, lone.Morale);
 
         foreach (Employee e in state.Employees.Skip(3).Take(4))
         {
@@ -61,7 +61,7 @@ public class ExternalAndStarTests
         }
 
         sim.AdvanceWeek();
-        Assert.Equal(500 - 3 * 5, lone.Morale); // 4 个同队明星，但内耗最多按 3 人算
+        Assert.Equal(50 - 3 * 1 + 1, lone.Morale); // 4 个同队明星，内耗最多按 3 人算；同一周士气再向基线回 1
     }
 
     [Fact]

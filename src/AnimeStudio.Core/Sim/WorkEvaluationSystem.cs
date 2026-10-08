@@ -62,6 +62,7 @@ public static class WorkEvaluationSystem
         EconomySystem.OnWorkEvaluated(state, work);
         CommissionSystem.OnWorkEvaluated(state, work); // v0.26：承包作品判剩下的条款、改外单信誉（没有委托时什么都不做）
         IpSystem.OnWorkEvaluated(state, work); // v0.21：核心粉丝并入 IP（读 EconomySystem 刚算好的 CoreFans）
+        MoraleSystem.OnWorkEvaluated(state, work); // v0.27：口碑好全组加士气、烂作挨骂扣士气
         StudioRatingSystem.OnWorkEvaluated(state, work); // v0.27：评级进度（评价 + 自家 IP 评级；读 IpSystem 刚并入的粉丝）
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
         GrowthSystem.OnWorkEvaluated(state, work); // v0.24.1：70 分以上只靠好作品成长

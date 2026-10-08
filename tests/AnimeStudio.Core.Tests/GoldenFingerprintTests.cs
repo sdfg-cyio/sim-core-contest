@@ -19,7 +19,7 @@ public class GoldenFingerprintTests
     //       Rng 不变（人气不抽随机数；粉丝呼声在此场景没有候选，不抽 EventRng），曲线不变。
     // v0.19：分数体系（技能分值、相对质量、因子层）改变了质量 → 崩坏判定与事件触发随之变化 → rng、snapshot 变更；曲线不变。
     // v0.19.1：声优表演改为凸曲线、基准 620 → 720 → rng、snapshot 变更。
-    private const string ExpectedRng = "4d2965ddd9f9faacd8e967e1c91fbd48d505871fc8b6bd0a8849a339672ba0b2";
+    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -46,7 +46,9 @@ public class GoldenFingerprintTests
     //       此场景不接委托，作品数值不变；rng、curves 不变。schema 不升（新字段默认值不写）。
     // v0.27（工作室评级）：SchemaVersion 22 → 23；快照带星数 / 进度 / 评级日志（不抽随机数）；此场景完结评价 45 → 评级进度 +50。
     //       rng、curves 不变，只有 snapshot 变更。
-    private const string ExpectedSnapshot = "3c271809aa101c88bcdbecaea5992b053cf192460e01c3b0656a66943cdd8b89";
+    // v0.27（事件清空 + 士气 0～100）：SchemaVersion 23 → 24；正式数据里的事件全部移除 → 不再抽事件随机数 → rng 变更；
+    //       士气改 0～100、每周回到基线 50 → snapshot 变更。curves 不变。续作观众此场景不涉及。
+    private const string ExpectedSnapshot = "0d7e0677b46d8a0ea86fc0433c3dba40f863363943e707df16f65d3ce085d871";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

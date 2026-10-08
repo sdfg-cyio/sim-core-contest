@@ -1,13 +1,13 @@
 {
   "incidents": [
     {
-      "id": "core:deadline_crunch",
+      "id": "example:deadline_crunch",
       "name": "交片告急（Mod 改）",
       "trigger": { "type": "deadlineRisk", "weeks": 3, "threshold": 600 },
       "chance": 500,
       "cooldownWeeks": 52,
       "choices": [
-        { "id": "crunch", "name": "全组加班冲刺", "effects": [ "team.overtime:on", "team.morale:-50" ] },
+        { "id": "crunch", "name": "全组加班冲刺", "effects": [ "team.overtime:on", "team.morale:-5" ] },
         { "id": "hold", "name": "维持现状", "effects": [] }
       ],
       "default": "hold"

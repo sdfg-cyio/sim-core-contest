@@ -51,6 +51,7 @@ public sealed class Simulation
         PopularitySystem.DecayWeekly(State);
         EconomySystem.AccruePolish(State);
         TraitSystem.RunWeek(State); // v0.15：明星扎堆内耗（没人带这类特质时不做任何事）
+        MoraleSystem.RunWeek(State); // v0.27：士气每周向基线 50 靠拢（内耗之后，流水线之前）
         _pipeline.RunWeek();
         _schedule.RunWeek();
         EconomySystem.RunWeek(State);

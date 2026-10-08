@@ -161,6 +161,10 @@ public sealed class AnimeWork
     /// <summary>最高观众（人）。</summary>
     public long PeakViewers { get; set; }
 
+    /// <summary>续作首话观众里从前作回来的老观众（人，v0.27；原创 / 第一季 = 0）。其余是新观众。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long ReturningViewers { get; set; }
+
     /// <summary>核心粉丝（人）：完结时 = 最终观众 × 核心粉丝曲线(评价)。续作 / IP 以后读这里。</summary>
     public long CoreFans { get; set; }
 

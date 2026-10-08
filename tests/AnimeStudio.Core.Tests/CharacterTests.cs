@@ -190,7 +190,7 @@ public class CharacterTests
 
         new IncidentSystem(state).RunWeek();
 
-        PendingIncident demand = Assert.Single(state.PendingIncidents.FindAll(i => i.IncidentId == "core:fan_demand"));
+        PendingIncident demand = Assert.Single(state.PendingIncidents.FindAll(i => i.IncidentId == "example:fan_demand"));
         Assert.Equal("composition", demand.Cause);
         Assert.Equal(lead, demand.CharacterId);
         Assert.Equal(work.Episodes[1].EpisodeId, demand.EpisodeId); // 第 2 话：第一个未锁卡、非结构性的正片
@@ -207,7 +207,7 @@ public class CharacterTests
         // 纪子之后有戏份了：不再触发（冷却清空也一样）。
         state.IncidentCooldowns.Clear();
         new IncidentSystem(state).RunWeek();
-        Assert.DoesNotContain(state.PendingIncidents, i => i.IncidentId == "core:fan_demand");
+        Assert.DoesNotContain(state.PendingIncidents, i => i.IncidentId == "example:fan_demand");
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class CharacterTests
         var incidents = new IncidentSystem(state);
 
         incidents.RunWeek();
-        PendingIncident demand = Assert.Single(state.PendingIncidents.FindAll(i => i.IncidentId == "core:fan_demand"));
+        PendingIncident demand = Assert.Single(state.PendingIncidents.FindAll(i => i.IncidentId == "example:fan_demand"));
         Assert.Equal(work.Episodes[2].EpisodeId, demand.EpisodeId);
 
         incidents.ResolvePendingWithDefaults();
@@ -237,7 +237,7 @@ public class CharacterTests
         }
 
         new IncidentSystem(locked).RunWeek();
-        Assert.DoesNotContain(locked.PendingIncidents, i => i.IncidentId == "core:fan_demand");
+        Assert.DoesNotContain(locked.PendingIncidents, i => i.IncidentId == "example:fan_demand");
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public class CharacterTests
 
     // ---- 场景工具 ----
 
-    private static GameState NewState() => new(2003, Seed, TestEnv.LoadRealData());
+    private static GameState NewState() => new(2003, Seed, TestEnv.LoadWithExampleIncidents());
 
     private static (GameState, AnimeWork) RunStandardSeason(Action<GameState, AnimeWork>? tweak)
     {

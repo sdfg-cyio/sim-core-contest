@@ -29,7 +29,7 @@ public static class EffectText
         {
             "leave" => $"{who}休假 {p.Value} 周",
             "overtime" => p.Value != 0 ? $"{who}开始加班" : $"{who}停止加班",
-            "morale" => $"{who}士气 {sign}{p.Value / 10}",
+            "morale" => $"{who}士气 {sign}{p.Value}",
             "loyalty" => $"{who}忠诚 {sign}{p.Value / 10}",
             "fatigue" => $"{who}疲劳 {sign}{p.Value / 10}",
             "salary" => $"{who}周薪 {sign}{p.Value / 10}%",

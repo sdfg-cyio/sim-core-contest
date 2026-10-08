@@ -96,7 +96,53 @@ public static class HeatSystem
             return 0;
         }
 
-        return work.Hype > 0 ? work.PremiereViewers : DemographicSystem.ReferenceViewers(state, work) * Hype(heat, HypeFactors(state, work)) / 1000;
+        return work.Hype > 0 ? work.PremiereViewers : Premiere(state, work, HypeFactors(state, work), out _);
+    }
+
+    /// <summary>
+    /// 首话观众（人）。原创 / 第一季：题材盘子 × 期待。
+    /// v0.27 续作（同一 IP 里有已完结的前作、balance.ip.sequel 启用）：新观众 + 回流老观众（见 SequelAudienceDef），
+    /// 两部分都乘「不含前作粉丝」的期待（宣传、声优、竞品照样起作用；前作粉丝改由回流那一项体现，不重复算）。
+    /// </summary>
+    public static long Premiere(GameState state, AnimeWork work, List<ScoreFactor> factors, out long returning)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        long reference = DemographicSystem.ReferenceViewers(state, work);
+        returning = 0;
+        SequelAudienceDef sequel = state.Data.Balance.Ip.Sequel;
+        int sequelIndex = 0;
+        AnimeWork? prequel = sequel.Enabled ? Prequel(state, work, out sequelIndex) : null;
+        if (prequel is null)
+        {
+            return Math.Max(1, reference * Hype(heat, factors) / 1000);
+        }
+
+        int hype = Hype(heat, factors.FindAll(f => f.Id != ScoreFactorIds.IpFans));
+        long newcomers = reference * hype / 1000 * sequel.Newcomer(sequelIndex) / 1000;
+        returning = prequel.Viewers * Capacity.Interpolate(sequel.ReturnCurve, prequel.Evaluation) / 1000 * hype / 1000;
+        return Math.Max(1, newcomers + returning);
+    }
+
+    /// <summary>同一 IP 里比这部早、已经完结的最近一部（没有 = null）；sequelIndex = 这是第几部续作（1 = 第二季）。</summary>
+    public static AnimeWork? Prequel(GameState state, AnimeWork work, out int sequelIndex)
+    {
+        AnimeWork? prequel = null;
+        sequelIndex = 0;
+        if (work.IpId <= 0)
+        {
+            return null;
+        }
+
+        foreach (AnimeWork w in state.Works)
+        {
+            if (w.Id != work.Id && w.IpId == work.IpId && w.Id < work.Id && w.Evaluated && w.Viewers > 0)
+            {
+                sequelIndex++;
+                prequel = w;
+            }
+        }
+
+        return prequel;
     }
 
     /// <summary>一话播出（正片或总集篇）：首次播出时定下期待与首话观众；记下本话观众，按口碑算出下一话观众。</summary>
@@ -121,7 +167,8 @@ public static class HeatSystem
                 work.PremierePool = DemographicSystem.PoolOf(state, work, revealed: false);
             }
 
-            work.Viewers = Math.Max(1, DemographicSystem.ReferenceViewers(state, work) * work.Hype / 1000);
+            work.Viewers = Premiere(state, work, work.HypeFactors, out long returning); // v0.27：续作 = 新观众 + 回流
+            work.ReturningViewers = returning;
             work.PremiereViewers = work.Viewers;
         }
 

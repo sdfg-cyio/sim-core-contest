@@ -132,10 +132,10 @@ public class CommentTests
         Assert.NotNull(overwork);
         Assert.Contains(overwork!.Facts, f => f.StartsWith("incident:", StringComparison.Ordinal));
         int incidentId = int.Parse(overwork.Facts.First(f => f.StartsWith("incident:", StringComparison.Ordinal)).Substring(9));
-        Assert.Equal("core:collapse_from_overwork", state.IncidentLog.Find(i => i.Id == incidentId)!.IncidentId);
+        Assert.Equal("example:collapse_from_overwork", state.IncidentLog.Find(i => i.Id == incidentId)!.IncidentId);
 
         // 最终话播出那周触发的事件还在待处理列表里（下次推进才自动结算）。
-        PendingIncident backlash = state.IncidentLog.Concat(state.PendingIncidents).First(i => i.IncidentId == "core:breakdown_backlash");
+        PendingIncident backlash = state.IncidentLog.Concat(state.PendingIncidents).First(i => i.IncidentId == "example:breakdown_backlash");
         Assert.NotNull(backlash);
         Episode broken = work.Episodes.Find(e => e.EpisodeId == backlash.EpisodeId)!;
         Assert.True(broken.Breakdown);
@@ -148,7 +148,7 @@ public class CommentTests
     {
         (GameState state, AnimeWork _) = RunSeason(ScenarioSetup.AddStandardTeam, ScenarioSetup.StandardPreweeks,
             s => ScenarioSetup.CastVoices(s, s.Works[0], "mid", 1000));
-        Assert.Contains(state.IncidentLog.Concat(state.PendingIncidents), i => i.IncidentId == "core:platform_push" && i.Cause == "staffing");
+        Assert.Contains(state.IncidentLog.Concat(state.PendingIncidents), i => i.IncidentId == "example:platform_push" && i.Cause == "staffing");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class CommentTests
         int attention = lead.Attention;
         var incident = new PendingIncident
         {
-            Id = 9000, IncidentId = "core:breakdown_backlash", WorkId = work.Id, TeamId = work.TeamId,
+            Id = 9000, IncidentId = "example:breakdown_backlash", WorkId = work.Id, TeamId = work.TeamId,
             EpisodeId = work.Episodes[0].EpisodeId, Cause = "staffing",
         };
         state.PendingIncidents.Add(incident);
@@ -243,7 +243,7 @@ public class CommentTests
     private static (GameState, AnimeWork) RunSeason(
         Action<GameState> team, int preweeks, Action<GameState>? tweak, DropOption onDrop = DropOption.Delay)
     {
-        var state = new GameState(2003, Seed, TestEnv.LoadRealData());
+        var state = new GameState(2003, Seed, TestEnv.LoadWithExampleIncidents());
         team(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "评论", preweeks);
         tweak?.Invoke(state);

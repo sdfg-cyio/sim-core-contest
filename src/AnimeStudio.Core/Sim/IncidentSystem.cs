@@ -996,7 +996,7 @@ public sealed class IncidentSystem
                     e.IsOvertime = effect.Value == 1;
                     break;
                 case "morale":
-                    e.Morale = Clamp(e.Morale + effect.Value, 0, 1000);
+                    e.Morale = MoraleSystem.Clamp(state, e.Morale + effect.Value);
                     break;
                 case "loyalty":
                     e.Loyalty = Clamp(e.Loyalty + effect.Value, 0, 1000);

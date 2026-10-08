@@ -1,0 +1,173 @@
+{
+  "incidents": [
+    {
+      "id": "collapse_from_overwork",
+      "name": "过劳倒下",
+      "trigger": { "type": "fatigueStreak", "weeks": 2 },
+      "chance": 250,
+      "cooldownWeeks": 4,
+      "choices": [
+        { "id": "rest", "name": "强制休假两周", "effects": [ "employee.leave:2", "employee.overtime:off" ] },
+        { "id": "push", "name": "咬牙坚持", "effects": [ "employee.morale:-15", "employee.loyalty:-100" ] }
+      ],
+      "default": "rest",
+      "commentTags": [ "overwork", "staff" ]
+    },
+    {
+      "id": "deadline_crunch",
+      "name": "交片告急",
+      "trigger": { "type": "deadlineRisk", "weeks": 3, "threshold": 600 },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "crunch", "name": "全组加班冲刺", "effects": [ "team.overtime:on", "team.morale:-5" ] },
+        { "id": "hold", "name": "维持现状", "effects": [] }
+      ],
+      "default": "hold",
+      "commentTags": [ "deadline" ]
+    },
+    {
+      "id": "solo_key_animation",
+      "name": "一人原画",
+      "trigger": { "type": "soloProcess", "processId": "animation", "threshold": 800 },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "praise", "name": "公开表扬", "effects": [ "employee.morale:10", "employee.loyalty:50" ] },
+        { "id": "rest", "name": "放一周假", "effects": [ "employee.leave:1", "employee.fatigue:-300" ] }
+      ],
+      "default": "praise",
+      "commentTags": [ "solo", "ace" ]
+    },
+    {
+      "id": "director_retake",
+      "name": "监督要求返修",
+      "trigger": { "type": "lowProcessQuality", "processId": "animation", "threshold": 40, "weeks": 2 },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "retake", "name": "返修四成", "effects": [ "process.retake:400", "process.bonus:15", "team.morale:-3" ] },
+        { "id": "accept", "name": "就这样交", "effects": [] }
+      ],
+      "default": "accept",
+      "commentTags": [ "retake", "quality" ]
+    },
+    {
+      "id": "poaching_offer",
+      "name": "被挖角",
+      "trigger": { "type": "lowLoyalty", "threshold": 300 },
+      "chance": 300,
+      "cooldownWeeks": 8,
+      "choices": [
+        { "id": "persuade", "name": "谈心挽留", "effects": [ "employee.loyalty:200", "employee.morale:5" ] },
+        { "id": "ignore", "name": "不闻不问", "effects": [ "employee.leave:2", "employee.morale:-10" ] }
+      ],
+      "default": "ignore",
+      "commentTags": [ "poaching", "staff" ]
+    },
+    {
+      "id": "personality_clash",
+      "name": "组内冲突",
+      "trigger": { "type": "lowMoralePair", "threshold": 30 },
+      "chance": 400,
+      "cooldownWeeks": 6,
+      "choices": [
+        { "id": "mediate", "name": "出面调解", "effects": [ "pair.morale:10" ] },
+        { "id": "ignore", "name": "让他们自己解决", "effects": [ "pair.morale:-5", "pair.loyalty:-50" ] }
+      ],
+      "default": "ignore",
+      "commentTags": [ "clash", "staff" ]
+    },
+    {
+      "id": "fan_demand",
+      "name": "粉丝呼声",
+      "trigger": {
+        "type": "fanDemand",
+        "threshold": 60,
+        "protectTags": [ "series-structure", "pre-climax", "god-episode-candidate" ]
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "swap", "name": "改成人气角色的角色回", "effects": [ "episode.swap:core:character" ] },
+        { "id": "keep", "name": "保持原计划", "effects": [ "character.attention:-10" ] }
+      ],
+      "default": "keep",
+      "commentTags": [ "fan-demand", "character" ]
+    },
+    {
+      "id": "salary_demand",
+      "name": "涨薪要求",
+      "trigger": { "type": "workAcclaim", "threshold": 40 },
+      "chance": 700,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "accept", "name": "涨 20%", "effects": [ "employee.salary:200", "employee.morale:10", "employee.loyalty:100" ] },
+        { "id": "partial", "name": "涨 10%", "effects": [ "employee.salary:100", "employee.loyalty:20" ] },
+        { "id": "refuse", "name": "现在不行", "effects": [ "employee.morale:-10", "employee.loyalty:-150" ] }
+      ],
+      "default": "partial",
+      "commentTags": [ "salary", "staff" ]
+    },
+    {
+      "id": "growth_raise",
+      "name": "练出来了，要加薪",
+      "trigger": { "type": "skillGrowth" },
+      "chance": 1000,
+      "cooldownWeeks": 8,
+      "choices": [
+        { "id": "accept", "name": "按现在的水平定薪", "effects": [ "employee.salary:150", "employee.loyalty:80" ] },
+        { "id": "partial", "name": "先涨一点", "effects": [ "employee.salary:70", "employee.loyalty:-30" ] },
+        { "id": "refuse", "name": "再等等", "effects": [ "employee.morale:-8", "employee.loyalty:-200" ] }
+      ],
+      "default": "partial",
+      "commentTags": [ "salary", "staff" ]
+    },
+    {
+      "id": "breakdown_backlash",
+      "name": "作画崩坏上热搜",
+      "trigger": { "type": "airedBreakdown" },
+      "chance": 1000,
+      "cooldownWeeks": 1,
+      "choices": [
+        { "id": "apologize", "name": "官方道歉，BD 版修正", "effects": [ "work.funds:-120", "work.castAttention:-50" ] },
+        { "id": "ignore", "name": "装作没看见", "effects": [ "work.castAttention:-200", "team.morale:-3" ] }
+      ],
+      "default": "ignore",
+      "commentTags": [ "breakdown", "backlash" ]
+    },
+    {
+      "id": "platform_push",
+      "name": "平台加推广",
+      "trigger": { "type": "airedStreak", "weeks": 2, "threshold": 45 },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "accept", "name": "接受，赶制特典", "effects": [ "work.funds:300", "team.fatigue:120" ] },
+        { "id": "decline", "name": "婉拒，专心正片", "effects": [] }
+      ],
+      "default": "decline",
+      "commentTags": [ "promotion", "hype" ]
+    },
+    {
+      "id": "perfectionist_redo",
+      "name": "完美主义者要重画",
+      "trigger": { "type": "soloProcess", "processId": "animation", "threshold": 500 },
+      "conditions": [
+        { "type": "employeeTrait", "id": "perfectionist" },
+        { "any": [
+          { "type": "episodeTag", "tag": "god-episode-candidate" },
+          { "type": "compare", "field": "episode.load", "op": ">=", "value": 3 }
+        ] }
+      ],
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "choices": [
+        { "id": "redo", "name": "让 Ta 再画一周", "effects": [ "process.retake:200", "process.bonus:12", "employee.morale:8" ] },
+        { "id": "ship", "name": "按时交", "effects": [ "employee.morale:-8" ] }
+      ],
+      "default": "ship",
+      "commentTags": [ "perfectionist", "retake" ]
+    }
+  ]
+}

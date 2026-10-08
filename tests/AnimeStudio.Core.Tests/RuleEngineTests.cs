@@ -71,7 +71,9 @@ public class RuleEngineTests
         CommentTemplateDef combo = data.CommentTemplates.Find(t => t.Id == "core:x_jk_dino_airhead_rushed")!;
         Assert.Contains(combo.Conditions, c => c.Type == "element" && c.Id == "core:dinosaur");
         Assert.Contains(combo.Conditions, c => c.Type == "castArchetype" && c.Id == "core:airhead");
-        Assert.Contains(data.GetIncident("perfectionist_redo")!.Conditions, c => c.Type == "employeeTrait" && c.Id == "perfectionist");
+        // 特质 id 不是内容 ID，不补命名空间（事件在示例包里）。
+        Assert.Contains(TestEnv.LoadWithExampleIncidents().GetIncident("example:perfectionist_redo")!.Conditions,
+            c => c.Type == "employeeTrait" && c.Id == "perfectionist");
 
         string temp = Path.Combine(Path.GetTempPath(), "anime-rules-" + Guid.NewGuid().ToString("N"));
         CopyDir(Path.Combine(TestEnv.FindRepoRoot(), "data"), temp);
@@ -172,13 +174,13 @@ public class RuleEngineTests
         // 没有特质：条件不成立，不触发，EventRng 与没有这个事件时完全相同。
         (GameState plain, RngState plainRng) = SoloClimax(trait: null, removeIncident: false);
         (GameState without, RngState withoutRng) = SoloClimax(trait: null, removeIncident: true);
-        Assert.DoesNotContain(plain.PendingIncidents, i => i.IncidentId == "core:perfectionist_redo");
+        Assert.DoesNotContain(plain.PendingIncidents, i => i.IncidentId == "example:perfectionist_redo");
         Assert.Equal(withoutRng.State, plainRng.State);
         Assert.NotNull(without);
 
         // 有完美主义特质、画的是高潮回：触发，追溯到人员配置。
         (GameState perfectionist, _) = SoloClimax(trait: "perfectionist", removeIncident: false);
-        PendingIncident redo = perfectionist.PendingIncidents.Single(i => i.IncidentId == "core:perfectionist_redo");
+        PendingIncident redo = perfectionist.PendingIncidents.Single(i => i.IncidentId == "example:perfectionist_redo");
         Assert.Equal("staffing", redo.Cause);
         Assert.Contains("perfectionist", perfectionist.Employees.Single(e => e.Id == redo.EmployeeId).Traits);
 
@@ -217,7 +219,7 @@ public class RuleEngineTests
 
     private static (GameState, AnimeWork) Setup()
     {
-        var state = new GameState(2003, Seed, TestEnv.LoadRealData());
+        var state = new GameState(2003, Seed, TestEnv.LoadWithExampleIncidents());
         ScenarioSetup.AddStandardTeam(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "规则", ScenarioSetup.StandardPreweeks);
         return (state, work);
@@ -254,10 +256,10 @@ public class RuleEngineTests
     /// </summary>
     private static (GameState, RngState) SoloClimax(string? trait, bool removeIncident)
     {
-        GameData data = TestEnv.LoadRealData();
+        GameData data = TestEnv.LoadWithExampleIncidents();
         if (removeIncident)
         {
-            data.Incidents.RemoveAll(i => i.Id == "core:perfectionist_redo");
+            data.Incidents.RemoveAll(i => i.Id == "example:perfectionist_redo");
         }
 
         var state = new GameState(2003, Seed, data);

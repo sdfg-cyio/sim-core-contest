@@ -148,6 +148,11 @@ public static class EventText
                         $"【委托】《{commission.WorkTitle}》结项，共收 {commission.Amount}万" +
                         (commission.Met ? $"，「{commission.ClientName}」很满意（外单信誉上升）" : $"，「{commission.ClientName}」不太满意（外单信誉下降）")),
                 };
+            case MoraleAcclaimEvent mood:
+                return Line(mood.Delta > 0 ? MessageLevel.Good : MessageLevel.Warning,
+                    mood.Delta > 0
+                        ? $"【士气】《{mood.WorkTitle}》口碑好（评价 {mood.Evaluation}），负责团队 {mood.Employees} 人士气 +{mood.Delta}"
+                        : $"【士气】《{mood.WorkTitle}》挨骂了（评价 {mood.Evaluation}），负责团队 {mood.Employees} 人士气 {mood.Delta}");
             case StudioStarEvent star:
                 return Line(MessageLevel.Good, $"【评级】工作室升到 {star.Stars}★「{star.Name}」：更好的人才、更大的委托会找上门来");
             case ContractCompletedEvent done:

@@ -193,9 +193,9 @@ public static partial class DataLoader
                 errors.Add($"{where} id 为空、格式不合法或重复。");
             }
 
-            if (string.IsNullOrWhiteSpace(t.Name) || t.AutoSkill is < 0 or > 100 || t.MoraleDrainPerPeer is < 0 or > 1000)
+            if (string.IsNullOrWhiteSpace(t.Name) || t.AutoSkill is < 0 or > 100 || t.MoraleDrainPerPeer is < 0 or > 100)
             {
-                errors.Add($"{where} 缺少 name，或 autoSkill ∉ [0,100]、moraleDrainPerPeer ∉ [0,1000]。");
+                errors.Add($"{where} 缺少 name，或 autoSkill ∉ [0,100]、moraleDrainPerPeer ∉ [0,100]。");
             }
         }
 
@@ -1130,6 +1130,28 @@ public static partial class DataLoader
             }
         }
 
+        // v0.27 士气：0～max，基线在范围内，口碑档按评价升序。
+        MoraleDef morale = balance.Morale;
+        CheckRange("morale.max", morale.Max, 1, 1000);
+        CheckRange("morale.baseline", morale.Baseline, 0, morale.Max);
+        CheckRange("morale.driftPerWeek", morale.DriftPerWeek, 0, morale.Max);
+        for (int i = 0; i < morale.Acclaim.Count; i++)
+        {
+            CheckRange($"morale.acclaim[{i}].morale", morale.Acclaim[i].Morale, -morale.Max, morale.Max);
+            if (i > 0 && morale.Acclaim[i].MinEvaluation <= morale.Acclaim[i - 1].MinEvaluation)
+            {
+                errors.Add("[balance] morale.acclaim：minEvaluation 要严格升序。");
+            }
+        }
+
+        for (int i = 0; i < balance.MoraleCurve.Count; i++)
+        {
+            if (balance.MoraleCurve[i].X < 0 || balance.MoraleCurve[i].X > morale.Max)
+            {
+                errors.Add($"[balance] moraleCurve[{i}]：x 要在 0～morale.max（{morale.Max}）之间。");
+            }
+        }
+
         string[] positions = { "first", "early", "late", "notLate", "last", "notLast" };
         foreach (SlotRuleDef rule in score.SlotRules)
         {
@@ -1165,12 +1187,19 @@ public static partial class DataLoader
                      (balance.LicenseQualityCurve, "licenseQualityCurve"),
                      (balance.CompletionRevenueCurve, "completionRevenueCurve"),
                      (balance.MoraleCurve, "moraleCurve"),
+                     (balance.Ip.Sequel.ReturnCurve, "ip.sequel.returnCurve"),
                  })
         {
             if (curve.Count > 0)
             {
                 ValidateCurve(curve, "balance." + name, errors);
             }
+        }
+
+        // v0.27 续作观众：新观众比例‰ 在 [0, 1000]。
+        for (int i = 0; i < balance.Ip.Sequel.NewcomerBySeason.Count; i++)
+        {
+            CheckRange($"ip.sequel.newcomerBySeason[{i}]", balance.Ip.Sequel.NewcomerBySeason[i], 0, 1000);
         }
 
         // 完成度权重：每道工序都必须出现且为正。

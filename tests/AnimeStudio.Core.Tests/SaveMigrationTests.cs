@@ -381,6 +381,18 @@ public class SaveMigrationTests
         ContinueRunning(snapshot, 4);
     }
 
+    /// <summary>v24（v0.27）：士气 0～100、工作室评级；正式数据没有事件，读回后照常能跑。</summary>
+    [Fact]
+    public void FixtureV24_Loads_WithHundredScaleMorale_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v24.json");
+        Assert.Equal(24, snapshot.SchemaVersion);
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.All(snapshot.Employees, e => Assert.InRange(e.Morale, 0, 100));
+        Assert.True(snapshot.StudioStars >= 1);
+        ContinueRunning(snapshot, 4);
+    }
+
     /// <summary>v21 → v22：旧作品全是自主出资、旧 IP 都归自己。</summary>
     [Fact]
     public void V21Fixture_IsAllSelfFunded()
@@ -420,7 +432,7 @@ public class SaveMigrationTests
         {
         }
 
-        Assert.DoesNotContain(state.PendingIncidents, p => p.IncidentId == "core:growth_raise");
+        Assert.DoesNotContain(state.PendingIncidents, p => p.IncidentId == "example:growth_raise");
     }
 
     /// <summary>v18 → v19：旧员工天赋上限 = 当前 + 5（不会凭空冒出天才）、明星 = 知名；读档后推进一周人才市场就刷新。</summary>

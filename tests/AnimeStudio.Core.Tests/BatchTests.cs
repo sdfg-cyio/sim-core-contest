@@ -127,12 +127,12 @@ public class BatchTests
         double Eval(string id) => Of(id).Average(r => r.Evaluation);
     }
 
-    private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 10, BatchSimulation.GrowthStrategies));
+    private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 20, BatchSimulation.GrowthStrategies));
 
     private static List<BatchRun> Grow(string id) => GrowthRuns.Value.FindAll(r => r.StrategyId == id);
 
     /// <summary>
-    /// v0.24.1 连做 6 部（10 种子）：谁都不超过天赋上限；光靠培养练不出 85 以上；
+    /// v0.24.1 连做 6 部（20 种子；v0.27 去掉事件后 10 种子时培养室 / 买人差得太近，噪声会翻转）：谁都不超过天赋上限；光靠培养练不出 85 以上；
     /// 只靠边干边学也会慢慢变好；买人评价最高；培养比买人便宜（花得少）但比不上买人——培养是「没钱、招不到人」时的路。
     /// </summary>
     [Fact]

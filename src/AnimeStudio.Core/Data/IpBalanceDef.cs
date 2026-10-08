@@ -54,6 +54,31 @@ public sealed class IpBalanceDef
     public List<string> Surnames { get; set; } = new();
 
     public List<string> GivenNames { get; set; } = new();
+
+    /// <summary>续作的首话观众（v0.27）：看过前作的人回来多少、没看过的新观众还剩多少。returnCurve 为空 = 旧口径。</summary>
+    public SequelAudienceDef Sequel { get; set; } = new();
+}
+
+/// <summary>
+/// 续作观众（v0.27）：首话观众 = 新观众 + 回流老观众，不再是「整个题材盘子 × 期待」。
+///   新观众 = 题材盘子 × 期待（不含前作粉丝那一项）× newcomerBySeason[第几部续作]‰ —— 没看过第一季的人很少直接看第二季。
+///   回流 = 前作最终观众 × returnCurve(前作评价)‰ × 期待（同上）—— 前作做得好，老观众才回来。
+/// 只改观看人数，不改评分：作品评价、期待落差照旧按作品自己的期待算。
+/// </summary>
+public sealed class SequelAudienceDef
+{
+    /// <summary>第 1、2、3… 部续作的新观众比例‰（下标 0 = 第二季；超出取最后一项）。</summary>
+    public List<int> NewcomerBySeason { get; set; } = new();
+
+    /// <summary>前作评价 → 前作最终观众里回来看的比例‰。</summary>
+    public List<CurvePoint> ReturnCurve { get; set; } = new();
+
+    public bool Enabled => ReturnCurve.Count >= 2 && NewcomerBySeason.Count > 0;
+
+    /// <summary>第 sequelIndex 部续作（1 = 第二季）的新观众比例‰。</summary>
+    public int Newcomer(int sequelIndex) => NewcomerBySeason.Count == 0
+        ? 1000
+        : NewcomerBySeason[System.Math.Max(0, System.Math.Min(NewcomerBySeason.Count - 1, sequelIndex - 1))];
 }
 
 /// <summary>原作读者档位：Weight 越大越常见；被别家买走前留 Weeks 周。</summary>

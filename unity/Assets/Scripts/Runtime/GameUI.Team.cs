@@ -91,7 +91,7 @@ namespace AnimeStudio.Unity
                 fatigue.Add(Bar(e.Fatigue, 70, e.Fatigue > 700 ? "fill-bad" : e.Fatigue > 400 ? "fill-warn" : "fill-good"));
                 fatigue.Add(Cell((e.Fatigue / 10).ToString(), 36, e.Fatigue > 700 ? "bad" : ""));
                 row.Add(fatigue);
-                row.Add(Cell((e.Morale / 10).ToString(), 50, e.Morale < 300 ? "bad" : ""));
+                row.Add(Cell(e.Morale.ToString(), 50, e.Morale < 30 ? "bad" : ""));
                 row.Add(Cell((e.Loyalty / 10).ToString(), 50, e.Loyalty < 300 ? "bad" : ""));
                 row.Add(Cell(e.WeeklySalary + "万", 54));
                 string status = e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周"

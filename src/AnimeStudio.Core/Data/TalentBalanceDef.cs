@@ -63,7 +63,7 @@ public sealed class TalentBalanceDef
     /// <summary>解雇：遣散费周数、同组士气 −N。</summary>
     public int SeveranceWeeks { get; set; } = 4;
 
-    public int FireMoraleHit { get; set; } = 30;
+    public int FireMoraleHit { get; set; } = 3;
 
     /// <summary>扩建：每次 +roomExpandSeats 座，装修费（万，随年代涨）。</summary>
     public int RoomExpandSeats { get; set; } = 5;

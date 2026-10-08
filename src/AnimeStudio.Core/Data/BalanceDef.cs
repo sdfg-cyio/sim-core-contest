@@ -205,8 +205,11 @@ public sealed class BalanceDef
     /// <summary>玩家返工（v0.20.1）回退的工作量‰：已完成量回退这么多，重做后与保留部分按点数加权重算质量。</summary>
     public int RetakePermille { get; set; } = 500;
 
-    /// <summary>士气曲线：士气 0～1000 → 产能倍率‰。为空时恒 1000。</summary>
+    /// <summary>士气曲线：士气 0～100 → 产能倍率‰。为空时恒 1000。</summary>
     public List<CurvePoint> MoraleCurve { get; set; } = new();
+
+    /// <summary>士气基线、回归速度、作品口碑带来的全组士气（v0.27）。</summary>
+    public MoraleDef Morale { get; set; } = new();
 
     // ---- v0.15 全明星的代价（签约金）与外单。----
 

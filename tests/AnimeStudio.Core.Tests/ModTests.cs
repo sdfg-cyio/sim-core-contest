@@ -22,19 +22,21 @@ public class ModTests
         Assert.All(data.AudienceNotes, n => Assert.StartsWith("core:", n.Id, StringComparison.Ordinal));
         Assert.Same(data.GetEpisodeType("core:intro"), data.GetEpisodeType("intro"));
 
-        IncidentDef fan = data.GetIncident("fan_demand")!;
+        // 事件在示例包里（命名空间 example）：自己的 id 补 example:，引用 core 的话型卡写完整 ID 原样保留。
+        IncidentDef fan = TestEnv.LoadWithExampleIncidents().GetIncident("example:fan_demand")!;
         Assert.Contains("episode.swap:core:character", fan.Choices.Find(c => c.Id == "swap")!.Effects);
     }
 
     [Fact]
     public void Overlay_AddsNewContent_OverridesById_AndMergesBalanceFields()
     {
-        DataLoadResult result = DataLoader.Load(RealDataPath(), TestEnv.FixturePath("mod-sample"));
+        // 三层叠加：正式数据 → 事件示例包 → Mod（Mod 覆盖示例包里的一个事件、再加一个自己的）。
+        DataLoadResult result = DataLoader.Load(RealDataPath(), TestEnv.FixturePath("incidents-example"), TestEnv.FixturePath("mod-sample"));
         Assert.True(result.Ok, string.Join("\n", result.Errors));
         GameData data = result.Data!;
-        GameData core = TestEnv.LoadRealData();
+        GameData core = TestEnv.LoadWithExampleIncidents();
 
-        Assert.Equal(new[] { "core", "sample" }, data.Namespaces);
+        Assert.Equal(new[] { "core", "example", "sample" }, data.Namespaces);
 
         // 新增：按包命名空间补全；裸 ID 查询视为 core，所以查不到 Mod 内容。
         Assert.Equal(core.EpisodeTypes.Count + 1, data.EpisodeTypes.Count);
@@ -45,7 +47,7 @@ public class ModTests
         // 覆盖：同 ID 整条替换，位置不变。
         Assert.Equal("日常（Mod 改）", data.GetEpisodeType("daily")!.Name);
         Assert.Equal(core.EpisodeTypes.FindIndex(t => t.Id == EpisodeTypeIds.Daily), data.EpisodeTypes.FindIndex(t => t.Id == EpisodeTypeIds.Daily));
-        Assert.Equal(500, data.GetIncident("core:deadline_crunch")!.Chance);
+        Assert.Equal(500, data.GetIncident("example:deadline_crunch")!.Chance);
         Assert.Equal(core.Incidents.Count + 1, data.Incidents.Count);
         Assert.Contains("episode.swap:sample:dinosaur", data.GetIncident("sample:dino_fans")!.Choices[0].Effects);
 

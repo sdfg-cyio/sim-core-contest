@@ -39,8 +39,8 @@ public sealed class Employee
     /// 加班每周 +overtimeNetFatiguePerWeek；空闲每周 -fatigueRecoveryPerIdleWeek。</summary>
     public int Fatigue { get; set; }
 
-    /// <summary>士气 0～1000（千分比）。W4 接入。</summary>
-    public int Morale { get; set; } = 500;
+    /// <summary>士气 0～100（v0.27 起；之前是 0～1000）。基线 50，每周慢慢回到基线（MoraleSystem）。</summary>
+    public int Morale { get; set; } = 50;
 
     /// <summary>忠诚 0～1000（千分比）。W4 接入。</summary>
     public int Loyalty { get; set; } = 500;
