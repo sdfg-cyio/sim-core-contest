@@ -20,6 +20,17 @@ public sealed class MoraleDef
     public List<MoraleAcclaimDef> Acclaim { get; set; } = new();
 }
 
+/// <summary>
+/// 播出判定（v0.27，balance.airing）：本话口碑带来的下一话观众变化（Episode.ViewerChange‰）
+/// ≥ viralPermille → 口碑爆；≤ −flamePermille → 炎上。只决定画面要不要弹大卡，不影响数值。
+/// </summary>
+public sealed class AiringDef
+{
+    public int ViralPermille { get; set; } = 150;
+
+    public int FlamePermille { get; set; } = 100;
+}
+
 public sealed class MoraleAcclaimDef
 {
     public int MinEvaluation { get; set; }

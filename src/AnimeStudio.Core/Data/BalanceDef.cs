@@ -211,6 +211,9 @@ public sealed class BalanceDef
     /// <summary>士气基线、回归速度、作品口碑带来的全组士气（v0.27）。</summary>
     public MoraleDef Morale { get; set; } = new();
 
+    /// <summary>播出大卡的判定阈值（v0.27，本周报告 AiringFlags 用；只影响画面，不影响数值）。</summary>
+    public AiringDef Airing { get; set; } = new();
+
     // ---- v0.15 全明星的代价（签约金）与外单。----
 
     /// <summary>签约金 = (周薪 − 职种基础周薪) × signingWeeks，只有高于市场基准的人要付（普通员工为 0）。</summary>

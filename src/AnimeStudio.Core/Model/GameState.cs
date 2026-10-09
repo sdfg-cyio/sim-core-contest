@@ -61,6 +61,11 @@ public sealed class GameState
     /// <summary>待处理事件（v0.7）。不阻塞推进：推进时自动按 default 结算。</summary>
     public List<PendingIncident> PendingIncidents { get; } = new();
 
+    /// <summary>
+    /// 上一次 AdvanceWeek 的本周报告（v0.27，表现层只读）。不进快照：读档 / 新开局后为 null，直到推进一周。
+    /// </summary>
+    public WeekReport? LastWeekReport { get; internal set; }
+
     /// <summary>已处理事件记录（v0.7），按处理顺序。</summary>
     public List<PendingIncident> IncidentLog { get; } = new();
 
