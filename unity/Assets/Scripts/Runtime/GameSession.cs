@@ -57,6 +57,31 @@ namespace AnimeStudio.Unity
 
         public bool ShowAiringCards = true;
 
+        /// <summary>
+        /// 时间线模式（F1.5，开发.txt §15.3）：播出卡只在 Core 标了大卡标志时弹，并且等到演出里电视亮起那一刻才弹（先进 HeldAired）。
+        /// 关掉 = W9 的老行为（每一话都进 AiredQueue，立刻弹）；点击测试、自动截图用老行为。
+        /// </summary>
+        public bool TimelineMode;
+
+        /// <summary>时间线模式下本周要弹的大卡（EpisodeId），等演出到播出时刻再挪进 AiredQueue。</summary>
+        public readonly List<int> HeldAired = new List<int>();
+
+        /// <summary>推进前的资金（顶栏在一周演出里从它过渡到当前值；Core 不另提供，见前端设计方案 §2「显示数字也要演」）。</summary>
+        public long PrevFunds { get; private set; }
+
+        /// <summary>每推进一周（含读档 / 新开局）加 1：时间线用它判断「换周了」。</summary>
+        public int AdvanceSerial { get; private set; }
+
+        /// <summary>把攒着的大卡放出来（电视亮起时，或下次推进前）。</summary>
+        public void ReleaseHeldAired()
+        {
+            AiredQueue.AddRange(HeldAired);
+            HeldAired.Clear();
+        }
+
+        private const AiringFlags BigCardFlags = AiringFlags.First | AiringFlags.Final | AiringFlags.GodAnimation
+            | AiringFlags.Breakdown | AiringFlags.Viral | AiringFlags.Flame;
+
         public bool Started => State != null;
 
         public GameSession(GameData data)
@@ -83,8 +108,11 @@ namespace AnimeStudio.Unity
         {
             State = state;
             Sim = new Simulation(state);
+            PrevFunds = state.Funds;
+            AdvanceSerial++;
             Log.Clear();
             AiredQueue.Clear();
+            HeldAired.Clear();
             LastWeekGain.Clear();
             EvaluatedQueue.Clear();
             DeferredIncidents.Clear();
@@ -99,6 +127,8 @@ namespace AnimeStudio.Unity
             }
 
             DeferredIncidents.Clear();
+            ReleaseHeldAired();
+            PrevFunds = State.Funds;
             var before = new Dictionary<(int, string), int>();
             foreach (AnimeWork w in State.Works)
             {
@@ -126,6 +156,7 @@ namespace AnimeStudio.Unity
             }
 
             Drain();
+            AdvanceSerial++;
             return true;
         }
 
@@ -143,7 +174,7 @@ namespace AnimeStudio.Unity
             while (weeks < maxWeeks && AdvanceWeek())
             {
                 weeks++;
-                if (NeedsAttention)
+                if (NeedsAttention || HeldAired.Count > 0)
                 {
                     break;
                 }
@@ -205,7 +236,14 @@ namespace AnimeStudio.Unity
 
                 if (e is EpisodeAiredEvent aired)
                 {
-                    AiredQueue.Add(aired.EpisodeId);
+                    if (!TimelineMode)
+                    {
+                        AiredQueue.Add(aired.EpisodeId);
+                    }
+                    else if (State.LastWeekReport?.Airings.Find(a => a.EpisodeId == aired.EpisodeId) is AiringReport r && (r.Flags & BigCardFlags) != 0)
+                    {
+                        HeldAired.Add(aired.EpisodeId); // 普通一话不弹：场景里电视亮一下 + 消息一行
+                    }
                 }
                 else if (e is WorkEvaluatedEvent evaluated)
                 {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Sim;
 using UnityEngine;
@@ -22,10 +23,23 @@ namespace AnimeStudio.Unity
         private Vector2 _scroll;
         private bool _showDetail;
 
-        public GameUI(VisualElement root, GameSession session)
+        /// <summary>F1.5 时间线与占位舞台；null = W9 老界面（点击测试、自动截图）。</summary>
+        private readonly Timeline? _timeline;
+        private readonly StudioStage? _stage;
+        private Label? _fundsLabel;
+        private VisualElement? _weekFill;
+        private readonly List<Button> _speedButtons = new List<Button>();
+
+        public GameUI(VisualElement root, GameSession session, Timeline? timeline = null)
         {
             _root = root;
             _session = session;
+            _timeline = timeline;
+            if (timeline != null)
+            {
+                _stage = new StudioStage(session, timeline);
+            }
+
             _root.AddToClassList("root");
             StyleSheet? sheet = Resources.Load<StyleSheet>("UI/Game");
             if (sheet != null)
@@ -105,7 +119,29 @@ namespace AnimeStudio.Unity
             VisualElement bar = Row("topbar");
             bar.Add(Label(_session.StudioName, "studio"));
             bar.Add(Label($"{GameClock.GetDate(s.WeekIndex, s.StartYear)}（W{s.WeekIndex}）"));
-            bar.Add(Label($"资金 ¥{s.Funds:N0}万", s.Funds < 0 ? "funds-neg" : "good"));
+            long funds = _timeline?.DisplayFunds() ?? s.Funds;
+            _fundsLabel = Label($"资金 ¥{funds:N0}万", funds < 0 ? "funds-neg" : "good");
+            bar.Add(_fundsLabel);
+            if (_timeline != null)
+            {
+                // F1.5：周进度 + 暂停 / 三档倍速（倍速只改时间推进与冒字频率，小人动作不加快）
+                VisualElement track = El("week-track");
+                _weekFill = El("week-fill");
+                track.Add(_weekFill);
+                bar.Add(track);
+                _speedButtons.Clear();
+                foreach ((int speed, string text) in new[] { (0, "暂停"), (1, "1x"), (2, "2x"), (4, "4x") })
+                {
+                    int v = speed;
+                    Button b = Button(text, () => { _timeline.SetSpeed(v); SyncTopBar(); }, "speed");
+                    b.viewDataKey = speed.ToString();
+                    _speedButtons.Add(b);
+                    bar.Add(b);
+                }
+
+                SyncTopBar();
+            }
+
             bar.Add(Spacer());
 
             Button next = Button("下一周 ▶", () => { _session.AdvanceWeek(); Refresh(); });
@@ -120,6 +156,50 @@ namespace AnimeStudio.Unity
             load.SetEnabled(GameSession.HasSave);
             bar.Add(load);
             return bar;
+        }
+
+        /// <summary>每帧（Boot.Update）：推进时间线、更新顶栏数字和舞台；换周 / 弹窗时整页重建。</summary>
+        public void Tick(float dt)
+        {
+            if (_timeline == null || !_session.Started)
+            {
+                return;
+            }
+
+            bool hadModal = _session.NeedsAttention;
+            _timeline.Tick(dt);
+            if (_timeline.NeedRefresh || hadModal != _session.NeedsAttention)
+            {
+                _timeline.NeedRefresh = false;
+                // 换周时企划 / 声优 / 宣传这类正在填表的页面不重建（会关掉下拉、丢掉输入焦点），只有弹窗才强制重建
+                bool form = _page == Page.Plan || _page == Page.Voice || _page == Page.Promotion;
+                if (!form || _session.NeedsAttention || hadModal) Refresh();
+            }
+
+            SyncTopBar();
+            _stage?.Tick(dt);
+        }
+
+        private void SyncTopBar()
+        {
+            if (_timeline == null)
+            {
+                return;
+            }
+
+            long funds = _timeline.DisplayFunds();
+            if (_fundsLabel != null)
+            {
+                _fundsLabel.text = $"资金 ¥{funds:N0}万";
+                _fundsLabel.EnableInClassList("funds-neg", funds < 0);
+                _fundsLabel.EnableInClassList("good", funds >= 0);
+            }
+
+            if (_weekFill != null) _weekFill.style.width = Length.Percent(Mathf.Clamp01(_timeline.Progress) * 100f);
+            foreach (Button b in _speedButtons)
+            {
+                b.EnableInClassList("speed-on", b.viewDataKey == _timeline.Speed.ToString());
+            }
         }
 
         private static readonly (Page Page, string Name)[] NavItems =

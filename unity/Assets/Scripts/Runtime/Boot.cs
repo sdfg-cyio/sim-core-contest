@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Sim;
 using Newtonsoft.Json;
@@ -44,21 +45,45 @@ namespace AnimeStudio.Unity
             var ui = new VisualElement();
             ui.style.flexGrow = 1;
             root.Add(ui);
-            _ui = new GameUI(ui, _session);
+            string? uitest = Arg("-uitest");
+            string? shots = Arg("-autoshot");
+            string? timetest = Arg("-timetest");
+
+            // F1.5：正常游玩走时间线；点击测试、自动截图沿用 W9 的按钮推进（它们按固定步骤走，不能有时间自己流）
+            if (uitest == null && shots == null)
+            {
+                PresentationConfig config = PresentationConfig.Load();
+                if (timetest != null) config.WeekSeconds = TimeTestWeekSeconds;
+                _timeline = new Timeline(_session, config);
+                _session.TimelineMode = true;
+            }
+
+            _ui = new GameUI(ui, _session, _timeline);
             _ui.Refresh();
 
-            string? uitest = Arg("-uitest");
+            if (timetest != null)
+            {
+                StartCoroutine(TimeTest(timetest, load.Data!));
+                return;
+            }
+
             if (uitest != null)
             {
                 Application.Quit(_ui.RunClickTest(uitest) == 0 ? 0 : 1);
                 return;
             }
 
-            string? shots = Arg("-autoshot");
             if (shots != null)
             {
                 StartCoroutine(AutoShot(shots));
             }
+        }
+
+        private Timeline? _timeline;
+
+        private void Update()
+        {
+            _ui?.Tick(Time.unscaledDeltaTime);
         }
 
         /// <summary>中文字体：用系统自带的雅黑 / 黑体生成动态字体（不随工程分发字体文件）。</summary>
@@ -182,6 +207,86 @@ namespace AnimeStudio.Unity
             yield return new WaitForSeconds(1);
             File.WriteAllText(Path.Combine(dir, "layout.txt"), audit.ToString());
             Application.Quit(0);
+        }
+
+        /// <summary>时间线测试里一周的秒数（1x），4x 下约 0.1 秒一周，跑 60 周只要十来秒。</summary>
+        private const float TimeTestWeekSeconds = 0.4f;
+
+        private const int TimeTestWeeks = 60;
+
+        /// <summary>
+        /// 时间线测试（-timetest 报告文件，F1.5）：真实帧循环里用 4x 自动推进 60 周，弹窗按固定选择处理，检查
+        /// ① 冒字守恒（每周每人冒字之和 = WeekReport 贡献）② 周时长 ≈ weekSeconds / 倍速
+        /// ③ 同一操作序列下，时间线推进与直接 AdvanceWeek 的 Core 状态逐字节相同（画面不影响结果）
+        /// ④ 主界面舞台截图 + 排版审计。
+        /// </summary>
+        private IEnumerator TimeTest(string reportFile, GameData data)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            int fail = 0;
+            void Check(bool ok, string what) { lines.Add((ok ? "通过  " : "失败  ") + what); if (!ok) fail++; }
+
+            GameSession s = _session!;
+            Timeline t = _timeline!;
+            var shadow = new GameSession(data);
+            const ulong seed = 20260926UL;
+            s.NewGame("白垩纪动画", StartType.Standard, seed, 2003);
+            shadow.NewGame("白垩纪动画", StartType.Standard, seed, 2003);
+            void Both(Command c) { s.Apply(c); shadow.Apply(c); }
+            Both(new PlanDraft().ToCommand(s.State.WeekIndex));
+            _ui!.Go(Page.Dashboard);
+            t.SetSpeed(4);
+
+            float running = 0f, started = Time.realtimeSinceStartup;
+            int runningWeeks = 0, lastSerial = s.AdvanceSerial, bigCards = 0;
+            bool shot = false;
+            while (s.State.WeekIndex < TimeTestWeeks && Time.realtimeSinceStartup - started < 120f)
+            {
+                // 弹窗：两边做同样的选择（事件只「稍后处理」，下周 Core 按默认结算，两边一样）
+                while (s.State.PendingDecisions.Count > 0)
+                {
+                    Both(new ResolveDeadlineCommand { DecisionId = s.State.PendingDecisions[0].Id, Option = AnimeStudio.Core.Model.DropOption.Delay });
+                }
+
+                s.State.PendingIncidents.ForEach(p => s.DeferredIncidents.Add(p.Id));
+                bigCards += s.AiredQueue.Count;
+                s.AiredQueue.Clear();
+                s.EvaluatedQueue.Clear();
+
+                if (!shot && s.State.WeekIndex >= 20 && Path.GetDirectoryName(reportFile) is string dir)
+                {
+                    shot = true;
+                    yield return new WaitForEndOfFrame();
+                    Directory.CreateDirectory(Path.Combine(dir, "shots"));
+                    ScreenCapture.CaptureScreenshot(Path.Combine(dir, "shots", "90-stage.png"));
+                    var audit = new System.Text.StringBuilder();
+                    Audit("stage", GetComponent<UIDocument>().rootVisualElement, audit);
+                    foreach (string l in audit.ToString().Split('\n')) if (l.Trim().Length > 0) lines.Add("排版  " + l.TrimEnd());
+                    Check(!audit.ToString().Contains("  ["), "舞台：排版审计无截断 / 超出屏幕");
+                }
+
+                bool active = !t.Blocked && t.Speed > 0;
+                yield return null;
+                if (active) running += Time.unscaledDeltaTime;
+                if (s.AdvanceSerial != lastSerial)
+                {
+                    if (active) runningWeeks += s.AdvanceSerial - lastSerial;
+                    lastSerial = s.AdvanceSerial;
+                    while (shadow.State.WeekIndex < s.State.WeekIndex && shadow.AdvanceWeek()) { }
+                }
+            }
+
+            while (shadow.State.WeekIndex < s.State.WeekIndex && shadow.AdvanceWeek()) { }
+            float perWeek = runningWeeks == 0 ? 0 : running / runningWeeks, want = TimeTestWeekSeconds / 4f;
+            Check(s.State.WeekIndex >= TimeTestWeeks, $"时间线：120 秒内自动推进到第 {s.State.WeekIndex} 周（目标 {TimeTestWeeks}）");
+            Check(Math.Abs(perWeek - want) <= want * 0.15f, $"时间线：4x 下每周 {perWeek:F3} 秒（应为 {want:F3}，允许 ±15%，帧长取整）");
+            Check(t.WeeksPlayed > 0 && t.ConservationErrors == 0, $"冒字守恒：{t.WeeksPlayed} 周、{t.CheckedPoints} 点，对不上 {t.ConservationErrors} 人次");
+            string a = JsonConvert.SerializeObject(s.State.Capture()), b = JsonConvert.SerializeObject(shadow.State.Capture());
+            Check(a == b, $"画面不影响结果：时间线推进与直接推进的 Core 快照{(a == b ? "相同" : "不同")}（第 {s.State.WeekIndex} / {shadow.State.WeekIndex} 周）");
+            lines.Add($"信息  大卡 {bigCards} 张，自动暂停 {t.AutoPauses} 次");
+            lines.Add($"== 合计：{lines.Count(l => !l.StartsWith("排版") && !l.StartsWith("信息"))} 项，失败 {fail} 项");
+            File.WriteAllLines(reportFile, lines);
+            Application.Quit(fail == 0 ? 0 : 1);
         }
 
         private static Font? _auditFont;

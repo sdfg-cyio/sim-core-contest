@@ -23,5 +23,9 @@ rm -rf smoke/shots
 timeout 300 "$exe" -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autoshot "$(win smoke/shots)" -logFile "$(win Logs/player-shots.log)" >/dev/null 2>&1 || fail=1
 bad=$(grep -E "^  \[|缺字：[^无]" smoke/shots/layout.txt | wc -l)
 echo "截图 $(ls smoke/shots/*.png 2>/dev/null | wc -l) 张，排版问题 $bad 处"; [ "$bad" -eq 0 ] || { grep -E "^  \[|缺字：[^无]" smoke/shots/layout.txt | head; fail=1; }
+
+# F1.5 时间线测试：4x 自动推进 60 周 → 冒字守恒、周时长、画面不影响 Core、舞台截图（smoke/shots/90-stage.png）
+timeout 300 "$exe" -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -timetest "$(win smoke/timetest.txt)" -logFile "$(win Logs/player-timetest.log)" >/dev/null 2>&1 || fail=1
+tail -1 smoke/timetest.txt 2>/dev/null || { echo "时间线测试没有输出"; fail=1; }; grep -E "^失败|^信息" smoke/timetest.txt
 [ $fail -eq 0 ] && echo "Unity 验证全部通过" || echo "Unity 验证有失败"
 exit $fail

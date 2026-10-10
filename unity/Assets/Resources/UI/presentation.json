@@ -1,0 +1,18 @@
+{
+  "_说明": "表现层常量（前端设计方案 §2、开发.txt §15.3）。只影响画面，不影响 Core。试玩调手感改这里。",
+  "weekSeconds": 10.0,
+  "popIntervalSeconds": 1.2,
+  "popRiseSeconds": 0.9,
+  "maxPopsPerRoom": 6,
+  "smoothTau": 2.0,
+  "tiredFrom": 600,
+  "tiredSpan": 400,
+  "moraleLow": 30,
+  "moraleHigh": 75,
+  "airAtProgress": 0.6,
+  "tvSeconds": 1.5,
+  "tvFlashSeconds": 0.3,
+  "fastSpeed": 4,
+  "seatWidth": 64,
+  "stageHeight": 380
+}

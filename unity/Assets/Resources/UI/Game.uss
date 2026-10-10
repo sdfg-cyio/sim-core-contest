@@ -156,6 +156,37 @@ Button:disabled { color: #5d626e; }
 .title-box { width: 620px; }
 .game-title { font-size: 40px; -unity-font-style: bold; color: var(--accent); margin-bottom: 4px; -unity-text-align: middle-center; }
 
+/* F1.5 占位演出：周进度、倍速、舞台（色块小人、方框房间） */
+.week-track { width: 120px; height: 8px; margin-right: 10px; background-color: #343844; border-radius: 3px; overflow: hidden; }
+.week-fill { height: 100%; background-color: var(--accent); }
+.speed { min-width: 44px; margin: 0 1px; }
+.speed-on { background-color: var(--accent); color: #10131a; -unity-font-style: bold; }
+
+.stage { margin-bottom: 10px; background-color: #15171c; border-width: 1px; border-color: var(--line); border-radius: 6px; overflow: hidden; }
+.stage-floors { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 8px; }
+.stage-pops { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.room { background-color: #2a2e38; border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 6px 8px; margin: 4px; }
+.room-night { background-color: #171a2a; border-color: #f2b544; }
+.room-head { min-height: 20px; padding-right: 52px; }
+.room-name { -unity-font-style: bold; font-size: 13px; white-space: normal; flex-shrink: 1; }
+.room-total { color: #f2b544; -unity-font-style: bold; font-size: 14px; }
+.room-info { font-size: 12px; color: var(--dim); white-space: normal; margin-bottom: 4px; margin-right: 52px; min-height: 30px; }
+.desks { align-items: flex-end; }
+.seat { height: 70px; align-items: center; justify-content: flex-end; }
+.seat-empty { opacity: 0.25; border-width: 1px; border-color: var(--line); border-radius: 4px; }
+.seat-away { opacity: 0.6; }
+.body { width: 28px; height: 34px; border-radius: 6px; margin-bottom: 2px; }
+.actor-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
+.actor-tag { font-size: 11px; color: #f2b544; height: 14px; white-space: normal; -unity-text-align: middle-center; }
+.tv { position: absolute; right: 6px; top: 6px; width: 46px; height: 28px; background-color: #0b0c10; border-radius: 3px; border-width: 1px; border-color: #3a3f4b; align-items: center; justify-content: center; }
+.tv-on { background-color: #56b4e9; border-color: #ffffff; }
+.tv-text { font-size: 11px; color: #9aa0ad; white-space: normal; -unity-text-align: middle-center; }
+.tv-on .tv-text { color: #10131a; -unity-font-style: bold; }
+.pop { position: absolute; font-size: 14px; -unity-font-style: bold; white-space: nowrap; }
+.pop-normal { color: #f2f3f5; }
+.pop-ot { color: #f2b544; }
+.pop-mix { color: #f2b544; }
+
 TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .unity-base-field__label { min-width: 90px; color: var(--dim); }
 .unity-base-text-field__input, .unity-base-popup-field__input { background-color: #1f2229; color: var(--text); border-color: var(--line); }

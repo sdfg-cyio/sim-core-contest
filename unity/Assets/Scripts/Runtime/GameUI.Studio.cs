@@ -69,6 +69,12 @@ namespace AnimeStudio.Unity
             GameState s = _session.State;
             VisualElement page = Col();
             page.Add(Label("工作室", "h1"));
+            if (_stage != null)
+            {
+                // F1.5 占位舞台：同一个元素跨重建复用（冒字、平滑不因整页重建中断）
+                _stage.Rebuild();
+                page.Add(_stage.Root);
+            }
 
             VisualElement works = Panel("作品");
             if (s.Works.Count == 0)
