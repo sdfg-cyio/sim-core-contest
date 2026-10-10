@@ -85,6 +85,7 @@ namespace AnimeStudio.Unity
         public void SetSpeed(int speed)
         {
             if (speed > 0) _resumeSpeed = speed;
+            if (speed != Speed && _s.Started) _s.Note(speed == 0 ? "pause" : "speed", new { speed, from = Speed });
             Speed = speed;
         }
 
@@ -102,7 +103,11 @@ namespace AnimeStudio.Unity
             if (TvRemaining > 0) TvRemaining = Math.Max(0, TvRemaining - dt);
 
             bool blocked = Blocked;
-            if (blocked && !_wasBlocked && Speed > 0) AutoPauses++;
+            if (blocked && !_wasBlocked && Speed > 0)
+            {
+                AutoPauses++;
+                _s.Note("auto-pause"); // 试玩看「被弹窗打断得频不频繁」
+            }
             _wasBlocked = blocked;
             if (Speed > 0 && !blocked)
             {

@@ -49,6 +49,11 @@ namespace AnimeStudio.Unity
             string? shots = Arg("-autoshot");
             string? timetest = Arg("-timetest");
 
+            // 试玩日志（v0.27）：正常游玩写到 persistentDataPath/playlogs；-playlog 目录 可以改位置（测试用）；
+            // 点击测试、截图、时间线测试默认不写，免得把测试局混进玩家的日志
+            GameSession.PlayLogDir = Arg("-playlog")
+                ?? (uitest == null && shots == null && timetest == null ? Path.Combine(Application.persistentDataPath, "playlogs") : null);
+
             // F1.5：正常游玩走时间线；点击测试、自动截图沿用 W9 的按钮推进（它们按固定步骤走，不能有时间自己流）
             if (uitest == null && shots == null)
             {
@@ -231,7 +236,10 @@ namespace AnimeStudio.Unity
             var shadow = new GameSession(data);
             const ulong seed = 20260926UL;
             s.NewGame("白垩纪动画", StartType.Standard, seed, 2003);
+            string? logDir = GameSession.PlayLogDir;
+            GameSession.PlayLogDir = null; // 影子局不写日志：对照「写日志的局」和「不写的局」结果一致
             shadow.NewGame("白垩纪动画", StartType.Standard, seed, 2003);
+            GameSession.PlayLogDir = logDir;
             void Both(Command c) { s.Apply(c); shadow.Apply(c); }
             Both(new PlanDraft().ToCommand(s.State.WeekIndex));
             _ui!.Go(Page.Dashboard);

@@ -7,6 +7,7 @@ using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
+using AnimeStudio.Core.Telemetry;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -96,12 +97,59 @@ namespace AnimeStudio.Unity
 
         public static DataLoadResult LoadData() => DataLoader.Load(DataPath);
 
+        /// <summary>试玩日志目录（v0.27）：null = 不写（冒烟、截图、点击测试）。正常游玩由 Boot 设成 persistentDataPath/playlogs。</summary>
+        public static string? PlayLogDir;
+
+        private StreamWriter? _logFile;
+        private PlayLog? _playLog;
+
         public void NewGame(string studioName, StartType type, ulong seed, int startYear)
         {
             StudioName = string.IsNullOrWhiteSpace(studioName) ? "白垩纪动画" : studioName.Trim();
             StartType = type;
             Attach(AnimeStudio.Core.Sim.NewGame.Create(Data, seed, startYear, type));
+            OpenPlayLog("new");
             Add(MessageLevel.Info, $"{StudioName} 成立了。先去「企划」立项吧。");
+        }
+
+        /// <summary>界面层动作写进试玩日志（变速、暂停、存档等）。没开日志时什么也不做。</summary>
+        public void Note(string what, object? detail = null) => _playLog?.Note(State, what, detail);
+
+        /// <summary>每次开局 / 读档开一个新文件：年月日-时分秒-种子.jsonl。打不开就不写，游戏照常。</summary>
+        private void OpenPlayLog(string kind)
+        {
+            _logFile?.Dispose();
+            _logFile = null;
+            _playLog = null;
+            if (PlayLogDir == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(PlayLogDir);
+                string name = $"{DateTime.Now:yyyyMMdd-HHmmss}-{kind}-{State.WorldSeed}.jsonl";
+                _logFile = new StreamWriter(Path.Combine(PlayLogDir, name), false, new System.Text.UTF8Encoding(false));
+                _playLog = new PlayLog(_logFile);
+                string buildFile = Path.Combine(DataPath, "build.txt");
+                _playLog.Start(State, kind, new Dictionary<string, object?>
+                {
+                    ["app"] = Application.version,
+                    ["unity"] = Application.unityVersion,
+                    ["build"] = File.Exists(buildFile) ? File.ReadAllText(buildFile).Trim() : null,
+                    ["studio"] = StudioName,
+                    ["startType"] = StartType.ToString(),
+                    ["timeline"] = TimelineMode,
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("试玩日志打不开：" + e.Message);
+                _logFile?.Dispose();
+                _logFile = null;
+                _playLog = null;
+            }
         }
 
         private void Attach(GameState state)
@@ -142,6 +190,7 @@ namespace AnimeStudio.Unity
             }
 
             Sim.AdvanceWeek();
+            _playLog?.Week(State, State.PendingEvents, PrevFunds); // 要在 Drain 清空事件之前
             LastWeekGain.Clear();
             foreach (AnimeWork w in State.Works)
             {
@@ -204,7 +253,9 @@ namespace AnimeStudio.Unity
         /// <summary>应用命令；被拒绝时把原因写进消息栏并返回它（null = 成功）。</summary>
         public string? Apply(Command command)
         {
+            long fundsBefore = State.Funds;
             string? error = Sim.TryApplyCommand(command);
+            _playLog?.Command(State, command, error, fundsBefore);
             Drain();
             if (error != null)
             {
@@ -262,6 +313,7 @@ namespace AnimeStudio.Unity
             {
                 var file = new SaveFile { StudioName = StudioName, StartType = StartType, Snapshot = State.Capture() };
                 File.WriteAllText(SavePath, JsonConvert.SerializeObject(file));
+                Note("save");
                 Add(MessageLevel.Info, $"已存档（第 {State.WeekIndex} 周）。");
                 return null;
             }
@@ -286,7 +338,9 @@ namespace AnimeStudio.Unity
                 SnapshotMigrations.Migrate(file.Snapshot);
                 StudioName = file.StudioName;
                 StartType = file.StartType;
+                Note("load-away"); // 旧日志里标一下：之后的局面换成了存档
                 Attach(GameState.Restore(file.Snapshot, Data));
+                OpenPlayLog("load");
                 Add(MessageLevel.Info, $"读档完成（第 {State.WeekIndex} 周）。");
                 return null;
             }

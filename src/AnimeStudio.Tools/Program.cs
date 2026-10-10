@@ -53,6 +53,9 @@ internal static partial class Program
             case "review":
                 return RunReview(args);
 
+            case "playlog":
+                return RunPlayLog(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -920,5 +923,6 @@ internal static partial class Program
         Console.WriteLine("  preview   评论区预览器：preview --elements jk,dinosaur --team std|min --episodes 4,6,10 --refresh 50 --seed N");
         Console.WriteLine("  validate  数据校验器：validate [基础目录] [叠加目录…]");
         Console.WriteLine("  review    弹幕审阅页：review --data <目录> --base data --out <html> --works 8（浏览器打开审阅）");
+        Console.WriteLine("  playlog   试玩日志汇总：playlog [文件] [--cmds] [--list]（不给文件 = Unity 最新一局）");
     }
 }

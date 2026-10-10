@@ -12,4 +12,6 @@ data="$root/unity/Assets/StreamingAssets/data"
 rm -rf "$data"
 mkdir -p "$data"
 cp -r "$root/data/." "$data/"
+# 试玩日志的版本戳：commit + 工作区有没有未提交改动（Unity 运行时读 data/build.txt）
+( cd "$root" && printf '%s%s\n' "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" "$(git diff --quiet HEAD 2>/dev/null || echo '-dirty')" ) > "$data/build.txt"
 echo "已同步 Core 与 data → unity/Assets"
