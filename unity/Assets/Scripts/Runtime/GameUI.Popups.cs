@@ -39,8 +39,14 @@ namespace AnimeStudio.Unity
                 return null;
             }
 
+            // 内容比窗口高时（完结结算行多）在弹窗内滚动，不再压扁重叠。
+            VisualElement frame = El("modal-frame");
+            ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("modal-scroll");
+            scroll.Add(modal);
+            frame.Add(scroll);
             VisualElement overlay = El("overlay");
-            overlay.Add(modal);
+            overlay.Add(frame);
             return overlay;
         }
 
