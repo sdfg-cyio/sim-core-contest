@@ -121,8 +121,11 @@ namespace AnimeStudio.Unity
                 if (audience.Length > 0) info.Add(Label(audience, "wrap-text"));
             }
 
-            info.Add(Label($"成本 {work.Cost}万 · 收入 {work.Revenue}万 · 完结收益 {work.CompletionRevenueTotal}万（分期到账）"));
-            info.Add(Label($"预计利润 {EconomySystem.ProjectedProfit(work)}万", EconomySystem.ProjectedProfit(work) >= 0 ? "good" : "bad"));
+            // v0.27 试玩反馈 F1：到账和待回款分开写，玩家不会把「还没回完款」看成「亏了」。
+            long pending = work.CompletionRevenueTotal - work.CompletionRevenuePaid;
+            info.Add(Label($"成本 {work.Cost}万 · 已到账 {work.Revenue}万（账面 {work.Profit:+#;-#;0}万）"));
+            if (pending > 0) info.Add(Label($"待回款 {pending}万：完结收益 {work.CompletionRevenueTotal}万，之后几周分期到账", "dim"));
+            info.Add(Label($"预计利润 {EconomySystem.ProjectedProfit(work)}万（含待回款）", EconomySystem.ProjectedProfit(work) >= 0 ? "good" : "bad"));
             top.Add(info);
             m.Add(top);
 
@@ -186,7 +189,10 @@ namespace AnimeStudio.Unity
                     (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
                 if (ep.ScoreFactors.Count > 0)
                 {
-                    m.Add(Label($"单话分 {ep.Score:N0}（制作 {ep.CraftScore:N0}）· " + string.Join(" · ", ScoreText.Top(ep.ScoreFactors, 4)), "dim", "wrap-text"));
+                    // v0.27 试玩反馈 F2：先说本话看哪几维，再列影响最大的因子（位置、表演、打磨……）。
+                    string focus = ScoreText.Focus(s.Data.GetEpisodeType(ep.EpisodeTypeId));
+                    m.Add(Label($"单话分 {ep.Score:N0}（制作 {ep.CraftScore:N0}）· " + string.Join(" · ",
+                        (focus.Length > 0 ? new[] { focus } : new string[0]).Concat(ScoreText.Top(ep.ScoreFactors, 5))), "dim", "wrap-text"));
                 }
             }
 

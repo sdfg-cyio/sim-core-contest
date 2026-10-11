@@ -66,6 +66,13 @@ internal static partial class Program
         int lastWeek = lines.Where(l => l["w"] != null).Select(l => (int)l["w"]!).DefaultIfEmpty(0).Max();
         JObject? lastWeekLine = lines.LastOrDefault(l => T(l) == "week");
         Console.WriteLine($"- 玩到第 {lastWeek} 周，资金 {(long?)lastWeekLine?["funds"]} 万");
+        // v0.27 R1：墙钟秒数 "s"（旧日志没有）。读档会开新文件，所以一份文件就是一段连续游玩。
+        long? seconds = lines.Where(l => l["s"] != null).Select(l => (long)l["s"]!).DefaultIfEmpty(-1).Max() is long max && max >= 0 ? max : null;
+        if (seconds is long sec)
+        {
+            int weeks = Math.Max(1, lastWeek - lines.Where(l => l["w"] != null).Select(l => (int)l["w"]!).DefaultIfEmpty(0).Min());
+            Console.WriteLine($"- 真实时长 {sec / 3600} 小时 {sec % 3600 / 60} 分（含暂停），平均每周 {sec / weeks} 秒");
+        }
 
         // 命令
         List<JObject> cmds = lines.Where(l => T(l) == "cmd").ToList();
@@ -133,7 +140,10 @@ internal static partial class Program
             {
                 JToken work = wl["work"]!;
                 Console.WriteLine($"- 第 {(int?)wl["w"]} 周完结：作品分 {(int?)work["Score"]}，汇总分 {(int?)work["AggregateScore"]}，"
-                    + $"成本 {(long?)work["Cost"]}，收入 {(long?)work["Revenue"]}，利润 {(long?)wl["profit"]}");
+                    + $"成本 {(long?)work["Cost"]}，已到账 {(long?)work["Revenue"]}，"
+                    + (wl["projectedProfit"] is JToken pp
+                        ? $"预计利润 {(long)pp}（含待回款 {(long?)work["CompletionRevenueTotal"] - (long?)work["CompletionRevenuePaid"]}；已到账口径 {(long?)wl["profit"]}）"
+                        : $"利润 {(long?)wl["profit"]}（旧日志：不含待回款）"));
                 Console.WriteLine($"- 收入：授权 {(long?)work["LicenseRevenue"]} 配信 {(long?)work["StreamingRevenue"]} BD/商品 {(long?)work["AftermarketRevenue"]} "
                     + $"完结 {(long?)work["CompletionRevenueTotal"]}（已到 {(long?)work["CompletionRevenuePaid"]}） 委托 {(long?)work["CommissionRevenue"]}");
                 Console.WriteLine($"- 作品因子：{Factors(work["ScoreFactors"])}");

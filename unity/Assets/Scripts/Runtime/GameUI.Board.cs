@@ -121,7 +121,8 @@ namespace AnimeStudio.Unity
                 bool locked = CardSystem.IsLocked(s, ep);
                 BudgetTierDef? tier = ep.EpisodeNo > 0 ? BudgetSystem.TierOf(s, ep) : null;
                 string tierTag = tier == null || tier.Id == s.Data.Balance.Budget.DefaultTier ? "" : $"［{tier.Name}］";
-                Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId) + tierTag, 150, "left", "clickable");
+                string censorTag = OverSlotLimit(s.Data, work.SlotId, s.Data.GetEpisodeType(ep.EpisodeTypeId)) ? "［打码］" : "";
+                Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId) + tierTag + censorTag, 150, "left", "clickable");
                 int id = ep.EpisodeId;
                 type.RegisterCallback<ClickEvent>(_ => { _boardEpisodeId = _boardEpisodeId == id ? 0 : id; Refresh(); });
                 row.Add(type);
@@ -256,6 +257,28 @@ namespace AnimeStudio.Unity
             return worst;
         }
 
+        /// <summary>v0.27 试玩反馈 F9：话型尺度超过时段上限（会被打码）。只提示不禁止。</summary>
+        internal static bool OverSlotLimit(GameData d, string? slotId, EpisodeTypeDef? type) =>
+            type != null && d.Balance.Audience.Enabled && d.Balance.Heat.Enabled
+            && DemographicSystem.GetSlot(d, slotId) is BroadcastSlotDef slot && type.Intensity > slot.IntensityLimit;
+
+        /// <summary>当前卡的说明一行：「本话看：作画×2 画面×1 · 位置 −6% · 全日档会打码」。</summary>
+        private static string EpisodeHint(GameState s, AnimeWork work, Episode ep, EpisodeTypeDef? type)
+        {
+            var parts = new List<string>();
+            string focus = ScoreText.Focus(type);
+            if (focus.Length > 0) parts.Add(focus);
+            List<Episode> regular = work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.AirSlot).ThenBy(e => e.EpisodeNo).ToList();
+            int fit = ScoreSystem.SlotFitPreview(s, ep.EpisodeTypeId, regular.FindIndex(e => e.EpisodeId == ep.EpisodeId), regular.Count);
+            if (fit != 0) parts.Add($"放在这个位置 {ScoreText.Pct(fit)}");
+            if (OverSlotLimit(s.Data, work.SlotId, type)) parts.Add($"{DemographicSystem.GetSlot(s.Data, work.SlotId)!.Name}会打码，下一话口碑 −{s.Data.Balance.Audience.CensorWomPenalty / 10}%");
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>话型下拉框的名字：超尺度的卡标「会被打码 −X%」。</summary>
+        internal static string CardName(GameData d, string? slotId, EpisodeTypeDef type, string? extra = null) =>
+            type.Name + (extra ?? "") + (OverSlotLimit(d, slotId, type) ? $"（{DemographicSystem.GetSlot(d, slotId)!.Name}会打码 −{d.Balance.Audience.CensorWomPenalty / 10}%）" : "");
+
         private VisualElement BuildEpisodeEditor(GameState s, AnimeWork work, Episode ep)
         {
             VisualElement panel = Panel($"第 {ep.EpisodeNo} 话");
@@ -298,7 +321,7 @@ namespace AnimeStudio.Unity
                     swap?.SetEnabled(chosen.Id != ep.EpisodeTypeId || !ids.SequenceEqual(ep.CharacterIds));
                 }
 
-                panel.Add(Dropdown("话型", cards.Select(t => t.Name).ToList(), typeIndex, k => { chosen = cards[k]; SyncSwap(); }));
+                panel.Add(Dropdown("话型", cards.Select(t => CardName(s.Data, work.SlotId, t)).ToList(), typeIndex, k => { chosen = cards[k]; SyncSwap(); }));
                 List<CastMember> cast = work.Cast;
                 List<string> castNames = cast.Select(m => s.GetCharacter(m.CharacterId)?.Name ?? "?").ToList();
                 for (int slot = 0; slot < 2; slot++)
@@ -316,6 +339,7 @@ namespace AnimeStudio.Unity
                 }
 
                 panel.Add(Label("角色回要 1 名主角色、关系回要 2 名，其他话型不需要。", "dim", "small"));
+                panel.Add(Label(EpisodeHint(s, work, ep, s.Data.GetEpisodeType(ep.EpisodeTypeId)), "dim", "small", "wrap-text"));
                 panel.Add(swap = Button("换卡", () =>
                 {
                     int need = chosen.RequiredCharacters;

@@ -669,6 +669,56 @@ public static class PromotionSystem
         return (int)Math.Min(3000, sum);
     }
 
+    /// <summary>
+    /// 预计判定时的调性前两名（v0.27 试玩反馈 F8，界面用，只读、不抽随机数）：
+    /// 假设按当前季构成播到第 judgeEpisode 话，按 MoodVector 同一公式（题材底色 × 已播话数 + 各话推力）排序。
+    /// 换卡、换题材后结果会变；这是「现在这么排会怎样」，不是承诺。
+    /// </summary>
+    public static List<string> PredictJudgedMoods(GameState state, AnimeWork work)
+    {
+        AudienceBalanceDef audience = state.Data.Balance.Audience;
+        var regular = work.Episodes.FindAll(e => e.EpisodeNo > 0);
+        regular.Sort((a, b) => a.AirSlot != b.AirSlot ? a.AirSlot.CompareTo(b.AirSlot) : a.EpisodeNo.CompareTo(b.EpisodeNo));
+        int judged = Math.Max(1, Math.Min(state.Data.Balance.Promotion.JudgeEpisode, regular.Count));
+        Dictionary<string, int> baseMood = DemographicSystem.BaseMood(state, work);
+        var vector = new Dictionary<string, long>();
+        foreach (string id in MoodIds.All)
+        {
+            vector[id] = (long)baseMood[id] * audience.MoodBaseWeight * judged / 1000;
+        }
+
+        for (int i = 0; i < judged && i < regular.Count; i++)
+        {
+            EpisodeTypeDef? type = state.Data.GetEpisodeType(regular[i].EpisodeTypeId);
+            if (type is null)
+            {
+                continue;
+            }
+
+            foreach (string id in MoodIds.All)
+            {
+                vector[id] += type.MoodPush.TryGetValue(id, out int p) ? p : 0;
+            }
+        }
+
+        var ids = new List<string>(MoodIds.All);
+        ids.Sort((a, b) => vector[b] != vector[a] ? vector[b].CompareTo(vector[a]) : string.CompareOrdinal(a, b));
+        return ids.GetRange(0, Math.Min(2, ids.Count));
+    }
+
+    /// <summary>题材底色前两名（占比 ‰ 降序），界面「本作底色」用。</summary>
+    public static List<(string Mood, int Share)> BaseMoodTop(GameState state, AnimeWork work)
+    {
+        var list = new List<(string Mood, int Share)>();
+        foreach (KeyValuePair<string, int> kv in DemographicSystem.BaseMood(state, work))
+        {
+            list.Add((kv.Key, kv.Value));
+        }
+
+        list.Sort((a, b) => a.Share != b.Share ? b.Share.CompareTo(a.Share) : string.CompareOrdinal(a.Mood, b.Mood));
+        return list.GetRange(0, Math.Min(2, list.Count));
+    }
+
     /// <summary>当前调性占比最高的前 n 维（宣传定位的调性「沾边」就算对得上）。</summary>
     private static List<string> TopMoods(GameState state, AnimeWork work, int n)
     {

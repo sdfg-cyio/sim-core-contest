@@ -33,6 +33,12 @@ public sealed class PlayLog
     private readonly HashSet<int> _seenResolved = new();
     private readonly HashSet<int> _seenDecisions = new();
 
+    /// <summary>
+    /// 墙钟（v0.27 试玩反馈 R1）：驱动层注入「本局开始以来的真实秒数」，每行写成 "s"。Core 不读系统时间（保持确定性），
+    /// 不注入就不写。用于算真实游玩时长和每周停留时间。
+    /// </summary>
+    public Func<long>? Clock { get; set; }
+
     public PlayLog(TextWriter writer)
     {
         _writer = writer;
@@ -150,6 +156,7 @@ public sealed class PlayLog
         var line = Line("work", state);
         line["work"] = work;
         line["profit"] = work.Profit;
+        line["projectedProfit"] = EconomySystem.ProjectedProfit(work); // 含完结收益待回款，与界面「预计利润」同口径（v0.27 F1）
         line["employees"] = state.Employees;
         Write(line);
     }
@@ -211,6 +218,11 @@ public sealed class PlayLog
 
     private void Write(Dictionary<string, object?> line)
     {
+        if (Clock != null)
+        {
+            line["s"] = Clock();
+        }
+
         try
         {
             _json.Serialize(_writer, line);

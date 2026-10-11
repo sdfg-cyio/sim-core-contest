@@ -72,6 +72,8 @@ public class PlayLogTests
         // 完结一条，带利润和当时的员工表
         JObject done = Assert.Single(lines, l => (string?)l["t"] == "work");
         Assert.Equal(work.Profit, (long)done["profit"]!);
+        Assert.Equal(EconomySystem.ProjectedProfit(work), (long)done["projectedProfit"]!); // v0.27 F1：与界面同口径
+        Assert.DoesNotContain(lines, l => l["s"] != null); // 没注入墙钟就不写
         Assert.Equal(work.Score, (int)done["work"]!["Score"]!);
         Assert.NotNull(done["employees"]);
 

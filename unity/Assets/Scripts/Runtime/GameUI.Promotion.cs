@@ -90,6 +90,20 @@ namespace AnimeStudio.Unity
             mood.SetEnabled(!locked);
             panel.Add(mood);
 
+            // v0.27 试玩反馈 F8：调性判定的依据要看得见（底色 + 按当前季构成到判定话时的预测），猜错不该是盲猜。
+            string baseText = string.Join(" > ", PromotionSystem.BaseMoodTop(s, work).Select(m => $"{DemographicSystem.MoodName(m.Mood)} {m.Share / 10}%"));
+            List<string> predicted = PromotionSystem.PredictJudgedMoods(s, work);
+            string predictedText = string.Join("、", predicted.Select(DemographicSystem.MoodName));
+            panel.Add(Label($"本作底色：{baseText}。按现在的季构成，第 {s.Data.Balance.Promotion.JudgeEpisode} 话判定时调性约为：{predictedText}（换卡会变）。",
+                "small", "wrap-text"));
+            if (plan.ClaimMood.Length > 0 && plan.Judgement.Length == 0)
+            {
+                bool fits = predicted.Contains(plan.ClaimMood);
+                panel.Add(Label(fits ? $"宣传的「{DemographicSystem.MoodName(plan.ClaimMood)}」和预计调性对得上。"
+                        : $"宣传的「{DemographicSystem.MoodName(plan.ClaimMood)}」不在预计调性里：这是在骗，真实内容不如宣传吸引人时第 {s.Data.Balance.Promotion.JudgeEpisode} 话口碑会掉。",
+                    "small", "wrap-text", fits ? "good" : "bad"));
+            }
+
             var cast = work.Cast.Select(m => s.GetCharacter(m.CharacterId)).Where(c => c != null).ToList();
             var names = new List<string> { "不指定" };
             names.AddRange(cast.Select(c => c!.Name));
@@ -97,7 +111,7 @@ namespace AnimeStudio.Unity
                 k => Save(featured: k == 0 ? 0 : cast[k - 1]!.Id));
             featured.SetEnabled(!locked);
             panel.Add(featured);
-            panel.Add(Label("宣传定位可以和真实内容不一样：骗对了（真实内容反而更吸引人）有惊喜，骗错了第 6 话前后口碑会崩。不说就没有加成也没有风险。",
+            panel.Add(Label("宣传定位可以和真实内容不一样：骗对了（真实内容反而更吸引人）有惊喜，骗错了判定那话口碑会掉一截。不确定就选「不说」：没有加成，也不会翻车。",
                 "dim", "small", "wrap-text"));
             return panel;
         }

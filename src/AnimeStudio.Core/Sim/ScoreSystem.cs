@@ -128,6 +128,24 @@ public static class ScoreSystem
         Add(into, ScoreFactorIds.Polish, ScoreLayers.Finish, episode.PolishBonus * score.PolishPerPoint);
     }
 
+    /// <summary>
+    /// 位置契合预览（v0.27 试玩反馈 F2，界面用，只读）：把 typeId 这张卡放在第 index 个正片位置（0 起，共 count 话）时的 slot-fit ‰。
+    /// 规则同 EpisodeFactors。
+    /// </summary>
+    public static int SlotFitPreview(GameState state, string typeId, int index, int count)
+    {
+        int slot = 0;
+        foreach (SlotRuleDef rule in state.Data.Balance.Score.SlotRules)
+        {
+            if (ContentIds.Qualify(rule.EpisodeTypeId) == typeId && AtPosition(rule.Position, index, count))
+            {
+                slot += rule.Value;
+            }
+        }
+
+        return slot;
+    }
+
     private static bool AtPosition(string position, int index, int count)
     {
         if (index < 0 || count <= 0)

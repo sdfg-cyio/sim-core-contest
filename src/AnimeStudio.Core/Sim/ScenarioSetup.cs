@@ -46,6 +46,12 @@ public static class ScenarioSetup
         EpisodeTypeIds.Daily, EpisodeTypeIds.Climax, EpisodeTypeIds.Character, EpisodeTypeIds.Finale,
     };
 
+    /// <summary>
+    /// v0.27 玩家默认季构成（立项页初始值 / 「套用通用模板」/ 委托草案）：照默认走不吃位置扣分（试玩反馈 F2），即懂行企划。
+    /// DefaultSeason 仍是数值锚点与批量基线，不跟着改。
+    /// </summary>
+    public static string[] PlayerSeason => ThoughtfulSeason;
+
     /// <summary>场景员工默认技能（v0.6）：职种能做的工序对应维度取此值，其余维度 0。</summary>
     public const int DefaultSkill = 60;
 

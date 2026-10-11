@@ -185,6 +185,29 @@ public static class ScoreText
     /// <summary>这一话口碑为什么涨 / 跌：「本话质量 +8% · 打码 -5% · 自然流失 -4%」（前 count 条，按影响大小）。旧档没有逐条来源时为空。</summary>
     public static string WomReasons(Episode episode, int count = 4) => string.Join(" · ", Top(episode.WomFactors, count));
 
+    /// <summary>
+    /// 话型看哪几维（v0.27 试玩反馈 F2）：「本话看：作画×2 美术×1」。权重全 0（总集篇）为空。
+    /// 单话制作分只按这几维算，玩家据此知道「分低是因为本话看作画、而我的作画弱」。
+    /// </summary>
+    public static string Focus(Data.EpisodeTypeDef? type)
+    {
+        if (type is null)
+        {
+            return string.Empty;
+        }
+
+        var parts = new List<string>();
+        foreach (string dim in Data.Dimensions.All)
+        {
+            if (type.DimensionWeights.TryGetValue(dim, out int w) && w > 0)
+            {
+                parts.Add($"{Sim.TalentSystem.DimensionName(dim)}×{w}");
+            }
+        }
+
+        return parts.Count == 0 ? string.Empty : "本话看：" + string.Join(" ", parts);
+    }
+
     /// <summary>宣传带来的首话观众一行：「宣传让首话多了 +2.1万人」；没宣传过为空。</summary>
     public static string PromotionGain(GameState state, AnimeWork work)
     {

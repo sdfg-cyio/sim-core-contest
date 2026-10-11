@@ -24,7 +24,7 @@ namespace AnimeStudio.Unity
         };
 
         public bool ShowForecastDetail;
-        public List<string> Episodes = new List<string>(ScenarioSetup.DefaultSeason);
+        public List<string> Episodes = new List<string>(ScenarioSetup.PlayerSeason);
         public int Preweeks = 10;
         public int TeamId = Team.StartingTeamId;
         public ScheduleForecast? Forecast;
@@ -117,7 +117,7 @@ namespace AnimeStudio.Unity
                 while (draft.Elements.Count > 1 + CreateWorkCommand.MaxSubElements) draft.Elements.RemoveAt(draft.Elements.Count - 1);
             }
 
-            draft.Episodes = new List<string>(c.Episodes == 24 ? ScenarioSetup.LongSeason : ScenarioSetup.DefaultSeason);
+            draft.Episodes = new List<string>(c.Episodes == 24 ? ScenarioSetup.LongSeason : ScenarioSetup.PlayerSeason);
             string tier = c.MinTierRank > 1 ? s.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id ?? string.Empty : string.Empty;
             draft.Budgets = draft.Episodes.Select(_ => tier).ToList();
             draft.Preweeks = System.Math.Max(1, System.Math.Min(16, c.AirByWeek - s.WeekIndex - 1));
@@ -533,7 +533,7 @@ namespace AnimeStudio.Unity
             p.SyncBudgets();
             VisualElement series = Panel($"系列构成（{p.Episodes.Count} 话）");
             VisualElement presets = Row();
-            presets.Add(Button("套用通用模板（12 话）", () => { p.Episodes = new List<string>(ScenarioSetup.DefaultSeason); p.Forecast = null; Refresh(); }));
+            presets.Add(Button("套用通用模板（12 话）", () => { p.Episodes = new List<string>(ScenarioSetup.PlayerSeason); p.Forecast = null; Refresh(); }));
             presets.Add(Button("两季度（24 话）", () => { p.Episodes = new List<string>(ScenarioSetup.LongSeason); p.Forecast = null; Refresh(); }));
             presets.Add(Button("3 话短片", () => { p.Episodes = new List<string>(ScenarioSetup.ShortFilm); p.Forecast = null; Refresh(); }));
             series.Add(presets);
@@ -571,7 +571,7 @@ namespace AnimeStudio.Unity
             }
 
             List<EpisodeTypeDef> cards = d.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
-            List<string> cardNames = cards.Select(t => $"{t.Name}（负担{t.Load}）").ToList();
+            List<string> cardNames = cards.Select(t => CardName(d, p.SlotId, t, $"（负担{t.Load}）")).ToList();
             List<string> tierNames = tiers.Select(t => t.Name).ToList();
             VisualElement grid = Row("wrap");
             for (int i = 0; i < p.Episodes.Count; i++)
@@ -581,7 +581,10 @@ namespace AnimeStudio.Unity
                 slot.style.width = 210;
                 slot.style.marginRight = 6;
                 slot.Add(Label($"第 {i + 1} 话", "dim", "small"));
-                slot.Add(Dropdown("", cardNames, cards.FindIndex(t => t.Id == p.Episodes[at]), k => { p.Episodes[at] = cards[k].Id; p.Forecast = null; }));
+                slot.Add(Dropdown("", cardNames, cards.FindIndex(t => t.Id == p.Episodes[at]), k => { p.Episodes[at] = cards[k].Id; p.Forecast = null; Refresh(); }));
+                // v0.27 试玩反馈 F2：放错位置当场就看得到（例：泳装回放后 1/3 −6%）。
+                int fit = ScoreSystem.SlotFitPreview(_session.State, p.Episodes[at], at, p.Episodes.Count);
+                if (fit != 0) slot.Add(Label($"放这里 {ScoreText.Pct(fit)}", "small", fit > 0 ? "good" : "bad"));
                 if (tiers.Count > 0)
                 {
                     string current = string.IsNullOrEmpty(p.Budgets[at]) ? d.Balance.Budget.DefaultTier : p.Budgets[at];

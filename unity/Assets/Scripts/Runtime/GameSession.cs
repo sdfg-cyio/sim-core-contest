@@ -131,7 +131,8 @@ namespace AnimeStudio.Unity
                 Directory.CreateDirectory(PlayLogDir);
                 string name = $"{DateTime.Now:yyyyMMdd-HHmmss}-{kind}-{State.WorldSeed}.jsonl";
                 _logFile = new StreamWriter(Path.Combine(PlayLogDir, name), false, new System.Text.UTF8Encoding(false));
-                _playLog = new PlayLog(_logFile);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                _playLog = new PlayLog(_logFile) { Clock = () => (long)clock.Elapsed.TotalSeconds }; // 每行 "s" = 本局真实秒数（R1）
                 string buildFile = Path.Combine(DataPath, "build.txt");
                 _playLog.Start(State, kind, new Dictionary<string, object?>
                 {
