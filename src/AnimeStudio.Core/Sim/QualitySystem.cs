@@ -256,7 +256,10 @@ public static class QualitySystem
         int level = state.Data.Balance.OutsourcedQuality;
         if (def.SkillDimension == Dimensions.Sound && state.Data.Balance.Score.Enabled)
         {
-            return SoundDirectorSkill(state) ?? level;
+            // v0.27 录音棚：有音响部时音響監督 + 加成；没有音响部（外包录音）时外包水平 + 加成的一半。
+            int bonus = RoomSystem.SoundSkillBonus(state);
+            int? director = SoundDirectorSkill(state);
+            return Math.Min(100, director is int d ? d + bonus : level + bonus / 2);
         }
 
         if (def.SkillDimension == Dimensions.Sound && !state.Data.Balance.Score.Enabled)

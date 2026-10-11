@@ -51,6 +51,15 @@ public sealed class GameData
     /// <summary>外包公司（v0.13）。outsourcers.json 缺失时为空。</summary>
     public List<OutsourcerDef> Outsourcers { get; } = new();
 
+    /// <summary>特殊房间（v0.27）。rooms.json 缺失时为空。</summary>
+    public List<RoomDef> Rooms { get; } = new();
+
+    public RoomDef? GetRoom(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Rooms.Find(r => r.Id == qualified);
+    }
+
     /// <summary>对手工作室（v0.27）。rivals.json 缺失时为空（不模拟业界）。</summary>
     public RivalsDef Rivals { get; set; } = new();
 

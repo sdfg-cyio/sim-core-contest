@@ -40,6 +40,9 @@ public sealed class CareerStrategy
     public FundingPolicy Policy { get; }
 
     /// <summary>连做几部。</summary>
+    /// <summary>开局记下起始资金之后执行的一次性投资（v0.27：建录音棚），花的钱算进全程利润。</summary>
+    public Action<GameState>? Opening { get; set; }
+
     public int Works { get; set; } = 6;
 
     public int StartYear { get; set; } = 2003;
@@ -210,6 +213,16 @@ public static class CareerSimulation
             AvoidKpi = true, AvoidPremium = true,
         },
         // v0.27 试玩反馈 F4：带三部门（7 人）连做，每部下三个工程包、空闲接外单，看资产折扣与部门名声长期能否回本。
+        // v0.27 录音棚：开局就建（标准团队、三部门两种），对照 self-std / self-std-dept。
+        new CareerStrategy("self-std-studio", "标准团队 + 开局建录音棚，自主出资",
+            ScenarioSetup.AddStandardTeam, FundingPolicy.Self) { Opening = BuildStudio },
+        new CareerStrategy("self-std-dept-studio", "标准团队 + 三部门 + 开局建录音棚，自主出资，每部三个工程包、空闲接外单",
+            s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddStandardDepartments(s); }, FundingPolicy.Self)
+        {
+            AcceptOffers = true,
+            Setup = StandardPackagesIfFree,
+            Opening = BuildStudio,
+        },
         new CareerStrategy("self-std-dept", "标准团队 + 三部门，自主出资，每部三个工程包、空闲接外单",
             s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddStandardDepartments(s); }, FundingPolicy.Self)
         {
@@ -305,6 +318,7 @@ public static class CareerSimulation
         }
 
         long startFunds = state.Funds;
+        strategy.Opening?.Invoke(state); // 开局投资算进利润
         var sim = new Simulation(state);
         var run = new CareerRun { StrategyId = strategy.Id, Seed = seed, MinFunds = state.Funds, Completed = true };
         var seen = new HashSet<int>();
@@ -361,6 +375,9 @@ public static class CareerSimulation
         run.FinalStars = StudioRatingSystem.Stars(state);
         return run;
     }
+
+    /// <summary>开局建录音棚（v0.27 5.5）。</summary>
+    private static void BuildStudio(GameState state) => new BuildRoomCommand { RoomId = "recording-studio" }.Apply(state);
 
     /// <summary>每部下三个标准工程包（同 ScenarioSetup.ApplyStandardPackages）；部门被外单占着人手的那个包就不下。</summary>
     private static void StandardPackagesIfFree(GameState state, AnimeWork work)

@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 26;
+    public const int CurrentVersion = 27;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -111,6 +111,9 @@ public static class SnapshotMigrations
                     break;
                 case 25:
                     MigrateV25ToV26(snapshot);
+                    break;
+                case 26:
+                    MigrateV26ToV27(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -624,6 +627,12 @@ public static class SnapshotMigrations
     private static void MigrateV25ToV26(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 26;
+    }
+
+    /// <summary>v26 → v27（v0.27）：只改版本号。新增已建特殊房间 Rooms，旧档为空（没建录音棚）。</summary>
+    private static void MigrateV26ToV27(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 27;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

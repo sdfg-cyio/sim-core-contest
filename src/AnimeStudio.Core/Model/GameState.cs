@@ -153,6 +153,9 @@ public sealed class GameState
     /// <summary>最近的评级进度（最多 studioRating.logSize 条，新的在后）。</summary>
     public List<StarGain> StarLog { get; } = new();
 
+    /// <summary>已建的特殊房间 ID（v0.27，rooms.json；每种一间）。</summary>
+    public List<string> Rooms { get; } = new();
+
     /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
     public RivalMarket? Market { get; set; }
 
@@ -424,6 +427,7 @@ public sealed class GameState
             StarSinceWeek = StarSinceWeek,
             StarLog = StarLog,
             Market = Market,
+            Rooms = Rooms,
         };
     }
 
@@ -480,6 +484,7 @@ public sealed class GameState
         state.StarSinceWeek = snapshot.StarSinceWeek;
         state.StarLog.AddRange(snapshot.StarLog);
         state.Market = snapshot.Market;
+        state.Rooms.AddRange(snapshot.Rooms);
         Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
         return state;
     }

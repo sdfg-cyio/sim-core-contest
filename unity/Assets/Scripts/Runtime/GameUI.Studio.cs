@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
 using UnityEngine.UIElements;
@@ -62,6 +63,46 @@ namespace AnimeStudio.Unity
             _plan = null;
             _page = Page.Dashboard;
             Refresh();
+        }
+
+        /// <summary>特殊房间（v0.27，rooms.json）：建造费、每周维护、效果说明；建好的标「已建」。</summary>
+        private VisualElement BuildRooms(GameState s)
+        {
+            VisualElement panel = Panel("特殊房间");
+            if (s.Data.Rooms.Count == 0)
+            {
+                panel.Add(Label("还没有可以建的房间。", "dim"));
+                return panel;
+            }
+
+            foreach (RoomDef room in s.Data.Rooms)
+            {
+                string id = room.Id;
+                VisualElement row = Row();
+                VisualElement info = Col();
+                long cost = EraSystem.Cost(s, room.BuildCost);
+                long upkeep = EraSystem.Cost(s, room.WeeklyUpkeep);
+                info.Add(Label($"{room.Name} · 建造 {cost} 万 · 维护 {upkeep} 万/周", "panel-title"));
+                info.Add(Label(room.Description, "dim", "small", "wrap-text"));
+                row.Add(info);
+                row.Add(Spacer());
+                if (RoomSystem.Has(s, id))
+                {
+                    row.Add(Label("已建", "good"));
+                }
+                else
+                {
+                    string? invalid = RoomSystem.Validate(s, id);
+                    Button build = Button($"建{room.Name}", () => { _session.Apply(new BuildRoomCommand { RoomId = id }); Refresh(); });
+                    build.name = "build-room-" + id;
+                    build.SetEnabled(invalid == null);
+                    row.Add(build);
+                }
+
+                panel.Add(row);
+            }
+
+            return panel;
         }
 
         private VisualElement BuildDashboard()
@@ -138,6 +179,8 @@ namespace AnimeStudio.Unity
                     page.Add(Label($"  最近：{last.Source} +{last.Points}", "dim"));
                 }
             }
+
+            page.Add(BuildRooms(s));
 
             VisualElement todo = Panel("待办");
             int incidents = s.PendingIncidents.Count;

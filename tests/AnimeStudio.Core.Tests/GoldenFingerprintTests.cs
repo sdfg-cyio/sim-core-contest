@@ -57,7 +57,8 @@ public class GoldenFingerprintTests
     //       → 只有 snapshot 变更；rng、curves 不变；batch / career 输出逐字节不变。
     // v0.27 第 5 批 5.1（对手别死太快：保护期、收购、接外包、预算按班底）：只有快照里的业界变 → 只有 snapshot 变更；rng、curves 不变。
     // v0.27 5.2（20 个新题材）：版权池 / 公告板 / 对手选题都从 26 个题材里抽 → snapshot 变；此场景作品题材不变，rng、curves 不变。
-    private const string ExpectedSnapshot = "810b42d173e00095ac8115c935bd84046962d37db37d7edcd8abbb68d9fc39d0";
+    // v0.27 5.5（录音棚）：SchemaVersion 26 → 27（此场景不建房间，Rooms 为空不写）→ 只有 snapshot 变；rng、curves 不变。
+    private const string ExpectedSnapshot = "1e0f51960c8f825c9a525cf577d9765a2ca21f554a263c25dddd8f69e9e963ab";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

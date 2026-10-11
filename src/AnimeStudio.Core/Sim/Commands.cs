@@ -1150,6 +1150,16 @@ public sealed class ExpandRoomCommand : Command
     public override void Apply(GameState state) => TalentSystem.ExpandRoom(state, TeamId);
 }
 
+/// <summary>建特殊房间（v0.27，rooms.json）：付建造费，之后每周扣维护费。</summary>
+public sealed class BuildRoomCommand : Command
+{
+    public string RoomId { get; set; } = string.Empty;
+
+    public override string Name => "build-room";
+
+    public override void Apply(GameState state) => RoomSystem.Build(state, RoomId);
+}
+
 /// <summary>接别家的整话外包单（v0.24）：派制作班里技能最高的空闲成员去做。</summary>
 public sealed class AcceptContractCommand : Command
 {

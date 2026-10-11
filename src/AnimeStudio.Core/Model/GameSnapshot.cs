@@ -150,4 +150,9 @@ public sealed class GameSnapshot
     public RivalMarket? Market { get; set; }
 
     public bool ShouldSerializeMarket() => Market is not null;
+
+    /// <summary>已建的特殊房间（v0.27）。旧存档没有 = 没建。</summary>
+    public List<string> Rooms { get; set; } = new();
+
+    public bool ShouldSerializeRooms() => Rooms.Count > 0;
 }

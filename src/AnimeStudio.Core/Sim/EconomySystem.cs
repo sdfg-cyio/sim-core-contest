@@ -133,6 +133,11 @@ public static class EconomySystem
             }
         }
 
+        // v0.27：特殊房间维护费（计入房租一栏，工作室公摊）。
+        long upkeep = RoomSystem.WeeklyUpkeep(state);
+        rent += upkeep;
+        studioOverhead += upkeep;
+
         // 完结收益分期到账。
         foreach (AnimeWork work in state.Works)
         {
@@ -244,7 +249,8 @@ public static class EconomySystem
         {
             if (def.AllowedJobs.Count == 0 && balance.OutsourceCostPerEpisode.TryGetValue(def.Id, out int cost))
             {
-                outsource += EraSystem.Cost(state, cost); // v0.24：随年代涨
+                // v0.24：随年代涨；v0.27：录音棚省掉棚租（RoomSystem.OutsourceCostPermille）
+                outsource += EraSystem.Cost(state, cost) * RoomSystem.OutsourceCostPermille(state, def.Id) / 1000;
             }
         }
 

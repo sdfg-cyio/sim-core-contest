@@ -189,6 +189,12 @@ namespace AnimeStudio.Unity
                 "报表：点观众柱子显示这一话口碑为什么涨跌（v0.23.2）");
             _heatPickEpisodeId = 0;
 
+            // v0.27 特殊房间：工作室页建录音棚（花建造费，之后显示「已建」）。
+            Click("工作室");
+            long fundsBeforeRoom = _session.State.Funds;
+            Invoke(_root.Query<Button>().ToList().FirstOrDefault(b => b.name == "build-room-core:recording-studio"), "建录音棚");
+            Check(RoomSystem.Has(_session.State, "recording-studio") && _session.State.Funds < fundsBeforeRoom, "特殊房间：工作室页建录音棚，扣建造费");
+
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。
             Click("业界");
             Check(_page == Page.Industry && Find<Label>(l => l.text.EndsWith("（我们）")) != null

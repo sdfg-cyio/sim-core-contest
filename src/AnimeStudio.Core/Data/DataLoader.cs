@@ -141,6 +141,34 @@ public static partial class DataLoader
 
         ValidateRivals(data, errors);
 
+        // v0.27：特殊房间（可选）。
+        RoomsFile? roomsFile = LoadMerged<RoomsFile>(packs, "rooms", "rooms", required: false, QualifyIdOnly, errors);
+        if (roomsFile?.Rooms is not null)
+        {
+            data.Rooms.AddRange(roomsFile.Rooms);
+        }
+
+        var roomIds = new HashSet<string>();
+        for (int i = 0; i < data.Rooms.Count; i++)
+        {
+            RoomDef r = data.Rooms[i];
+            string where = $"[rooms[{i}]]({r.Id})";
+            CheckContentId(r.Id, where, "房间", roomIds, errors);
+            if (string.IsNullOrWhiteSpace(r.Name) || r.BuildCost < 0 || r.WeeklyUpkeep < 0 || r.SoundSkillBonus is < 0 or > 50)
+            {
+                errors.Add($"{where} 缺少 name，或 buildCost / weeklyUpkeep 为负，或 soundSkillBonus ∉ [0,50]。");
+            }
+
+            foreach (KeyValuePair<string, int> p in r.OutsourceCostPermille)
+            {
+                ProcessDef? process = data.Processes.Find(x => x.Id == p.Key);
+                if (process is null || process.AllowedJobs.Count != 0 || p.Value is < 0 or > 1000)
+                {
+                    errors.Add($"{where} outsourceCostPermille.{p.Key}：必须是纯外包工序，值 ∈ [0,1000]。");
+                }
+            }
+        }
+
         // v0.14：专业部门与工程包（可选）。
         DepartmentsFile? departmentsFile = LoadMerged<DepartmentsFile>(
             packs, "departments", "departments", required: false, QualifyIdOnly, errors);
@@ -292,6 +320,11 @@ public static partial class DataLoader
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
             }
         }
+    }
+
+    private sealed class RoomsFile
+    {
+        public List<RoomDef>? Rooms { get; set; }
     }
 
     /// <summary>对手工作室（v0.27）：性格、维度、题材、时段都要存在；数值在合理范围。</summary>
