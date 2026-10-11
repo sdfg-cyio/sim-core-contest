@@ -124,7 +124,8 @@ public static class EconomySystem
         for (int i = 0; i < state.Teams.Count; i++)
         {
             Team team = state.Teams[i];
-            long teamRent = (long)team.RoomCapacity * balance.RentPerSeat;
+            // v0.27 5.4：房租随年代成本涨（和工资同口径；整队一起乘，避免每座 1 万取整后永远不涨）。
+            long teamRent = EraSystem.Cost(state, (long)team.RoomCapacity * balance.RentPerSeat);
             rent += teamRent;
             if (!Allocate(state, team.Id, teamPayroll[i] + teamRent))
             {
