@@ -290,7 +290,15 @@ namespace AnimeStudio.Unity
                 int typeIndex = cards.FindIndex(t => t.Id == ep.EpisodeTypeId);
                 var picks = new List<int>(ep.CharacterIds);
                 EpisodeTypeDef chosen = cards[System.Math.Max(0, typeIndex)];
-                panel.Add(Dropdown("话型", cards.Select(t => t.Name).ToList(), typeIndex, k => { chosen = cards[k]; }));
+                Button? swap = null;
+                // 话型和主角色都没变时禁用换卡（Core 会拒绝「新卡与原卡相同」）；同卡换角色仍然可以。
+                void SyncSwap()
+                {
+                    int[] ids = picks.Where(c => c != 0).Take(chosen.RequiredCharacters).ToArray();
+                    swap?.SetEnabled(chosen.Id != ep.EpisodeTypeId || !ids.SequenceEqual(ep.CharacterIds));
+                }
+
+                panel.Add(Dropdown("话型", cards.Select(t => t.Name).ToList(), typeIndex, k => { chosen = cards[k]; SyncSwap(); }));
                 List<CastMember> cast = work.Cast;
                 List<string> castNames = cast.Select(m => s.GetCharacter(m.CharacterId)?.Name ?? "?").ToList();
                 for (int slot = 0; slot < 2; slot++)
@@ -303,17 +311,19 @@ namespace AnimeStudio.Unity
                     {
                         while (picks.Count <= at) picks.Add(0);
                         picks[at] = k == 0 ? 0 : cast[k - 1].CharacterId;
+                        SyncSwap();
                     }));
                 }
 
                 panel.Add(Label("角色回要 1 名主角色、关系回要 2 名，其他话型不需要。", "dim", "small"));
-                panel.Add(Button("换卡", () =>
+                panel.Add(swap = Button("换卡", () =>
                 {
                     int need = chosen.RequiredCharacters;
                     int[] ids = picks.Where(c => c != 0).Take(need).ToArray();
                     _session.Apply(new SwapEpisodeCardCommand { EpisodeId = ep.EpisodeId, EpisodeTypeId = chosen.Id, CharacterIds = ids });
                     Refresh();
                 }, "primary"));
+                SyncSwap();
             }
 
             if (ep.DeliveryStatus == DeliveryStatus.InProduction && ep.EpisodeNo > 0)
