@@ -84,6 +84,8 @@ internal static partial class Program
 
         public int Closures { get; set; }
 
+        public int Acquisitions { get; set; }
+
         public int SpinOffs { get; set; }
 
         public int Booms { get; set; }
@@ -135,6 +137,7 @@ internal static partial class Program
                 run.News.Add(item);
                 run.Openings += item.Text.Contains("成立") ? 1 : 0;
                 run.Closures += item.Text.Contains("解散") ? 1 : 0;
+                run.Acquisitions += item.Text.Contains("收购") ? 1 : 0;
                 run.SpinOffs += item.Text.Contains("出走") ? 1 : 0;
                 run.Booms += item.Text.Contains("流行起来") ? 1 : 0;
             }
@@ -191,7 +194,7 @@ internal static partial class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine($"新开 {run.Openings}、倒闭 {run.Closures}、出走 {run.SpinOffs}、题材爆火 {run.Booms}；作品 {run.Evaluations.Count} 部，评价均 {Avg(run.Evaluations)}（{Pct(run.Evaluations, e => e >= 60)} B 以上，{Pct(run.Evaluations, e => e < 30)} D 以下）");
+        Console.WriteLine($"新开 {run.Openings}、解散 {run.Closures}、被收购 {run.Acquisitions}、出走 {run.SpinOffs}、题材爆火 {run.Booms}；作品 {run.Evaluations.Count} 部，评价均 {Avg(run.Evaluations)}（{Pct(run.Evaluations, e => e >= 60)} B 以上，{Pct(run.Evaluations, e => e < 30)} D 以下）");
         List<RivalWork> done = run.Final.Works.Where(w => w.Finished).ToList();
         if (done.Count > 0)
         {
@@ -238,8 +241,18 @@ internal static partial class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine($"全程（每局均）：新开 {runs.Average(r => r.Openings):F1}、倒闭 {runs.Average(r => r.Closures):F1}、出走 {runs.Average(r => r.SpinOffs):F1}、题材爆火 {runs.Average(r => r.Booms):F1}");
-        Console.WriteLine($"  倒闭 0 的局 {runs.Count(r => r.Closures == 0)}/{seeds}；新开 0 的局 {runs.Count(r => r.Openings == 0)}/{seeds}");
+        // 谁死的：编好的 / 新开的，活了几年。
+        var dead = runs.SelectMany(r => r.Final.Studios.Where(s => s.Closed)).ToList();
+        if (dead.Count > 0)
+        {
+            int Age(RivalStudio s) => start + s.ClosedWeek / GameClock.WeeksPerYear - s.FoundedYear;
+            Console.WriteLine($"关门的工作室（{dead.Count}）：编好的 {dead.Count(s => s.DefId.Length > 0)}、新开的 {dead.Count(s => s.DefId.Length == 0)}；" +
+                $"活了 ≤3 年 {dead.Count(s => Age(s) <= 3)}、4～10 年 {dead.Count(s => Age(s) is > 3 and <= 10)}、> 10 年 {dead.Count(s => Age(s) > 10)}；" +
+                $"关门时人数均 {dead.Average(s => s.Staff):F0}");
+        }
+
+        Console.WriteLine($"全程（每局均）：新开 {runs.Average(r => r.Openings):F1}、解散 {runs.Average(r => r.Closures):F1}、被收购 {runs.Average(r => r.Acquisitions):F1}、出走 {runs.Average(r => r.SpinOffs):F1}、题材爆火 {runs.Average(r => r.Booms):F1}");
+        Console.WriteLine($"  解散 0 的局 {runs.Count(r => r.Closures == 0)}/{seeds}；新开 0 的局 {runs.Count(r => r.Openings == 0)}/{seeds}");
         var evals = runs.SelectMany(r => r.Evaluations).ToList();
         Console.WriteLine($"  作品评价均 {Avg(evals)}：B 以上 {Pct(evals, e => e >= 60)}、C 段 {Pct(evals, e => e is >= 40 and < 60)}、D 以下 {Pct(evals, e => e < 30)}");
         Console.WriteLine($"  市值第一换过人的局 {runs.Count(r => r.LeaderByYear.Distinct().Count() > 1)}/{seeds}，平均换 {runs.Average(r => r.LeaderByYear.Zip(r.LeaderByYear.Skip(1)).Count(p => p.First != p.Second)):F1} 次");

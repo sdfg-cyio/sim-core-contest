@@ -88,7 +88,19 @@ public static class RivalSystem
         {
             if (!studio.Closed)
             {
-                Spend(studio, WeeklySalary(state, studio));
+                long salary = WeeklySalary(state, studio);
+                Spend(studio, salary);
+
+                // 接外包：没在做自家作品的产能位，人去给别家画原画 / 中割，收入 ≈ 工资 × subcontractPermille‰。
+                // 薄利、不涨名气不涨能力，但能活——现实里小工作室大多靠这个。
+                int capacity = WorkCapacity(state, studio);
+                int idle = Math.Max(0, capacity - InProduction(state, studio));
+                if (idle > 0)
+                {
+                    long income = salary * idle / capacity * b.SubcontractPermille / 1000;
+                    studio.Funds += income;
+                    studio.SeasonIncome += income;
+                }
             }
         }
 
@@ -373,8 +385,22 @@ public static class RivalSystem
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
         long weekly = WeeklySalary(state, studio);
+        // 钱要够：储备 + 这部的预算（按 12 话估）。不然小社一立项就把自己压进负债。
+        long budget = EraSystem.Cost(state, (long)b.BudgetPerEpisode * 12 * Personality(state, studio).BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
         return InProduction(state, studio) < WorkCapacity(state, studio)
-            && studio.Funds >= weekly * Personality(state, studio).ReserveWeeks;
+            && studio.Funds >= weekly * Personality(state, studio).ReserveWeeks + budget;
+    }
+
+    /// <summary>
+    /// 每部作品的班底规模‰：有效人数 ÷ 产能位 ÷ staffPerWork（封顶 1000，最低 crewMinPermille）。
+    /// 人少的工作室一部作品的预算也小（更多是外包 / 小规模制作），不然 8 人的社和 140 人的社一部作品花一样的钱。
+    /// </summary>
+    public static int CrewPermille(GameState state, RivalStudio studio)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int effective = studio.Staff * Personality(state, studio).CapacityPermille / 1000;
+        int crew = effective * 1000 / Math.Max(1, WorkCapacity(state, studio)) / Math.Max(1, b.StaffPerWork);
+        return Math.Max(b.CrewMinPermille, Math.Min(1000, crew));
     }
 
     private static void Greenlight(GameState state, RivalStudio studio, Rng rng, int airWeek, bool paid)
@@ -414,7 +440,7 @@ public static class RivalSystem
             work.Title = Title(state, work.ElementIds, rng);
         }
 
-        work.Cost = EraSystem.Cost(state, (long)b.BudgetPerEpisode * work.Episodes * work.BudgetPermille / 1000);
+        work.Cost = EraSystem.Cost(state, (long)b.BudgetPerEpisode * work.Episodes * work.BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
         if (paid)
         {
             Spend(studio, work.Cost);
@@ -558,9 +584,20 @@ public static class RivalSystem
                 studio.Funds -= payout;
             }
 
-            if (studio.DebtSeasons >= b.BankruptSeasons && studio.Funds < -weekly * b.DebtWeeks)
+            // 新社保护期：成立头 graceYears 年有人投钱撑着，负债照记但不倒。
+            bool grace = EraSystem.Year(state) - studio.FoundedYear < b.GraceYears;
+            if (!grace && studio.DebtSeasons >= b.BankruptSeasons && studio.Funds < -weekly * b.DebtWeeks)
             {
-                Close(state, studio);
+                RivalStudio? buyer = rng.ChancePermille(b.AcquirePermille) ? Buyer(state, studio) : null;
+                if (buyer is not null)
+                {
+                    Acquire(state, buyer, studio);
+                }
+                else
+                {
+                    Close(state, studio);
+                }
+
                 continue;
             }
 
@@ -756,6 +793,57 @@ public static class RivalSystem
         parent.Staff -= Math.Max(0, moved);
         Bump(state, parent, dim, -2);
         News(state, $"{parent.Name}的{TalentSystem.DimensionName(dim)}骨干出走，成立「{child.Name}」");
+    }
+
+    /// <summary>
+    /// 收购方：在营业、资金够还清对方债务后还剩 周薪 × acquireReserveWeeks、合并后人数不超上限的工作室里市值最高的（同值按 ID）。
+    /// </summary>
+    private static RivalStudio? Buyer(GameState state, RivalStudio target)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        RivalStudio? best = null;
+        foreach (RivalStudio s in state.Market!.Studios)
+        {
+            if (s.Closed || s == target || s.Staff + target.Staff > b.StaffMax
+                || s.Funds + target.Funds < WeeklySalary(state, s) * b.AcquireReserveWeeks)
+            {
+                continue;
+            }
+
+            if (best is null || s.MarketValue > best.MarketValue)
+            {
+                best = s;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>收购：人员并入（能力按人数加权）、债务和资金并入、作品库与在制作品归买方；被收购的工作室关门。</summary>
+    private static void Acquire(GameState state, RivalStudio buyer, RivalStudio target)
+    {
+        foreach (string dim in Dims)
+        {
+            buyer.Skills[dim] = (Skill(buyer, dim) * buyer.Staff + Skill(target, dim) * target.Staff) / Math.Max(1, buyer.Staff + target.Staff);
+        }
+
+        buyer.Staff += target.Staff;
+        buyer.Funds += target.Funds;
+        buyer.WorksDone += target.WorksDone;
+        buyer.Hits += target.Hits;
+        foreach (RivalWork w in state.Market!.Works)
+        {
+            if (w.StudioId == target.Id)
+            {
+                w.StudioId = buyer.Id;
+            }
+        }
+
+        target.Closed = true;
+        target.ClosedWeek = state.WeekIndex;
+        target.AcquiredBy = buyer.Id;
+        target.MarketValue = 0;
+        News(state, $"「{target.Name}」被{buyer.Name}收购");
     }
 
     private static void Close(GameState state, RivalStudio studio)

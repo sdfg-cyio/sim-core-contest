@@ -82,6 +82,10 @@ public sealed class RivalStudio
     public bool Closed { get; set; }
 
     public int ClosedWeek { get; set; }
+
+    /// <summary>被哪家收购（0 = 没被收购：还在营业或解散了）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int AcquiredBy { get; set; }
 }
 
 public sealed class RivalWork

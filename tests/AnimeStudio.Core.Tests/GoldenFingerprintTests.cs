@@ -54,7 +54,8 @@ public class GoldenFingerprintTests
     //       不做原创配乐 → 只有版本号变 → 只有 snapshot 变更；rng、curves 不变。
     // v0.27（对手工作室模拟）：SchemaVersion 25 → 26、快照多了业界 Market（本地 Rng 派生，不消耗三路随机流；玩家数值不读它）
     //       → 只有 snapshot 变更；rng、curves 不变；batch / career 输出逐字节不变。
-    private const string ExpectedSnapshot = "0e4e34770c14ee052519b496169f732bea373f5a47970a4887d1c6e909eda555";
+    // v0.27 第 5 批 5.1（对手别死太快：保护期、收购、接外包、预算按班底）：只有快照里的业界变 → 只有 snapshot 变更；rng、curves 不变。
+    private const string ExpectedSnapshot = "d511b9e142dbc08053bf9a0ebad8f1002c6bfca91a7becbbc1ecfc69d18070f7";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -90,6 +90,12 @@ public sealed class RivalBalanceDef
     /// <summary>每话制作预算（万，人工以外的外包 / 摄影 / 宣发），× 性格投入倍率。</summary>
     public int BudgetPerEpisode { get; set; } = 120;
 
+    /// <summary>空闲产能接外包：收入 = 空闲那部分人的工资 × N‰（薄利）。</summary>
+    public int SubcontractPermille { get; set; } = 1050;
+
+    /// <summary>班底规模下限‰：人再少，一部作品的预算也至少是标准的这么多。</summary>
+    public int CrewMinPermille { get; set; } = 400;
+
     /// <summary>投入每高 100‰，强度 +N。</summary>
     public int BudgetStrengthPer100 { get; set; } = 2;
 
@@ -194,7 +200,15 @@ public sealed class RivalBalanceDef
 
     public int StaffMax { get; set; } = 160;
 
-    /// <summary>资金连续 N 季为负且低于 −周薪 × debtWeeks 周 → 倒闭。</summary>
+    /// <summary>新社保护期：成立不满 N 年不会倒闭。</summary>
+    public int GraceYears { get; set; } = 2;
+
+    /// <summary>该倒闭时先找买家的概率‰；买家还清债务后要剩 周薪 × N 周。</summary>
+    public int AcquirePermille { get; set; } = 600;
+
+    public int AcquireReserveWeeks { get; set; } = 30;
+
+    /// <summary>资金连续 N 季为负且低于 −周薪 × debtWeeks 周 → 倒闭（或被收购）。</summary>
     public int BankruptSeasons { get; set; } = 4;
 
     public int DebtWeeks { get; set; } = 20;
