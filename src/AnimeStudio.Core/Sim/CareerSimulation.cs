@@ -108,6 +108,13 @@ public sealed class CareerWork
     /// <summary>这一部从立项到完结（含等单的周）的资金变化 + 未到账完结收益变化。</summary>
     public long Profit { get; set; }
 
+    /// <summary>这部作品记账的成本 / 收入（含待回款）——拆账用：利润是收入不够还是成本太高。</summary>
+    public long WorkCost { get; set; }
+
+    public long WorkRevenue { get; set; }
+
+    public int AirYear { get; set; }
+
     public int KpiMet { get; set; }
 
     public int KpiFailed { get; set; }
@@ -670,6 +677,9 @@ public static class CareerSimulation
             Premium = c is not null && c.MinTierRank > 1,
             Evaluation = work.Evaluation,
             Profit = state.Funds + BatchSimulation.UnpaidCompletion(state) - before,
+            WorkCost = work.Cost,
+            WorkRevenue = work.Revenue + (work.CompletionRevenueTotal - work.CompletionRevenuePaid),
+            AirYear = work.AirStartWeekIndex > 0 ? GameClock.GetDate(work.AirStartWeekIndex, state.StartYear).Year : 0,
             ClauseNet = c?.ClauseNet ?? 0,
             WaitWeeks = waited,
             Standing = state.ContractStanding,

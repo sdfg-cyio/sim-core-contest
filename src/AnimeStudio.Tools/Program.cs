@@ -827,6 +827,25 @@ internal static partial class Program
                 string.Concat(works.Where(w => w.Commissioned).GroupBy(w => w.Grade).OrderBy(g => g.Key).Select(g => $" 档{g.Key} {Cell(g),-20}")));
         }
 
+        // 拆账（v0.27）：每部作品记账的收入 / 成本 / 利润率，自制与各档委托分开，看是收入高还是成本低。
+        Console.WriteLine();
+        Console.WriteLine("拆账（每部均：收入 / 成本 / 作品毛利率；制作费 = 委托方付的）：");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerWork> works = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).ToList();
+            string Split(IEnumerable<CareerWork> g)
+            {
+                var l = g.ToList();
+                if (l.Count == 0) return "—";
+                double rev = l.Average(w => w.WorkRevenue), cost = l.Average(w => w.WorkCost);
+                string fee = l[0].Commissioned ? $" 制作费{l.Average(w => w.Fee):F0}" : "";
+                return $"收{rev:F0}/本{cost:F0}/毛利{(rev - cost) * 100 / Math.Max(1, cost):F0}%{fee}";
+            }
+
+            Console.WriteLine($"  {strategy.Id,-15} 自制 {Split(works.Where(w => !w.Commissioned))}" +
+                string.Concat(works.Where(w => w.Commissioned).GroupBy(w => w.Grade).OrderBy(g => g.Key).Select(g => $"  档{g.Key} {Split(g)}")));
+        }
+
         if (detail)
         {
             // 长期曲线：第 n 部（所有种子平均），看哪一部开始变差、是市场还是团队的原因。
