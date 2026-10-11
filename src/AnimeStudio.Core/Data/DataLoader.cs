@@ -132,6 +132,15 @@ public static partial class DataLoader
 
         ValidateOutsourcers(data, errors);
 
+        // v0.27：对手工作室（可选；对象文件，mod 可以加工作室、改参数）。
+        RivalsDef? rivals = LoadMerged<RivalsDef>(packs, "rivals", null, required: false, null, errors);
+        if (rivals is not null)
+        {
+            data.Rivals = rivals;
+        }
+
+        ValidateRivals(data, errors);
+
         // v0.14：专业部门与工程包（可选）。
         DepartmentsFile? departmentsFile = LoadMerged<DepartmentsFile>(
             packs, "departments", "departments", required: false, QualifyIdOnly, errors);
@@ -281,6 +290,99 @@ public static partial class DataLoader
             if (def.WeeklyCapacity <= 0 || def.Quality is < 0 or > 100 || def.Stability is < 0 or > 1000 || def.PricePer100Points < 0)
             {
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
+            }
+        }
+    }
+
+    /// <summary>对手工作室（v0.27）：性格、维度、题材、时段都要存在；数值在合理范围。</summary>
+    private static void ValidateRivals(GameData data, List<string> errors)
+    {
+        RivalsDef rivals = data.Rivals;
+        if (rivals.Studios.Count == 0)
+        {
+            return;
+        }
+
+        string[] dims = { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound };
+        foreach (KeyValuePair<string, RivalPersonalityDef> p in rivals.Personalities)
+        {
+            RivalPersonalityDef def = p.Value;
+            if (def.TrendFollow is < 0 or > 1000 || def.CapacityPermille <= 0 || def.BudgetPermille <= 0
+                || def.LeadMin < 1 || def.LeadMax < def.LeadMin || def.ReserveWeeks < 0 || def.SequelPermille is < 0 or > 1000)
+            {
+                errors.Add($"[rivals] personalities.{p.Key}：trendFollow / sequelPermille ∈ [0,1000]，capacity / budget 为正，1 ≤ leadMin ≤ leadMax。");
+            }
+        }
+
+        RivalBalanceDef b = rivals.Balance;
+        if (b.YearlySalaryPerStaff <= 0 || b.StaffPerWork <= 0 || b.ReachCurve.Count < 2 || b.AftermarketCurve.Count < 2 || b.ProfitMultipleCurve.Count < 2
+            || b.SkillMin < 0 || b.SkillMax > 100 || b.SkillMin >= b.SkillMax || b.StaffMin <= 0 || b.StaffMax < b.StaffMin
+            || b.ActiveMin <= 0 || b.ActiveMax < b.ActiveMin || b.TrendMin < 0 || b.TrendMax > 1000 || b.TrendMin >= b.TrendMax
+            || b.SaturationPermille is < 0 or >= 1000 || b.SpawnSkillMin > b.SpawnSkillMax || b.SpawnStaffMin > b.SpawnStaffMax)
+        {
+            errors.Add("[rivals] balance：yearlySalaryPerStaff / staffPerWork 为正，reach / aftermarket / profitMultiple 曲线至少 2 点，能力 / 人数 / 在营业数 / 热度上下限有效，saturationPermille ∈ [0,1000)。");
+        }
+
+        if (rivals.Names.StudioPrefixes.Count == 0 || rivals.Names.StudioSuffixes.Count == 0 || rivals.Names.CommonWords.Count == 0 || rivals.Names.TitlePatterns.Count == 0)
+        {
+            errors.Add("[rivals] names：studioPrefixes / studioSuffixes / commonWords / titlePatterns 都不能为空。");
+        }
+
+        var seen = new HashSet<string>();
+        for (int i = 0; i < rivals.Studios.Count; i++)
+        {
+            RivalStudioDef s = rivals.Studios[i];
+            string where = $"[rivals.studios[{i}]]({s.Id})";
+            if (string.IsNullOrWhiteSpace(s.Id) || !seen.Add(s.Id) || string.IsNullOrWhiteSpace(s.Name))
+            {
+                errors.Add($"{where} id 为空或重复，或缺少 name。");
+            }
+
+            if (!rivals.Personalities.ContainsKey(s.Personality))
+            {
+                errors.Add($"{where} 性格不存在：{s.Personality}");
+            }
+
+            foreach (string dim in dims)
+            {
+                if (!s.Skills.TryGetValue(dim, out int v) || v is < 0 or > 100)
+                {
+                    errors.Add($"{where} skills.{dim} 缺失或不在 [0,100]。");
+                }
+            }
+
+            if (s.Staff <= 0 || s.Founded <= 0 || s.LongSeriesPermille is < 0 or > 1000)
+            {
+                errors.Add($"{where} staff / founded 必须为正，longSeriesPermille ∈ [0,1000]。");
+            }
+
+            foreach (string genre in s.Genres.Keys)
+            {
+                if (data.GetElement(genre) is null)
+                {
+                    errors.Add($"{where} genres 引用了不存在的题材：{genre}");
+                }
+            }
+
+            if (s.Slots.Count == 0)
+            {
+                errors.Add($"{where} slots 不能为空。");
+            }
+
+            foreach (string slot in s.Slots.Keys)
+            {
+                if (data.Balance.Audience.Slots.Find(x => x.Id == slot) is null)
+                {
+                    errors.Add($"{where} slots 引用了不存在的时段：{slot}");
+                }
+            }
+        }
+
+        foreach (string genre in rivals.Names.GenreWords.Keys)
+        {
+            if (data.GetElement(genre) is null)
+            {
+                errors.Add($"[rivals] names.genreWords 引用了不存在的题材：{genre}");
             }
         }
     }

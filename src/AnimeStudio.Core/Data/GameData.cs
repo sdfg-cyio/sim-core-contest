@@ -51,6 +51,9 @@ public sealed class GameData
     /// <summary>外包公司（v0.13）。outsourcers.json 缺失时为空。</summary>
     public List<OutsourcerDef> Outsourcers { get; } = new();
 
+    /// <summary>对手工作室（v0.27）。rivals.json 缺失时为空（不模拟业界）。</summary>
+    public RivalsDef Rivals { get; set; } = new();
+
     /// <summary>专业部门类型（v0.14）。departments.json 缺失时为空。</summary>
     public List<DepartmentDef> Departments { get; } = new();
 

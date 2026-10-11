@@ -56,6 +56,9 @@ internal static partial class Program
             case "playlog":
                 return RunPlayLog(args);
 
+            case "market":
+                return RunMarket(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -924,5 +927,6 @@ internal static partial class Program
         Console.WriteLine("  validate  数据校验器：validate [基础目录] [叠加目录…]");
         Console.WriteLine("  review    弹幕审阅页：review --data <目录> --base data --out <html> --works 8（浏览器打开审阅）");
         Console.WriteLine("  playlog   试玩日志汇总：playlog [文件] [--cmds] [--list]（不给文件 = Unity 最新一局）");
+        Console.WriteLine("  market    业界模拟：market [--years 30] [--seed N] | market --seeds 20（对手工作室跑 N 年，玩家不做事）");
     }
 }

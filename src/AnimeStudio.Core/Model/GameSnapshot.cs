@@ -145,4 +145,9 @@ public sealed class GameSnapshot
     public List<StarGain> StarLog { get; set; } = new();
 
     public bool ShouldSerializeStarLog() => StarLog.Count > 0;
+
+    /// <summary>业界（v0.27 对手工作室模拟）。旧存档没有，读档后第一次推进时按当时年份开局。</summary>
+    public RivalMarket? Market { get; set; }
+
+    public bool ShouldSerializeMarket() => Market is not null;
 }

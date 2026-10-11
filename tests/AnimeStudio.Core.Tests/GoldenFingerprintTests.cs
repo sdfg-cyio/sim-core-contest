@@ -52,7 +52,9 @@ public class GoldenFingerprintTests
     //       → 只有 snapshot 变更（此场景不接委托）；rng、curves 不变，schema 不升（新字段默认值不写）。
     // v0.27（删除制作进行 + 原声碟按比例）：SchemaVersion 24 → 25（迁移把旧档制作进行改成演出家）；此场景没有制作进行、
     //       不做原创配乐 → 只有版本号变 → 只有 snapshot 变更；rng、curves 不变。
-    private const string ExpectedSnapshot = "c65e46b9c35e563f909a45fb016f1aa18933002700405c1c5efc1d142711716f";
+    // v0.27（对手工作室模拟）：SchemaVersion 25 → 26、快照多了业界 Market（本地 Rng 派生，不消耗三路随机流；玩家数值不读它）
+    //       → 只有 snapshot 变更；rng、curves 不变；batch / career 输出逐字节不变。
+    private const string ExpectedSnapshot = "0e4e34770c14ee052519b496169f732bea373f5a47970a4887d1c6e909eda555";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

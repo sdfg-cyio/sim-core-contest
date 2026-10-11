@@ -1,0 +1,282 @@
+using System.Collections.Generic;
+
+namespace AnimeStudio.Core.Data;
+
+/// <summary>
+/// 对手工作室（v0.27，rivals.json）。只用于模拟业界：它们立项、出作品、赚赔、兴衰，
+/// 这一版不影响玩家的任何数值（同季竞争、题材热度接入玩家见 v0.27.1）。
+/// 文件是对象文件：studios（编好的工作室）、personalities（性格）、balance（模拟参数）、names（新开工作室 / 番名用的字）。
+/// </summary>
+public sealed class RivalsDef
+{
+    public List<RivalStudioDef> Studios { get; set; } = new();
+
+    /// <summary>性格 ID → 参数。工作室的 personality 必须在这里。</summary>
+    public Dictionary<string, RivalPersonalityDef> Personalities { get; set; } = new();
+
+    public RivalBalanceDef Balance { get; set; } = new();
+
+    public RivalNamesDef Names { get; set; } = new();
+
+    /// <summary>没有工作室就不模拟。</summary>
+    public bool Enabled => Studios.Count > 0 && Personalities.Count > 0;
+}
+
+/// <summary>一家编好的工作室。成立年份晚于开局年的，到那一年才开张。</summary>
+public sealed class RivalStudioDef
+{
+    public string Id { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    public int Founded { get; set; }
+
+    /// <summary>五维能力 0～100（与员工技能同一口径）：script / direction / animation / visual / sound。</summary>
+    public Dictionary<string, int> Skills { get; set; } = new();
+
+    /// <summary>开局人数（成立年份晚于开局年时就是开张时的人数）。</summary>
+    public int Staff { get; set; }
+
+    /// <summary>开局资金（万，按 2003 年物价；开局年更晚时随年代成本放大）。</summary>
+    public long Funds { get; set; }
+
+    public string Personality { get; set; } = string.Empty;
+
+    /// <summary>题材偏好：题材 ID → 权重（没列的题材取 balance.defaultGenreWeight）。</summary>
+    public Dictionary<string, int> Genres { get; set; } = new();
+
+    /// <summary>常用时段 ID → 权重。</summary>
+    public Dictionary<string, int> Slots { get; set; } = new();
+
+    /// <summary>做 24 话的概率‰（其余 12 话）。</summary>
+    public int LongSeriesPermille { get; set; }
+}
+
+/// <summary>性格：跟风 / 专精 / 稳健 / 激进……决定选题、产量、投入和抗风险。</summary>
+public sealed class RivalPersonalityDef
+{
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>选题时题材热度的影响‰（0 = 只看偏好，1000 = 偏好 × 热度）。</summary>
+    public int TrendFollow { get; set; }
+
+    /// <summary>产能倍率‰：同样人数能同时做几部。</summary>
+    public int CapacityPermille { get; set; } = 1000;
+
+    /// <summary>制作预算倍率‰（投入档）：高投入作品更强、更贵。</summary>
+    public int BudgetPermille { get; set; } = 1000;
+
+    /// <summary>前置周数范围（立项到开播）。</summary>
+    public int LeadMin { get; set; } = 24;
+
+    public int LeadMax { get; set; } = 36;
+
+    /// <summary>资金低于 周薪 × N 周时不开新企划（越小越敢赌）。</summary>
+    public int ReserveWeeks { get; set; } = 12;
+
+    /// <summary>续作概率‰：手上有评价 ≥ sequelMinEvaluation 的作品时，立项做它的续作。</summary>
+    public int SequelPermille { get; set; }
+}
+
+/// <summary>模拟参数。金额单位万，按 2003 年物价（运行时乘年代成本）。</summary>
+public sealed class RivalBalanceDef
+{
+    /// <summary>人均年薪（万，含外包到手的人工；每周发 ÷ 48）。</summary>
+    public int YearlySalaryPerStaff { get; set; } = 150;
+
+    /// <summary>每部作品要占用的人数（产能 = 人数 ÷ 它 × 性格倍率）。</summary>
+    public int StaffPerWork { get; set; } = 16;
+
+    /// <summary>每话制作预算（万，人工以外的外包 / 摄影 / 宣发），× 性格投入倍率。</summary>
+    public int BudgetPerEpisode { get; set; } = 120;
+
+    /// <summary>投入每高 100‰，强度 +N。</summary>
+    public int BudgetStrengthPer100 { get; set; } = 2;
+
+    /// <summary>每周有空余产能时立项的概率‰。</summary>
+    public int GreenlightPermille { get; set; } = 120;
+
+    /// <summary>强度波动 ±N（每部作品）。</summary>
+    public int StrengthNoise { get; set; } = 8;
+
+    /// <summary>评价 = evaluationBase + (强度 − 业界平均能力) × evaluationScale‰（相对评价：平均作品永远在 C 档）。</summary>
+    public int EvaluationBase { get; set; } = 45;
+
+    public int EvaluationScale { get; set; } = 1300;
+
+    /// <summary>主维度低于业界平均时，每部完结 +1 的概率‰（追赶）。</summary>
+    public int CatchUpPermille { get; set; } = 300;
+
+    /// <summary>作品主维度权重：每个维度基础 1，题材偏好话型的维度再加。</summary>
+    public int BaseDimensionWeight { get; set; } = 1;
+
+    /// <summary>评价 → 观众倍率‰（相对 referenceViewers，分段线性；评价 45 ≈ 1000）。</summary>
+    public List<CurvePoint> ReachCurve { get; set; } = new();
+
+    /// <summary>标准作品（评价 45、平均盘子、不拥挤）的首话观众（人）。</summary>
+    public int ReferenceViewers { get; set; } = 200_000;
+
+    /// <summary>平均盘子（人）：盘子系数 = √(本作盘子 ÷ 它)。</summary>
+    public int ReferencePool { get; set; } = 300_000;
+
+    /// <summary>每季开播超过 N 部后，每部观众 × √(N ÷ 部数)。</summary>
+    public int CrowdReference { get; set; } = 10;
+
+    /// <summary>同季同主题材每多一部（含自己以外的对手），观众 × (1000 − N)‰。</summary>
+    public int SaturationPermille { get; set; } = 120;
+
+    /// <summary>每万观众每话带来的收入（万）：授权 + 配信。</summary>
+    public int RevenuePerTenThousandPerEpisode { get; set; } = 12;
+
+    /// <summary>评价 → 完结后 BD / 商品收入倍率‰（相对播出收入）。</summary>
+    public List<CurvePoint> AftermarketCurve { get; set; } = new();
+
+    /// <summary>续作观众加成‰。</summary>
+    public int SequelViewerBonus { get; set; } = 200;
+
+    public int SequelMinEvaluation { get; set; } = 60;
+
+    /// <summary>评价 ≥ N 算爆款（进业界动态、计入工作室爆款数）。</summary>
+    public int HitEvaluation { get; set; } = 75;
+
+    /// <summary>名气滑动：新名气 = 旧 × (1000 − N) + 本部评价 × N（‰）。</summary>
+    public int ReputationWeight { get; set; } = 300;
+
+    /// <summary>每部完结：评价 ≥ 高 → 主维度 +1 的概率‰；≤ 低 → −1 的概率‰。</summary>
+    public int GrowthHighEvaluation { get; set; } = 60;
+
+    public int GrowthLowEvaluation { get; set; } = 35;
+
+    public int GrowthPermille { get; set; } = 600;
+
+    /// <summary>每季：随机一维 ±1（人员流动）的概率‰。</summary>
+    public int DriftPermille { get; set; } = 300;
+
+    /// <summary>每季每维按 anchorPermille‰ 向 skillAnchor 靠 1（业界整体水平不漂）。</summary>
+    public int SkillAnchor { get; set; } = 60;
+
+    public int AnchorPermille { get; set; } = 100;
+
+    /// <summary>高于 N 的维度每季按 (当前 − N) × eliteLossPermille‰ 掉 1（顶尖人才被挖 / 独立）。</summary>
+    public int EliteSkill { get; set; } = 75;
+
+    public int EliteLossPermille { get; set; } = 40;
+
+    /// <summary>资金超过 周薪 × N 周的部分，每季付出 surplusPayoutPermille‰（分红 / 置业）。</summary>
+    public int SurplusWeeks { get; set; } = 150;
+
+    public int SurplusPayoutPermille { get; set; } = 300;
+
+    /// <summary>能力上下限。</summary>
+    public int SkillMin { get; set; } = 30;
+
+    public int SkillMax { get; set; } = 92;
+
+    /// <summary>新人能力下限。</summary>
+    public int HireSkill { get; set; } = 50;
+
+    /// <summary>新人比本社平均低几点；名气每比 hireReputation 高 10 点少低 1。</summary>
+    public int HireGap { get; set; } = 6;
+
+    public int HireReputation { get; set; } = 40;
+
+    /// <summary>近一年赚钱、资金 ≥ 周薪 × N 周时扩招（每季 +staffGrowPermille‰ 人）。</summary>
+    public int GrowReserveWeeks { get; set; } = 40;
+
+    public int StaffGrowPermille { get; set; } = 60;
+
+    /// <summary>近一年亏钱且资金 &lt; 周薪 × N 周、或资金为负时，每季裁员 staffCutPermille‰（负债时主维度同时 −1：骨干跳槽）。</summary>
+    public int CutReserveWeeks { get; set; } = 20;
+
+    public int StaffCutPermille { get; set; } = 100;
+
+    public int StaffMin { get; set; } = 6;
+
+    public int StaffMax { get; set; } = 160;
+
+    /// <summary>资金连续 N 季为负且低于 −周薪 × debtWeeks 周 → 倒闭。</summary>
+    public int BankruptSeasons { get; set; } = 4;
+
+    public int DebtWeeks { get; set; } = 20;
+
+    /// <summary>在营业数量下限 / 上限：低于下限按年份新开工作室，到上限不再新开。</summary>
+    public int ActiveMin { get; set; } = 14;
+
+    public int ActiveMax { get; set; } = 28;
+
+    /// <summary>每季随机新开一家小工作室的概率‰（在营业不到上限时）。</summary>
+    public int SpawnPermille { get; set; } = 120;
+
+    /// <summary>新开小工作室：能力 = 业界平均 + spawnSkillMin～Max（偏移，可为负）、人数范围、资金（万）。</summary>
+    public int SpawnSkillMin { get; set; } = 42;
+
+    public int SpawnSkillMax { get; set; } = 62;
+
+    public int SpawnStaffMin { get; set; } = 8;
+
+    public int SpawnStaffMax { get; set; } = 18;
+
+    public long SpawnFunds { get; set; } = 1500;
+
+    /// <summary>某一维 ≥ N 的工作室，每季有 spinOffPermille‰ 骨干出走另开新社（带走一部分人和这一维的能力）。</summary>
+    public int SpinOffSkill { get; set; } = 80;
+
+    public int SpinOffPermille { get; set; } = 25;
+
+    /// <summary>题材热度：基线、每季回归‰、同季每多一部 −N、爆火概率‰ 与幅度、上下限。</summary>
+    public int TrendBase { get; set; } = 500;
+
+    public int TrendRevertPermille { get; set; } = 150;
+
+    public int TrendSaturationPerWork { get; set; } = 25;
+
+    public int TrendHitBonus { get; set; } = 40;
+
+    public int TrendBoomPermille { get; set; } = 40;
+
+    public int TrendBoom { get; set; } = 350;
+
+    public int TrendMin { get; set; } = 100;
+
+    public int TrendMax { get; set; } = 1000;
+
+    /// <summary>没列在偏好里的题材权重。</summary>
+    public int DefaultGenreWeight { get; set; } = 10;
+
+    /// <summary>市值 = 资金 + 人数 × staffValue + max(0, 近一年利润) × 倍数(名气)‰ ÷ 1000。</summary>
+    public int StaffValue { get; set; } = 60;
+
+    /// <summary>作品库：每部完结作品计入市值（万，按年代成本）。</summary>
+    public int CatalogValue { get; set; } = 300;
+
+    public List<CurvePoint> ProfitMultipleCurve { get; set; } = new();
+
+    /// <summary>分档：市值排名前 N 为大手，再 M 为中坚；其余成立 ≤ newcomerYears 年为新锐，否则小作坊。</summary>
+    public int MajorCount { get; set; } = 4;
+
+    public int MidCount { get; set; } = 8;
+
+    public int NewcomerYears { get; set; } = 6;
+
+    /// <summary>已完结作品保留多少年（更早的只留在工作室的统计里）。</summary>
+    public int KeepWorkYears { get; set; } = 4;
+
+    /// <summary>业界动态保留条数。</summary>
+    public int NewsKeep { get; set; } = 40;
+}
+
+/// <summary>起名用的字：工作室名前后缀、番名（题材词 + 通用词 + 句式）。</summary>
+public sealed class RivalNamesDef
+{
+    public List<string> StudioPrefixes { get; set; } = new();
+
+    public List<string> StudioSuffixes { get; set; } = new();
+
+    /// <summary>题材 ID → 番名词。</summary>
+    public Dictionary<string, List<string>> GenreWords { get; set; } = new();
+
+    public List<string> CommonWords { get; set; } = new();
+
+    /// <summary>句式：{g} 题材词，{c} 通用词。</summary>
+    public List<string> TitlePatterns { get; set; } = new();
+}

@@ -58,6 +58,7 @@ public static class NewGame
         StudioRatingSystem.SetStart(state, type.ToString().ToLowerInvariant());
         TalentSystem.Refresh(state); // v0.24：第 0 周人才市场就开放
         CommissionSystem.Refresh(state); // v0.27：第 0 周委托公告板也挂出第一季的单子
+        RivalSystem.EnsureInitialized(state); // v0.27：第 0 周业界就有对手工作室和在播作品
         return state;
     }
 

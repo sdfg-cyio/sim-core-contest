@@ -153,6 +153,9 @@ public sealed class GameState
     /// <summary>最近的评级进度（最多 studioRating.logSize 条，新的在后）。</summary>
     public List<StarGain> StarLog { get; } = new();
 
+    /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
+    public RivalMarket? Market { get; set; }
+
     /// <summary>按 Id 查 IP；不存在返回 null。</summary>
     public IpRecord? GetIp(int ipId)
     {
@@ -420,6 +423,7 @@ public sealed class GameState
             StarProgress = StarProgress,
             StarSinceWeek = StarSinceWeek,
             StarLog = StarLog,
+            Market = Market,
         };
     }
 
@@ -475,6 +479,7 @@ public sealed class GameState
         state.StarProgress = snapshot.StarProgress;
         state.StarSinceWeek = snapshot.StarSinceWeek;
         state.StarLog.AddRange(snapshot.StarLog);
+        state.Market = snapshot.Market;
         Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
         return state;
     }

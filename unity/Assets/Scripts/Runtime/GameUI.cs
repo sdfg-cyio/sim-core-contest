@@ -8,7 +8,7 @@ using static AnimeStudio.Unity.UiKit;
 
 namespace AnimeStudio.Unity
 {
-    public enum Page { Dashboard, Plan, Board, Team, Voice, Department, Cilicili, Report, Library, Promotion, Talent }
+    public enum Page { Dashboard, Plan, Board, Team, Voice, Department, Cilicili, Report, Library, Promotion, Talent, Industry }
 
     /// <summary>
     /// W9 原型界面：每次状态变化整页重建（数据量小，够快）。只读 Session.State，改状态一律走 Session.Apply / AdvanceWeek。
@@ -110,6 +110,7 @@ namespace AnimeStudio.Unity
             Page.Library => BuildLibrary(),
             Page.Promotion => BuildPromotion(),
             Page.Talent => BuildTalent(),
+            Page.Industry => BuildIndustry(),
             _ => BuildDashboard(),
         };
 
@@ -205,7 +206,7 @@ namespace AnimeStudio.Unity
         private static readonly (Page Page, string Name)[] NavItems =
         {
             (Page.Dashboard, "工作室"), (Page.Library, "作品库"), (Page.Plan, "企划"), (Page.Board, "生产看板"), (Page.Team, "团队"), (Page.Talent, "人才市场"),
-            (Page.Voice, "声优"), (Page.Promotion, "宣传"), (Page.Department, "专业部门"), (Page.Cilicili, "cilicili"), (Page.Report, "报表"),
+            (Page.Voice, "声优"), (Page.Promotion, "宣传"), (Page.Department, "专业部门"), (Page.Industry, "业界"), (Page.Cilicili, "cilicili"), (Page.Report, "报表"),
         };
 
         private VisualElement BuildNav()

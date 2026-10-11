@@ -63,6 +63,7 @@ public sealed class Simulation
         // v0.14：工程包放在最后结算（下周的流水线与交片就能看到效果）；没有订单时不做任何事、不抽随机数。
         DepartmentSystem.RunWeek(State);
         TalentSystem.RunContracts(State); // v0.24：外单推进与结算
+        RivalSystem.RunWeek(State); // v0.27：对手工作室模拟（本地 Rng，不消耗三路随机流；玩家数值不读它）
         State.LastWeekReport = report.Finish();
     }
 

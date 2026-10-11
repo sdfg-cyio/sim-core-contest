@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 25;
+    public const int CurrentVersion = 26;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -108,6 +108,9 @@ public static class SnapshotMigrations
                     break;
                 case 24:
                     MigrateV24ToV25(snapshot);
+                    break;
+                case 25:
+                    MigrateV25ToV26(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -612,6 +615,15 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 25;
+    }
+
+    /// <summary>
+    /// v25 → v26（v0.27）：只改版本号。新增业界（对手工作室模拟）Market，旧档为 null，
+    /// 读档后第一次推进时按当时年份开局（RivalSystem.EnsureInitialized）。
+    /// </summary>
+    private static void MigrateV25ToV26(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 26;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

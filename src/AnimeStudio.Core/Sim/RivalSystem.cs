@@ -1,0 +1,1140 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>
+/// 对手工作室模拟（v0.27，全程整数）。只模拟业界自己：玩家的任何数值都不读它（同季竞争、题材热度接入玩家见 v0.27.1）。
+/// 随机数：每周由世界种子 + 周号派生一个本地 Rng（同 CommissionSystem / TalentSystem），不消耗三路随机流，不存 Rng 状态。
+///
+/// 每周（Simulation 最后一步）：
+///   1. 发工资：人数 × salaryPerStaff × 年代成本。
+///   2. 开播：强度 = 按题材加权的五维能力 + 投入档 + 波动；评价 = 强度 − evaluationOffset；
+///      观众 = 人群盘子（DemographicSystem.EstimatePool，和玩家同口径）× reachCurve(评价) × 同季同主题材饱和 × 续作加成。
+///   3. 播出中每周一话收入 = 观众 × revenuePerTenThousandPerEpisode ÷ 10000；播完补 BD / 商品 = 播出收入 × aftermarketCurve(评价)。
+///      完结：名气滑动、主维度按评价成长 / 退步、爆款进动态。
+///   4. 立项：在制作品占用人数低于产能、资金高于周薪 × 性格储备周数时按概率立项；
+///      题材按 偏好 × 热度^跟风 抽，时段按偏好抽，前置 leadMin～leadMax 周，开播周对齐到季初。预算立项时付清。
+/// 每季（每 12 周）：记季利润；资金为负裁员掉能力、宽裕扩招；人员流动；连续负债倒闭；骨干出走另开新社；
+///   按年份新开工作室；题材热度回归、饱和、爆火；算市值（含玩家，同一公式，只读）。
+/// </summary>
+public static class RivalSystem
+{
+    public const int WeeksPerSeason = 12;
+
+    private static readonly string[] Dims =
+        { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound };
+
+    public static bool Enabled(GameState state) => state.Data.Rivals.Enabled;
+
+    public static int Season(int weekIndex) => Math.Max(0, weekIndex) / WeeksPerSeason;
+
+    /// <summary>没有业界状态时按当前年份开局（新游戏 / 旧存档第一次推进）。</summary>
+    public static void EnsureInitialized(GameState state)
+    {
+        if (state.Market is not null || !Enabled(state))
+        {
+            return;
+        }
+
+        RivalsDef rivals = state.Data.Rivals;
+        var market = new RivalMarket { LastSeason = Season(state.WeekIndex) };
+        state.Market = market;
+        foreach (ElementDef element in state.Data.Elements)
+        {
+            market.Trends[element.Id] = rivals.Balance.TrendBase;
+        }
+
+        int year = EraSystem.Year(state);
+        var rng = WeekRng(state, -1);
+        foreach (RivalStudioDef def in rivals.Studios)
+        {
+            if (def.Founded <= year)
+            {
+                Open(state, def, rng);
+            }
+        }
+
+        // 开局不是空的业界：每家按产能先排好接下来几季的作品（有的马上开播）。
+        foreach (RivalStudio studio in market.Studios)
+        {
+            int slots = Math.Max(1, WorkCapacity(state, studio) / 2); // 一半已经在做，其余按平常的立项节奏补上
+            for (int i = 0; i < slots; i++)
+            {
+                int airSeason = Season(state.WeekIndex) + rng.Next(0, 4);
+                Greenlight(state, studio, rng, airSeason * WeeksPerSeason, paid: false);
+            }
+        }
+
+        SettleValues(state);
+    }
+
+    public static void RunWeek(GameState state)
+    {
+        EnsureInitialized(state);
+        RivalMarket? market = state.Market;
+        if (market is null)
+        {
+            return;
+        }
+
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        Rng rng = WeekRng(state, state.WeekIndex);
+        foreach (RivalStudio studio in market.Studios)
+        {
+            if (!studio.Closed)
+            {
+                Spend(studio, WeeklySalary(state, studio));
+            }
+        }
+
+        foreach (RivalWork work in market.Works)
+        {
+            RivalStudio? studio = Find(market, work.StudioId);
+            if (studio is null || work.Finished)
+            {
+                continue;
+            }
+
+            if (!work.Aired && state.WeekIndex >= work.AirStartWeek)
+            {
+                Premiere(state, studio, work, rng);
+            }
+
+            if (work.Aired && state.WeekIndex < work.AirEndWeek)
+            {
+                // 收入也随年代成本放大（否则 30 年后工资涨、收入不涨，全行业慢慢饿死；玩家那边的同一问题见 v0.27.1）。
+                Earn(studio, work, EraSystem.Cost(state, work.Viewers * b.RevenuePerTenThousandPerEpisode / 10_000));
+            }
+            else if (work.Aired && state.WeekIndex >= work.AirEndWeek)
+            {
+                Finish(state, studio, work, rng);
+            }
+        }
+
+        foreach (RivalStudio studio in market.Studios.ToArray())
+        {
+            if (!studio.Closed && rng.ChancePermille(b.GreenlightPermille) && CanGreenlight(state, studio))
+            {
+                int lead = rng.Next(Personality(state, studio).LeadMin, Personality(state, studio).LeadMax + 1);
+                int airSeason = Season(state.WeekIndex + lead) + 1;
+                Greenlight(state, studio, rng, airSeason * WeeksPerSeason, paid: true);
+            }
+        }
+
+        int season = Season(state.WeekIndex);
+        if (season > market.LastSeason)
+        {
+            market.LastSeason = season;
+            SettleSeason(state, rng);
+        }
+    }
+
+    // ---- 作品 ----
+
+    private static void Premiere(GameState state, RivalStudio studio, RivalWork work, Rng rng)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        work.Aired = true;
+        work.Strength = Strength(state, studio, work.ElementIds) + (work.BudgetPermille - 1000) / 100 * b.BudgetStrengthPer100
+            + rng.Next(-b.StrengthNoise, b.StrengthNoise + 1);
+        // 评价是相对的（和玩家的「分数 ÷ 市场基准」同一思路）：比业界平均强多少。整体能力怎么漂，平均作品都在 C 档。
+        work.Evaluation = Math.Max(5, Math.Min(98,
+            b.EvaluationBase + (work.Strength - IndustrySkill(state)) * b.EvaluationScale / 1000));
+        work.Viewers = Viewers(state, work);
+    }
+
+    /// <summary>
+    /// 业界平均能力：在营业工作室的平均能力（不按人数加权——按人数加权会被几家大手拉高，普通工作室永远在 D 档、慢慢饿死）。
+    /// </summary>
+    public static int IndustrySkill(GameState state)
+    {
+        long sum = 0;
+        int n = 0;
+        foreach (RivalStudio s in state.Market!.Studios)
+        {
+            if (!s.Closed)
+            {
+                sum += AverageSkill(s);
+                n++;
+            }
+        }
+
+        return n == 0 ? 60 : (int)(sum / n);
+    }
+
+    /// <summary>
+    /// 对手作品的首话观众 = referenceViewers × reachCurve(评价)‰ × 盘子系数 × 同季拥挤 × 同季同题材饱和 × 续作加成。
+    ///   盘子系数 = √(人群盘子 ÷ referencePool)（和玩家同一套 DemographicSystem.EstimatePool；开平方压缩题材 / 时段差距，0.3～3 倍）；
+    ///   同季拥挤 = √(crowdReference ÷ 本季开播部数)，最多 1（新番越多，每部分到的人越少——业界总的注意力有限）。
+    /// </summary>
+    public static long Viewers(GameState state, RivalWork work)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        long viewers = (long)b.ReferenceViewers * Capacity.Interpolate(b.ReachCurve, work.Evaluation) / 1000;
+        long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, EraSystem.Year(state));
+        int poolFactor = pool <= 0 ? 1000 : Math.Max(300, Math.Min(3000, ISqrt(pool * 1_000_000 / Math.Max(1, b.ReferencePool))));
+        viewers = viewers * poolFactor / 1000;
+
+        int season = Season(work.AirStartWeek);
+        int sameSeason = 0;
+        int sameGenre = 0;
+        foreach (RivalWork other in state.Market!.Works)
+        {
+            if (Season(other.AirStartWeek) != season)
+            {
+                continue;
+            }
+
+            sameSeason++;
+            if (other != work && other.ElementIds.Count > 0 && work.ElementIds.Count > 0 && other.ElementIds[0] == work.ElementIds[0])
+            {
+                sameGenre++;
+            }
+        }
+
+        if (sameSeason > b.CrowdReference)
+        {
+            viewers = viewers * ISqrt((long)b.CrowdReference * 1_000_000 / sameSeason) / 1000;
+        }
+
+        for (int i = 0; i < sameGenre; i++)
+        {
+            viewers = viewers * (1000 - b.SaturationPermille) / 1000;
+        }
+
+        if (work.SequelOf > 0)
+        {
+            viewers = viewers * (1000 + b.SequelViewerBonus) / 1000;
+        }
+
+        return Math.Max(1000, viewers);
+    }
+
+    /// <summary>整数平方根（向下取整；确定性，不用浮点）。</summary>
+    public static int ISqrt(long n)
+    {
+        if (n <= 0)
+        {
+            return 0;
+        }
+
+        // 整数牛顿迭代（全程不碰浮点，跨运行时逐位一致）。
+        long x = n;
+        long y = (x + 1) / 2;
+        while (y < x)
+        {
+            x = y;
+            y = (x + n / x) / 2;
+        }
+
+        return (int)Math.Min(int.MaxValue, x);
+    }
+
+    private static void Finish(GameState state, RivalStudio studio, RivalWork work, Rng rng)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        work.Finished = true;
+        Earn(studio, work, work.Revenue * Capacity.Interpolate(b.AftermarketCurve, work.Evaluation) / 1000);
+        studio.Reputation = (studio.Reputation * (1000 - b.ReputationWeight) + work.Evaluation * b.ReputationWeight) / 1000;
+        studio.WorksDone++;
+        studio.BestEvaluation = Math.Max(studio.BestEvaluation, work.Evaluation);
+        string main = MainDimension(state, work.ElementIds);
+        // 越高越难涨：概率 × (上限 − 当前) ÷ (上限 − 50)。
+        int room = Math.Max(0, b.SkillMax - Skill(studio, main));
+        int growChance = b.GrowthPermille * Math.Min(room, b.SkillMax - 50) / Math.Max(1, b.SkillMax - 50);
+        if (work.Evaluation >= b.GrowthHighEvaluation && rng.ChancePermille(growChance))
+        {
+            Bump(state, studio, main, 1);
+        }
+        else if (work.Evaluation <= b.GrowthLowEvaluation && rng.ChancePermille(b.GrowthPermille))
+        {
+            Bump(state, studio, main, -1);
+        }
+        else if (Skill(studio, main) < IndustrySkill(state) && rng.ChancePermille(b.CatchUpPermille))
+        {
+            Bump(state, studio, main, 1); // 低于业界平均：边做边学、挖到有经验的人，慢慢追上来
+        }
+
+        if (work.Evaluation >= b.HitEvaluation)
+        {
+            studio.Hits++;
+            News(state, $"{studio.Name}《{work.Title}》大热（{EventText.Grade(work.Evaluation)}，{ScoreText.Viewers(work.Viewers)}）");
+        }
+
+        if (work.ElementIds.Count > 0 && work.Evaluation >= b.SequelMinEvaluation
+            && state.Market!.Trends.TryGetValue(work.ElementIds[0], out int trend))
+        {
+            state.Market.Trends[work.ElementIds[0]] = Math.Min(b.TrendMax, trend + b.TrendHitBonus);
+        }
+    }
+
+    /// <summary>作品强度 = 五维能力按题材权重加权（题材偏好话型的维度权重更高）。</summary>
+    public static int Strength(GameState state, RivalStudio studio, IReadOnlyList<string> elementIds)
+    {
+        Dictionary<string, int> weights = DimensionWeights(state, elementIds);
+        long sum = 0;
+        long total = 0;
+        foreach (string dim in Dims)
+        {
+            int w = weights[dim];
+            sum += (long)Skill(studio, dim) * w;
+            total += w;
+        }
+
+        return total == 0 ? 0 : (int)(sum / total);
+    }
+
+    /// <summary>题材的维度权重：每维基础 baseDimensionWeight，题材偏好话型的 dimensionWeights 加上去。</summary>
+    public static Dictionary<string, int> DimensionWeights(GameState state, IReadOnlyList<string> elementIds)
+    {
+        var weights = new Dictionary<string, int>();
+        foreach (string dim in Dims)
+        {
+            weights[dim] = state.Data.Rivals.Balance.BaseDimensionWeight;
+        }
+
+        foreach (string id in elementIds)
+        {
+            ElementDef? element = state.Data.GetElement(id);
+            if (element is null)
+            {
+                continue;
+            }
+
+            foreach (string typeId in element.FavoredEpisodeTypes)
+            {
+                EpisodeTypeDef? type = state.Data.GetEpisodeType(typeId);
+                if (type is null)
+                {
+                    continue;
+                }
+
+                foreach (string dim in Dims)
+                {
+                    if (type.DimensionWeights.TryGetValue(dim, out int w))
+                    {
+                        weights[dim] += w;
+                    }
+                }
+            }
+        }
+
+        return weights;
+    }
+
+    private static string MainDimension(GameState state, IReadOnlyList<string> elementIds)
+    {
+        Dictionary<string, int> weights = DimensionWeights(state, elementIds);
+        string best = Dims[0];
+        foreach (string dim in Dims)
+        {
+            if (weights[dim] > weights[best])
+            {
+                best = dim;
+            }
+        }
+
+        return best;
+    }
+
+    // ---- 立项 ----
+
+    /// <summary>
+    /// 同时能做几部：有效人数（人数 × 性格产能）÷ staffPerWork，向上取整——还有闲人就能再开一部（人少就外包多一点），
+    /// 不然 13～23 人的工作室和 12 人一样只能做一部，扩招只是多发工资，中型工作室长不起来。
+    /// </summary>
+    public static int WorkCapacity(GameState state, RivalStudio studio)
+    {
+        int effective = studio.Staff * Personality(state, studio).CapacityPermille / 1000;
+        int per = state.Data.Rivals.Balance.StaffPerWork;
+        return Math.Max(1, (effective + per - 1) / per);
+    }
+
+    public static int InProduction(GameState state, RivalStudio studio)
+    {
+        int n = 0;
+        foreach (RivalWork w in state.Market!.Works)
+        {
+            if (w.StudioId == studio.Id && !w.Aired)
+            {
+                n++;
+            }
+        }
+
+        return n;
+    }
+
+    private static bool CanGreenlight(GameState state, RivalStudio studio)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        long weekly = WeeklySalary(state, studio);
+        return InProduction(state, studio) < WorkCapacity(state, studio)
+            && studio.Funds >= weekly * Personality(state, studio).ReserveWeeks;
+    }
+
+    private static void Greenlight(GameState state, RivalStudio studio, Rng rng, int airWeek, bool paid)
+    {
+        RivalMarket market = state.Market!;
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        RivalPersonalityDef personality = Personality(state, studio);
+        var work = new RivalWork
+        {
+            Id = market.NextWorkId++,
+            StudioId = studio.Id,
+            GreenlitWeek = state.WeekIndex,
+            AirStartWeek = Math.Max(state.WeekIndex, airWeek),
+            BudgetPermille = personality.BudgetPermille,
+            Episodes = rng.ChancePermille(studio.LongSeriesPermille) ? 24 : 12,
+        };
+
+        RivalWork? prequel = personality.SequelPermille > 0 && rng.ChancePermille(personality.SequelPermille) ? SequelCandidate(state, studio) : null;
+        if (prequel is not null)
+        {
+            work.SequelOf = prequel.Id;
+            work.SeasonNo = prequel.SeasonNo + 1;
+            work.ElementIds.AddRange(prequel.ElementIds);
+            work.SlotId = prequel.SlotId;
+            work.Title = $"{BaseTitle(prequel.Title)} 第{Numeral(work.SeasonNo)}季";
+        }
+        else
+        {
+            string main = PickGenre(state, studio, rng, null);
+            work.ElementIds.Add(main);
+            if (state.Data.Elements.Count > 1 && rng.ChancePermille(600))
+            {
+                work.ElementIds.Add(PickGenre(state, studio, rng, main));
+            }
+
+            work.SlotId = PickWeighted(studio.Slots, rng) ?? "late-night";
+            work.Title = Title(state, work.ElementIds, rng);
+        }
+
+        work.Cost = EraSystem.Cost(state, (long)b.BudgetPerEpisode * work.Episodes * work.BudgetPermille / 1000);
+        if (paid)
+        {
+            Spend(studio, work.Cost);
+        }
+
+        market.Works.Add(work);
+    }
+
+    /// <summary>续作候选：本社已完结、评价 ≥ sequelMinEvaluation、还没有续作的作品里评价最高的。</summary>
+    private static RivalWork? SequelCandidate(GameState state, RivalStudio studio)
+    {
+        RivalWork? best = null;
+        foreach (RivalWork w in state.Market!.Works)
+        {
+            if (w.StudioId == studio.Id && w.Finished && w.Evaluation >= state.Data.Rivals.Balance.SequelMinEvaluation
+                && !state.Market.Works.Exists(x => x.SequelOf == w.Id) && (best is null || w.Evaluation > best.Evaluation))
+            {
+                best = w;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>题材：偏好 × 热度^跟风（跟风 1000 = 偏好 × 热度 ÷ 基线；0 = 只看偏好）。</summary>
+    private static string PickGenre(GameState state, RivalStudio studio, Rng rng, string? except)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int follow = Personality(state, studio).TrendFollow;
+        long total = 0;
+        var weights = new List<(string Id, long W)>();
+        foreach (ElementDef element in state.Data.Elements)
+        {
+            if (element.Id == except)
+            {
+                continue;
+            }
+
+            long w = studio.Genres.TryGetValue(element.Id, out int g) ? g : b.DefaultGenreWeight;
+            int trend = state.Market!.Trends.TryGetValue(element.Id, out int t) ? t : b.TrendBase;
+            // 跟风部分：权重 × (1000 + (热度 / 基线 − 1) × follow)‰
+            long factor = 1000 + (long)(trend - b.TrendBase) * 1000 / Math.Max(1, b.TrendBase) * follow / 1000;
+            w = Math.Max(1, w * Math.Max(50, factor) / 1000);
+            weights.Add((element.Id, w));
+            total += w;
+        }
+
+        long roll = rng.Next(0, (int)Math.Min(int.MaxValue, Math.Max(1, total)));
+        foreach ((string id, long w) in weights)
+        {
+            if (roll < w)
+            {
+                return id;
+            }
+
+            roll -= w;
+        }
+
+        return weights.Count > 0 ? weights[^1].Id : state.Data.Elements[0].Id;
+    }
+
+    // ---- 季度结算 ----
+
+    private static void SettleSeason(GameState state, Rng rng)
+    {
+        RivalMarket market = state.Market!;
+        RivalsDef rivals = state.Data.Rivals;
+        RivalBalanceDef b = rivals.Balance;
+        foreach (RivalStudio studio in market.Studios.ToArray())
+        {
+            if (studio.Closed)
+            {
+                continue;
+            }
+
+            studio.SeasonProfits.Add(studio.SeasonIncome);
+            studio.SeasonIncome = 0;
+            if (studio.SeasonProfits.Count > 4)
+            {
+                studio.SeasonProfits.RemoveAt(0);
+            }
+
+            long weekly = WeeklySalary(state, studio);
+            long annual = 0;
+            foreach (long p in studio.SeasonProfits)
+            {
+                annual += p;
+            }
+
+            if (studio.Funds < 0)
+            {
+                studio.DebtSeasons++;
+                Cut(state, studio);
+                Bump(state, studio, BestDimension(studio), -1); // 负债：骨干先走
+            }
+            else
+            {
+                studio.DebtSeasons = 0;
+                if (annual < 0 && studio.Funds < weekly * b.CutReserveWeeks)
+                {
+                    Cut(state, studio); // 亏钱、储备见底：先裁员止血
+                }
+                else if (annual > 0 && studio.Funds >= weekly * b.GrowReserveWeeks && studio.Staff < b.StaffMax)
+                {
+                    int hire = Math.Max(1, studio.Staff * b.StaffGrowPermille / 1000);
+                    Hire(state, studio, Math.Min(hire, b.StaffMax - studio.Staff)); // 赚钱、有储备：扩招
+                }
+            }
+
+            if (rng.ChancePermille(b.DriftPermille))
+            {
+                Bump(state, studio, Dims[rng.Next(0, Dims.Length)], rng.ChancePermille(500) ? 1 : -1);
+            }
+
+            // 业界整体水平稳定在 skillAnchor 附近（行业培训、人员流动）：每维按 anchorPermille‰ 向它靠 1。
+            // 否则新社、裁员、扩招稀释会让 30 年后全行业平均掉到 50，和玩家员工的技能口径对不上。
+            foreach (string dim in Dims)
+            {
+                int v = Skill(studio, dim);
+                if (v != b.SkillAnchor && rng.ChancePermille(b.AnchorPermille))
+                {
+                    Bump(state, studio, dim, v < b.SkillAnchor ? 1 : -1);
+                }
+            }
+
+            // 顶尖人才留不住：高于 eliteSkill 的维度每季按 (当前 − eliteSkill) × eliteLossPermille‰ 掉 1（被挖、独立、退休）。
+            foreach (string dim in Dims)
+            {
+                int over = Skill(studio, dim) - b.EliteSkill;
+                if (over > 0 && rng.ChancePermille(over * b.EliteLossPermille))
+                {
+                    Bump(state, studio, dim, -1);
+                }
+            }
+
+            // 钱多了分掉：资金超过 周薪 × surplusWeeks 的部分，每季付出 surplusPayoutPermille‰（分红 / 置业），不再滚雪球。
+            long surplus = studio.Funds - weekly * b.SurplusWeeks;
+            if (surplus > 0)
+            {
+                long payout = surplus * b.SurplusPayoutPermille / 1000;
+                studio.Funds -= payout;
+            }
+
+            if (studio.DebtSeasons >= b.BankruptSeasons && studio.Funds < -weekly * b.DebtWeeks)
+            {
+                Close(state, studio);
+                continue;
+            }
+
+            string best = BestDimension(studio);
+            if (Skill(studio, best) >= b.SpinOffSkill && studio.Staff >= b.StaffMin * 3 && Active(market) < b.ActiveMax
+                && rng.ChancePermille(b.SpinOffPermille))
+            {
+                SpinOff(state, studio, best, rng);
+            }
+        }
+
+        // 按年份开张；在营业太少时随机补小工作室。
+        int year = EraSystem.Year(state);
+        foreach (RivalStudioDef def in rivals.Studios)
+        {
+            if (def.Founded <= year && !market.Studios.Exists(s => s.DefId == def.Id))
+            {
+                News(state, $"新工作室「{Open(state, def, rng).Name}」成立");
+            }
+        }
+
+        int active = Active(market);
+        if (active < b.ActiveMin || (active < b.ActiveMax && rng.ChancePermille(b.SpawnPermille)))
+        {
+            RivalStudio spawned = Spawn(state, rng, null, null);
+            News(state, $"新工作室「{spawned.Name}」成立");
+        }
+
+        SettleTrends(state, rng);
+        market.PlayerFundsHistory.Add(state.Funds);
+        if (market.PlayerFundsHistory.Count > 5)
+        {
+            market.PlayerFundsHistory.RemoveAt(0);
+        }
+
+        int keepFrom = state.WeekIndex - b.KeepWorkYears * GameClock.WeeksPerYear;
+        market.Works.RemoveAll(w => w.Finished && w.AirEndWeek < keepFrom && !market.Works.Exists(x => x.SequelOf == w.Id && !x.Finished));
+        SettleValues(state);
+    }
+
+    /// <summary>题材热度：向基线回归；本季开播比平均多的题材降、少的升；偶尔一个题材爆火。</summary>
+    private static void SettleTrends(GameState state, Rng rng)
+    {
+        RivalMarket market = state.Market!;
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int season = Season(state.WeekIndex) - 1;
+        var counts = new Dictionary<string, int>();
+        int total = 0;
+        foreach (RivalWork w in market.Works)
+        {
+            if (w.Aired && Season(w.AirStartWeek) == season)
+            {
+                foreach (string id in w.ElementIds)
+                {
+                    counts[id] = (counts.TryGetValue(id, out int c) ? c : 0) + 1;
+                    total++;
+                }
+            }
+        }
+
+        int n = Math.Max(1, state.Data.Elements.Count);
+        foreach (ElementDef element in state.Data.Elements)
+        {
+            int trend = market.Trends.TryGetValue(element.Id, out int t) ? t : b.TrendBase;
+            trend += (b.TrendBase - trend) * b.TrendRevertPermille / 1000;
+            int count = counts.TryGetValue(element.Id, out int c) ? c : 0;
+            trend -= (count * n - total) * b.TrendSaturationPerWork / n; // 比平均多降、少升
+            market.Trends[element.Id] = Math.Max(b.TrendMin, Math.Min(b.TrendMax, trend));
+        }
+
+        // 热度是相对的：整体平移回基线（爆款加成只让这个题材比别的热，不让所有题材一起涨）。
+        long mean = 0;
+        foreach (ElementDef element in state.Data.Elements)
+        {
+            mean += market.Trends[element.Id];
+        }
+
+        int shift = b.TrendBase - (int)(mean / n);
+        foreach (ElementDef element in state.Data.Elements)
+        {
+            market.Trends[element.Id] = Math.Max(b.TrendMin, Math.Min(b.TrendMax, market.Trends[element.Id] + shift));
+        }
+
+        if (state.Data.Elements.Count > 0 && rng.ChancePermille(b.TrendBoomPermille))
+        {
+            ElementDef boom = state.Data.Elements[rng.Next(0, state.Data.Elements.Count)];
+            market.Trends[boom.Id] = Math.Min(b.TrendMax, market.Trends[boom.Id] + b.TrendBoom);
+            News(state, $"「{boom.Name}」题材突然流行起来");
+        }
+    }
+
+    // ---- 工作室开张 / 倒闭 / 出走 ----
+
+    private static RivalStudio Open(GameState state, RivalStudioDef def, Rng rng)
+    {
+        RivalMarket market = state.Market!;
+        var studio = new RivalStudio
+        {
+            Id = market.NextStudioId++,
+            DefId = def.Id,
+            Name = def.Name,
+            FoundedYear = def.Founded,
+            Personality = def.Personality,
+            Staff = def.Staff,
+            Funds = EraSystem.Cost(state, def.Funds),
+            LongSeriesPermille = def.LongSeriesPermille,
+        };
+        foreach (string dim in Dims)
+        {
+            studio.Skills[dim] = def.Skills.TryGetValue(dim, out int v) ? v : state.Data.Rivals.Balance.HireSkill;
+        }
+
+        CopySorted(def.Genres, studio.Genres, qualify: true);
+        CopySorted(def.Slots, studio.Slots, qualify: false);
+        studio.Reputation = InitialReputation(studio);
+        market.Studios.Add(studio);
+        return studio;
+    }
+
+    /// <summary>按键的序数顺序复制字典（不依赖字典遍历顺序，快照逐字节稳定）。</summary>
+    private static void CopySorted(Dictionary<string, int> from, Dictionary<string, int> to, bool qualify)
+    {
+        var keys = new List<string>(from.Keys); // 允许遍历：取出后立即排序
+        keys.Sort(StringComparer.Ordinal);
+        foreach (string key in keys)
+        {
+            to[qualify ? ContentIds.Qualify(key) : key] = from[key];
+        }
+    }
+
+    /// <summary>新开小工作室（按年份补位，或骨干出走：parent 不为空时继承一部分能力和偏好）。</summary>
+    private static RivalStudio Spawn(GameState state, Rng rng, RivalStudio? parent, string? strongDim)
+    {
+        RivalMarket market = state.Market!;
+        RivalsDef rivals = state.Data.Rivals;
+        RivalBalanceDef b = rivals.Balance;
+        var personalities = new List<string>(rivals.Personalities.Keys); // 允许遍历：取出后立即排序
+        personalities.Sort(StringComparer.Ordinal);
+        var studio = new RivalStudio
+        {
+            Id = market.NextStudioId++,
+            Name = StudioName(state, rng),
+            FoundedYear = EraSystem.Year(state),
+            Personality = parent?.Personality ?? personalities[rng.Next(0, personalities.Count)],
+            Staff = rng.Next(b.SpawnStaffMin, b.SpawnStaffMax + 1),
+            Funds = EraSystem.Cost(state, b.SpawnFunds),
+            LongSeriesPermille = parent?.LongSeriesPermille ?? rng.Next(0, 300),
+        };
+        // 新社多是有经验的人出来开的：能力在业界平均附近（spawnSkillMin～Max 是相对平均的偏移）。
+        int baseSkill = IndustrySkill(state) + rng.Next(b.SpawnSkillMin, b.SpawnSkillMax + 1);
+        foreach (string dim in Dims)
+        {
+            studio.Skills[dim] = baseSkill + rng.Next(-3, 4);
+        }
+
+        // 各有长短：一维擅长（+8～14）、一维短板（−6～10）。
+        string strong = Dims[rng.Next(0, Dims.Length)];
+        string weak = Dims[rng.Next(0, Dims.Length)];
+        studio.Skills[strong] += rng.Next(8, 15);
+        if (weak != strong)
+        {
+            studio.Skills[weak] -= rng.Next(6, 11);
+        }
+
+        foreach (string dim in Dims)
+        {
+            studio.Skills[dim] = Math.Max(b.SkillMin, Math.Min(b.SkillMax, studio.Skills[dim]));
+        }
+
+        if (parent is not null && strongDim is not null)
+        {
+            studio.Skills[strongDim] = Skill(parent, strongDim) - rng.Next(0, 4);
+            CopySorted(parent.Genres, studio.Genres, qualify: false);
+            CopySorted(parent.Slots, studio.Slots, qualify: false);
+        }
+        else
+        {
+            ElementDef favorite = state.Data.Elements[rng.Next(0, state.Data.Elements.Count)];
+            studio.Genres[favorite.Id] = 60;
+            List<BroadcastSlotDef> slots = state.Data.Balance.Audience.Slots;
+            studio.Slots[slots.Count > 0 ? slots[rng.Next(0, slots.Count)].Id : "late-night"] = 100;
+        }
+
+        studio.Reputation = InitialReputation(studio);
+        market.Studios.Add(studio);
+        return studio;
+    }
+
+    private static void SpinOff(GameState state, RivalStudio parent, string dim, Rng rng)
+    {
+        RivalStudio child = Spawn(state, rng, parent, dim);
+        int moved = Math.Min(parent.Staff - state.Data.Rivals.Balance.StaffMin, child.Staff);
+        parent.Staff -= Math.Max(0, moved);
+        Bump(state, parent, dim, -2);
+        News(state, $"{parent.Name}的{TalentSystem.DimensionName(dim)}骨干出走，成立「{child.Name}」");
+    }
+
+    private static void Close(GameState state, RivalStudio studio)
+    {
+        studio.Closed = true;
+        studio.ClosedWeek = state.WeekIndex;
+        studio.MarketValue = 0;
+        state.Market!.Works.RemoveAll(w => w.StudioId == studio.Id && !w.Aired);
+        News(state, $"「{studio.Name}」资金链断裂，宣布解散");
+    }
+
+    /// <summary>
+    /// 扩招：新人比本社平均低 hireGap，名气高于 hireReputation 每 10 点少低 1（名气高招得到好人），
+    /// 不低于 hireSkill；按人数加权并入现有能力（扩招总会稍微稀释一点）。
+    /// </summary>
+    private static void Hire(GameState state, RivalStudio studio, int count)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        if (count <= 0)
+        {
+            return;
+        }
+
+        foreach (string dim in Dims)
+        {
+            int v = Skill(studio, dim);
+            int newcomer = Math.Max(b.HireSkill, v - b.HireGap + (studio.Reputation - b.HireReputation) / 10);
+            studio.Skills[dim] = (v * studio.Staff + Math.Min(v, newcomer) * count) / (studio.Staff + count);
+        }
+
+        studio.Staff += count;
+    }
+
+    private static void Cut(GameState state, RivalStudio studio)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int cut = Math.Max(1, studio.Staff * b.StaffCutPermille / 1000);
+        studio.Staff = Math.Max(b.StaffMin, studio.Staff - cut);
+    }
+
+    // ---- 市值与分档 ----
+
+    /// <summary>季末算所有工作室（和玩家）的市值。</summary>
+    private static void SettleValues(GameState state)
+    {
+        foreach (RivalStudio studio in state.Market!.Studios)
+        {
+            if (studio.Closed)
+            {
+                continue;
+            }
+
+            long annual = 0;
+            foreach (long p in studio.SeasonProfits)
+            {
+                annual += p;
+            }
+
+            if (studio.SeasonProfits.Count > 0 && studio.SeasonProfits.Count < 4)
+            {
+                annual = annual * 4 / studio.SeasonProfits.Count;
+            }
+
+            studio.MarketValue = Value(state, studio.Funds, studio.Staff, annual, studio.Reputation, studio.WorksDone);
+            studio.ValueHistory.Add(studio.MarketValue);
+            if (studio.ValueHistory.Count > 48)
+            {
+                studio.ValueHistory.RemoveAt(0);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 市值 = max(0, 资金) + 人数 × staffValue + 作品库（完结部数 × catalogValue）（都按年代成本）
+    ///       + max(0, 近一年利润) × 倍数(名气)‰。
+    /// </summary>
+    public static long Value(GameState state, long funds, int staff, long annualProfit, int reputation, int worksDone)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        long value = Math.Max(0, funds) + staff * EraSystem.Cost(state, b.StaffValue) + worksDone * EraSystem.Cost(state, b.CatalogValue)
+            + Math.Max(0, annualProfit) * Capacity.Interpolate(b.ProfitMultipleCurve, reputation) / 1000;
+        return Math.Max(0, value);
+    }
+
+    /// <summary>玩家工作室的市值（同一公式，只读）：名气取最近 3 部完结作品的平均评价（没有作品按 30）。</summary>
+    public static long PlayerValue(GameState state)
+    {
+        RivalMarket? market = state.Market;
+        long annual = 0;
+        if (market is not null && market.PlayerFundsHistory.Count >= 2)
+        {
+            int n = market.PlayerFundsHistory.Count - 1;
+            annual = (market.PlayerFundsHistory[^1] - market.PlayerFundsHistory[0]) * 4 / n;
+        }
+
+        int worksDone = 0;
+        foreach (AnimeWork w in state.Works)
+        {
+            worksDone += w.Evaluated ? 1 : 0;
+        }
+
+        return Value(state, state.Funds, state.Employees.Count, annual, PlayerReputation(state), worksDone);
+    }
+
+    public static int PlayerReputation(GameState state)
+    {
+        int sum = 0;
+        int n = 0;
+        for (int i = state.Works.Count - 1; i >= 0 && n < 3; i--)
+        {
+            if (state.Works[i].Evaluated)
+            {
+                sum += state.Works[i].Evaluation;
+                n++;
+            }
+        }
+
+        return n == 0 ? 30 : sum / n;
+    }
+
+    public const string TierMajor = "大手";
+    public const string TierMid = "中坚";
+    public const string TierNewcomer = "新锐";
+    public const string TierSmall = "小作坊";
+
+    /// <summary>一行排名：对手工作室或玩家（Studio 为 null）。</summary>
+    public readonly struct Ranked
+    {
+        public Ranked(RivalStudio? studio, string name, long value, int rank, string tier)
+        {
+            Studio = studio;
+            Name = name;
+            Value = value;
+            Rank = rank;
+            Tier = tier;
+        }
+
+        public RivalStudio? Studio { get; }
+
+        public string Name { get; }
+
+        public long Value { get; }
+
+        public int Rank { get; }
+
+        public string Tier { get; }
+
+        public bool IsPlayer => Studio is null;
+    }
+
+    /// <summary>业界排名（含玩家）：按市值降序，同值按 ID；前 majorCount 大手、再 midCount 中坚，其余按成立年数分新锐 / 小作坊。</summary>
+    public static List<Ranked> Ranking(GameState state, string playerName)
+    {
+        var rows = new List<(RivalStudio? Studio, string Name, long Value, int FoundedYear, int Order)>();
+        if (state.Market is not null)
+        {
+            foreach (RivalStudio s in state.Market.Studios)
+            {
+                if (!s.Closed)
+                {
+                    rows.Add((s, s.Name, s.MarketValue, s.FoundedYear, s.Id));
+                }
+            }
+        }
+
+        rows.Add((null, playerName, PlayerValue(state), state.StartYear, 0));
+        rows.Sort((x, y) => x.Value != y.Value ? y.Value.CompareTo(x.Value) : x.Order.CompareTo(y.Order));
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int year = EraSystem.Year(state);
+        var result = new List<Ranked>();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            string tier = i < b.MajorCount ? TierMajor
+                : i < b.MajorCount + b.MidCount ? TierMid
+                : year - rows[i].FoundedYear <= b.NewcomerYears ? TierNewcomer : TierSmall;
+            result.Add(new Ranked(rows[i].Studio, rows[i].Name, rows[i].Value, i + 1, tier));
+        }
+
+        return result;
+    }
+
+    /// <summary>擅长：最高的一维（显示用）。</summary>
+    public static string BestDimension(RivalStudio studio)
+    {
+        string best = Dims[0];
+        foreach (string dim in Dims)
+        {
+            if (Skill(studio, dim) > Skill(studio, best))
+            {
+                best = dim;
+            }
+        }
+
+        return best;
+    }
+
+    public static int AverageSkill(RivalStudio studio)
+    {
+        int sum = 0;
+        foreach (string dim in Dims)
+        {
+            sum += Skill(studio, dim);
+        }
+
+        return sum / Dims.Length;
+    }
+
+    /// <summary>本季在播的对手作品（开播季 = 当前季、已开播未完结或本周起播）。</summary>
+    public static List<RivalWork> AiringThisSeason(GameState state)
+    {
+        var list = new List<RivalWork>();
+        if (state.Market is null)
+        {
+            return list;
+        }
+
+        int season = Season(state.WeekIndex);
+        foreach (RivalWork w in state.Market.Works)
+        {
+            if (w.Aired && !w.Finished && Season(w.AirStartWeek) == season)
+            {
+                list.Add(w);
+            }
+        }
+
+        return list;
+    }
+
+    public static RivalStudio? Find(RivalMarket market, int studioId) => market.Studios.Find(s => s.Id == studioId);
+
+    public static int Active(RivalMarket market)
+    {
+        int n = 0;
+        foreach (RivalStudio s in market.Studios)
+        {
+            n += s.Closed ? 0 : 1;
+        }
+
+        return n;
+    }
+
+    // ---- 小工具 ----
+
+    private static Rng WeekRng(GameState state, int week) =>
+        new(state.WorldSeed ^ ((ulong)(uint)(week + 7) * 0xC2B2AE3D27D4EB4FUL), 9401);
+
+    /// <summary>每周工资 = 人数 × 年薪（年代成本）÷ 48。</summary>
+    public static long WeeklySalary(GameState state, RivalStudio studio) =>
+        studio.Staff * EraSystem.Cost(state, state.Data.Rivals.Balance.YearlySalaryPerStaff) / GameClock.WeeksPerYear;
+
+    private static RivalPersonalityDef Personality(GameState state, RivalStudio studio) =>
+        state.Data.Rivals.Personalities.TryGetValue(studio.Personality, out RivalPersonalityDef? p) ? p : new RivalPersonalityDef();
+
+    private static int Skill(RivalStudio studio, string dim) => studio.Skills.TryGetValue(dim, out int v) ? v : 0;
+
+    private static void Bump(GameState state, RivalStudio studio, string dim, int delta)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        studio.Skills[dim] = Math.Max(b.SkillMin, Math.Min(b.SkillMax, Skill(studio, dim) + delta));
+    }
+
+    private static int InitialReputation(RivalStudio studio) => Math.Max(10, Math.Min(90, AverageSkill(studio) - 15));
+
+    private static void Spend(RivalStudio studio, long amount)
+    {
+        studio.Funds -= amount;
+        studio.SeasonIncome -= amount;
+    }
+
+    private static void Earn(RivalStudio studio, RivalWork work, long amount)
+    {
+        studio.Funds += amount;
+        studio.SeasonIncome += amount;
+        work.Revenue += amount;
+    }
+
+    private static void News(GameState state, string text)
+    {
+        RivalMarket market = state.Market!;
+        market.News.Add(new RivalNews { WeekIndex = state.WeekIndex, Text = text });
+        int keep = state.Data.Rivals.Balance.NewsKeep;
+        if (market.News.Count > keep)
+        {
+            market.News.RemoveRange(0, market.News.Count - keep);
+        }
+    }
+
+    private static string? PickWeighted(Dictionary<string, int> weights, Rng rng)
+    {
+        var keys = new List<string>(weights.Keys); // 允许遍历：取出后立即排序
+        keys.Sort(StringComparer.Ordinal);
+        int total = 0;
+        foreach (string k in keys)
+        {
+            total += Math.Max(0, weights[k]);
+        }
+
+        if (total <= 0)
+        {
+            return null;
+        }
+
+        int roll = rng.Next(0, total);
+        foreach (string k in keys)
+        {
+            int w = Math.Max(0, weights[k]);
+            if (roll < w)
+            {
+                return k;
+            }
+
+            roll -= w;
+        }
+
+        return keys[^1];
+    }
+
+    private static string Title(GameState state, List<string> elementIds, Rng rng)
+    {
+        RivalNamesDef names = state.Data.Rivals.Names;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            string g = GenreWord(names, elementIds, rng);
+            string c = names.CommonWords[rng.Next(0, names.CommonWords.Count)];
+            string title = names.TitlePatterns[rng.Next(0, names.TitlePatterns.Count)].Replace("{g}", g).Replace("{c}", c);
+            if (!state.Market!.Works.Exists(w => w.Title == title))
+            {
+                return title;
+            }
+        }
+
+        return $"{GenreWord(names, elementIds, rng)}{names.CommonWords[rng.Next(0, names.CommonWords.Count)]}{state.Market!.NextWorkId}";
+    }
+
+    private static string GenreWord(RivalNamesDef names, List<string> elementIds, Rng rng)
+    {
+        foreach (string id in elementIds)
+        {
+            string key = id.IndexOf(':') >= 0 ? id.Substring(id.IndexOf(':') + 1) : id;
+            if ((names.GenreWords.TryGetValue(id, out List<string>? words) || names.GenreWords.TryGetValue(key, out words)) && words.Count > 0)
+            {
+                return words[rng.Next(0, words.Count)];
+            }
+        }
+
+        return names.CommonWords[rng.Next(0, names.CommonWords.Count)];
+    }
+
+    private static string StudioName(GameState state, Rng rng)
+    {
+        RivalNamesDef names = state.Data.Rivals.Names;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            string name = names.StudioPrefixes[rng.Next(0, names.StudioPrefixes.Count)] + names.StudioSuffixes[rng.Next(0, names.StudioSuffixes.Count)];
+            if (!state.Market!.Studios.Exists(s => s.Name == name))
+            {
+                return name;
+            }
+        }
+
+        return names.StudioPrefixes[rng.Next(0, names.StudioPrefixes.Count)] + names.StudioSuffixes[rng.Next(0, names.StudioSuffixes.Count)] + state.Market!.NextStudioId;
+    }
+
+    private static string BaseTitle(string title)
+    {
+        int i = title.IndexOf(" 第", StringComparison.Ordinal);
+        return i > 0 ? title.Substring(0, i) : title;
+    }
+
+    private static string Numeral(int n) => n switch
+    {
+        2 => "二",
+        3 => "三",
+        4 => "四",
+        5 => "五",
+        6 => "六",
+        7 => "七",
+        8 => "八",
+        9 => "九",
+        _ => n.ToString(),
+    };
+}

@@ -189,6 +189,11 @@ namespace AnimeStudio.Unity
                 "报表：点观众柱子显示这一话口碑为什么涨跌（v0.23.2）");
             _heatPickEpisodeId = 0;
 
+            // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。
+            Click("业界");
+            Check(_page == Page.Industry && Find<Label>(l => l.text.EndsWith("（我们）")) != null
+                && Find<Label>(l => l.text.StartsWith("本季对手新番（")) != null, "业界：对手工作室排名（含我们）与本季新番");
+
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");
             Check(_page == Page.Library && _session.State.RightsOffers.Count > 0, "作品库：显示 IP 与版权市场");

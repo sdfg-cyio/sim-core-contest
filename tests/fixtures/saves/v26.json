@@ -1,0 +1,5975 @@
+{
+  "SchemaVersion": 26,
+  "WeekIndex": 20,
+  "StartYear": 2003,
+  "PipelineRng": {
+    "State": 3153848090172034025,
+    "Increment": 3
+  },
+  "EventRng": {
+    "State": 3607759055574080468,
+    "Increment": 5
+  },
+  "ContentRng": {
+    "State": 6263192750837681960,
+    "Increment": 7
+  },
+  "Teams": [
+    {
+      "Id": 1,
+      "Name": "一号团队",
+      "RoomCapacity": 20,
+      "LeaderId": 0
+    },
+    {
+      "Id": 2,
+      "Name": "作画部",
+      "RoomCapacity": 6,
+      "LeaderId": 0,
+      "DepartmentTypeId": "core:animation-dept",
+      "Reputation": 129
+    },
+    {
+      "Id": 3,
+      "Name": "画面部",
+      "RoomCapacity": 4,
+      "LeaderId": 0,
+      "DepartmentTypeId": "core:visual-dept",
+      "Reputation": 107
+    },
+    {
+      "Id": 4,
+      "Name": "音响部",
+      "RoomCapacity": 4,
+      "LeaderId": 0,
+      "DepartmentTypeId": "core:sound-dept",
+      "Reputation": 79
+    },
+    {
+      "Id": 5,
+      "Name": "宣传部",
+      "RoomCapacity": 4,
+      "LeaderId": 0,
+      "DepartmentTypeId": "core:promo-dept",
+      "Reputation": 160
+    },
+    {
+      "Id": 6,
+      "Name": "培养室",
+      "RoomCapacity": 4,
+      "LeaderId": 0,
+      "DepartmentTypeId": "core:training-room",
+      "Course": "animation"
+    }
+  ],
+  "Employees": [
+    {
+      "Id": 1,
+      "TeamId": 1,
+      "Name": "宫森",
+      "JobId": "screenwriter",
+      "Skills": {
+        "Script": 62,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 9,
+      "Potential": {
+        "Script": 65,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 540,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 61
+    },
+    {
+      "Id": 2,
+      "TeamId": 1,
+      "Name": "铃木",
+      "JobId": "director",
+      "Skills": {
+        "Script": 0,
+        "Direction": 62,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 11,
+      "Potential": {
+        "Script": 45,
+        "Direction": 65,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 432,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 61
+    },
+    {
+      "Id": 3,
+      "TeamId": 1,
+      "Name": "小林",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 1440,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 4,
+      "TeamId": 1,
+      "Name": "佐佐木",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 1440,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 5,
+      "TeamId": 1,
+      "Name": "田中",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 1440,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 6,
+      "TeamId": 1,
+      "Name": "山本",
+      "JobId": "inbetweener",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 600,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 5,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 576,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 7,
+      "TeamId": 1,
+      "Name": "中村",
+      "JobId": "inbetweener",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 5,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 1440,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 8,
+      "TeamId": 1,
+      "Name": "井上",
+      "JobId": "finisher",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 60,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 6,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 65,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 1440,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 200,
+      "TeamId": 2,
+      "Name": "大塚",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 468,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 201,
+      "TeamId": 2,
+      "Name": "金田",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 202,
+      "TeamId": 2,
+      "Name": "井上俊",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 60,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 65,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 203,
+      "TeamId": 3,
+      "Name": "小林七",
+      "JobId": "artist",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 60,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 7,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 65,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 540,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 204,
+      "TeamId": 3,
+      "Name": "荒牧",
+      "JobId": "cg-artist",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 60,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 65,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 540,
+        "Sound": 0
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 205,
+      "TeamId": 4,
+      "Name": "鹤冈",
+      "JobId": "sound-engineer",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 60
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 65,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 720
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 206,
+      "TeamId": 4,
+      "Name": "菅野",
+      "JobId": "sound-engineer",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 60
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 8,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 65,
+        "Promotion": 45
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 720
+      },
+      "SalarySkill": 60,
+      "ReportedSkill": 60
+    },
+    {
+      "Id": 300,
+      "TeamId": 2,
+      "Name": "明星原画",
+      "JobId": "key-animator",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 88,
+        "Visual": 0,
+        "Sound": 0
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 16,
+      "Traits": [
+        "star"
+      ],
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 93,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 45
+      },
+      "Famous": true,
+      "CareerStartYear": 1998,
+      "SalarySkill": 88,
+      "ReportedSkill": 88
+    },
+    {
+      "Id": 400,
+      "TeamId": 5,
+      "Name": "宣传·森",
+      "JobId": "promoter",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0,
+        "Promotion": 55
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 5,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 60
+      },
+      "CareerStartYear": 1998,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0,
+        "Promotion": 360
+      },
+      "SalarySkill": 55,
+      "ReportedSkill": 55
+    },
+    {
+      "Id": 401,
+      "TeamId": 5,
+      "Name": "宣传·早川",
+      "JobId": "promoter",
+      "Skills": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 0,
+        "Sound": 0,
+        "Promotion": 55
+      },
+      "Speed": 1000,
+      "Stability": 500,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 5,
+      "Potential": {
+        "Script": 45,
+        "Direction": 45,
+        "Animation": 45,
+        "Visual": 45,
+        "Sound": 45,
+        "Promotion": 60
+      },
+      "CareerStartYear": 1998,
+      "SalarySkill": 55,
+      "ReportedSkill": 55
+    },
+    {
+      "Id": 402,
+      "TeamId": 1,
+      "Name": "長谷川 悠",
+      "JobId": "cg-artist",
+      "Skills": {
+        "Script": 26,
+        "Direction": 24,
+        "Animation": 24,
+        "Visual": 46,
+        "Sound": 25
+      },
+      "Speed": 1000,
+      "Stability": 351,
+      "Stamina": 1000,
+      "Fatigue": 0,
+      "Morale": 50,
+      "Loyalty": 500,
+      "IsOvertime": false,
+      "LeaveWeeks": 0,
+      "HighFatigueWeeks": 0,
+      "WeeklySalary": 6,
+      "Potential": {
+        "Script": 53,
+        "Direction": 39,
+        "Animation": 42,
+        "Visual": 65,
+        "Sound": 40,
+        "Promotion": 43
+      },
+      "CareerStartYear": 1999,
+      "Experience": {
+        "Script": 0,
+        "Direction": 0,
+        "Animation": 0,
+        "Visual": 12,
+        "Sound": 0
+      },
+      "SalarySkill": 44,
+      "ReportedSkill": 45
+    }
+  ],
+  "Works": [
+    {
+      "Id": 1,
+      "Title": "v26 存档",
+      "TeamId": 1,
+      "Episodes": [
+        {
+          "EpisodeId": 1,
+          "EpisodeNo": 1,
+          "AirSlot": 1,
+          "EpisodeTypeId": "core:intro",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 100,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 100
+                }
+              ],
+              "Quality": 53,
+              "Score": 740,
+              "PendingQualityBonus": 0,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 115,
+              "WorkloadDone": 100,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [
+                {
+                  "EmployeeId": 2,
+                  "Points": 100
+                }
+              ],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 869
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1820,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 529,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 22,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "BudgetTier": "premium",
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 2,
+          "EpisodeNo": 2,
+          "AirSlot": 2,
+          "EpisodeTypeId": "core:daily",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 85,
+              "Phase": 4,
+              "BlockReason": 0,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 85
+                }
+              ],
+              "Quality": 33,
+              "Score": 510,
+              "PendingQualityBonus": 0,
+              "IsCompleted": true,
+              "Completion": 1000
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 76,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 773,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 225,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 68,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 23,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "BudgetTier": "frugal",
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 3,
+          "EpisodeNo": 3,
+          "AirSlot": 3,
+          "EpisodeTypeId": "core:event",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 14,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [
+                {
+                  "EmployeeId": 1,
+                  "Points": 14
+                }
+              ],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 140
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 24,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 4,
+          "EpisodeNo": 4,
+          "AirSlot": 4,
+          "EpisodeTypeId": "core:character",
+          "CharacterIds": [
+            1
+          ],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 25,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": true,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 5,
+          "EpisodeNo": 5,
+          "AirSlot": 5,
+          "EpisodeTypeId": "core:daily",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 85,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1105,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 321,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 68,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 26,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 6,
+          "EpisodeNo": 6,
+          "AirSlot": 6,
+          "EpisodeTypeId": "core:relationship",
+          "CharacterIds": [
+            1,
+            2
+          ],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 27,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 7,
+          "EpisodeNo": 7,
+          "AirSlot": 7,
+          "EpisodeTypeId": "core:event",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 28,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 8,
+          "EpisodeNo": 8,
+          "AirSlot": 8,
+          "EpisodeTypeId": "core:turning",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 125,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 125,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1625,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 472,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 29,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 9,
+          "EpisodeNo": 9,
+          "AirSlot": 9,
+          "EpisodeTypeId": "core:swimsuit",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 30,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 10,
+          "EpisodeNo": 10,
+          "AirSlot": 10,
+          "EpisodeTypeId": "core:climax",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 150,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 195,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 3900,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 1133,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 120,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 31,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "BudgetTier": "theater",
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 11,
+          "EpisodeNo": 11,
+          "AirSlot": 11,
+          "EpisodeTypeId": "core:character",
+          "CharacterIds": [
+            2
+          ],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 32,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        },
+        {
+          "EpisodeId": 12,
+          "EpisodeNo": 12,
+          "AirSlot": 12,
+          "EpisodeTypeId": "core:finale",
+          "CharacterIds": [],
+          "CardSwaps": 0,
+          "PolishBonus": 0,
+          "EconomySettled": false,
+          "Processes": [
+            {
+              "ProcessId": "script",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 2,
+              "BlockReason": 1,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "storyboard",
+              "WorkloadTotal": 100,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "animation",
+              "WorkloadTotal": 1300,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 0,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "visual",
+              "WorkloadTotal": 378,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 8,
+              "IsCompleted": false,
+              "Completion": 0
+            },
+            {
+              "ProcessId": "dubbing",
+              "WorkloadTotal": 80,
+              "WorkloadDone": 0,
+              "Phase": 1,
+              "BlockReason": 0,
+              "Contributions": [],
+              "Quality": 0,
+              "Score": 0,
+              "PendingQualityBonus": 11,
+              "IsCompleted": false,
+              "Completion": 0
+            }
+          ],
+          "BroadcastWeekIndex": 33,
+          "DeliveryStatus": 0,
+          "ForcedDelivery": false,
+          "Unfinished": false,
+          "Quality": [],
+          "OverallQuality": 0,
+          "DimensionScores": [],
+          "Score": 0,
+          "CraftScore": 0,
+          "ScoreFactors": [],
+          "Viewers": 0,
+          "ViewerChange": 0,
+          "WomFactors": [],
+          "Breakdown": false,
+          "GodAnimation": false,
+          "QualitySettled": false,
+          "DeadlineWarningNotified": false,
+          "CompletedNotified": false
+        }
+      ],
+      "AirStartWeekIndex": 13,
+      "SpecialBroadcastWeeks": [
+        21
+      ],
+      "Evaluated": false,
+      "Evaluation": 0,
+      "Score": 0,
+      "Benchmark": 0,
+      "AggregateScore": 0,
+      "ScoreFactors": [],
+      "AnimationStability": 0,
+      "SoftRuleIds": [],
+      "Cast": [
+        {
+          "CharacterId": 1,
+          "Role": 0,
+          "VoiceActorId": "core:kanade-mio",
+          "ContractFee": 6
+        },
+        {
+          "CharacterId": 2,
+          "Role": 1,
+          "VoiceActorId": "core:minase-koharu",
+          "ContractFee": 6
+        },
+        {
+          "CharacterId": 3,
+          "Role": 2,
+          "VoiceActorId": "core:shirasagi-yuki",
+          "ContractFee": 8
+        },
+        {
+          "CharacterId": 4,
+          "Role": 2,
+          "VoiceActorId": "core:aoi-hinata",
+          "ContractFee": 6
+        }
+      ],
+      "Impressions": [],
+      "Expectations": [],
+      "ElementIds": [
+        "core:jk",
+        "core:dinosaur"
+      ],
+      "Outsourcing": [
+        {
+          "ProcessId": "animation",
+          "OutsourcerId": "core:overseas",
+          "SharePermille": 500
+        }
+      ],
+      "IpId": 1,
+      "SeasonNo": 1,
+      "Promotion": {
+        "TargetGroups": [
+          "otakuM"
+        ],
+        "ClaimRelation": "yuri",
+        "ClaimMood": "healing",
+        "FeaturedCharacterId": 1,
+        "Records": [
+          {
+            "Kind": "magazine",
+            "PackageId": "core:promo-magazine",
+            "Week": 1,
+            "Reach": {
+              "otakuM": 31,
+              "otakuF": 14
+            },
+            "Hype": 5,
+            "Buzz": 5,
+            "Power": 914
+          },
+          {
+            "Kind": "sns",
+            "PackageId": "core:promo-sns",
+            "Week": 3,
+            "Reach": {
+              "otakuM": 82,
+              "otakuF": 38,
+              "overseas": 48
+            },
+            "Hype": 0,
+            "Buzz": 139,
+            "ActiveUntil": 19,
+            "Amplify": 208,
+            "ChurnCut": 5,
+            "Power": 695
+          }
+        ],
+        "Awareness": {},
+        "Breakout": 0,
+        "Delays": 9,
+        "Judgement": ""
+      },
+      "SlotId": "web",
+      "Relation": "",
+      "Mood": "",
+      "Commission": {
+        "Id": 1,
+        "ClientId": "publisher-manga",
+        "ClientName": "批量委员会",
+        "Grade": 1,
+        "Title": "v26 存档",
+        "Episodes": 12,
+        "SlotId": "",
+        "ElementId": "",
+        "MinTierRank": 1,
+        "AirByWeek": 13,
+        "MinReputation": 0,
+        "Fee": 4644,
+        "TrackPermille": 900,
+        "ExpiresWeek": 1,
+        "Clauses": [
+          {
+            "TemplateId": "synthetic",
+            "Kind": "kpi",
+            "Timing": "premiere",
+            "Text": "work.premiereViewers ≥ 20",
+            "Conditions": [
+              {
+                "All": null,
+                "Any": null,
+                "Not": null,
+                "Type": "compare",
+                "Id": "",
+                "Role": "",
+                "Tag": "",
+                "Field": "work.premiereViewers",
+                "Op": ">=",
+                "Value": 20
+              }
+            ],
+            "Reward": 371,
+            "Penalty": 371
+          },
+          {
+            "TemplateId": "synthetic",
+            "Kind": "kpi",
+            "Timing": "evaluation",
+            "Text": "work.evaluation ≥ 50",
+            "Conditions": [
+              {
+                "All": null,
+                "Any": null,
+                "Not": null,
+                "Type": "compare",
+                "Id": "",
+                "Role": "",
+                "Tag": "",
+                "Field": "work.evaluation",
+                "Op": ">=",
+                "Value": 50
+              }
+            ],
+            "Reward": 464,
+            "Penalty": 464
+          }
+        ],
+        "Paid": 1393
+      },
+      "CommissionRevenue": 1393,
+      "Hype": 0,
+      "Viewers": 0,
+      "PremiereViewers": 0,
+      "PeakViewers": 0,
+      "CoreFans": 0,
+      "LicenseRevenue": 0,
+      "StreamingRevenue": 0,
+      "AftermarketRevenue": 0,
+      "Cost": 2178,
+      "Revenue": 1393,
+      "CompletionRevenueTotal": 0,
+      "CompletionRevenuePaid": 0,
+      "CompletionWeeksLeft": 0,
+      "SoundtrackPermille": 119
+    }
+  ],
+  "PendingDecisions": [
+    {
+      "Id": 1,
+      "WeekIndex": 20,
+      "WorkId": 1,
+      "EpisodeId": 1,
+      "Completion": 273
+    }
+  ],
+  "OvertimeProcessIds": [],
+  "PendingIncidents": [],
+  "IncidentLog": [],
+  "IncidentCooldowns": [],
+  "Funds": -139,
+  "DepartmentJobs": [
+    {
+      "Id": 1,
+      "PackageId": "core:art-settings",
+      "TeamId": 3,
+      "WorkId": 1,
+      "EpisodeIds": [],
+      "StaffIds": [
+        203,
+        204
+      ],
+      "StartWeek": 0,
+      "WeeksLeft": 0,
+      "Cost": 180,
+      "Power": 1075,
+      "Completed": true
+    },
+    {
+      "Id": 2,
+      "PackageId": "core:original-soundtrack",
+      "TeamId": 4,
+      "WorkId": 1,
+      "EpisodeIds": [],
+      "StaffIds": [
+        205,
+        206
+      ],
+      "StartWeek": 0,
+      "WeeksLeft": 0,
+      "Cost": 250,
+      "Power": 796,
+      "Completed": true
+    },
+    {
+      "Id": 3,
+      "PackageId": "core:polish",
+      "TeamId": 2,
+      "WorkId": 0,
+      "EpisodeIds": [],
+      "StaffIds": [
+        300,
+        200
+      ],
+      "StartWeek": 0,
+      "WeeksLeft": 0,
+      "Cost": 0,
+      "Power": 1296,
+      "Completed": true,
+      "ExternalPayout": 150,
+      "OfferId": 1
+    },
+    {
+      "Id": 4,
+      "PackageId": "core:promo-magazine",
+      "TeamId": 5,
+      "WorkId": 1,
+      "EpisodeIds": [],
+      "StaffIds": [
+        400
+      ],
+      "StartWeek": 0,
+      "WeeksLeft": 0,
+      "Cost": 20,
+      "Power": 914,
+      "Completed": true
+    },
+    {
+      "Id": 5,
+      "PackageId": "core:promo-sns",
+      "TeamId": 5,
+      "WorkId": 1,
+      "EpisodeIds": [],
+      "StaffIds": [
+        400
+      ],
+      "StartWeek": 2,
+      "WeeksLeft": 0,
+      "Cost": 80,
+      "Power": 695,
+      "Completed": true
+    }
+  ],
+  "DepartmentAssets": [
+    {
+      "TeamId": 3,
+      "PackageId": "core:art-settings",
+      "ElementId": "core:jk",
+      "Level": 1
+    },
+    {
+      "TeamId": 3,
+      "PackageId": "core:art-settings",
+      "ElementId": "core:dinosaur",
+      "Level": 1
+    },
+    {
+      "TeamId": 4,
+      "PackageId": "core:original-soundtrack",
+      "ElementId": "core:jk",
+      "Level": 1
+    },
+    {
+      "TeamId": 4,
+      "PackageId": "core:original-soundtrack",
+      "ElementId": "core:dinosaur",
+      "Level": 1
+    }
+  ],
+  "WorldSeed": 20260926,
+  "VoiceActors": [
+    {
+      "VoiceActorId": "core:kanade-mio",
+      "Fame": 30,
+      "Acting": 70,
+      "Relation": 0,
+      "Roles": 0,
+      "CooldownUntilWeek": 0,
+      "CounterFee": 0,
+      "CounterWeek": 0,
+      "CounterWorkId": 0,
+      "CounterCharacterId": 0
+    },
+    {
+      "VoiceActorId": "core:minase-koharu",
+      "Fame": 25,
+      "Acting": 62,
+      "Relation": 0,
+      "Roles": 0,
+      "CooldownUntilWeek": 0,
+      "CounterFee": 0,
+      "CounterWeek": 0,
+      "CounterWorkId": 0,
+      "CounterCharacterId": 0
+    },
+    {
+      "VoiceActorId": "core:shirasagi-yuki",
+      "Fame": 80,
+      "Acting": 55,
+      "Relation": 0,
+      "Roles": 0,
+      "CooldownUntilWeek": 0,
+      "CounterFee": 0,
+      "CounterWeek": 0,
+      "CounterWorkId": 0,
+      "CounterCharacterId": 0
+    },
+    {
+      "VoiceActorId": "core:aoi-hinata",
+      "Fame": 40,
+      "Acting": 48,
+      "Relation": 0,
+      "Roles": 0,
+      "CooldownUntilWeek": 0,
+      "CounterFee": 0,
+      "CounterWeek": 0,
+      "CounterWorkId": 0,
+      "CounterCharacterId": 0
+    }
+  ],
+  "ExternalOffers": [
+    {
+      "Id": 2,
+      "TeamId": 3,
+      "PackageId": "core:art-settings",
+      "Units": 1,
+      "Payout": 213,
+      "ExpiresWeek": 20,
+      "BusySeason": false
+    },
+    {
+      "Id": 3,
+      "TeamId": 2,
+      "PackageId": "core:sakuga-push",
+      "Units": 1,
+      "Payout": 178,
+      "ExpiresWeek": 21,
+      "BusySeason": false
+    }
+  ],
+  "Characters": [
+    {
+      "Id": 1,
+      "Name": "纪子",
+      "ArchetypeId": "core:airhead",
+      "Position": 2,
+      "Tags": [],
+      "Attention": 0,
+      "Affection": 0,
+      "FeaturedEpisodes": 0,
+      "IpId": 1
+    },
+    {
+      "Id": 2,
+      "Name": "黑羽学姐",
+      "ArchetypeId": "core:kuudere",
+      "Position": 2,
+      "Tags": [],
+      "Attention": 0,
+      "Affection": 0,
+      "FeaturedEpisodes": 0,
+      "IpId": 1
+    },
+    {
+      "Id": 3,
+      "Name": "小霸",
+      "ArchetypeId": "core:mascot",
+      "Position": 5,
+      "Tags": [],
+      "Attention": 0,
+      "Affection": 0,
+      "FeaturedEpisodes": 0,
+      "IpId": 1
+    },
+    {
+      "Id": 4,
+      "Name": "阿绫",
+      "ArchetypeId": "core:genki",
+      "Position": 4,
+      "Tags": [],
+      "Attention": 0,
+      "Affection": 0,
+      "FeaturedEpisodes": 0,
+      "IpId": 1
+    }
+  ],
+  "Relationships": [],
+  "Ips": [
+    {
+      "Id": 1,
+      "Name": "v26 存档",
+      "Source": 0,
+      "ElementIds": [
+        "core:jk",
+        "core:dinosaur"
+      ],
+      "Readers": 0,
+      "Fans": 0,
+      "ClientOwned": true
+    }
+  ],
+  "RightsOffers": [
+    {
+      "Id": 3,
+      "Name": "厨房的钢铁巨人",
+      "Source": 1,
+      "ElementIds": [
+        "core:cooking",
+        "core:mecha"
+      ],
+      "Readers": 26600,
+      "Price": 320,
+      "ExpiresWeek": 21,
+      "Characters": [
+        {
+          "Name": "早乙女 凛",
+          "ArchetypeId": "core:genki",
+          "Position": 2,
+          "Role": 0
+        },
+        {
+          "Name": "山田 千夏",
+          "ArchetypeId": "core:rival",
+          "Position": 1,
+          "Role": 1
+        },
+        {
+          "Name": "早乙女 响",
+          "ArchetypeId": "core:senpai",
+          "Position": 5,
+          "Role": 2
+        }
+      ]
+    },
+    {
+      "Id": 6,
+      "Name": "转生成主唱的乐队少女",
+      "Source": 1,
+      "ElementIds": [
+        "core:band"
+      ],
+      "Readers": 24320,
+      "Price": 320,
+      "ExpiresWeek": 33,
+      "Characters": [
+        {
+          "Name": "渡边 琴音",
+          "ArchetypeId": "core:mascot",
+          "Position": 2,
+          "Role": 0
+        },
+        {
+          "Name": "伊藤 结衣",
+          "ArchetypeId": "core:kuudere",
+          "Position": 1,
+          "Role": 1
+        },
+        {
+          "Name": "中村 翔太",
+          "ArchetypeId": "core:kuudere",
+          "Position": 4,
+          "Role": 2
+        },
+        {
+          "Name": "早乙女 翔太",
+          "ArchetypeId": "core:kuudere",
+          "Position": 4,
+          "Role": 2
+        }
+      ]
+    },
+    {
+      "Id": 7,
+      "Name": "乐队少女与勇者",
+      "Source": 2,
+      "ElementIds": [
+        "core:band",
+        "core:isekai"
+      ],
+      "Readers": 355700,
+      "Price": 550,
+      "ExpiresWeek": 23,
+      "Characters": [
+        {
+          "Name": "山本 阳菜",
+          "ArchetypeId": "core:tsundere",
+          "Position": 1,
+          "Role": 0
+        },
+        {
+          "Name": "吉田 悠真",
+          "ArchetypeId": "core:tsundere",
+          "Position": 2,
+          "Role": 1
+        },
+        {
+          "Name": "小林 阳菜",
+          "ArchetypeId": "core:genki",
+          "Position": 4,
+          "Role": 2
+        },
+        {
+          "Name": "山本 莲",
+          "ArchetypeId": "core:tsundere",
+          "Position": 4,
+          "Role": 2
+        }
+      ]
+    },
+    {
+      "Id": 8,
+      "Name": "甜点×驾驶员",
+      "Source": 2,
+      "ElementIds": [
+        "core:cooking",
+        "core:mecha"
+      ],
+      "Readers": 72020,
+      "Price": 270,
+      "ExpiresWeek": 33,
+      "Characters": [
+        {
+          "Name": "白石 千夏",
+          "ArchetypeId": "core:rival",
+          "Position": 1,
+          "Role": 0
+        },
+        {
+          "Name": "小林 千夏",
+          "ArchetypeId": "core:tsundere",
+          "Position": 2,
+          "Role": 1
+        },
+        {
+          "Name": "佐藤 琴音",
+          "ArchetypeId": "core:genki",
+          "Position": 6,
+          "Role": 2
+        },
+        {
+          "Name": "高桥 结衣",
+          "ArchetypeId": "core:kuudere",
+          "Position": 4,
+          "Role": 2
+        }
+      ]
+    },
+    {
+      "Id": 10,
+      "Name": "我的魔王不可能是钢铁巨人",
+      "Source": 2,
+      "ElementIds": [
+        "core:isekai",
+        "core:mecha"
+      ],
+      "Readers": 283600,
+      "Price": 480,
+      "ExpiresWeek": 23,
+      "Characters": [
+        {
+          "Name": "高桥 遥",
+          "ArchetypeId": "core:mascot",
+          "Position": 1,
+          "Role": 0
+        },
+        {
+          "Name": "山田 结衣",
+          "ArchetypeId": "core:genki",
+          "Position": 2,
+          "Role": 1
+        },
+        {
+          "Name": "白石 樱",
+          "ArchetypeId": "core:genki",
+          "Position": 6,
+          "Role": 2
+        },
+        {
+          "Name": "田中 凛",
+          "ArchetypeId": "core:kuudere",
+          "Position": 6,
+          "Role": 2
+        }
+      ]
+    }
+  ],
+  "RightsSeason": 1,
+  "NextRightsOfferId": 11,
+  "Commissions": [
+    {
+      "Id": 5,
+      "ClientId": "publisher-manga",
+      "ClientName": "小学馆书房",
+      "Grade": 1,
+      "Title": "料理人是贝斯手",
+      "Episodes": 12,
+      "SlotId": "",
+      "Source": {
+        "Id": 0,
+        "Name": "料理人是贝斯手",
+        "Source": 1,
+        "ElementIds": [
+          "core:band",
+          "core:cooking"
+        ],
+        "Readers": 111280,
+        "Price": 0,
+        "ExpiresWeek": 25,
+        "Characters": [
+          {
+            "Name": "神宫寺 结衣",
+            "ArchetypeId": "core:tsundere",
+            "Position": 1,
+            "Role": 0
+          },
+          {
+            "Name": "渡边 响",
+            "ArchetypeId": "core:tsundere",
+            "Position": 2,
+            "Role": 1
+          },
+          {
+            "Name": "渡边 悠真",
+            "ArchetypeId": "core:airhead",
+            "Position": 5,
+            "Role": 2
+          },
+          {
+            "Name": "月岛 结衣",
+            "ArchetypeId": "core:kuudere",
+            "Position": 5,
+            "Role": 2
+          }
+        ]
+      },
+      "ElementId": "",
+      "MinTierRank": 1,
+      "AirByWeek": 35,
+      "MinReputation": 1,
+      "Fee": 4290,
+      "TrackPermille": 900,
+      "ExpiresWeek": 25,
+      "Clauses": [
+        {
+          "TemplateId": "bonus-voice",
+          "Kind": "bonus",
+          "Timing": "evaluation",
+          "Text": "主角请 橘 光 来配",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "castVoice",
+              "Id": "core:tachibana-hikari",
+              "Role": "lead",
+              "Tag": "",
+              "Field": "",
+              "Op": "",
+              "Value": 0
+            }
+          ],
+          "Reward": 250
+        },
+        {
+          "TemplateId": "floor",
+          "Kind": "floor",
+          "Timing": "evaluation",
+          "Text": "完结评价至少 35（交付底线）",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.evaluation",
+              "Op": ">=",
+              "Value": 35
+            }
+          ],
+          "Reward": 0,
+          "Penalty": 640
+        }
+      ]
+    },
+    {
+      "Id": 6,
+      "ClientId": "publisher-ln",
+      "ClientName": "GA 书房",
+      "Grade": 1,
+      "Title": "Live House，今天也是翼龙",
+      "Episodes": 12,
+      "SlotId": "",
+      "Source": {
+        "Id": 0,
+        "Name": "Live House，今天也是翼龙",
+        "Source": 2,
+        "ElementIds": [
+          "core:band",
+          "core:dinosaur"
+        ],
+        "Readers": 51680,
+        "Price": 0,
+        "ExpiresWeek": 25,
+        "Characters": [
+          {
+            "Name": "中村 雫",
+            "ArchetypeId": "core:rival",
+            "Position": 1,
+            "Role": 0
+          },
+          {
+            "Name": "铃木 琴音",
+            "ArchetypeId": "core:airhead",
+            "Position": 2,
+            "Role": 1
+          },
+          {
+            "Name": "早乙女 阳菜",
+            "ArchetypeId": "core:airhead",
+            "Position": 6,
+            "Role": 2
+          },
+          {
+            "Name": "白石 响",
+            "ArchetypeId": "core:rival",
+            "Position": 4,
+            "Role": 2
+          }
+        ]
+      },
+      "ElementId": "",
+      "MinTierRank": 2,
+      "AirByWeek": 34,
+      "MinReputation": 1,
+      "Fee": 5970,
+      "TrackPermille": 900,
+      "ExpiresWeek": 25,
+      "Clauses": [
+        {
+          "TemplateId": "bonus-stability",
+          "Kind": "bonus",
+          "Timing": "evaluation",
+          "Text": "作画稳定度 65 以上（别崩）",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.stability",
+              "Op": ">=",
+              "Value": 65
+            }
+          ],
+          "Reward": 290
+        },
+        {
+          "TemplateId": "kpi-premiere",
+          "Kind": "kpi",
+          "Timing": "premiere",
+          "Text": "首话观众 30 万人以上",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.premiereViewers",
+              "Op": ">=",
+              "Value": 30
+            }
+          ],
+          "Reward": 470,
+          "Penalty": 470
+        },
+        {
+          "TemplateId": "floor",
+          "Kind": "floor",
+          "Timing": "evaluation",
+          "Text": "完结评价至少 35（交付底线）",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.evaluation",
+              "Op": ">=",
+              "Value": 35
+            }
+          ],
+          "Reward": 0,
+          "Penalty": 890
+        }
+      ]
+    },
+    {
+      "Id": 7,
+      "ClientId": "publisher-ln",
+      "ClientName": "角川晨文库",
+      "Grade": 0,
+      "Title": "我的贝斯手不可能是天台",
+      "Episodes": 12,
+      "SlotId": "",
+      "Source": {
+        "Id": 0,
+        "Name": "我的贝斯手不可能是天台",
+        "Source": 2,
+        "ElementIds": [
+          "core:band",
+          "core:jk"
+        ],
+        "Readers": 350800,
+        "Price": 0,
+        "ExpiresWeek": 25,
+        "Characters": [
+          {
+            "Name": "佐藤 响",
+            "ArchetypeId": "core:mascot",
+            "Position": 1,
+            "Role": 0
+          },
+          {
+            "Name": "吉田 大和",
+            "ArchetypeId": "core:kuudere",
+            "Position": 2,
+            "Role": 1
+          },
+          {
+            "Name": "铃木 千夏",
+            "ArchetypeId": "core:genki",
+            "Position": 5,
+            "Role": 2
+          }
+        ]
+      },
+      "ElementId": "",
+      "MinTierRank": 1,
+      "AirByWeek": 39,
+      "MinReputation": 0,
+      "Fee": 4420,
+      "TrackPermille": 900,
+      "ExpiresWeek": 25,
+      "Clauses": [
+        {
+          "TemplateId": "bonus-voice",
+          "Kind": "bonus",
+          "Timing": "evaluation",
+          "Text": "主角请 橘 光 来配",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "castVoice",
+              "Id": "core:tachibana-hikari",
+              "Role": "lead",
+              "Tag": "",
+              "Field": "",
+              "Op": "",
+              "Value": 0
+            }
+          ],
+          "Reward": 260
+        },
+        {
+          "TemplateId": "bonus-stability",
+          "Kind": "bonus",
+          "Timing": "evaluation",
+          "Text": "作画稳定度 60 以上（别崩）",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.stability",
+              "Op": ">=",
+              "Value": 60
+            }
+          ],
+          "Reward": 220
+        },
+        {
+          "TemplateId": "kpi-evaluation",
+          "Kind": "kpi",
+          "Timing": "evaluation",
+          "Text": "完结评价 45 分以上",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.evaluation",
+              "Op": ">=",
+              "Value": 45
+            }
+          ],
+          "Reward": 440,
+          "Penalty": 440
+        },
+        {
+          "TemplateId": "floor",
+          "Kind": "floor",
+          "Timing": "evaluation",
+          "Text": "完结评价至少 35（交付底线）",
+          "Conditions": [
+            {
+              "All": null,
+              "Any": null,
+              "Not": null,
+              "Type": "compare",
+              "Id": "",
+              "Role": "",
+              "Tag": "",
+              "Field": "work.evaluation",
+              "Op": ">=",
+              "Value": 35
+            }
+          ],
+          "Reward": 0,
+          "Penalty": 660
+        }
+      ]
+    }
+  ],
+  "CommissionSeason": 1,
+  "NextCommissionId": 8,
+  "Candidates": [
+    {
+      "Id": 27,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "石川 薫",
+        "JobId": "finisher",
+        "Skills": {
+          "Script": 21,
+          "Direction": 27,
+          "Animation": 29,
+          "Visual": 30,
+          "Sound": 11
+        },
+        "Speed": 1000,
+        "Stability": 377,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 54,
+          "Direction": 41,
+          "Animation": 38,
+          "Visual": 66,
+          "Sound": 53,
+          "Promotion": 39
+        },
+        "CareerStartYear": 2001
+      },
+      "AskSalary": 4,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 24,
+      "ShownMax": 36,
+      "Impression": "D",
+      "Hint": "这孩子手感不一样"
+    },
+    {
+      "Id": 28,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "青木 翔太",
+        "JobId": "finisher",
+        "Skills": {
+          "Script": 25,
+          "Direction": 26,
+          "Animation": 24,
+          "Visual": 42,
+          "Sound": 23
+        },
+        "Speed": 1000,
+        "Stability": 329,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 43,
+          "Direction": 48,
+          "Animation": 35,
+          "Visual": 53,
+          "Sound": 48,
+          "Promotion": 54
+        },
+        "CareerStartYear": 1998
+      },
+      "AskSalary": 5,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 35,
+      "ShownMax": 47,
+      "Impression": "D",
+      "Hint": "踏实肯干"
+    },
+    {
+      "Id": 29,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "原 麻衣",
+        "JobId": "artist",
+        "Skills": {
+          "Script": 18,
+          "Direction": 33,
+          "Animation": 25,
+          "Visual": 28,
+          "Sound": 27
+        },
+        "Speed": 1000,
+        "Stability": 440,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 36,
+          "Direction": 41,
+          "Animation": 53,
+          "Visual": 79,
+          "Sound": 54,
+          "Promotion": 40
+        },
+        "CareerStartYear": 2003
+      },
+      "AskSalary": 5,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 19,
+      "ShownMax": 31,
+      "Impression": "D",
+      "Hint": "这孩子手感不一样"
+    },
+    {
+      "Id": 30,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "岡田 美咲",
+        "JobId": "screenwriter",
+        "Skills": {
+          "Script": 25,
+          "Direction": 28,
+          "Animation": 12,
+          "Visual": 11,
+          "Sound": 22
+        },
+        "Speed": 1000,
+        "Stability": 375,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 58,
+          "Direction": 43,
+          "Animation": 39,
+          "Visual": 45,
+          "Sound": 53,
+          "Promotion": 36
+        },
+        "CareerStartYear": 2002
+      },
+      "AskSalary": 6,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 21,
+      "ShownMax": 33,
+      "Impression": "D",
+      "Hint": "这孩子手感不一样"
+    },
+    {
+      "Id": 31,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "橋本 亮",
+        "JobId": "finisher",
+        "Skills": {
+          "Script": 35,
+          "Direction": 23,
+          "Animation": 34,
+          "Visual": 41,
+          "Sound": 31
+        },
+        "Speed": 1000,
+        "Stability": 285,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 41,
+          "Direction": 37,
+          "Animation": 47,
+          "Visual": 62,
+          "Sound": 35,
+          "Promotion": 41
+        },
+        "CareerStartYear": 1999
+      },
+      "AskSalary": 5,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 38,
+      "ShownMax": 50,
+      "Impression": "D",
+      "Hint": "学东西很快"
+    },
+    {
+      "Id": 32,
+      "TierId": "rookie",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "三浦 雄一",
+        "JobId": "promoter",
+        "Skills": {
+          "Script": 21,
+          "Direction": 29,
+          "Animation": 22,
+          "Visual": 24,
+          "Sound": 23,
+          "Promotion": 38
+        },
+        "Speed": 1000,
+        "Stability": 272,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 43,
+          "Direction": 54,
+          "Animation": 39,
+          "Visual": 55,
+          "Sound": 37,
+          "Promotion": 61
+        },
+        "CareerStartYear": 1999
+      },
+      "AskSalary": 4,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 30,
+      "ShownMax": 42,
+      "Impression": "D",
+      "Hint": "学东西很快"
+    },
+    {
+      "Id": 33,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "坂本 悠",
+        "JobId": "key-animator",
+        "Skills": {
+          "Script": 24,
+          "Direction": 32,
+          "Animation": 50,
+          "Visual": 17,
+          "Sound": 10
+        },
+        "Speed": 1000,
+        "Stability": 552,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 44,
+          "Direction": 41,
+          "Animation": 54,
+          "Visual": 40,
+          "Sound": 52,
+          "Promotion": 55
+        },
+        "CareerStartYear": 1998
+      },
+      "AskSalary": 7,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 46,
+      "ShownMax": 58,
+      "Impression": "C",
+      "Hint": "线条很稳，但好像到顶了"
+    },
+    {
+      "Id": 34,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "上田 真由",
+        "JobId": "key-animator",
+        "Skills": {
+          "Script": 35,
+          "Direction": 34,
+          "Animation": 59,
+          "Visual": 12,
+          "Sound": 13
+        },
+        "Speed": 1000,
+        "Stability": 532,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 43,
+          "Direction": 45,
+          "Animation": 72,
+          "Visual": 38,
+          "Sound": 55,
+          "Promotion": 52
+        },
+        "CareerStartYear": 1995
+      },
+      "AskSalary": 7,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 53,
+      "ShownMax": 65,
+      "Impression": "C",
+      "Hint": ""
+    },
+    {
+      "Id": 35,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "金子 瞳",
+        "JobId": "finisher",
+        "Skills": {
+          "Script": 25,
+          "Direction": 23,
+          "Animation": 32,
+          "Visual": 53,
+          "Sound": 21
+        },
+        "Speed": 1000,
+        "Stability": 483,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 36,
+          "Direction": 36,
+          "Animation": 46,
+          "Visual": 58,
+          "Sound": 45,
+          "Promotion": 52
+        },
+        "CareerStartYear": 1996
+      },
+      "AskSalary": 5,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 44,
+      "ShownMax": 56,
+      "Impression": "C",
+      "Hint": "线条很稳，但好像到顶了"
+    },
+    {
+      "Id": 36,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "石川 沙织",
+        "JobId": "cg-artist",
+        "Skills": {
+          "Script": 17,
+          "Direction": 33,
+          "Animation": 18,
+          "Visual": 50,
+          "Sound": 16
+        },
+        "Speed": 1000,
+        "Stability": 575,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 44,
+          "Direction": 52,
+          "Animation": 52,
+          "Visual": 54,
+          "Sound": 55,
+          "Promotion": 45
+        },
+        "CareerStartYear": 1997
+      },
+      "AskSalary": 7,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 42,
+      "ShownMax": 54,
+      "Impression": "C",
+      "Hint": "线条很稳，但好像到顶了"
+    },
+    {
+      "Id": 37,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "西田 和也",
+        "JobId": "inbetweener",
+        "Skills": {
+          "Script": 23,
+          "Direction": 23,
+          "Animation": 59,
+          "Visual": 14,
+          "Sound": 13
+        },
+        "Speed": 1000,
+        "Stability": 574,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 41,
+          "Direction": 53,
+          "Animation": 59,
+          "Visual": 42,
+          "Sound": 46,
+          "Promotion": 48
+        },
+        "CareerStartYear": 1995
+      },
+      "AskSalary": 4,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 50,
+      "ShownMax": 62,
+      "Impression": "B",
+      "Hint": ""
+    },
+    {
+      "Id": 38,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "黒田 翔太",
+        "JobId": "key-animator",
+        "Skills": {
+          "Script": 27,
+          "Direction": 11,
+          "Animation": 51,
+          "Visual": 22,
+          "Sound": 22
+        },
+        "Speed": 1000,
+        "Stability": 475,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 52,
+          "Direction": 44,
+          "Animation": 73,
+          "Visual": 36,
+          "Sound": 55,
+          "Promotion": 44
+        },
+        "CareerStartYear": 1998
+      },
+      "AskSalary": 7,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 45,
+      "ShownMax": 57,
+      "Impression": "C",
+      "Hint": ""
+    },
+    {
+      "Id": 39,
+      "TierId": "veteran",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "青木 美咲",
+        "JobId": "key-animator",
+        "Skills": {
+          "Script": 16,
+          "Direction": 34,
+          "Animation": 75,
+          "Visual": 28,
+          "Sound": 10
+        },
+        "Speed": 1000,
+        "Stability": 614,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 40,
+          "Direction": 36,
+          "Animation": 77,
+          "Visual": 39,
+          "Sound": 36,
+          "Promotion": 46
+        },
+        "Famous": true,
+        "Credits": [
+          "《红莲剑舞》作画监督"
+        ],
+        "CareerStartYear": 1992
+      },
+      "AskSalary": 11,
+      "ExpiresWeek": 24,
+      "MinReputation": 1,
+      "ShownMin": 75,
+      "ShownMax": 75,
+      "Impression": "A",
+      "Hint": ""
+    },
+    {
+      "Id": 40,
+      "TierId": "veteran",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "斎藤 拓也",
+        "JobId": "director",
+        "Skills": {
+          "Script": 31,
+          "Direction": 77,
+          "Animation": 28,
+          "Visual": 10,
+          "Sound": 26
+        },
+        "Speed": 1000,
+        "Stability": 590,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 40,
+          "Direction": 80,
+          "Animation": 44,
+          "Visual": 39,
+          "Sound": 38,
+          "Promotion": 46
+        },
+        "Famous": true,
+        "Credits": [
+          "《深海之歌》分镜·演出"
+        ],
+        "CareerStartYear": 1992
+      },
+      "AskSalary": 16,
+      "ExpiresWeek": 24,
+      "MinReputation": 1,
+      "ShownMin": 77,
+      "ShownMax": 77,
+      "Impression": "A",
+      "Hint": ""
+    },
+    {
+      "Id": 41,
+      "TierId": "veteran",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "北村 真由",
+        "JobId": "key-animator",
+        "Skills": {
+          "Script": 21,
+          "Direction": 33,
+          "Animation": 80,
+          "Visual": 20,
+          "Sound": 27
+        },
+        "Speed": 1000,
+        "Stability": 639,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 45,
+          "Direction": 42,
+          "Animation": 81,
+          "Visual": 46,
+          "Sound": 39,
+          "Promotion": 43
+        },
+        "Famous": true,
+        "Credits": [
+          "《深海之歌》作画监督"
+        ],
+        "CareerStartYear": 1991
+      },
+      "AskSalary": 12,
+      "ExpiresWeek": 24,
+      "MinReputation": 1,
+      "ShownMin": 80,
+      "ShownMax": 80,
+      "Impression": "A",
+      "Hint": "已经是成熟的手艺了"
+    },
+    {
+      "Id": 42,
+      "TierId": "regular",
+      "Employee": {
+        "Id": 0,
+        "TeamId": 0,
+        "Name": "久保 彩",
+        "JobId": "director",
+        "Skills": {
+          "Script": 11,
+          "Direction": 54,
+          "Animation": 31,
+          "Visual": 14,
+          "Sound": 25
+        },
+        "Speed": 1000,
+        "Stability": 464,
+        "Stamina": 1000,
+        "Fatigue": 0,
+        "Morale": 50,
+        "Loyalty": 500,
+        "IsOvertime": false,
+        "LeaveWeeks": 0,
+        "HighFatigueWeeks": 0,
+        "WeeklySalary": 0,
+        "Potential": {
+          "Script": 43,
+          "Direction": 64,
+          "Animation": 46,
+          "Visual": 53,
+          "Sound": 41,
+          "Promotion": 48
+        },
+        "CareerStartYear": 1998
+      },
+      "AskSalary": 10,
+      "ExpiresWeek": 24,
+      "MinReputation": 0,
+      "ShownMin": 45,
+      "ShownMax": 57,
+      "Impression": "C",
+      "Hint": "踏实肯干"
+    }
+  ],
+  "TalentPeriod": 200305,
+  "NextCandidateId": 43,
+  "Contracts": [
+    {
+      "Id": 1,
+      "Client": "fixture 社",
+      "TeamId": 1,
+      "StaffIds": [
+        1,
+        2
+      ],
+      "WeeksLeft": 12,
+      "Pay": 300
+    }
+  ],
+  "NextContractId": 5,
+  "ContractStanding": 50,
+  "StudioStars": 1,
+  "Market": {
+    "Studios": [
+      {
+        "Id": 1,
+        "DefId": "hoshizora",
+        "Name": "星辰映像",
+        "FoundedYear": 1975,
+        "Personality": "steady",
+        "Skills": {
+          "script": 72,
+          "direction": 74,
+          "animation": 70,
+          "visual": 70,
+          "sound": 69
+        },
+        "Staff": 140,
+        "Funds": 49892,
+        "Reputation": 55,
+        "Genres": {
+          "core:band": 20,
+          "core:cooking": 20,
+          "core:dinosaur": 30,
+          "core:isekai": 30,
+          "core:jk": 20,
+          "core:mecha": 40
+        },
+        "Slots": {
+          "daytime": 50,
+          "late-night": 50
+        },
+        "LongSeriesPermille": 400,
+        "SeasonProfits": [
+          -6109
+        ],
+        "SeasonIncome": -2232,
+        "DebtSeasons": 0,
+        "MarketValue": 66124,
+        "ValueHistory": [
+          74000,
+          66124
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 2,
+        "DefId": "soukyuu",
+        "Name": "苍穹动画",
+        "FoundedYear": 1979,
+        "Personality": "specialist",
+        "Skills": {
+          "script": 66,
+          "direction": 72,
+          "animation": 80,
+          "visual": 74,
+          "sound": 64
+        },
+        "Staff": 110,
+        "Funds": 40055,
+        "Reputation": 60,
+        "Genres": {
+          "core:dinosaur": 15,
+          "core:isekai": 25,
+          "core:mecha": 100
+        },
+        "Slots": {
+          "daytime": 40,
+          "late-night": 60
+        },
+        "LongSeriesPermille": 500,
+        "SeasonProfits": [
+          -4736
+        ],
+        "SeasonIncome": 4791,
+        "DebtSeasons": 0,
+        "MarketValue": 46264,
+        "ValueHistory": [
+          51000,
+          46264
+        ],
+        "WorksDone": 1,
+        "Hits": 0,
+        "BestEvaluation": 72,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 3,
+        "DefId": "sakurai",
+        "Name": "樱井工房",
+        "FoundedYear": 1988,
+        "Personality": "specialist",
+        "Skills": {
+          "script": 60,
+          "direction": 69,
+          "animation": 83,
+          "visual": 72,
+          "sound": 60
+        },
+        "Staff": 70,
+        "Funds": 12952,
+        "Reputation": 54,
+        "Genres": {
+          "core:band": 60,
+          "core:isekai": 40,
+          "core:mecha": 40
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 150,
+        "SeasonProfits": [
+          -3768
+        ],
+        "SeasonIncome": -1280,
+        "DebtSeasons": 0,
+        "MarketValue": 21232,
+        "ValueHistory": [
+          25000,
+          21232
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 4,
+        "DefId": "geppaku",
+        "Name": "月白社",
+        "FoundedYear": 1992,
+        "Personality": "steady",
+        "Skills": {
+          "script": 82,
+          "direction": 74,
+          "animation": 58,
+          "visual": 61,
+          "sound": 64
+        },
+        "Staff": 45,
+        "Funds": 9100,
+        "Reputation": 53,
+        "Genres": {
+          "core:band": 30,
+          "core:cooking": 50,
+          "core:jk": 60
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 200,
+        "SeasonProfits": [
+          -2076
+        ],
+        "SeasonIncome": -824,
+        "DebtSeasons": 0,
+        "MarketValue": 14424,
+        "ValueHistory": [
+          16500,
+          14424
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 5,
+        "DefId": "kyoka",
+        "Name": "镜花动画",
+        "FoundedYear": 1984,
+        "Personality": "aggressive",
+        "Skills": {
+          "script": 70,
+          "direction": 68,
+          "animation": 72,
+          "visual": 75,
+          "sound": 66
+        },
+        "Staff": 120,
+        "Funds": 26143,
+        "Reputation": 55,
+        "Genres": {
+          "core:band": 30,
+          "core:isekai": 50,
+          "core:jk": 40,
+          "core:mecha": 30
+        },
+        "Slots": {
+          "daytime": 30,
+          "late-night": 70
+        },
+        "LongSeriesPermille": 350,
+        "SeasonProfits": [
+          -7255
+        ],
+        "SeasonIncome": -1602,
+        "DebtSeasons": 0,
+        "MarketValue": 39745,
+        "ValueHistory": [
+          47000,
+          39745
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 6,
+        "DefId": "shirasagi",
+        "Name": "白鹭制作",
+        "FoundedYear": 1995,
+        "Personality": "follower",
+        "Skills": {
+          "script": 60,
+          "direction": 62,
+          "animation": 62,
+          "visual": 60,
+          "sound": 59
+        },
+        "Staff": 50,
+        "Funds": 5208,
+        "Reputation": 45,
+        "Genres": {
+          "core:band": 20,
+          "core:cooking": 20,
+          "core:isekai": 30,
+          "core:jk": 30
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 150,
+        "SeasonProfits": [
+          -2880
+        ],
+        "SeasonIncome": -912,
+        "DebtSeasons": 0,
+        "MarketValue": 11120,
+        "ValueHistory": [
+          14000,
+          11120
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 7,
+        "DefId": "shakudo",
+        "Name": "赤铜映画",
+        "FoundedYear": 1968,
+        "Personality": "steady",
+        "Skills": {
+          "script": 64,
+          "direction": 66,
+          "animation": 64,
+          "visual": 61,
+          "sound": 66
+        },
+        "Staff": 90,
+        "Funds": 24011,
+        "Reputation": 49,
+        "Genres": {
+          "core:cooking": 30,
+          "core:dinosaur": 60,
+          "core:mecha": 40
+        },
+        "Slots": {
+          "daytime": 100
+        },
+        "LongSeriesPermille": 600,
+        "SeasonProfits": [
+          -3893
+        ],
+        "SeasonIncome": -2096,
+        "DebtSeasons": 0,
+        "MarketValue": 35107,
+        "ValueHistory": [
+          39000,
+          35107
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 8,
+        "DefId": "aoyagi",
+        "Name": "青柳动画",
+        "FoundedYear": 1998,
+        "Personality": "specialist",
+        "Skills": {
+          "script": 64,
+          "direction": 66,
+          "animation": 70,
+          "visual": 62,
+          "sound": 79
+        },
+        "Staff": 40,
+        "Funds": 6195,
+        "Reputation": 53,
+        "Genres": {
+          "core:band": 100,
+          "core:jk": 30
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 100,
+        "SeasonProfits": [
+          -2733
+        ],
+        "SeasonIncome": 928,
+        "DebtSeasons": 0,
+        "MarketValue": 9267,
+        "ValueHistory": [
+          12000,
+          9267
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 9,
+        "DefId": "yonaki",
+        "Name": "夜鸣工作室",
+        "FoundedYear": 2000,
+        "Personality": "aggressive",
+        "Skills": {
+          "script": 54,
+          "direction": 54,
+          "animation": 56,
+          "visual": 54,
+          "sound": 50
+        },
+        "Staff": 30,
+        "Funds": 954,
+        "Reputation": 38,
+        "Genres": {
+          "core:isekai": 50,
+          "core:jk": 40
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 100,
+        "SeasonProfits": [
+          -1820
+        ],
+        "SeasonIncome": -1226,
+        "DebtSeasons": 0,
+        "MarketValue": 5180,
+        "ValueHistory": [
+          7000,
+          5180
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 10,
+        "DefId": "fusha",
+        "Name": "风车社",
+        "FoundedYear": 1980,
+        "Personality": "steady",
+        "Skills": {
+          "script": 66,
+          "direction": 61,
+          "animation": 60,
+          "visual": 64,
+          "sound": 61
+        },
+        "Staff": 55,
+        "Funds": 10640,
+        "Reputation": 47,
+        "Genres": {
+          "core:cooking": 50,
+          "core:dinosaur": 50,
+          "core:jk": 20
+        },
+        "Slots": {
+          "daytime": 100
+        },
+        "LongSeriesPermille": 500,
+        "SeasonProfits": [
+          -2352
+        ],
+        "SeasonIncome": -1008,
+        "DebtSeasons": 0,
+        "MarketValue": 17148,
+        "ValueHistory": [
+          19500,
+          17148
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 11,
+        "DefId": "ginyoku",
+        "Name": "银翼制作",
+        "FoundedYear": 1993,
+        "Personality": "follower",
+        "Skills": {
+          "script": 60,
+          "direction": 67,
+          "animation": 72,
+          "visual": 69,
+          "sound": 62
+        },
+        "Staff": 65,
+        "Funds": 8528,
+        "Reputation": 51,
+        "Genres": {
+          "core:isekai": 40,
+          "core:mecha": 50
+        },
+        "Slots": {
+          "daytime": 20,
+          "late-night": 80
+        },
+        "LongSeriesPermille": 300,
+        "SeasonProfits": [
+          -3288
+        ],
+        "SeasonIncome": -1184,
+        "DebtSeasons": 0,
+        "MarketValue": 16212,
+        "ValueHistory": [
+          19500,
+          16212
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 12,
+        "DefId": "kirishima",
+        "Name": "雾岛动画",
+        "FoundedYear": 1996,
+        "Personality": "specialist",
+        "Skills": {
+          "script": 77,
+          "direction": 70,
+          "animation": 56,
+          "visual": 66,
+          "sound": 62
+        },
+        "Staff": 35,
+        "Funds": 4476,
+        "Reputation": 51,
+        "Genres": {
+          "core:cooking": 80,
+          "core:jk": 60
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 100,
+        "SeasonProfits": [
+          -1884
+        ],
+        "SeasonIncome": -640,
+        "DebtSeasons": 0,
+        "MarketValue": 8616,
+        "ValueHistory": [
+          10500,
+          8616
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 13,
+        "DefId": "gunjo",
+        "Name": "群青工房",
+        "FoundedYear": 1990,
+        "Personality": "follower",
+        "Skills": {
+          "script": 49,
+          "direction": 50,
+          "animation": 56,
+          "visual": 58,
+          "sound": 50
+        },
+        "Staff": 60,
+        "Funds": 1316,
+        "Reputation": 37,
+        "Genres": {
+          "core:isekai": 30,
+          "core:jk": 30,
+          "core:mecha": 20
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 200,
+        "SeasonProfits": [
+          -3120
+        ],
+        "SeasonIncome": -1564,
+        "DebtSeasons": 0,
+        "MarketValue": 8880,
+        "ValueHistory": [
+          12000,
+          8880
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 14,
+        "DefId": "kohaku",
+        "Name": "琥珀映像",
+        "FoundedYear": 2001,
+        "Personality": "aggressive",
+        "Skills": {
+          "script": 63,
+          "direction": 66,
+          "animation": 68,
+          "visual": 64,
+          "sound": 59
+        },
+        "Staff": 28,
+        "Funds": 1673,
+        "Reputation": 46,
+        "Genres": {
+          "core:band": 30,
+          "core:isekai": 40,
+          "core:jk": 30
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 100,
+        "SeasonProfits": [
+          -3516
+        ],
+        "SeasonIncome": 189,
+        "DebtSeasons": 0,
+        "MarketValue": 4284,
+        "ValueHistory": [
+          7800,
+          4284
+        ],
+        "WorksDone": 1,
+        "Hits": 0,
+        "BestEvaluation": 44,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 15,
+        "DefId": "hokushin",
+        "Name": "北辰动画",
+        "FoundedYear": 1986,
+        "Personality": "steady",
+        "Skills": {
+          "script": 63,
+          "direction": 64,
+          "animation": 64,
+          "visual": 64,
+          "sound": 64
+        },
+        "Staff": 50,
+        "Funds": 7334,
+        "Reputation": 49,
+        "Genres": {
+          "core:dinosaur": 20,
+          "core:isekai": 30,
+          "core:jk": 30,
+          "core:mecha": 30
+        },
+        "Slots": {
+          "daytime": 30,
+          "late-night": 70
+        },
+        "LongSeriesPermille": 300,
+        "SeasonProfits": [
+          -3762
+        ],
+        "SeasonIncome": 96,
+        "DebtSeasons": 0,
+        "MarketValue": 12238,
+        "ValueHistory": [
+          16000,
+          12238
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 16,
+        "DefId": "harezora",
+        "Name": "晴空制作",
+        "FoundedYear": 1999,
+        "Personality": "follower",
+        "Skills": {
+          "script": 58,
+          "direction": 58,
+          "animation": 54,
+          "visual": 56,
+          "sound": 56
+        },
+        "Staff": 22,
+        "Funds": 2212,
+        "Reputation": 41,
+        "Genres": {
+          "core:cooking": 40,
+          "core:jk": 50
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 50,
+        "SeasonProfits": [
+          -548
+        ],
+        "SeasonIncome": -740,
+        "DebtSeasons": 0,
+        "MarketValue": 5152,
+        "ValueHistory": [
+          5700,
+          5152
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 17,
+        "DefId": "shiu",
+        "Name": "紫雨社",
+        "FoundedYear": 1997,
+        "Personality": "specialist",
+        "Skills": {
+          "script": 70,
+          "direction": 75,
+          "animation": 63,
+          "visual": 74,
+          "sound": 66
+        },
+        "Staff": 32,
+        "Funds": 3616,
+        "Reputation": 55,
+        "Genres": {
+          "core:band": 30,
+          "core:isekai": 60
+        },
+        "Slots": {
+          "late-night": 100
+        },
+        "LongSeriesPermille": 100,
+        "SeasonProfits": [
+          -1800
+        ],
+        "SeasonIncome": -584,
+        "DebtSeasons": 0,
+        "MarketValue": 7400,
+        "ValueHistory": [
+          9200,
+          7400
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      },
+      {
+        "Id": 18,
+        "DefId": "tetsuwan",
+        "Name": "铁腕动画",
+        "FoundedYear": 1976,
+        "Personality": "aggressive",
+        "Skills": {
+          "script": 56,
+          "direction": 62,
+          "animation": 68,
+          "visual": 59,
+          "sound": 60
+        },
+        "Staff": 80,
+        "Funds": 9410,
+        "Reputation": 45,
+        "Genres": {
+          "core:dinosaur": 40,
+          "core:mecha": 70
+        },
+        "Slots": {
+          "daytime": 70,
+          "late-night": 30
+        },
+        "LongSeriesPermille": 600,
+        "SeasonProfits": [
+          -3354
+        ],
+        "SeasonIncome": -2236,
+        "DebtSeasons": 0,
+        "MarketValue": 19646,
+        "ValueHistory": [
+          23000,
+          19646
+        ],
+        "WorksDone": 0,
+        "Hits": 0,
+        "BestEvaluation": 0,
+        "Closed": false,
+        "ClosedWeek": 0
+      }
+    ],
+    "Works": [
+      {
+        "Id": 1,
+        "StudioId": 1,
+        "Title": "这个钢铁有点怪",
+        "ElementIds": [
+          "core:mecha"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 67,
+        "Evaluation": 48,
+        "Viewers": 359600,
+        "Revenue": 2259,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 2,
+        "StudioId": 1,
+        "Title": "机动与协奏曲",
+        "ElementIds": [
+          "core:mecha",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 3,
+        "StudioId": 2,
+        "Title": "甜点与少年",
+        "ElementIds": [
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 78,
+        "Evaluation": 65,
+        "Viewers": 452261,
+        "Revenue": 2844,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 4,
+        "StudioId": 2,
+        "Title": "魔王！彼方",
+        "ElementIds": [
+          "core:isekai",
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 1,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 83,
+        "Evaluation": 72,
+        "Viewers": 529880,
+        "Revenue": 10567,
+        "Aired": true,
+        "Finished": true,
+        "AirEndWeek": 13
+      },
+      {
+        "Id": 5,
+        "StudioId": 3,
+        "Title": "旅人・机动",
+        "ElementIds": [
+          "core:mecha"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 6,
+        "StudioId": 4,
+        "Title": "我的青春战记",
+        "ElementIds": [
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 24,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 7,
+        "StudioId": 5,
+        "Title": "霸王龙的星空",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 1,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 64,
+        "Evaluation": 44,
+        "Viewers": 142771,
+        "Revenue": 1980,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 25
+      },
+      {
+        "Id": 8,
+        "StudioId": 5,
+        "Title": "放学后的少女",
+        "ElementIds": [
+          "core:jk",
+          "core:band"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 65,
+        "Evaluation": 45,
+        "Viewers": 152944,
+        "Revenue": 963,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 9,
+        "StudioId": 5,
+        "Title": "我的白垩纪传说",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:mecha"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 10,
+        "StudioId": 6,
+        "Title": "白垩纪与日记",
+        "ElementIds": [
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 11,
+        "StudioId": 7,
+        "Title": "这个甜点有点怪",
+        "ElementIds": [
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 74,
+        "Evaluation": 59,
+        "Viewers": 370204,
+        "Revenue": 2331,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 12,
+        "StudioId": 8,
+        "Title": "这个节拍有点怪",
+        "ElementIds": [
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 73,
+        "Evaluation": 57,
+        "Viewers": 296512,
+        "Revenue": 1863,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 13,
+        "StudioId": 9,
+        "Title": "约定・厨房",
+        "ElementIds": [
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 56,
+        "Evaluation": 32,
+        "Viewers": 66833,
+        "Revenue": 414,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 14,
+        "StudioId": 10,
+        "Title": "化石与奇谭",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 24,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 15,
+        "StudioId": 11,
+        "Title": "这个召唤有点怪",
+        "ElementIds": [
+          "core:isekai",
+          "core:mecha"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 1512,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 16,
+        "StudioId": 12,
+        "Title": "这个放学后有点怪",
+        "ElementIds": [
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 17,
+        "StudioId": 13,
+        "Title": "制服与之歌",
+        "ElementIds": [
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 50,
+        "Evaluation": 23,
+        "Viewers": 51575,
+        "Revenue": 324,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 18,
+        "StudioId": 14,
+        "Title": "旋律彼方",
+        "ElementIds": [
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 1,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 64,
+        "Evaluation": 44,
+        "Viewers": 173568,
+        "Revenue": 2153,
+        "Aired": true,
+        "Finished": true,
+        "AirEndWeek": 13
+      },
+      {
+        "Id": 19,
+        "StudioId": 15,
+        "Title": "异世界与奇谭",
+        "ElementIds": [
+          "core:isekai",
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 63,
+        "Evaluation": 43,
+        "Viewers": 180320,
+        "Revenue": 1134,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 20,
+        "StudioId": 16,
+        "Title": "霸王龙与星空",
+        "ElementIds": [
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 12,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 56,
+        "Evaluation": 32,
+        "Viewers": 75072,
+        "Revenue": 468,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 24
+      },
+      {
+        "Id": 21,
+        "StudioId": 17,
+        "Title": "勇者！少女",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 22,
+        "StudioId": 18,
+        "Title": "远古花园",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:jk"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 1,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 62,
+        "Evaluation": 41,
+        "Viewers": 238022,
+        "Revenue": 3320,
+        "Aired": true,
+        "Finished": false,
+        "AirEndWeek": 25
+      },
+      {
+        "Id": 23,
+        "StudioId": 18,
+        "Title": "回忆录・霸王龙",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:mecha"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 24,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 24,
+        "StudioId": 5,
+        "Title": "远古与星空",
+        "ElementIds": [
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 24,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 25,
+        "StudioId": 9,
+        "Title": "异世界与约定",
+        "ElementIds": [
+          "core:isekai",
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 26,
+        "StudioId": 12,
+        "Title": "我的放学后少女",
+        "ElementIds": [
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 27,
+        "StudioId": 18,
+        "Title": "魔王黎明",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 1,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 28,
+        "StudioId": 4,
+        "Title": "这个迷宫有点怪",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 2,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 29,
+        "StudioId": 15,
+        "Title": "机甲！回忆录",
+        "ElementIds": [
+          "core:mecha"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 2,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 30,
+        "StudioId": 2,
+        "Title": "这个装甲有点怪",
+        "ElementIds": [
+          "core:mecha",
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 31,
+        "StudioId": 3,
+        "Title": "舞台回忆录",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 32,
+        "StudioId": 5,
+        "Title": "乐队的黎明",
+        "ElementIds": [
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 24,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 36
+      },
+      {
+        "Id": 33,
+        "StudioId": 8,
+        "Title": "乐队与旅人",
+        "ElementIds": [
+          "core:band",
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 34,
+        "StudioId": 10,
+        "Title": "苍空！日记",
+        "ElementIds": [
+          "core:mecha",
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 35,
+        "StudioId": 14,
+        "Title": "旋律！物语",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 36,
+        "StudioId": 17,
+        "Title": "乐队与少年",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 3,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 37,
+        "StudioId": 3,
+        "Title": "节拍与之歌",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 4,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 38,
+        "StudioId": 7,
+        "Title": "魔王！奇谭",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 4,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 39,
+        "StudioId": 13,
+        "Title": "召唤星空",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 4,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 40,
+        "StudioId": 1,
+        "Title": "我的苍空战记",
+        "ElementIds": [
+          "core:mecha",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 6,
+        "AirStartWeek": 60,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 84
+      },
+      {
+        "Id": 41,
+        "StudioId": 11,
+        "Title": "我的机甲旅人",
+        "ElementIds": [
+          "core:mecha",
+          "core:isekai"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 6,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 42,
+        "StudioId": 1,
+        "Title": "彼方・青春",
+        "ElementIds": [
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 7,
+        "AirStartWeek": 60,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 43,
+        "StudioId": 5,
+        "Title": "战记・召唤",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 7,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 44,
+        "StudioId": 6,
+        "Title": "甜点与少女",
+        "ElementIds": [
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 7,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 45,
+        "StudioId": 11,
+        "Title": "舞台星空",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 7,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 46,
+        "StudioId": 2,
+        "Title": "和弦与之歌",
+        "ElementIds": [
+          "core:band",
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 8,
+        "AirStartWeek": 60,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 47,
+        "StudioId": 5,
+        "Title": "进行曲・勇者",
+        "ElementIds": [
+          "core:isekai",
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 8,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 48,
+        "StudioId": 13,
+        "Title": "迷宫之歌",
+        "ElementIds": [
+          "core:isekai",
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 8,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 49,
+        "StudioId": 14,
+        "Title": "星空・和弦",
+        "ElementIds": [
+          "core:band",
+          "core:jk"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 8,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 50,
+        "StudioId": 2,
+        "Title": "回忆录・异世界",
+        "ElementIds": [
+          "core:isekai"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 9,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 51,
+        "StudioId": 6,
+        "Title": "魔王的花园",
+        "ElementIds": [
+          "core:isekai",
+          "core:mecha"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 9,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 52,
+        "StudioId": 18,
+        "Title": "这个远古有点怪",
+        "ElementIds": [
+          "core:dinosaur"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 10,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 53,
+        "StudioId": 2,
+        "Title": "苍空的花园",
+        "ElementIds": [
+          "core:mecha",
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 12,
+        "AirStartWeek": 60,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 84
+      },
+      {
+        "Id": 54,
+        "StudioId": 8,
+        "Title": "我的战舰进行曲",
+        "ElementIds": [
+          "core:mecha",
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 12,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 924,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 55,
+        "StudioId": 15,
+        "Title": "这个机动有点怪",
+        "ElementIds": [
+          "core:mecha",
+          "core:cooking"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 12,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 56,
+        "StudioId": 2,
+        "Title": "装甲！花园",
+        "ElementIds": [
+          "core:mecha",
+          "core:dinosaur"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 13,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1100,
+        "Cost": 1848,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 57,
+        "StudioId": 5,
+        "Title": "我的乐队少女",
+        "ElementIds": [
+          "core:band",
+          "core:jk"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 13,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 58,
+        "StudioId": 7,
+        "Title": "远古物语",
+        "ElementIds": [
+          "core:dinosaur",
+          "core:jk"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 13,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 59,
+        "StudioId": 9,
+        "Title": "魔王与少年",
+        "ElementIds": [
+          "core:isekai",
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 13,
+        "AirStartWeek": 36,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 1050,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 48
+      },
+      {
+        "Id": 60,
+        "StudioId": 18,
+        "Title": "这个苍空有点怪",
+        "ElementIds": [
+          "core:mecha"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 24,
+        "GreenlitWeek": 13,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1250,
+        "Cost": 2100,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 72
+      },
+      {
+        "Id": 61,
+        "StudioId": 16,
+        "Title": "社团与约定",
+        "ElementIds": [
+          "core:jk",
+          "core:cooking"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 15,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 62,
+        "StudioId": 13,
+        "Title": "青春的战记",
+        "ElementIds": [
+          "core:jk",
+          "core:band"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 12,
+        "GreenlitWeek": 16,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 900,
+        "Cost": 756,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 63,
+        "StudioId": 7,
+        "Title": "这个便当有点怪",
+        "ElementIds": [
+          "core:cooking",
+          "core:dinosaur"
+        ],
+        "SlotId": "daytime",
+        "Episodes": 12,
+        "GreenlitWeek": 17,
+        "AirStartWeek": 48,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 840,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 60
+      },
+      {
+        "Id": 64,
+        "StudioId": 1,
+        "Title": "转生的进行曲",
+        "ElementIds": [
+          "core:isekai",
+          "core:dinosaur"
+        ],
+        "SlotId": "late-night",
+        "Episodes": 24,
+        "GreenlitWeek": 19,
+        "AirStartWeek": 60,
+        "SequelOf": 0,
+        "SeasonNo": 1,
+        "BudgetPermille": 1000,
+        "Cost": 1680,
+        "Strength": 0,
+        "Evaluation": 0,
+        "Viewers": 0,
+        "Revenue": 0,
+        "Aired": false,
+        "Finished": false,
+        "AirEndWeek": 84
+      }
+    ],
+    "Trends": {
+      "core:jk": 504,
+      "core:dinosaur": 455,
+      "core:band": 504,
+      "core:isekai": 544,
+      "core:mecha": 529,
+      "core:cooking": 504
+    },
+    "PlayerFundsHistory": [
+      1367
+    ],
+    "News": [],
+    "NextStudioId": 19,
+    "NextWorkId": 65,
+    "LastSeason": 1
+  }
+}

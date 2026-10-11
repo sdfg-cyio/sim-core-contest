@@ -176,6 +176,8 @@ namespace AnimeStudio.Unity
             yield return Shot("team");
             ui.Go(Page.Talent); // v0.24
             yield return Shot("talent");
+            ui.Go(Page.Industry); // v0.27：对手工作室
+            yield return Shot("industry");
             ui.Go(Page.Department);
             yield return Shot("department");
             ui.Go(Page.Promotion); // v0.23
