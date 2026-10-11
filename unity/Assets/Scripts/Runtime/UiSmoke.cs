@@ -192,8 +192,16 @@ namespace AnimeStudio.Unity
             // v0.27 特殊房间：工作室页建录音棚（花建造费，之后显示「已建」）。
             Click("工作室");
             long fundsBeforeRoom = _session.State.Funds;
-            Invoke(_root.Query<Button>().ToList().FirstOrDefault(b => b.name == "build-room-core:recording-studio"), "建录音棚");
-            Check(RoomSystem.Has(_session.State, "recording-studio") && _session.State.Funds < fundsBeforeRoom, "特殊房间：工作室页建录音棚，扣建造费");
+            Button? buildRoom = _root.Query<Button>().ToList().FirstOrDefault(b => b.name == "build-room-core:recording-studio");
+            if (RoomSystem.Validate(_session.State, "recording-studio") == null)
+            {
+                Invoke(buildRoom, "建录音棚");
+                Check(RoomSystem.Has(_session.State, "recording-studio") && _session.State.Funds < fundsBeforeRoom, "特殊房间：工作室页建录音棚，扣建造费");
+            }
+            else
+            {
+                Check(buildRoom != null && !buildRoom.enabledInHierarchy && !RoomSystem.Has(_session.State, "recording-studio"), "特殊房间：钱不够时建录音棚按钮置灰");
+            }
 
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。
             Click("业界");
