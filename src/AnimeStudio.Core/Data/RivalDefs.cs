@@ -18,6 +18,9 @@ public sealed class RivalsDef
 
     public RivalNamesDef Names { get; set; } = new();
 
+    /// <summary>竞争轻度接入玩家（v0.27 5.3）。只替换原来的随机抖动，幅度不超过原来。</summary>
+    public CompetitionDef Competition { get; set; } = new();
+
     /// <summary>没有工作室就不模拟。</summary>
     public bool Enabled => Studios.Count > 0 && Personalities.Count > 0;
 }
@@ -250,6 +253,11 @@ public sealed class RivalBalanceDef
 
     public int TrendBoom { get; set; } = 350;
 
+    /// <summary>题材的「常态」热度：带 rare 标签的回归到它、带 saturated 的回归到 trendSaturated，其余回归到 trendBase。</summary>
+    public int TrendRare { get; set; } = 750;
+
+    public int TrendSaturated { get; set; } = 380;
+
     public int TrendMin { get; set; } = 100;
 
     public int TrendMax { get; set; } = 1000;
@@ -277,6 +285,38 @@ public sealed class RivalBalanceDef
 
     /// <summary>业界动态保留条数。</summary>
     public int NewsKeep { get; set; } = 40;
+}
+
+/// <summary>
+/// 竞争对玩家的轻度影响（CompetitionSystem）：
+///   同季竞品 = 本季同题材对手作品的加权数（主题材 1000、副题材 subGenreWeight，× 工作室强弱）→ pressureCurve → ±score.rivalSwing 以内；
+///   题材风向 = Market.Trends 偏离基线 → 新鲜度（期待、作品企划因子），上下限 = 原来的 rare / saturated 两档。
+/// 没有 rivals.json（或业界还没开局）时退回原来的种子抖动和写死标签。
+/// </summary>
+public sealed class CompetitionDef
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>不同时段的撞车权重‰（同时段 = 1000；全日档的恐龙和深夜档的恐龙抢的不完全是同一批人）。</summary>
+    public int OtherSlotWeight { get; set; } = 500;
+
+    /// <summary>副题材撞车的权重‰（主题材撞车 = 1000）。</summary>
+    public int SubGenreWeight { get; set; } = 400;
+
+    /// <summary>对手工作室平均能力每比业界平均高 1，这部作品的压力 +N‰（封顶 2500、最低 300）。</summary>
+    public int StrengthPerSkill { get; set; } = 50;
+
+    /// <summary>加权撞车数‰ → 竞品强度‰（再钳到 ±score.rivalSwing）。</summary>
+    public List<CurvePoint> PressureCurve { get; set; } = new();
+
+    /// <summary>同季其他不确定（别家现象级新番、景气）：保留原种子抖动的 N‰，叠在撞车压力上。</summary>
+    public int ResidualPermille { get; set; } = 500;
+
+    /// <summary>对手抢委托：每张委托书每周被抢走的概率‰（档次越高越抢手：× (1 + 档次)）。</summary>
+    public int SnipePermille { get; set; } = 15;
+
+    /// <summary>对手名气 ≥ 30 + 档次 × 10 才接得了。</summary>
+    public int SnipeReputationBase { get; set; } = 30;
 }
 
 /// <summary>起名用的字：工作室名前后缀、番名（题材词 + 通用词 + 句式）。</summary>

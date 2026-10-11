@@ -243,7 +243,9 @@ public class CommentTests
     private static (GameState, AnimeWork) RunSeason(
         Action<GameState> team, int preweeks, Action<GameState>? tweak, DropOption onDrop = DropOption.Delay)
     {
-        var state = new GameState(2003, Seed, TestEnv.LoadWithExampleIncidents());
+        GameData data = TestEnv.LoadWithExampleIncidents();
+        data.Rivals.Competition.Enabled = false; // 这里验证事件 → 评论的链路，固定住质量（不受同季竞品影响）
+        var state = new GameState(2003, Seed, data);
         team(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "评论", preweeks);
         tweak?.Invoke(state);

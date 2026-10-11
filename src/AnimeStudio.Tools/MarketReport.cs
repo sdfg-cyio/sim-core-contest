@@ -45,6 +45,43 @@ internal static partial class Program
             }
         }
 
+        if (options.ContainsKey("swing"))
+        {
+            // 同季竞品强度的分布：10 个种子 × 20 年 × 每季 20 组随机题材（主 + 1 副），看均值、分布、和原来种子抖动比。
+            var samples = new List<int>();
+            var old = new List<int>();
+            for (ulong swingSeed = 1; swingSeed <= 10; swingSeed++)
+            {
+                var state = new GameState(start, swingSeed, load.Data!);
+                var sim = new Simulation(state);
+                RivalSystem.EnsureInitialized(state);
+                var pick = new AnimeStudio.Core.Common.Rng(swingSeed, 77);
+                for (int week = 1; week <= 20 * GameClock.WeeksPerYear; week++)
+                {
+                    sim.AdvanceWeek();
+                    state.PendingEvents.Clear();
+                    if (week % RivalSystem.WeeksPerSeason != 1)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < 20; i++)
+                    {
+                        var w = new AnimeWork { AirStartWeekIndex = week + RivalSystem.WeeksPerSeason };
+                        w.ElementIds.Add(load.Data!.Elements[pick.Next(0, load.Data.Elements.Count)].Id);
+                        w.ElementIds.Add(load.Data.Elements[pick.Next(0, load.Data.Elements.Count)].Id);
+                        samples.Add(CompetitionSystem.Swing(state, w));
+                        old.Add(QualitySystem.RivalSwing(state, w.AirStartWeekIndex));
+                    }
+                }
+            }
+
+            string Dist(List<int> v) => $"均 {v.Average():F1}  P10 {v.OrderBy(x => x).ElementAt(v.Count / 10)}  P50 {v.OrderBy(x => x).ElementAt(v.Count / 2)}  P90 {v.OrderBy(x => x).ElementAt(v.Count * 9 / 10)}  标准差 {Math.Sqrt(v.Average(x => (x - v.Average()) * (x - v.Average()))):F0}";
+            Console.WriteLine($"同季竞品强度‰（{samples.Count} 个样本）：现在 {Dist(samples)}");
+            Console.WriteLine($"                                原来种子抖动 {Dist(old)}");
+            return 0;
+        }
+
         if (options.ContainsKey("pools"))
         {
             // 单题材 × 时段的人群盘子（万人），看题材 / 时段之间差多少。

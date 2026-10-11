@@ -214,7 +214,7 @@ namespace AnimeStudio.Unity
             foreach (ElementDef element in d.Elements)
             {
                 string id = element.Id;
-                Toggle t = Toggle(element.Name, id == p.Elements[0], on =>
+                Toggle t = Toggle(ElementWithTrend(s, element), id == p.Elements[0], on =>
                 {
                     if (on && id != p.Elements[0])
                     {
@@ -239,7 +239,7 @@ namespace AnimeStudio.Unity
             {
                 string id = element.Id;
                 bool on0 = p.Elements.Contains(id);
-                Toggle t = Toggle(element.Name, on0, on =>
+                Toggle t = Toggle(ElementWithTrend(s, element), on0, on =>
                 {
                     p.Elements.Remove(id);
                     if (on) p.Elements.Add(id);
@@ -252,6 +252,8 @@ namespace AnimeStudio.Unity
 
             info.Add(subs);
             info.Add(Label("主题材决定这部作品「是什么番」，副题材是调味。", "dim", "small"));
+            // v0.27：题材风向（热 / 冷影响开播期待与企划分，按开播那一刻算）和同季已经官宣的同题材对手。
+            info.Add(Label(SeasonRivalsText(s, p.Elements, s.WeekIndex + p.Preweeks + 1), "dim", "small", "wrap-text"));
             page.Add(info);
 
             VisualElement cast = Panel("角色");

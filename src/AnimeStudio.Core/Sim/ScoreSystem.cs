@@ -206,23 +206,18 @@ public static class ScoreSystem
             Add(into, ScoreFactorIds.CleanStructure, ScoreLayers.WorkPlan, score.CleanStructureBonus);
         }
 
-        // 作品企划：题材新鲜度（主题材全额，副题材减半）与调性冲突。
-        int novelty = 0;
+        // 作品企划：题材新鲜度（主题材全额，副题材减半；v0.27 读题材风向）与调性冲突。
         var elements = new List<ElementDef>();
         for (int i = 0; i < work.ElementIds.Count; i++)
         {
             ElementDef? element = state.Data.GetElement(work.ElementIds[i]);
-            if (element is null)
+            if (element is not null)
             {
-                continue;
+                elements.Add(element);
             }
-
-            elements.Add(element);
-            int v = (element.Tags.Contains("rare") ? score.NoveltyRare : 0) - (element.Tags.Contains("saturated") ? score.NoveltySaturated : 0);
-            novelty += i == 0 ? v : v / 2;
         }
 
-        Add(into, ScoreFactorIds.Novelty, ScoreLayers.WorkPlan, novelty);
+        Add(into, ScoreFactorIds.Novelty, ScoreLayers.WorkPlan, CompetitionSystem.Novelty(state, work.ElementIds, score.NoveltyRare, score.NoveltySaturated));
 
         int clash = 0;
         for (int i = 0; i < elements.Count; i++)

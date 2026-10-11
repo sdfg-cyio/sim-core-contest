@@ -138,6 +138,13 @@ namespace AnimeStudio.Unity
                 box.Add(Label("破圈：" + breakout, (work.Promotion?.Breakout ?? 0) >= 400 ? "good" : "dim", "small"));
             }
 
+            // v0.27：同季排名（按首话观众，和本季所有对手新番比；只显示）。
+            (int rank, int total) = CompetitionSystem.SeasonRank(s, work);
+            if (total > 1)
+            {
+                box.Add(Label($"本季第 {rank} 名 / 共 {total} 部（按首话观众）", rank <= 3 ? "good" : "dim", "small"));
+            }
+
             return box;
         }
 

@@ -43,6 +43,7 @@ public class HeatChainTests
         ScenarioSetup.AddStandardTeam(state);
         int dept = ScenarioSetup.AddPromotionDepartment(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "传导链", ScenarioSetup.StandardPreweeks);
+        RivalSystem.EnsureInitialized(state); // v0.27：业界从第 0 周就在（同 NewGame），预览和实际用同一套同季竞品
         return (state, work, dept);
     }
 

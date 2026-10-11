@@ -136,6 +136,32 @@ namespace AnimeStudio.Unity
             return page;
         }
 
+        /// <summary>题材名 + 风向（热 / 冷才标，平的不标，免得满屏字）。</summary>
+        private static string ElementWithTrend(GameState s, ElementDef element)
+        {
+            string mark = CompetitionSystem.TrendMark(s, element.Id);
+            return mark == "平" ? element.Name : $"{element.Name}·{mark}";
+        }
+
+        /// <summary>企划页一行：开播那一季已经官宣的同题材对手（v0.27 竞争轻度接入）。</summary>
+        private static string SeasonRivalsText(GameState s, IReadOnlyList<string> elementIds, int airWeek)
+        {
+            const string trend = "题材后面的「热 / 冷」是现在的风向：热门题材开播期待高、冷门的低；风向会变，按开播那一刻算。";
+            if (s.Market is null || elementIds.Count == 0)
+            {
+                return trend;
+            }
+
+            List<RivalWork> rivals = CompetitionSystem.Rivals(s, elementIds, RivalSystem.Season(airWeek));
+            if (rivals.Count == 0)
+            {
+                return trend + " 开播那一季还没有对手官宣同题材的作品。";
+            }
+
+            string list = string.Join("、", rivals.Take(4).Select(w => $"{RivalSystem.Find(s.Market, w.StudioId)?.Name}《{w.Title}》"));
+            return trend + $" 开播那一季已官宣的同题材对手 {rivals.Count} 部：{list}{(rivals.Count > 4 ? " 等" : "")}——撞车多、对手强，开播期待会低一些。";
+        }
+
         /// <summary>万 → 「3.2 亿」/「8500 万」。</summary>
         private static string Money(long wan) => wan >= 10000 ? $"{wan / 10000}.{wan % 10000 / 1000} 亿" : $"{wan} 万";
     }

@@ -52,7 +52,7 @@ public static class QualitySystem
             benchmark = benchmark * (1000 + score.BenchmarkYearGrowth) / 1000;
         }
 
-        benchmark = benchmark * (1000 + RivalSwing(state, week)) / 1000;
+        benchmark = benchmark * (1000 + CompetitionSystem.Swing(state, work)) / 1000; // v0.27：读同季对手（没有业界时退回种子抖动）
         return (int)Math.Max(1, Math.Min(int.MaxValue, benchmark));
     }
 

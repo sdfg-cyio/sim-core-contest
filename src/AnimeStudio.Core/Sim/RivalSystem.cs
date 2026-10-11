@@ -46,7 +46,7 @@ public static class RivalSystem
         state.Market = market;
         foreach (ElementDef element in state.Data.Elements)
         {
-            market.Trends[element.Id] = rivals.Balance.TrendBase;
+            market.Trends[element.Id] = HomeTrend(rivals.Balance, element);
         }
 
         int year = EraSystem.Year(state);
@@ -137,6 +137,8 @@ public static class RivalSystem
                 Greenlight(state, studio, rng, airSeason * WeeksPerSeason, paid: true);
             }
         }
+
+        CompetitionSystem.SnipeCommissions(state, rng); // v0.27 5.3：对手抢公告板上的委托
 
         int season = Season(state.WeekIndex);
         if (season > market.LastSeason)
@@ -658,11 +660,30 @@ public static class RivalSystem
             }
         }
 
+        // v0.27 5.3：玩家上一季开播的作品也算进风向（玩家扎堆做的题材同样会过气）。
+        if (state.Data.Rivals.Competition.Enabled)
+        {
+            foreach (AnimeWork w in state.Works)
+            {
+                if (w.AirStartWeekIndex > 0 && Season(w.AirStartWeekIndex) == season)
+                {
+                    foreach (string id in w.ElementIds)
+                    {
+                        counts[id] = (counts.TryGetValue(id, out int c) ? c : 0) + 1;
+                        total++;
+                    }
+                }
+            }
+        }
+
         int n = Math.Max(1, state.Data.Elements.Count);
+        long homeSum = 0;
         foreach (ElementDef element in state.Data.Elements)
         {
-            int trend = market.Trends.TryGetValue(element.Id, out int t) ? t : b.TrendBase;
-            trend += (b.TrendBase - trend) * b.TrendRevertPermille / 1000;
+            int home = HomeTrend(b, element);
+            homeSum += home;
+            int trend = market.Trends.TryGetValue(element.Id, out int t) ? t : home;
+            trend += (home - trend) * b.TrendRevertPermille / 1000; // 回归各自的常态（恐龙天生冷门讨喜、异世界天生扎堆）
             int count = counts.TryGetValue(element.Id, out int c) ? c : 0;
             trend -= (count * n - total) * b.TrendSaturationPerWork / n; // 比平均多降、少升
             market.Trends[element.Id] = Math.Max(b.TrendMin, Math.Min(b.TrendMax, trend));
@@ -675,7 +696,7 @@ public static class RivalSystem
             mean += market.Trends[element.Id];
         }
 
-        int shift = b.TrendBase - (int)(mean / n);
+        int shift = (int)(homeSum / n) - (int)(mean / n);
         foreach (ElementDef element in state.Data.Elements)
         {
             market.Trends[element.Id] = Math.Max(b.TrendMin, Math.Min(b.TrendMax, market.Trends[element.Id] + shift));
@@ -1094,6 +1115,10 @@ public static class RivalSystem
     public static long WeeklySalary(GameState state, RivalStudio studio) =>
         studio.Staff * EraSystem.Cost(state, state.Data.Rivals.Balance.YearlySalaryPerStaff) / GameClock.WeeksPerYear;
 
+    /// <summary>题材的常态热度（风向回归的目标）：rare → trendRare，saturated → trendSaturated，其余 trendBase。</summary>
+    public static int HomeTrend(RivalBalanceDef b, ElementDef element) =>
+        element.Tags.Contains("rare") ? b.TrendRare : element.Tags.Contains("saturated") ? b.TrendSaturated : b.TrendBase;
+
     private static RivalPersonalityDef Personality(GameState state, RivalStudio studio) =>
         state.Data.Rivals.Personalities.TryGetValue(studio.Personality, out RivalPersonalityDef? p) ? p : new RivalPersonalityDef();
 
@@ -1119,6 +1144,9 @@ public static class RivalSystem
         studio.SeasonIncome += amount;
         work.Revenue += amount;
     }
+
+    /// <summary>加一条业界动态（CompetitionSystem 也用）。</summary>
+    public static void AddNews(GameState state, string text) => News(state, text);
 
     private static void News(GameState state, string text)
     {

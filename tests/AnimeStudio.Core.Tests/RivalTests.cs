@@ -99,11 +99,16 @@ public class RivalTests
         Assert.Equal(JsonConvert.SerializeObject(b.Market), JsonConvert.SerializeObject(restored.Market));
     }
 
-    /// <summary>业界不影响玩家：同一局有没有 rivals.json，玩家的作品、资金、三路随机流逐字节相同。</summary>
+    /// <summary>
+    /// 竞争开关关掉时，业界不影响玩家：同一局有没有 rivals.json，玩家的作品、资金、三路随机流逐字节相同。
+    /// （v0.27 5.3 起竞争默认开，影响见 CompetitionTests。）
+    /// </summary>
     [Fact]
-    public void Rivals_DoNotTouchPlayerNumbers()
+    public void Rivals_WithCompetitionOff_DoNotTouchPlayerNumbers()
     {
-        GameState with = Season(TestEnv.LoadRealData());
+        GameData withData = TestEnv.LoadRealData();
+        withData.Rivals.Competition.Enabled = false;
+        GameState with = Season(withData);
         GameData empty = TestEnv.LoadRealData();
         empty.Rivals = new RivalsDef();
         GameState without = Season(empty);

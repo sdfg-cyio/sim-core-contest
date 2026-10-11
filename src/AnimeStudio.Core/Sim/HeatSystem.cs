@@ -22,21 +22,8 @@ public static class HeatSystem
         HeatBalanceDef heat = state.Data.Balance.Heat;
         var factors = new List<ScoreFactor>();
 
-        // 题材新鲜度：主题材全额，副题材减半。
-        int novelty = 0;
-        for (int i = 0; i < work.ElementIds.Count; i++)
-        {
-            ElementDef? element = state.Data.GetElement(work.ElementIds[i]);
-            if (element is null)
-            {
-                continue;
-            }
-
-            int v = (element.Tags.Contains("rare") ? heat.NoveltyRare : 0) - (element.Tags.Contains("saturated") ? heat.NoveltySaturated : 0);
-            novelty += i == 0 ? v : v / 2;
-        }
-
-        Add(factors, ScoreFactorIds.Novelty, novelty);
+        // 题材新鲜度：主题材全额，副题材减半。v0.27：读题材风向（没有业界时按 rare / saturated 标签）。
+        Add(factors, ScoreFactorIds.Novelty, CompetitionSystem.Novelty(state, work.ElementIds, heat.NoveltyRare, heat.NoveltySaturated));
 
         // 声优名气：每名签约声优按名气凸曲线 × 演员定位权重（低名气 ≈ 0，只有大牌拉得动开播观众）。
         if (heat.VoiceFameCurve.Count >= 2)
@@ -69,9 +56,8 @@ public static class HeatSystem
         // v0.25 大制作：制作发表 + PV 让人知道「这部很有钱」（开播前按现在的计划算，开播后是当时的判定）。
         Add(factors, ScoreFactorIds.BigProduction, BudgetSystem.HypeFactor(state, work));
 
-        // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。
-        int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
-        Add(factors, ScoreFactorIds.Rival, -(int)((long)QualitySystem.RivalSwing(state, week) * heat.RivalExpectScale / 1000));
+        // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。v0.27：读本季同题材对手（CompetitionSystem）。
+        Add(factors, ScoreFactorIds.Rival, -(int)((long)CompetitionSystem.Swing(state, work) * heat.RivalExpectScale / 1000));
         return factors;
     }
 

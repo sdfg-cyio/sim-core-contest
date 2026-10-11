@@ -19,7 +19,8 @@ public class GoldenFingerprintTests
     //       Rng 不变（人气不抽随机数；粉丝呼声在此场景没有候选，不抽 EventRng），曲线不变。
     // v0.19：分数体系（技能分值、相对质量、因子层）改变了质量 → 崩坏判定与事件触发随之变化 → rng、snapshot 变更；曲线不变。
     // v0.19.1：声优表演改为凸曲线、基准 620 → 720 → rng、snapshot 变更。
-    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
+    // v0.27 5.3（竞争轻度接入）：同季竞品改读对手、题材新鲜度读风向 → 基准 / 期待变 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
+    private const string ExpectedRng = "8d973f2a447bd6fccd70530bdb31c7737dafc3fc59706b3fe4402fbefc01f070";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -56,7 +57,7 @@ public class GoldenFingerprintTests
     //       → 只有 snapshot 变更；rng、curves 不变；batch / career 输出逐字节不变。
     // v0.27 第 5 批 5.1（对手别死太快：保护期、收购、接外包、预算按班底）：只有快照里的业界变 → 只有 snapshot 变更；rng、curves 不变。
     // v0.27 5.2（20 个新题材）：版权池 / 公告板 / 对手选题都从 26 个题材里抽 → snapshot 变；此场景作品题材不变，rng、curves 不变。
-    private const string ExpectedSnapshot = "5dc3593e613febd6e19cb07c92bf8f77204dbbd1f0ffae94e7d30a8cf90c7888";
+    private const string ExpectedSnapshot = "810b42d173e00095ac8115c935bd84046962d37db37d7edcd8abbb68d9fc39d0";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
