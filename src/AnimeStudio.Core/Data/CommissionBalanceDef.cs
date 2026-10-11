@@ -29,8 +29,14 @@ public sealed class CommissionBalanceDef
 
     public int AirByWeeksMax { get; set; } = 32;
 
-    /// <summary>每话制作费基准（万，标准档、档次 1000‰、基准年价）。按「市场价」定，不看你团队实际花多少。</summary>
+    /// <summary>每话制作费行价（万，基准年价）：v0.27 第 6 批起只用于还没有完结作品的工作室（× costDefaultPermille）和批量合成委托；正常报价按本社成本。</summary>
     public int FeePerEpisode { get; set; }
+
+    /// <summary>v0.27 第 6 批：还没有完结作品的工作室，报价的每话成本 = feePerEpisode × N‰（按行价）。</summary>
+    public int CostDefaultPermille { get; set; } = 1000;
+
+    /// <summary>v0.27 第 6 批：管理费‰——作品账上的成本不含房租、等单期间的工资、宣传部，报价时整体乘上它再加档次利润率。</summary>
+    public int OverheadPermille { get; set; } = 1000;
 
     /// <summary>制作费随机浮动 ±‰。</summary>
     public int FeeJitter { get; set; }

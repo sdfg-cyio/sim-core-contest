@@ -203,14 +203,15 @@ public class CommissionTests
             return w;
         }
 
+        // v0.27 第 6 批：实绩只在 ±5% 内浮动（主报价改按成本）。
         Done("一", 30);
-        Assert.Equal(850, CommissionSystem.TrackPermille(s));  // < 40
+        Assert.Equal(950, CommissionSystem.TrackPermille(s));  // < 40
         Done("二", 70);
-        Assert.Equal(1100, CommissionSystem.TrackPermille(s)); // (30+70)/2 = 50
+        Assert.Equal(1020, CommissionSystem.TrackPermille(s)); // (30+70)/2 = 50
         Done("三", 64);
-        Assert.Equal(1200, CommissionSystem.TrackPermille(s)); // 只看最近 2 部：(70+64)/2 = 67
+        Assert.Equal(1040, CommissionSystem.TrackPermille(s)); // 只看最近 2 部：(70+64)/2 = 67
         ScenarioSetup.CreateSeason(s, "四（还在做）", 10);
-        Assert.Equal(1200, CommissionSystem.TrackPermille(s)); // 没完结的不算
+        Assert.Equal(1040, CommissionSystem.TrackPermille(s)); // 没完结的不算
     }
 
     /// <summary>v0.27：守约 = repGain + 每条达成的对赌 repPerKpi；底线没达到算没守约、扣钱。</summary>

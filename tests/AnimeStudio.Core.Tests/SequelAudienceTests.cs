@@ -22,6 +22,7 @@ public class SequelAudienceTests
         first.Evaluated = true;
         first.Evaluation = prequelEvaluation;
         first.Viewers = prequelFinal;
+        first.PremiereViewers = prequelFinal; // 首话 = 最终：回流底数（首话与最终的平均）就是 prequelFinal
         AnimeWork second = ScenarioSetup.CreateSequel(s, first, "第二季", 10);
         return (s, first, second);
     }
@@ -77,17 +78,24 @@ public class SequelAudienceTests
     }
 
     [Fact]
-    public void LongSequelChain_LosesViewers_ButNotScore()
+    public void LongSequelChain_KeepsMostViewers_ButNotScore()
     {
-        // 第二轮大测试发现 C：以前一直做续作首话观众一路涨。现在逐季走低，评价不因为「是续作」而变。
+        // 第二轮大测试发现 C：以前一直做续作首话观众一路涨（v0.27 改成逐季走低）。
+        // v0.27 第 6 批：走低太狠（C 档每季 −20%，第 13 季起亏）→ 回流按前作首话与最终的平均算：C 档续作每季保留八九成，不再崩。
         GameData data = TestEnv.LoadRealData();
         CareerStrategy chain = CareerSimulation.Strategies.First(x => x.Id == "new-mid-seqall");
         CareerStrategy fresh = CareerSimulation.Strategies.First(x => x.Id == "new-mid-self");
-        CareerRun a = CareerSimulation.Run(data, chain, 2, works: 5);
-        CareerRun b = CareerSimulation.Run(data, fresh, 2, works: 5);
+        CareerRun a = CareerSimulation.Run(data, chain, 2, works: 6);
+        CareerRun b = CareerSimulation.Run(data, fresh, 2, works: 6);
 
-        Assert.True(a.Works[4].PremiereViewers < a.Works[0].PremiereViewers);
-        Assert.True(a.Works[4].PremiereViewers < b.Works[4].PremiereViewers);
+        Assert.True(a.Works[5].PremiereViewers < a.Works[0].PremiereViewers, "续作还是比原创第一季少（新观众少）");
+        for (int i = 1; i < a.Works.Count; i++)
+        {
+            Assert.True(a.Works[i].PremiereViewers * 100 >= a.Works[i - 1].PremiereViewers * 70,
+                $"第 {i + 1} 季首话 {a.Works[i].PremiereViewers} 不该比上一季 {a.Works[i - 1].PremiereViewers} 少三成以上");
+        }
+
+        Assert.True(a.Works[5].PremiereViewers * 100 >= a.Works[0].PremiereViewers * 60, "第 6 季还留着六成以上");
         Assert.Equal(a.Works[0].Evaluation, b.Works[0].Evaluation); // 第一部完全一样
     }
 }

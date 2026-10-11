@@ -116,9 +116,11 @@ public class BatchTests
             Assert.Equal(Eval(id), Eval(CmOf(id))); // 出资方式不改作品本身
         }
 
-        Assert.True(Profit("tiny-cm") > Profit("tiny") + 300, "小作坊接承包比自己出资划算");
+        // v0.27 第 6 批：委托按成本 + 薄利报价后，承包的好处主要是稳（不亏），不是暴利：小作坊承包仍比自己出资多赚 200 以上。
+        Assert.True(Profit("tiny-cm") > Profit("tiny") + 200, "小作坊接承包比自己出资划算");
         Assert.True(Profit("std-rush-cm") < Profit("std-cm") - 500, "承包时赶工硬交被扣钱，不比按时交划算");
-        Assert.True(Profit("std-safe-cm") < Profit("std-cm"), "承包时慢工多付工资，制作费不变");
+        // v0.27 第 6 批：报价按这部作品的预测成本，慢工（前置长）的工资也算进报价，所以慢工不再一定亏；只要求它不比按时做多赚太多。
+        Assert.True(Profit("std-safe-cm") < Profit("std-cm") + 400, "承包时慢工不划算到哪去（制作费按预算表报，利润率不变）");
         Assert.True(Profit("min-cm") < 0, "人手不够接承包也亏");
         Assert.True(Profit("allstar-cm") < Profit("allstar") - 3000, "强团队承包被封顶");
         Assert.InRange(Of("std-cm-kpi").Count(r => r.Profit > Profit("std-cm")), 4, 16); // 对赌：一半一半

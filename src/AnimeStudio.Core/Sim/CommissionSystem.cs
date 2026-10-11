@@ -159,7 +159,11 @@ public static class CommissionSystem
 
         bool premium = rng.Next(1000) < Math.Max(client.PremiumChance, grade.MinPremiumChance);
         c.MinTierRank = premium ? state.Data.Balance.Budget.PremiumRank : 1;
-        long fee = (long)c.Episodes * def.FeePerEpisode * grade.FeePermille / 1000;
+        // v0.27 第 6 批：按这家工作室的成本报价（制作费 = 每话成本 × 话数 × 精良倍率 × (1 + 档次利润率) × 实绩）。
+        // 原来按固定「每话 feePerEpisode」报价，人工便宜的工作室差价全是利润（毛利 22～76%），后期接单比自制赚得多。
+        // 现实：委员会给承包方的是「成本 + 薄利」，大头收益归委员会；档次高 = 单子大、给信誉，利润率只高一点。
+        long perEpisode = CostPerEpisode(state) * def.OverheadPermille / 1000;
+        long fee = (long)c.Episodes * perEpisode * grade.FeePermille / 1000;
         if (premium)
         {
             fee = fee * def.PremiumFeePermille / 1000;
@@ -173,12 +177,35 @@ public static class CommissionSystem
             fee = fee * c.TrackPermille / 1000;
         }
 
-        c.Fee = Math.Max(1, EraSystem.Cost(state, fee) / 10 * 10); // 取整到 10 万
+        c.Fee = Math.Max(1, fee / 10 * 10); // 取整到 10 万（成本已含年代，不再乘）
 
         AddClauses(state, rng, c, CommissionKinds.Bonus, rng.Next(def.MaxBonusClauses + 1));
         AddClauses(state, rng, c, CommissionKinds.Kpi, rng.Next(def.MaxKpiClauses + 1));
         AddFloor(state, c);
         return c;
+    }
+
+    /// <summary>
+    /// 报价用的每话成本（年代成本已含）：最近 trackWorks 部完结作品的「成本 ÷ 话数」平均（委托方看你的预算表开价）；
+    /// 没有完结作品 = feePerEpisode × 年代成本 × costDefaultPermille‰（新工作室按行价报）。
+    /// </summary>
+    public static long CostPerEpisode(GameState state)
+    {
+        CommissionBalanceDef def = state.Data.Balance.Commission;
+        long sum = 0;
+        int count = 0;
+        for (int i = state.Works.Count - 1; i >= 0 && count < Math.Max(1, def.TrackWorks); i--)
+        {
+            AnimeWork w = state.Works[i];
+            int episodes = w.Episodes.Count;
+            if (w.Evaluated && episodes > 0 && w.Cost > 0)
+            {
+                sum += w.Cost / episodes;
+                count++;
+            }
+        }
+
+        return count > 0 ? sum / count : EraSystem.Cost(state, (long)def.FeePerEpisode * def.CostDefaultPermille / 1000);
     }
 
     /// <summary>
@@ -597,7 +624,8 @@ public static class CommissionSystem
             Episodes = regular,
             AirByWeek = work.AirStartWeekIndex,
             ExpiresWeek = state.WeekIndex + 1,
-            Fee = EraSystem.Cost(state, (long)regular * def.FeePerEpisode * permille / 1000),
+            // v0.27 第 6 批：和公告板一样按成本报价——这部作品立项时的预测成本（委托方看预算表开价）× 档次利润率。
+            Fee = ForecastSystem.Run(state, work.Id).Cost * def.OverheadPermille / 1000 * permille / 1000,
         };
         if (def.TrackRecord.Count > 0)
         {
