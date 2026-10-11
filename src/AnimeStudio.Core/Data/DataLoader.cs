@@ -760,7 +760,7 @@ public static partial class DataLoader
             }
         }
 
-        // jobs.json 里每个职种都必须有基础产能（可为 0，如制作进行）。
+        // jobs.json 里每个职种都必须有基础产能（可为 0，如音响、宣传）。
         foreach (JobDef job in jobs)
         {
             if (!string.IsNullOrWhiteSpace(job.Id) && !balance.BaseWeeklyCapacity.ContainsKey(job.Id))

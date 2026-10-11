@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 24;
+    public const int CurrentVersion = 25;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -105,6 +105,9 @@ public static class SnapshotMigrations
                     break;
                 case 23:
                     MigrateV23ToV24(snapshot);
+                    break;
+                case 24:
+                    MigrateV24ToV25(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -584,6 +587,31 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 24;
+    }
+
+    /// <summary>
+    /// v24 → v25（v0.27）：删除职种「制作进行」（producer）。它不做工序、没有作用，
+    /// 旧档里的制作进行（含人才市场候选）改成演出家——原本的转职路线就是制作进行 → 演出家，主维度同为演出。
+    /// </summary>
+    private static void MigrateV24ToV25(GameSnapshot snapshot)
+    {
+        foreach (Employee e in snapshot.Employees)
+        {
+            if (e.JobId == "producer")
+            {
+                e.JobId = "director";
+            }
+        }
+
+        foreach (TalentCandidate c in snapshot.Candidates)
+        {
+            if (c.Employee.JobId == "producer")
+            {
+                c.Employee.JobId = "director";
+            }
+        }
+
+        snapshot.SchemaVersion = 25;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

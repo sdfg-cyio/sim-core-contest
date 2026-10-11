@@ -323,6 +323,8 @@ public static class EconomySystem
             }
         }
 
+        // v0.27 原声碟：BD / 商品（含周边）× 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
+        total += total * work.SoundtrackPermille / 1000;
         total += work.PackageRevenueBonus;
         work.PackageRevenueBonus = 0;
         if (work.Commission is not null)

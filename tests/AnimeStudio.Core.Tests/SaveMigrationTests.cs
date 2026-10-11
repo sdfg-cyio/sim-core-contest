@@ -16,6 +16,20 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v24 → v25：删除制作进行，旧档里的制作进行改成演出家，读档后能继续跑。</summary>
+    [Fact]
+    public void V24Fixture_ProducerBecomesDirector()
+    {
+        GameSnapshot snapshot = LoadFixture("v24.json");
+        Assert.Equal(24, snapshot.SchemaVersion);
+        snapshot.Employees[0].JobId = "producer";
+        SnapshotMigrations.Migrate(snapshot);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
+        Assert.Equal("director", snapshot.Employees[0].JobId);
+        Assert.DoesNotContain(snapshot.Employees, e => e.JobId == "producer");
+        ContinueRunning(snapshot, 4);
+    }
+
     [Fact]
     public void FixtureV1_Loads_Migrates_AndContinuesRunning()
     {

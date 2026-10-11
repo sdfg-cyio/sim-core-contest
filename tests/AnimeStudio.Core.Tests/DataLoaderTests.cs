@@ -30,7 +30,7 @@ public class DataLoaderTests
         Assert.NotNull(result.Data);
         Assert.Equal(11, result.Data!.EpisodeTypes.Count);
         Assert.Equal(5, result.Data.Processes.Count);
-        Assert.Equal(10, result.Data.Jobs.Count); // v0.14 新增音响，v0.23 新增宣传
+        Assert.Equal(9, result.Data.Jobs.Count); // v0.14 新增音响，v0.23 新增宣传，v0.27 删除制作进行
         Assert.Equal(5, result.Data.Balance.LoadMultipliers.Count);
 
         // 总集篇必须显式 noQuality（权重全 0）。

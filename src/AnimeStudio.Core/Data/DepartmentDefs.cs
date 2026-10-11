@@ -98,12 +98,13 @@ public static class PackageTargets
 /// 工程包效果，格式 verb:process:N 或 verb:N。N × 成功度 ÷ 1000 后生效。
 ///   workload:&lt;工序&gt;:−N  尚未开工的话，该工序工作量 −N‰（最多 −500）
 ///   quality:&lt;工序&gt;:+N   目标话（work 目标 = 本作所有制作中的话）该工序质量 +N；未完工时完工再加
-///   revenue:+N            完结收益 +N 万（原声带、周边）；未评价则评价时一起到账
+///   revenue:+N            完结收益 +N 万（固定额，给 mod 留着；本体不再用）；未评价则评价时一起到账
+///   soundtrack:+N         原声碟：完结时 BD / 商品收入 × N‰ 另算收入（v0.27，按核心粉丝走）
 ///   breakdownFix:+N       本作每个崩坏话，完结收益 +N 万（BD 修正）
 /// </summary>
 public static class PackageEffects
 {
-    public static readonly IReadOnlyList<string> Verbs = new[] { "workload", "quality", "revenue", "breakdownFix", "castingBonus" };
+    public static readonly IReadOnlyList<string> Verbs = new[] { "workload", "quality", "revenue", "soundtrack", "breakdownFix", "castingBonus" };
 
     public readonly struct Parsed
     {
@@ -130,7 +131,7 @@ public static class PackageEffects
         bool needsProcess = verb is "workload" or "quality";
         if (!Contains(Verbs, verb) || parts.Length != (needsProcess ? 3 : 2))
         {
-            error = $"格式应为 workload:工序:N / quality:工序:N / revenue:N / breakdownFix:N / castingBonus:N";
+            error = $"格式应为 workload:工序:N / quality:工序:N / revenue:N / soundtrack:N / breakdownFix:N / castingBonus:N";
             return false;
         }
 

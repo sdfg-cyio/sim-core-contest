@@ -112,6 +112,7 @@ public class DepartmentTests
         DepartmentJob ost = state.DepartmentJobs[0];
         Assert.True(ost.Completed);
         Assert.Equal(0, work.PackageRevenueBonus); // 评价时已并入
+        Assert.Equal(150 * ost.Power / 1000, work.SoundtrackPermille); // v0.27：原声碟按比例，不是固定额
 
         // BD 修正：只能完结后下单；每个崩坏话 +250 × 成功度。
         work.Episodes[2].Breakdown = true;
@@ -127,6 +128,21 @@ public class DepartmentTests
 
         (GameState fresh, AnimeWork freshWork, var freshDepts) = Setup();
         Assert.NotNull(DepartmentSystem.Validate(fresh, freshDepts.Animation, "bd-fix", freshWork.Id, Array.Empty<int>())); // 未完结不能 BD 修正
+    }
+
+    /// <summary>v0.27：原声碟收入 = BD / 商品收入 × 比例（跟着核心粉丝走，不是做完送固定额）。</summary>
+    [Fact]
+    public void Soundtrack_ScalesWithAftermarket()
+    {
+        (GameState plainState, AnimeWork plain, _) = Setup();
+        RunToEnd(plainState, plain);
+
+        (GameState ostState, AnimeWork ost, _) = Setup();
+        ost.SoundtrackPermille = 150;
+        RunToEnd(ostState, ost);
+
+        Assert.True(plain.AftermarketRevenue > 0);
+        Assert.Equal(plain.AftermarketRevenue + plain.AftermarketRevenue * 150 / 1000, ost.AftermarketRevenue);
     }
 
     [Fact]

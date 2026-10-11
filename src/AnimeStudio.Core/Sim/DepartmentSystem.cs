@@ -543,6 +543,20 @@ public static class DepartmentSystem
                 AddRevenue(work, value);
                 return value > 0 ? 1 : 0;
 
+            case "soundtrack":
+                // v0.27 原声碟：评价前记下比例，评价时按 BD / 商品收入折算（EconomySystem.OnWorkEvaluated）；
+                // 已评价（完结后才做完）则按已定的 BD / 商品收入直接补。
+                if (work.Evaluated)
+                {
+                    AddRevenue(work, work.AftermarketRevenue * value / 1000);
+                }
+                else
+                {
+                    work.SoundtrackPermille += (int)value;
+                }
+
+                return value > 0 ? 1 : 0;
+
             case "castingBonus":
                 // v0.16 声优选角：本作之后的声优谈判同意概率 +N‰（取较大值，不叠加）。
                 work.VoiceCastingBonus = Math.Max(work.VoiceCastingBonus, (int)Math.Min(1000, value));

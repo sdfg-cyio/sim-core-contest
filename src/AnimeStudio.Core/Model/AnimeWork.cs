@@ -197,6 +197,13 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public long PackageRevenueBonus { get; set; }
 
+    /// <summary>
+    /// 原声碟（v0.27，原创配乐的 soundtrack 效果）：完结时 BD / 商品收入的 N‰ 另算为原声碟收入。
+    /// 跟着核心粉丝走——冷门番卖不动，热门番赚回作曲费。0 不写进快照（旧档读入为 0）。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int SoundtrackPermille { get; set; }
+
     /// <summary>利润 = 收入 − 成本（派生，不进快照）。</summary>
     [Newtonsoft.Json.JsonIgnore]
     public long Profit => Revenue - Cost;
