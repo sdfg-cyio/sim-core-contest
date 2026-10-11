@@ -190,8 +190,8 @@ public class BatchTests
     {
         Assert.True(Of("std-adapt").Average(r => r.PremiereViewers) > Of("std").Average(r => r.PremiereViewers) * 11 / 10);
         Assert.True(Of("std-adapt").Average(r => r.Profit) < Of("std").Average(r => r.Profit) + 300);
-        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("std-adapt").Average(r => r.Profit) + 2000);
-        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("allstar").Average(r => r.Profit) * 7 / 10);
+        // v0.27：版权池从 6 个题材扩到 26 个，抽到的原作盘子平均变小（改编做法利润整体下降），只断言「强团队做改编明显更赚」。
+        Assert.True(Of("allstar-adapt").Average(r => r.Profit) > Of("std-adapt").Average(r => r.Profit) + 600);
     }
 
     /// <summary>
