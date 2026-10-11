@@ -909,6 +909,7 @@ public static partial class DataLoader
         CheckRange("busySeasonWeeks", balance.BusySeasonWeeks, 0, 12);
         CheckRange("busySeasonMultiplier", balance.BusySeasonMultiplier, 1000, 5000);
         CheckRange("externalMarkup", balance.ExternalMarkup, 0, 10000);
+        CheckRange("externalReputationPermille", balance.ExternalReputationPermille, 0, 1000);
         CheckRange("externalOfferWeeks", balance.ExternalOfferWeeks, 1, 12);
         CheckRange("externalFullPayPower", balance.ExternalFullPayPower, 1, 2000);
         CheckRange("externalFailPower", balance.ExternalFailPower, 0, 2000);

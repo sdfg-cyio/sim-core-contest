@@ -48,7 +48,7 @@ namespace AnimeStudio.Unity
             }
 
             create.Add(row);
-            create.Add(Label("部门是一间独立的房间，只收对口职种（在「团队」页把人调进来）。部门不接整部作品，只接工程包和外单。", "dim", "small"));
+            create.Add(Label("部门是一间独立的房间，只收对口职种（在「团队」页把人调进来）。部门不接整部作品，只接工程包和外单：平时靠外单养活自己，自家作品需要时再给加成。", "dim", "small", "wrap-text"));
             page.Add(create);
 
             foreach (Team team in s.Teams.Where(t => t.IsDepartment))
@@ -127,6 +127,14 @@ namespace AnimeStudio.Unity
             if (def != null)
             {
                 panel.Add(Label($"收：{string.Join("、", def.Jobs.Select(j => s.Data.GetJob(j)?.Name ?? j))}", "dim", "small"));
+                if (def.SkillDimension == Dimensions.Sound)
+                {
+                    // v0.27 试玩反馈 F3：音响部 = 自家音響監督，所有作品的声音维度按它算。
+                    int? director = QualitySystem.SoundDirectorSkill(s);
+                    panel.Add(Label(director != null
+                        ? $"音響監督：所有作品的声音维度按本部门最高声音技能 {director} 算（没有音响部时外包给音响公司，固定 {s.Data.Balance.OutsourcedQuality}）。"
+                        : $"还没有人：声音维度仍外包给音响公司（固定 {s.Data.Balance.OutsourcedQuality}）。", "small", "wrap-text"));
+                }
             }
 
             foreach (DepartmentJob job in s.DepartmentJobs.Where(j => j.TeamId == team.Id && !j.Completed))

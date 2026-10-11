@@ -81,6 +81,37 @@ public class PlaytestFeedbackTests
         Assert.Equal(2, PromotionSystem.BaseMoodTop(s, work).Count);
     }
 
+    /// <summary>第 2 批 F3 / F11：声音维度 = 自家音響監督（音响部最高声音技能）或外包 50；班长不拉动纯外包工序。</summary>
+    [Fact]
+    public void SoundDimension_FollowsSoundDepartment_NotLeader()
+    {
+        int SoundScore(bool department, int leaderSkill)
+        {
+            GameState s = NewState();
+            Team team = s.GetTeam(Team.StartingTeamId)!;
+            Employee leader = s.Employees.First(e => e.TeamId == team.Id);
+            leader.Skills.Set(leader.Skills.Get(Dimensions.Script) > 0 ? Dimensions.Script : Dimensions.Animation, leaderSkill);
+            team.LeaderId = leader.Id;
+            if (department)
+            {
+                (_, _, int sound) = ScenarioSetup.AddStandardDepartments(s);
+                s.Employees.First(e => e.TeamId == sound).Skills.Set(Dimensions.Sound, 80);
+            }
+
+            AnimeWork work = ScenarioSetup.CreateSeason(s, "音", ScenarioSetup.StandardPreweeks);
+            ProcessState dubbing = work.Episodes.First(e => e.EpisodeNo == 1).Processes.First(p => p.ProcessId == "dubbing");
+            return QualitySystem.Preview(s, work, dubbing)!.Value.Quality;
+        }
+
+        Assert.Equal(SoundScore(false, 60), SoundScore(false, 95)); // 编剧班长技能再高也不拉配音
+        Assert.True(SoundScore(true, 60) > SoundScore(false, 60));   // 音响部技能 80 > 外包 50
+
+        GameState none = NewState();
+        Assert.Null(QualitySystem.SoundDirectorSkill(none));
+        ScenarioSetup.AddStandardDepartments(none);
+        Assert.Equal(ScenarioSetup.DefaultSkill, QualitySystem.SoundDirectorSkill(none));
+    }
+
     [Fact]
     public void PlayLog_WritesWallClockWhenInjected()
     {

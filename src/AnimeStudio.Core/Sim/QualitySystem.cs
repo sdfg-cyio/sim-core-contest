@@ -195,13 +195,9 @@ public static class QualitySystem
                 return 0;
             }
 
-            int skill = PureOutsourcedLevel(state, work, process, def);
-            if (leader is not null)
-            {
-                skill += (leader.Value - skill) * balance.LeaderPull / 1000;
-            }
-
-            int value = SkillValue(balance, skill);
+            // v0.27 试玩反馈 F11：纯外包工序（配音）不吃班长拉动——编剧班长的剧本技能不该把配音分拉高。
+            // 自家有音响部时由音响部出音響監督（成员最高声音技能），见 PureOutsourcedLevel。
+            int value = SkillValue(balance, PureOutsourcedLevel(state, work, process, def));
             return projected || process.IsCompleted ? value : (int)((long)value * process.Completion / 1000);
         }
 
@@ -249,11 +245,20 @@ public static class QualitySystem
         return rng?.Next(-amplitude, amplitude + 1) ?? 0;
     }
 
-    /// <summary>纯外包工序（没有可参与职种）的水平：配音 = 本话声优演技；没签声优或其他工序 = outsourcedQuality。</summary>
+    /// <summary>
+    /// 纯外包工序（没有可参与职种）的水平。
+    /// 评分口径（v0.19 起）：声优演技只进表演层（ScoreSystem），声音维度是音响工程，避免同一个人的演技算两次。
+    ///   v0.27：声音工序 = 自家音响部成员（在岗、未休假）的最高声音技能（音響監督由自家出），没有音响部 = outsourcedQuality（交给音响制作公司）。
+    /// 旧口径（score 段为空）：配音 = 本话声优演技；没签声优或其他工序 = outsourcedQuality。
+    /// </summary>
     private static int PureOutsourcedLevel(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
     {
-        // v0.19 起声优演技只进表演层（ScoreSystem），声音维度是音响工程，避免同一个人的演技算两次；旧口径仍用声优演技。
         int level = state.Data.Balance.OutsourcedQuality;
+        if (def.SkillDimension == Dimensions.Sound && state.Data.Balance.Score.Enabled)
+        {
+            return SoundDirectorSkill(state) ?? level;
+        }
+
         if (def.SkillDimension == Dimensions.Sound && !state.Data.Balance.Score.Enabled)
         {
             Episode? owner = work.Episodes.Find(e => e.Processes.Contains(process));
@@ -265,6 +270,33 @@ public static class QualitySystem
         }
 
         return level;
+    }
+
+    /// <summary>
+    /// 自家音響監督的水平（v0.27）：所有音响部（skillDimension = sound 的部门）里、未休假成员的最高声音技能；没有这样的成员为 null。
+    /// 不论成员是否被工程包占用——监督录音和做配乐包不冲突。
+    /// </summary>
+    public static int? SoundDirectorSkill(GameState state)
+    {
+        int? best = null;
+        foreach (Team team in state.Teams)
+        {
+            if (!team.IsDepartment || state.Data.GetDepartment(team.DepartmentTypeId!)?.SkillDimension != Dimensions.Sound)
+            {
+                continue;
+            }
+
+            foreach (Employee e in state.Employees)
+            {
+                if (e.TeamId == team.Id && e.LeaveWeeks == 0)
+                {
+                    int skill = e.Skills.Get(Dimensions.Sound);
+                    best = best is null ? skill : Math.Max(best.Value, skill);
+                }
+            }
+        }
+
+        return best;
     }
 
     private static int? LeaderLevelFor(GameState state, AnimeWork work)

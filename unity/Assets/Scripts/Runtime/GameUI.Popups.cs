@@ -185,7 +185,9 @@ namespace AnimeStudio.Unity
             m.Add(Label($"【播出】《{work.Title}》{name} 播出了", "modal-title"));
             if (ep.QualitySettled && ep.Quality.Count == 5)
             {
-                m.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}" +
+                // v0.27 试玩反馈 F3：声音 = 音响（声音维度）+ 声优（表演层），两者并排显示。
+                int voice = ep.ScoreFactors.Where(f => f.Id == ScoreFactorIds.Voice).Sum(f => f.Value);
+                m.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}（声优表演 {ScoreText.Pct(voice)}）" +
                     (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
                 if (ep.ScoreFactors.Count > 0)
                 {

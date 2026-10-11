@@ -230,8 +230,11 @@ public sealed class BalanceDef
 
     public int BusySeasonMultiplier { get; set; } = 1000;
 
-    /// <summary>外单报酬 = 工程包预算 × 份数 × externalMarkup‰ × (1000 + 部门名声) ÷ 1000。</summary>
+    /// <summary>外单报酬 = 工程包预算 × 份数 × externalMarkup‰ × (1000 + 部门名声 × externalReputationPermille ÷ 1000) ÷ 1000。</summary>
     public int ExternalMarkup { get; set; } = 1000;
+
+    /// <summary>v0.27：部门名声对外单报酬的加成比例‰（默认 1000 = 名声 1000 时报酬翻倍；调低防止长期滚雪球）。</summary>
+    public int ExternalReputationPermille { get; set; } = 1000;
 
     /// <summary>外单有效期（周）：不接就过期。</summary>
     public int ExternalOfferWeeks { get; set; } = 2;

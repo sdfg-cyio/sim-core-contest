@@ -71,6 +71,9 @@ public sealed class CareerStrategy
     /// <summary>&gt; 0：自主出资时做上一部自制的续作，一个 IP 最多做这么多季，满了换新企划（0 = 每部都是新原创）。</summary>
     public int SequelLimit { get; set; }
 
+    /// <summary>有部门时：空闲就接外单（v0.27 试玩反馈 F4，测部门长期能否回本）。</summary>
+    public bool AcceptOffers { get; set; }
+
     /// <summary>设了就按玩家真实开局建档（NewGame.Create：开局星数、宣传部、第 0 周人才市场 / 公告板），Team 不再调用。</summary>
     public StartType? Start { get; set; }
 }
@@ -205,6 +208,13 @@ public static class CareerSimulation
         new CareerStrategy("board-std-safe", "同上，但不接对赌、不接精良档的单子", ScenarioSetup.AddStandardTeam, FundingPolicy.Board)
         {
             AvoidKpi = true, AvoidPremium = true,
+        },
+        // v0.27 试玩反馈 F4：带三部门（7 人）连做，每部下三个工程包、空闲接外单，看资产折扣与部门名声长期能否回本。
+        new CareerStrategy("self-std-dept", "标准团队 + 三部门，自主出资，每部三个工程包、空闲接外单",
+            s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddStandardDepartments(s); }, FundingPolicy.Self)
+        {
+            AcceptOffers = true,
+            Setup = StandardPackagesIfFree,
         },
         new CareerStrategy("mixed-std", "标准团队，资金低于开局资金就接单、宽裕了自主出资", ScenarioSetup.AddStandardTeam, FundingPolicy.Mixed),
         new CareerStrategy("self-mid", "中等工作室 + 外包连做 6 部，全部自主出资", MidTeam, FundingPolicy.Self)
@@ -352,6 +362,34 @@ public static class CareerSimulation
         return run;
     }
 
+    /// <summary>每部下三个标准工程包（同 ScenarioSetup.ApplyStandardPackages）；部门被外单占着人手的那个包就不下。</summary>
+    private static void StandardPackagesIfFree(GameState state, AnimeWork work)
+    {
+        (int animation, int visual, int sound) = Departments(state);
+        void Try(int team, string package, int[] episodes)
+        {
+            if (DepartmentSystem.Validate(state, team, package, work.Id, episodes) is null)
+            {
+                new StartPackageCommand { TeamId = team, PackageId = package, WorkId = work.Id, EpisodeIds = episodes }.Apply(state);
+            }
+        }
+
+        Try(visual, "art-settings", new int[0]);
+        Try(sound, "original-soundtrack", new int[0]);
+        Episode? climax = work.Episodes.Find(e => e.EpisodeTypeId == EpisodeTypeIds.Climax);
+        if (climax is not null)
+        {
+            Try(animation, "sakuga-push", new[] { climax.EpisodeId });
+        }
+    }
+
+    /// <summary>三个标准部门的团队 Id（AddStandardDepartments 建的那三个）。</summary>
+    private static (int Animation, int Visual, int Sound) Departments(GameState state)
+    {
+        int Of(string type) => state.Teams.Find(t => t.DepartmentTypeId == type || t.DepartmentTypeId == "core:" + type)?.Id ?? 0;
+        return (Of("animation-dept"), Of("visual-dept"), Of("sound-dept"));
+    }
+
     private static void Advance(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy)
     {
         if (strategy.CareStaff)
@@ -369,6 +407,17 @@ public static class CareerSimulation
         }
 
         state.PendingEvents.Clear();
+        if (strategy.AcceptOffers)
+        {
+            foreach (ExternalOffer offer in new List<ExternalOffer>(state.ExternalOffers))
+            {
+                if (DepartmentSystem.Validate(state, offer) is null)
+                {
+                    sim.ApplyCommand(new AcceptOfferCommand { OfferId = offer.Id });
+                }
+            }
+        }
+
         while (state.PendingDecisions.Count > 0)
         {
             sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });

@@ -88,7 +88,8 @@ public static class DepartmentSystem
 
             PackageDef package = menu[state.EventRng.Next(menu.Count)];
             int units = package.Target == PackageTargets.Episodes ? state.EventRng.Next(1, package.MaxTargets + 1) : 1;
-            long payout = (long)package.Cost * units * balance.ExternalMarkup / 1000 * (1000 + team.Reputation) / 1000;
+            long payout = (long)package.Cost * units * balance.ExternalMarkup / 1000
+                * (1000 + (long)team.Reputation * balance.ExternalReputationPermille / 1000) / 1000;
             if (busy)
             {
                 payout = payout * balance.BusySeasonMultiplier / 1000;
