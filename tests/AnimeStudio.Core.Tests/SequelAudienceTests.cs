@@ -89,7 +89,7 @@ public class SequelAudienceTests
         CareerRun b = CareerSimulation.Run(data, fresh, 2, works: 6);
 
         // v0.27.2：新鲜度不再统一扣分（同题材一直做不再被罚）+ 熟练度让同一班底越做越好 → 续作首话大致持平；
-        // 只要求不暴涨（第 6 季不超过第一季 1.3 倍）。
+        // 只要求不暴涨（第 6 季不超过第一季 1.3 倍）。用户定：不加重复 / 续作惩罚（现实里续作不吃亏，有的第二季才出名）。
         Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 13, "续作首话不该一路暴涨");
         for (int i = 1; i < a.Works.Count; i++)
         {
