@@ -20,7 +20,9 @@ public class GoldenFingerprintTests
     // v0.19：分数体系（技能分值、相对质量、因子层）改变了质量 → 崩坏判定与事件触发随之变化 → rng、snapshot 变更；曲线不变。
     // v0.19.1：声优表演改为凸曲线、基准 620 → 720 → rng、snapshot 变更。
     // v0.27 5.3（竞争轻度接入）：同季竞品改读对手、题材新鲜度读风向 → 基准 / 期待变 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
-    private const string ExpectedRng = "8d973f2a447bd6fccd70530bdb31c7737dafc3fc59706b3fe4402fbefc01f070";
+    // v0.27.2（潮流与题材熟练度）：熟练度让有效技能 + 加成、个人波动收窄；潮流 / 季初导视改期待；饱和放大评价偏离
+    //       → 质量 → 崩坏判定 → rng、snapshot 变；SchemaVersion 27 → 28；curves 不变。
+    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -59,7 +61,7 @@ public class GoldenFingerprintTests
     // v0.27 5.2（20 个新题材）：版权池 / 公告板 / 对手选题都从 26 个题材里抽 → snapshot 变；此场景作品题材不变，rng、curves 不变。
     // v0.27 5.5（录音棚）：SchemaVersion 26 → 27（此场景不建房间，Rooms 为空不写）→ 只有 snapshot 变；rng、curves 不变。
     // v0.27 第 6 批（续作回流、委托按成本报价）：此场景没有续作、不接委托；公告板委托书的制作费变 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "3984c6eb867b78f3043044b6340b2918ff4fffa77733d0a2fdfceaf6696e7727";
+    private const string ExpectedSnapshot = "f7043f55a373c5c21c4083815f59bceb8fb911fc7bb6672dfb6d2831b5fe4351";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

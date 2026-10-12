@@ -127,6 +127,22 @@ internal static partial class Program
 
         public int Booms { get; set; }
 
+        // v0.27.2 潮流 / 霸权 / 饱和。
+        public int Hegemons { get; set; }
+
+        public int Reshapes { get; set; }
+
+        /// <summary>开播时主题材正是显性潮流的作品数 / 正是隐性潮流的作品数。</summary>
+        public int OnExplicit { get; set; }
+
+        public int OnHidden { get; set; }
+
+        /// <summary>每部作品开播时（主题材的饱和放大‰，评价）。</summary>
+        public List<(int Spread, int Evaluation)> Spreads { get; } = new();
+
+        /// <summary>每季每个题材的饱和度‰（季号 → 题材 → 值）。</summary>
+        public List<Dictionary<string, int>> SaturationBySeason { get; } = new();
+
         public List<int> ActiveByYear { get; } = new();
 
         public List<int> Top3ShareByYear { get; } = new();
@@ -165,7 +181,21 @@ internal static partial class Program
                     run.Evaluations.Add(w.Evaluation);
                     string main = w.ElementIds.Count > 0 ? w.ElementIds[0] : "?";
                     run.GenreCount[main] = (run.GenreCount.TryGetValue(main, out int g) ? g : 0) + 1;
+                    run.OnExplicit += m.Fashion?.Explicit == main ? 1 : 0;
+                    run.OnHidden += m.Fashion?.Hidden == main ? 1 : 0;
+                    run.Spreads.Add((FashionSystem.Spread(state, w.ElementIds), w.Evaluation));
                 }
+            }
+
+            if (week % RivalSystem.WeeksPerSeason == 0)
+            {
+                var sat = new Dictionary<string, int>();
+                foreach (ElementDef e in data.Elements)
+                {
+                    sat[e.Id] = FashionSystem.Saturation(state, e.Id);
+                }
+
+                run.SaturationBySeason.Add(sat);
             }
 
             // 新动态（News 只留最近 newsKeep 条，按周号取本周新增的）。
@@ -177,6 +207,8 @@ internal static partial class Program
                 run.Acquisitions += item.Text.Contains("收购") ? 1 : 0;
                 run.SpinOffs += item.Text.Contains("出走") ? 1 : 0;
                 run.Booms += item.Text.Contains("流行起来") ? 1 : 0;
+                run.Hegemons += item.Text.Contains("季霸权") ? 1 : 0;
+                run.Reshapes += item.Text.Contains("成为新的潮流") ? 1 : 0;
             }
 
             if (week % GameClock.WeeksPerYear == 0)
@@ -307,7 +339,62 @@ internal static partial class Program
 
         Console.WriteLine("  题材份额（均 / 最低～最高）：" + string.Join("  ", data.Elements.Select(e =>
             $"{e.Name} {share[e.Id].Average() / 10:F0}%（{share[e.Id].Min() / 10}～{share[e.Id].Max() / 10}）")));
+        FashionSummary(data, runs, years);
         return 0;
+    }
+
+    /// <summary>v0.27.2 验收：霸权 / 重塑频率、显性潮流扎堆、饱和持续几季、饱和放大对强弱作品的影响。</summary>
+    private static void FashionSummary(GameData data, List<MarketRun> runs, int years)
+    {
+        if (!data.Rivals.Fashion.Enabled)
+        {
+            return;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"潮流 / 霸权（每局均）：霸权 {runs.Average(r => r.Hegemons) / years:F2}/年、重塑潮流 {runs.Average(r => r.Reshapes) / years:F2}/年");
+        double fair = 1000.0 / Math.Max(1, data.Elements.Count);
+        Console.WriteLine($"  开播时主题材 = 显性潮流 {runs.Average(r => r.OnExplicit * 1000.0 / Math.Max(1, r.Evaluations.Count)) / 10:F1}%、" +
+            $"= 隐性潮流 {runs.Average(r => r.OnHidden * 1000.0 / Math.Max(1, r.Evaluations.Count)) / 10:F1}%（平均一个题材 {fair / 10:F1}%）");
+
+        // 饱和：每个题材「连续饱和（≥ 中点）」的段落持续几季。
+        FashionDef def = data.Rivals.Fashion;
+        int high = (def.SpreadRatioStart + def.SpreadRatioFull) / 2;
+        var spells = new List<int>();
+        var peaks = new List<int>();
+        foreach (MarketRun r in runs)
+        {
+            foreach (ElementDef e in data.Elements)
+            {
+                int length = 0;
+                foreach (Dictionary<string, int> season in r.SaturationBySeason)
+                {
+                    int v = season[e.Id];
+                    peaks.Add(v);
+                    if (v >= high)
+                    {
+                        length++;
+                    }
+                    else if (length > 0)
+                    {
+                        spells.Add(length);
+                        length = 0;
+                    }
+                }
+            }
+        }
+
+        peaks.Sort();
+        Console.WriteLine($"  饱和度‰分布（题材 × 季）：P50 {peaks[peaks.Count / 2]}  P90 {peaks[peaks.Count * 9 / 10]}  P99 {peaks[peaks.Count * 99 / 100]}；" +
+            $"「饱和」（≥ {high}）段落 {spells.Count} 个，持续均 {(spells.Count == 0 ? 0 : spells.Average()):F1} 季、P90 {(spells.Count == 0 ? 0 : spells.OrderBy(x => x).ElementAt(spells.Count * 9 / 10))} 季");
+
+        // 放大：评价 = 基准 + 偏离 × (1 + 放大)；放大带来的变化 = 偏离' × 放大 ÷ (1000 + 放大)。
+        int b = data.Rivals.Balance.EvaluationBase;
+        var all = runs.SelectMany(r => r.Spreads).ToList();
+        var full = all.Where(x => x.Spread >= def.SpreadMax * 3 / 4).ToList();
+        double Gain(IEnumerable<(int Spread, int Evaluation)> xs) => xs.Any() ? xs.Average(x => (x.Evaluation - b) * (double)x.Spread / (1000 + x.Spread)) : 0;
+        Console.WriteLine($"  饱和放大 > 0 的作品 {all.Count(x => x.Spread > 0) * 100 / Math.Max(1, all.Count)}%、接近满（≥ 3/4）{full.Count * 100 / Math.Max(1, all.Count)}%；" +
+            $"接近满时 强作（≥ 65）{Gain(full.Where(x => x.Evaluation >= 65)):+0.0;-0.0} 分、弱作（< 35）{Gain(full.Where(x => x.Evaluation < 35)):+0.0;-0.0} 分");
     }
 
     private static int Avg(List<int> list) => list.Count == 0 ? 0 : (int)list.Average();

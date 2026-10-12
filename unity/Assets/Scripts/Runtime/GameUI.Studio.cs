@@ -17,6 +17,7 @@ namespace AnimeStudio.Unity
         private StartType _newStart = StartType.Mid; // v0.24：中等工作室为默认
         private string _newSeed = ((ulong)DateTime.Now.Ticks % 100000000UL).ToString();
         private int _newYear = 2003;
+        private string? _newSpecialty; // v0.27.2：开局擅长题材（null = 不选）
 
         private static readonly (StartType Type, string Name, string Desc)[] Starts =
         {
@@ -40,6 +41,14 @@ namespace AnimeStudio.Unity
             int index = Array.FindIndex(Starts, s => s.Type == _newStart);
             panel.Add(Dropdown("开局", Starts.Select(s => s.Name).ToList(), index, i => { _newStart = Starts[i].Type; Refresh(); }));
             panel.Add(Label(Starts[index].Desc, "dim", "small"));
+
+            // v0.27.2：擅长题材（直接 1 档熟练度，做这个题材员工发挥略好、更稳）。
+            List<ElementDef> genres = _session.Data.Elements.ToList();
+            var names = new List<string> { "不选" };
+            names.AddRange(genres.Select(e => e.Name));
+            int pick = _newSpecialty is null ? 0 : genres.FindIndex(e => e.Id == _newSpecialty) + 1;
+            panel.Add(Dropdown("擅长题材", names, Math.Max(0, pick), i => _newSpecialty = i <= 0 ? null : genres[i - 1].Id));
+            panel.Add(Label("开局送这个题材 1 档熟练度（★）。其他题材第一次立项也是 1 档；做得越久升得越高（★★ / ★★★）。", "dim", "small", "wrap-text"));
             panel.Add(Slider("开局年份", 1995, 2015, _newYear, v => _newYear = v));
             panel.Add(Text("种子", _newSeed, v => _newSeed = v));
             panel.Add(Label("同一个种子 + 同样的操作 = 同样的结果。", "dim", "small"));
@@ -59,7 +68,7 @@ namespace AnimeStudio.Unity
         private void StartNew()
         {
             ulong seed = ulong.TryParse(_newSeed.Trim(), out ulong parsed) ? parsed : (ulong)_newSeed.GetHashCode();
-            _session.NewGame(_newStudioName, _newStart, seed, _newYear);
+            _session.NewGame(_newStudioName, _newStart, seed, _newYear, _newSpecialty);
             _plan = null;
             _page = Page.Dashboard;
             Refresh();

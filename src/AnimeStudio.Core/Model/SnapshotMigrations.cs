@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 27;
+    public const int CurrentVersion = 28;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -114,6 +114,9 @@ public static class SnapshotMigrations
                     break;
                 case 26:
                     MigrateV26ToV27(snapshot);
+                    break;
+                case 27:
+                    MigrateV27ToV28(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -633,6 +636,35 @@ public static class SnapshotMigrations
     private static void MigrateV26ToV27(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 27;
+    }
+
+    /// <summary>
+    /// v27 → v28（v0.27.2 潮流与题材熟练度）：玩家熟练度按已有作品回算——每部作品按「已交片 / 已播的正片数 × 2 周」
+    /// 估制作周数，主题材每周 2 点、副题材 1 点（写死，不随 balance.json）。没选擅长题材。
+    /// 对手的熟练度 / 关系偏好、本年潮流在读档后第一次推进时补（RivalSystem.BackfillStudios / FashionSystem.EnsureRolled）；
+    /// 对手作品的关系类型为空 = 群像。
+    /// </summary>
+    private static void MigrateV27ToV28(GameSnapshot snapshot)
+    {
+        if (snapshot.GenreMastery.Count == 0)
+        {
+            foreach (AnimeWork work in snapshot.Works)
+            {
+                int done = 0;
+                foreach (Episode e in work.Episodes)
+                {
+                    done += e.EpisodeNo > 0 && e.DeliveryStatus != DeliveryStatus.InProduction ? 1 : 0;
+                }
+
+                int weeks = done * 2;
+                for (int i = 0; i < work.ElementIds.Count; i++)
+                {
+                    Sim.GenreMasterySystem.Ensure(snapshot.GenreMastery, work.ElementIds[i]).Points += weeks * (i == 0 ? 2 : 1);
+                }
+            }
+        }
+
+        snapshot.SchemaVersion = 28;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

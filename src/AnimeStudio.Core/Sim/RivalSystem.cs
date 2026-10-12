@@ -59,6 +59,8 @@ public static class RivalSystem
             }
         }
 
+        FashionSystem.EnsureRolled(state, rng); // v0.27.2：开局这一年的潮流（立项选题会看它）
+
         // 开局不是空的业界：每家按产能先排好接下来几季的作品（有的马上开播）。
         foreach (RivalStudio studio in market.Studios)
         {
@@ -84,10 +86,13 @@ public static class RivalSystem
 
         RivalBalanceDef b = state.Data.Rivals.Balance;
         Rng rng = WeekRng(state, state.WeekIndex);
+        BackfillStudios(state, rng); // v0.27.2：旧存档的对手补熟练度、关系偏好（一次）
+        FashionSystem.EnsureRolled(state, rng); // v0.27.2：每年第 1 周抽潮流
         foreach (RivalStudio studio in market.Studios)
         {
             if (!studio.Closed)
             {
+                AccrueMastery(state, studio);
                 long salary = WeeklySalary(state, studio);
                 Spend(studio, salary);
 
@@ -146,6 +151,90 @@ public static class RivalSystem
             market.LastSeason = season;
             SettleSeason(state, rng);
         }
+
+        FashionSystem.SettleHegemon(state, rng); // v0.27.2：季末 + 6 周结算上一季霸权
+    }
+
+    // ---- 熟练度（v0.27.2，同玩家：GenreMasterySystem） ----
+
+    /// <summary>在制（立项了、还没开播）的作品给题材攒点：主题材 mainPointsPerWeek、副题材 subPointsPerWeek。</summary>
+    private static void AccrueMastery(GameState state, RivalStudio studio)
+    {
+        GenreMasteryDef def = state.Data.Balance.GenreMastery;
+        if (!def.Enabled)
+        {
+            return;
+        }
+
+        foreach (RivalWork w in state.Market!.Works)
+        {
+            if (w.StudioId != studio.Id || w.Aired)
+            {
+                continue;
+            }
+
+            for (int i = 0; i < w.ElementIds.Count; i++)
+            {
+                GenreMasterySystem.Ensure(studio.Mastery, w.ElementIds[i]).Points += i == 0 ? def.MainPointsPerWeek : def.SubPointsPerWeek;
+            }
+        }
+    }
+
+    /// <summary>作品的熟练度技能加成（主题材全额、副题材打折）。</summary>
+    public static int MasteryBonus(GameState state, RivalStudio studio, IReadOnlyList<string> elementIds) =>
+        GenreMasterySystem.SkillBonus(state, elementIds, id => GenreMasterySystem.Tier(state, studio, id));
+
+    /// <summary>
+    /// 开局熟练度：偏好权重最高的 masteryTopGenres 个题材（同权重按 ID），成立 ≥ veteranYears 年 3 档、≥ 一半 2 档、否则 1 档。
+    /// 点数取那一档的门槛（之后照常累积）。
+    /// </summary>
+    private static void InitMastery(GameState state, RivalStudio studio)
+    {
+        GenreMasteryDef def = state.Data.Balance.GenreMastery;
+        FashionDef fashion = state.Data.Rivals.Fashion;
+        if (!def.Enabled || studio.Genres.Count == 0)
+        {
+            return;
+        }
+
+        var genres = new List<string>(studio.Genres.Keys); // 允许遍历：取出后立即排序
+        genres.Sort((x, y) => studio.Genres[x] != studio.Genres[y] ? studio.Genres[y].CompareTo(studio.Genres[x]) : string.CompareOrdinal(x, y));
+        int age = EraSystem.Year(state) - studio.FoundedYear;
+        int tier = age >= fashion.VeteranYears ? 3 : age * 2 >= fashion.VeteranYears ? 2 : 1;
+        int points = tier >= 2 ? def.Thresholds[Math.Min(tier - 2, def.Thresholds.Count - 1)] : 0;
+        for (int i = 0; i < genres.Count && i < Math.Max(1, fashion.MasteryTopGenres); i++)
+        {
+            GenreMastery entry = GenreMasterySystem.Ensure(studio.Mastery, genres[i]);
+            entry.Points = Math.Max(entry.Points, points);
+        }
+    }
+
+    /// <summary>关系类型偏好：fashion.relationWeights 为底，随机挑一个 × favoriteRelationPermille‰。</summary>
+    private static void InitRelations(GameState state, RivalStudio studio, Rng rng)
+    {
+        FashionDef fashion = state.Data.Rivals.Fashion;
+        if (fashion.RelationWeights.Count == 0)
+        {
+            return;
+        }
+
+        CopySorted(fashion.RelationWeights, studio.Relations, qualify: false);
+        string favorite = RelationIds.All[rng.Next(0, RelationIds.All.Count)];
+        int w = studio.Relations.TryGetValue(favorite, out int v) ? v : 0;
+        studio.Relations[favorite] = Math.Max(1, w) * fashion.FavoriteRelationPermille / 1000;
+    }
+
+    /// <summary>旧存档（v0.27.2 之前开张的对手）：没有熟练度和关系偏好的补上。</summary>
+    private static void BackfillStudios(GameState state, Rng rng)
+    {
+        foreach (RivalStudio s in state.Market!.Studios)
+        {
+            if (!s.Closed && s.Mastery.Count == 0 && s.Relations.Count == 0)
+            {
+                InitMastery(state, s);
+                InitRelations(state, s, rng);
+            }
+        }
     }
 
     // ---- 作品 ----
@@ -155,10 +244,13 @@ public static class RivalSystem
         RivalBalanceDef b = state.Data.Rivals.Balance;
         work.Aired = true;
         work.Strength = Strength(state, studio, work.ElementIds) + (work.BudgetPermille - 1000) / 100 * b.BudgetStrengthPer100
+            + MasteryBonus(state, studio, work.ElementIds) // v0.27.2 熟练度：熟手做得好
             + rng.Next(-b.StrengthNoise, b.StrengthNoise + 1);
         // 评价是相对的（和玩家的「分数 ÷ 市场基准」同一思路）：比业界平均强多少。整体能力怎么漂，平均作品都在 C 档。
-        work.Evaluation = Math.Max(5, Math.Min(98,
-            b.EvaluationBase + (work.Strength - IndustrySkill(state)) * b.EvaluationScale / 1000));
+        // v0.27.2：题材饱和时偏离放大（扎堆的题材，好的更好、差的更差），同玩家 FashionSystem.Spread。
+        int spread = FashionSystem.Spread(state, work.ElementIds, excludeRivalWork: work.Id);
+        long delta = (long)(work.Strength - IndustrySkill(state)) * b.EvaluationScale / 1000 * (1000 + spread) / 1000;
+        work.Evaluation = (int)Math.Max(5, Math.Min(98, b.EvaluationBase + delta));
         work.Viewers = Viewers(state, work);
     }
 
@@ -216,9 +308,17 @@ public static class RivalSystem
             viewers = viewers * ISqrt((long)b.CrowdReference * 1_000_000 / sameSeason) / 1000;
         }
 
-        for (int i = 0; i < sameGenre; i++)
+        // v0.27.2：同题材饱和不再统一扣观众（改为放大评价偏离，见 Premiere）；潮流题材 / 片类型进观众，同玩家的期待。
+        if (FashionSystem.Enabled(state))
         {
-            viewers = viewers * (1000 - b.SaturationPermille) / 1000;
+            viewers = viewers * FashionSystem.RivalHype(state, work) / 1000;
+        }
+        else
+        {
+            for (int i = 0; i < sameGenre; i++)
+            {
+                viewers = viewers * (1000 - b.SaturationPermille) / 1000;
+            }
         }
 
         if (work.SequelOf > 0)
@@ -280,7 +380,8 @@ public static class RivalSystem
             News(state, $"{studio.Name}《{work.Title}》大热（{EventText.Grade(work.Evaluation)}，{ScoreText.Viewers(work.Viewers)}）");
         }
 
-        if (work.ElementIds.Count > 0 && work.Evaluation >= b.SequelMinEvaluation
+        // 爆款带热题材（v0.27.2 潮流启用后改由霸权重塑潮流，风向只表示供给饱和）。
+        if (!FashionSystem.Enabled(state) && work.ElementIds.Count > 0 && work.Evaluation >= b.SequelMinEvaluation
             && state.Market!.Trends.TryGetValue(work.ElementIds[0], out int trend))
         {
             state.Market.Trends[work.ElementIds[0]] = Math.Min(b.TrendMax, trend + b.TrendHitBonus);
@@ -427,6 +528,7 @@ public static class RivalSystem
             work.SeasonNo = prequel.SeasonNo + 1;
             work.ElementIds.AddRange(prequel.ElementIds);
             work.SlotId = prequel.SlotId;
+            work.Relation = prequel.Relation;
             work.Title = $"{BaseTitle(prequel.Title)} 第{Numeral(work.SeasonNo)}季";
         }
         else
@@ -440,6 +542,17 @@ public static class RivalSystem
 
             work.SlotId = PickWeighted(studio.Slots, rng) ?? "late-night";
             work.Title = Title(state, work.ElementIds, rng);
+            // v0.27.2 关系类型：按本社偏好抽（没有偏好 = 群像）。
+            work.Relation = studio.Relations.Count > 0 ? PickWeighted(studio.Relations, rng) ?? RelationIds.Ensemble : RelationIds.Ensemble;
+        }
+
+        // v0.27.2：立项即 1 档（点数之后按在制周数攒）。
+        if (state.Data.Balance.GenreMastery.Enabled)
+        {
+            foreach (string id in work.ElementIds)
+            {
+                GenreMasterySystem.Ensure(studio.Mastery, id);
+            }
         }
 
         work.Cost = EraSystem.Cost(state, (long)b.BudgetPerEpisode * work.Episodes * work.BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
@@ -471,6 +584,7 @@ public static class RivalSystem
     private static string PickGenre(GameState state, RivalStudio studio, Rng rng, string? except)
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
+        FashionDef fashion = state.Data.Rivals.Fashion;
         int follow = Personality(state, studio).TrendFollow;
         long total = 0;
         var weights = new List<(string Id, long W)>();
@@ -486,6 +600,14 @@ public static class RivalSystem
             // 跟风部分：权重 × (1000 + (热度 / 基线 − 1) × follow)‰
             long factor = 1000 + (long)(trend - b.TrendBase) * 1000 / Math.Max(1, b.TrendBase) * follow / 1000;
             w = Math.Max(1, w * Math.Max(50, factor) / 1000);
+
+            // v0.27.2：熟练的题材更愿意做；公告的显性潮流按跟风程度扎堆（隐性潮流对手不知道）。
+            int tier = GenreMasterySystem.Tier(state, studio, element.Id);
+            w = w * (1000 + tier * fashion.MasteryPickPermille) / 1000;
+            if (FashionSystem.Enabled(state) && state.Market.Fashion?.Explicit == element.Id)
+            {
+                w = w * (1000 + (long)fashion.FollowBoost * follow / 1000) / 1000;
+            }
             weights.Add((element.Id, w));
             total += w;
         }
@@ -702,7 +824,8 @@ public static class RivalSystem
             market.Trends[element.Id] = Math.Max(b.TrendMin, Math.Min(b.TrendMax, market.Trends[element.Id] + shift));
         }
 
-        if (state.Data.Elements.Count > 0 && rng.ChancePermille(b.TrendBoomPermille))
+        // 题材突然流行（v0.27.2 潮流启用后由年度潮流 / 霸权接管）。
+        if (!FashionSystem.Enabled(state) && state.Data.Elements.Count > 0 && rng.ChancePermille(b.TrendBoomPermille))
         {
             ElementDef boom = state.Data.Elements[rng.Next(0, state.Data.Elements.Count)];
             market.Trends[boom.Id] = Math.Min(b.TrendMax, market.Trends[boom.Id] + b.TrendBoom);
@@ -734,6 +857,8 @@ public static class RivalSystem
         CopySorted(def.Genres, studio.Genres, qualify: true);
         CopySorted(def.Slots, studio.Slots, qualify: false);
         studio.Reputation = InitialReputation(studio);
+        InitMastery(state, studio);
+        InitRelations(state, studio, rng);
         market.Studios.Add(studio);
         return studio;
     }
@@ -793,6 +918,15 @@ public static class RivalSystem
             studio.Skills[strongDim] = Skill(parent, strongDim) - rng.Next(0, 4);
             CopySorted(parent.Genres, studio.Genres, qualify: false);
             CopySorted(parent.Slots, studio.Slots, qualify: false);
+            CopySorted(parent.Relations, studio.Relations, qualify: false);
+
+            // 出走的骨干带走手艺：母社的熟练度最多带到 2 档。
+            GenreMasteryDef mastery = state.Data.Balance.GenreMastery;
+            int cap = mastery.Thresholds.Count > 0 ? mastery.Thresholds[0] : 0;
+            foreach (GenreMastery m in parent.Mastery)
+            {
+                studio.Mastery.Add(new GenreMastery { ElementId = m.ElementId, Points = Math.Min(m.Points, cap) });
+            }
         }
         else
         {
@@ -800,6 +934,8 @@ public static class RivalSystem
             studio.Genres[favorite.Id] = 60;
             List<BroadcastSlotDef> slots = state.Data.Balance.Audience.Slots;
             studio.Slots[slots.Count > 0 ? slots[rng.Next(0, slots.Count)].Id : "late-night"] = 100;
+            InitMastery(state, studio); // 新社 1 档
+            InitRelations(state, studio, rng);
         }
 
         studio.Reputation = InitialReputation(studio);
@@ -852,6 +988,11 @@ public static class RivalSystem
         buyer.Funds += target.Funds;
         buyer.WorksDone += target.WorksDone;
         buyer.Hits += target.Hits;
+        foreach (GenreMastery m in target.Mastery)
+        {
+            GenreMastery mine = GenreMasterySystem.Ensure(buyer.Mastery, m.ElementId); // 并入对方的手艺（取高）
+            mine.Points = Math.Max(mine.Points, m.Points);
+        }
         foreach (RivalWork w in state.Market!.Works)
         {
             if (w.StudioId == target.Id)

@@ -97,6 +97,9 @@ public static class WorkEvaluationSystem
             }
 
             work.Score = ScoreSystem.Apply(balance.Score, work.AggregateScore, work.ScoreFactors, ScoreLayers.Work);
+            // v0.27.2 饱和放大：题材扎堆时，作品分相对基准的偏离放大（好的更好、差的更差）。没启用 / 不饱和 = 0。
+            work.SpreadPermille = FashionSystem.Spread(state, work.ElementIds, excludePlayerWork: work.Id);
+            work.Score = FashionSystem.ApplySpread(work.Score, work.Benchmark, work.SpreadPermille);
             work.Evaluation = scored.Count == 0 ? 0 : QualitySystem.Rating(balance, work.Score, work.Benchmark);
         }
         else

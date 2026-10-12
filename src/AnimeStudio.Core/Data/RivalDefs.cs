@@ -21,6 +21,9 @@ public sealed class RivalsDef
     /// <summary>竞争轻度接入玩家（v0.27 5.3）。只替换原来的随机抖动，幅度不超过原来。</summary>
     public CompetitionDef Competition { get; set; } = new();
 
+    /// <summary>年度潮流、饱和放大、霸权、季初导视（v0.27.2）。要 competition 启用才生效。</summary>
+    public FashionDef Fashion { get; set; } = new();
+
     /// <summary>没有工作室就不模拟。</summary>
     public bool Enabled => Studios.Count > 0 && Personalities.Count > 0;
 }
@@ -317,6 +320,77 @@ public sealed class CompetitionDef
 
     /// <summary>对手名气 ≥ 30 + 档次 × 10 才接得了。</summary>
     public int SnipeReputationBase { get; set; } = 30;
+}
+
+/// <summary>
+/// v0.27.2 潮流与霸权（FashionSystem）。需求端只动开播期待，供给端（饱和）只放大评价偏离，不直接加减评价。
+///   潮流：每年 1 月第 1 周抽 显性 / 隐性潮流题材、潮流片类型、冷淡题材，互不相同，过去 historyWeeks 周当过潮流的题材不抽。
+///   饱和：题材风向 ≤ spreadTrendStart 起放大，到 spreadTrendFull 满 spreadMax‰：比值 = 1 + (分数 ÷ 基准 − 1) × (1 + 放大)。
+///   霸权：每季（季末 + hegemonDelayWeeks 周）归属本季、首话观众第一、评价 ≥ hegemonEvaluation、观众 ≥ 中位数 × hegemonMedianPermille‰。
+///     主题材过去 historyWeeks 周没当过潮流时按 reshapePermille‰ 替换显性潮流。
+/// </summary>
+public sealed class FashionDef
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>潮流题材（显性、隐性一样）：主题材期待 +N‰，副题材 × subPermille‰。</summary>
+    public int TrendHype { get; set; } = 80;
+
+    public int SubPermille { get; set; } = 500;
+
+    /// <summary>冷淡题材：主题材期待 −N‰（副题材同样打折）。</summary>
+    public int ColdHype { get; set; } = 80;
+
+    /// <summary>潮流片类型：宣传时标了这个关系、开播期待 +N‰；没标、播出中显形成这个关系时口碑一次 +relationBuzz‰。</summary>
+    public int RelationHype { get; set; } = 60;
+
+    public int RelationBuzz { get; set; } = 60;
+
+    /// <summary>当过潮流的题材多少周内不再抽（霸权重塑也看它）。</summary>
+    public int HistoryWeeks { get; set; } = 48;
+
+    /// <summary>对手选题：显性潮流题材权重 × (1000 + followBoost × 跟风‰ ÷ 1000)‰。</summary>
+    public int FollowBoost { get; set; } = 1500;
+
+    /// <summary>季初（每季第 1～seasonStartWeeks 周）开播：期待 +seasonStartHype‰（新番导视）。</summary>
+    public int SeasonStartWeeks { get; set; } = 2;
+
+    public int SeasonStartHype { get; set; } = 50;
+
+    /// <summary>
+    /// 饱和放大：题材饱和度（最近 saturationSeasons 季开播量 ÷ 平均，‰）从 spreadRatioStart 升到 spreadRatioFull，放大从 0 到 spreadMax‰。
+    /// </summary>
+    public int SaturationSeasons { get; set; } = 4;
+
+    public int SpreadRatioStart { get; set; } = 1000;
+
+    public int SpreadRatioFull { get; set; } = 3000;
+
+    public int SpreadMax { get; set; } = 400;
+
+    public int HegemonEvaluation { get; set; } = 70;
+
+    public int HegemonMedianPermille { get; set; } = 3000;
+
+    /// <summary>季末多少周后结算霸权（让错季开播的作品也播一大半）。</summary>
+    public int HegemonDelayWeeks { get; set; } = 6;
+
+    public int HegemonReputation { get; set; } = 5;
+
+    public int ReshapePermille { get; set; } = 500;
+
+    /// <summary>对手开局熟练度：最偏好的 masteryTopGenres 个题材，成立 ≥ veteranYears 年 3 档、≥ veteranYears ÷ 2 年 2 档、否则 1 档。</summary>
+    public int MasteryTopGenres { get; set; } = 2;
+
+    public int VeteranYears { get; set; } = 20;
+
+    /// <summary>对手选题：熟练题材权重 × (1000 + 档 × masteryPickPermille)‰。</summary>
+    public int MasteryPickPermille { get; set; } = 300;
+
+    /// <summary>对手关系类型的基础权重（RelationIds → 权重）；每家另随机挑一个 × favoriteRelationPermille‰。</summary>
+    public Dictionary<string, int> RelationWeights { get; set; } = new();
+
+    public int FavoriteRelationPermille { get; set; } = 3000;
 }
 
 /// <summary>起名用的字：工作室名前后缀、番名（题材词 + 通用词 + 句式）。</summary>

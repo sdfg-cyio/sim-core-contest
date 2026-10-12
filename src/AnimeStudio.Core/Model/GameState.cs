@@ -159,6 +159,12 @@ public sealed class GameState
     /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
     public RivalMarket? Market { get; set; }
 
+    /// <summary>题材熟练度（v0.27.2，见 GenreMasterySystem）：做过的题材 → 累计点数（按题材 ID 排序）。</summary>
+    public List<GenreMastery> GenreMastery { get; } = new();
+
+    /// <summary>开局选的擅长题材（直接 1 档；空 = 没选）。</summary>
+    public string SpecialtyGenre { get; set; } = string.Empty;
+
     /// <summary>按 Id 查 IP；不存在返回 null。</summary>
     public IpRecord? GetIp(int ipId)
     {
@@ -428,6 +434,8 @@ public sealed class GameState
             StarLog = StarLog,
             Market = Market,
             Rooms = Rooms,
+            GenreMastery = GenreMastery,
+            SpecialtyGenre = SpecialtyGenre,
         };
     }
 
@@ -485,6 +493,8 @@ public sealed class GameState
         state.StarLog.AddRange(snapshot.StarLog);
         state.Market = snapshot.Market;
         state.Rooms.AddRange(snapshot.Rooms);
+        state.GenreMastery.AddRange(snapshot.GenreMastery);
+        state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
         Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
         return state;
     }

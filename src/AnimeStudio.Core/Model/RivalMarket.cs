@@ -28,6 +28,86 @@ public sealed class RivalMarket
 
     /// <summary>上次季度结算的季号（WeekIndex ÷ 12）。</summary>
     public int LastSeason { get; set; } = -1;
+
+    /// <summary>本年潮流（v0.27.2，见 FashionSystem）。null = 还没抽（旧存档读档后第一次推进时补抽）。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public Fashion? Fashion { get; set; }
+
+    /// <summary>当过潮流的题材（显性 / 隐性 / 霸权重塑），新的在后；只留最近 fashion.historyWeeks 周。</summary>
+    public List<FashionRecord> FashionHistory { get; set; } = new();
+
+    /// <summary>历季霸权（v0.27.2），新的在后，最多 40 条。</summary>
+    public List<Hegemon> Hegemons { get; set; } = new();
+
+    /// <summary>上次结算霸权的季号（-1 = 没结算过）。</summary>
+    public int LastHegemonSeason { get; set; } = -1;
+}
+
+/// <summary>一年的潮流：显性 / 隐性潮流题材、潮流片类型（关系类型）、冷淡题材。</summary>
+public sealed class Fashion
+{
+    public int Year { get; set; }
+
+    /// <summary>显性潮流（业界动态公告，对手会跟风）。霸权重塑会替换它。</summary>
+    public string Explicit { get; set; } = string.Empty;
+
+    /// <summary>隐性潮流（不公告，年底揭晓；效果和显性一样）。</summary>
+    public string Hidden { get; set; } = string.Empty;
+
+    /// <summary>潮流片类型（RelationIds，不含群像）。</summary>
+    public string Relation { get; set; } = string.Empty;
+
+    /// <summary>冷淡题材（这一年没人想看）。</summary>
+    public string Cold { get; set; } = string.Empty;
+
+    /// <summary>显性潮流是被哪部霸权作品重塑的（空 = 年初抽的）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string ReshapedBy { get; set; } = string.Empty;
+}
+
+public sealed class FashionRecord
+{
+    public int WeekIndex { get; set; }
+
+    public string ElementId { get; set; } = string.Empty;
+}
+
+/// <summary>一季的霸权作品（对手或玩家）。</summary>
+public sealed class Hegemon
+{
+    /// <summary>归属季号（离开播周最近的季初，见 CompetitionSystem.BelongSeason）。</summary>
+    public int Season { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string StudioName { get; set; } = string.Empty;
+
+    /// <summary>对手工作室 ID（0 = 玩家）。</summary>
+    public int StudioId { get; set; }
+
+    /// <summary>作品 ID（对手作品或玩家作品，看 StudioId）。</summary>
+    public int WorkId { get; set; }
+
+    public string ElementId { get; set; } = string.Empty;
+
+    public long Viewers { get; set; }
+
+    public int Evaluation { get; set; }
+
+    /// <summary>这次霸权重塑了潮流。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool Reshaped { get; set; }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public bool IsPlayer => StudioId == 0;
+}
+
+/// <summary>一个题材的熟练度点数（玩家和对手都用；档位由点数和是否做过算出，见 GenreMasterySystem）。</summary>
+public sealed class GenreMastery
+{
+    public string ElementId { get; set; } = string.Empty;
+
+    public int Points { get; set; }
 }
 
 public sealed class RivalStudio
@@ -86,6 +166,16 @@ public sealed class RivalStudio
     /// <summary>被哪家收购（0 = 没被收购：还在营业或解散了）。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int AcquiredBy { get; set; }
+
+    /// <summary>题材熟练度（v0.27.2，同玩家）。有条目 = 至少 1 档。</summary>
+    public List<GenreMastery> Mastery { get; set; } = new();
+
+    /// <summary>关系类型偏好（v0.27.2，RelationIds → 权重；开新作时按它抽）。</summary>
+    public Dictionary<string, int> Relations { get; set; } = new();
+
+    /// <summary>当过几次霸权。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int Hegemonies { get; set; }
 }
 
 public sealed class RivalWork
@@ -129,6 +219,10 @@ public sealed class RivalWork
     public bool Aired { get; set; }
 
     public bool Finished { get; set; }
+
+    /// <summary>关系类型（v0.27.2，RelationIds；空 = 旧存档，按群像）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string Relation { get; set; } = string.Empty;
 
     public int AirEndWeek => AirStartWeek + Episodes;
 }

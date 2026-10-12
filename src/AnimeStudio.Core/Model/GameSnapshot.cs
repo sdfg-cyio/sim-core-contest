@@ -155,4 +155,13 @@ public sealed class GameSnapshot
     public List<string> Rooms { get; set; } = new();
 
     public bool ShouldSerializeRooms() => Rooms.Count > 0;
+
+    /// <summary>题材熟练度（v0.27.2）。v27 及以前由迁移按已有作品回算。</summary>
+    public List<GenreMastery> GenreMastery { get; set; } = new();
+
+    public bool ShouldSerializeGenreMastery() => GenreMastery.Count > 0;
+
+    /// <summary>开局选的擅长题材（v0.27.2）。空不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string SpecialtyGenre { get; set; } = string.Empty;
 }

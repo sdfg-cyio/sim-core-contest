@@ -874,7 +874,8 @@ internal static partial class Program
                 foreach (CareerWork w in run.Works)
                 {
                     string mode = w.Commissioned ? $"承包 {w.ClientId} 档{w.Grade} 费{w.Fee}{(w.Adaptation ? " 改编" : string.Empty)} 对赌{w.KpiMet}/{w.KpiFailed} 加分{w.BonusMet}/{w.BonusFailed} 条款{w.ClauseNet:+0;-0}" : "自制";
-                    Console.WriteLine($"  {w.Title,-14} {w.Episodes}话 等{w.WaitWeeks}周 评价{w.Evaluation} 利润{w.Profit,6} 信誉{w.Standing}({w.StandingDelta:+0;-0}) 名气{w.Reputation}  {mode}");
+                    Console.WriteLine($"  {w.Title,-14} {w.Episodes}话 等{w.WaitWeeks}周 评价{w.Evaluation} 利润{w.Profit,6} 信誉{w.Standing}({w.StandingDelta:+0;-0}) 名气{w.Reputation}  {mode}" +
+                        $"  首话{w.PremiereViewers / 10000}万 期待{w.Hype}[{w.HypeNote}]{(w.Spread > 0 ? $" 放大{w.Spread}" : "")}");
                 }
             }
         }

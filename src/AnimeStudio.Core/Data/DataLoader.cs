@@ -140,6 +140,7 @@ public static partial class DataLoader
         }
 
         ValidateRivals(data, errors);
+        ValidateGenreMastery(data, errors);
 
         // v0.27：特殊房间（可选）。
         RoomsFile? roomsFile = LoadMerged<RoomsFile>(packs, "rooms", "rooms", required: false, QualifyIdOnly, errors);
@@ -417,6 +418,61 @@ public static partial class DataLoader
             {
                 errors.Add($"[rivals] names.genreWords 引用了不存在的题材：{genre}");
             }
+        }
+
+        // v0.27.2 潮流。
+        FashionDef f = rivals.Fashion;
+        if (f.Enabled && (f.SubPermille is < 0 or > 1000 || f.HistoryWeeks < 0 || f.SeasonStartWeeks is < 1 or > RivalSystemWeeksPerSeason
+            || f.SpreadRatioFull <= f.SpreadRatioStart || f.SaturationSeasons < 1 || f.SpreadMax < 0 || f.ReshapePermille is < 0 or > 1000 || f.HegemonDelayWeeks < 0
+            || f.MasteryTopGenres < 0 || f.VeteranYears <= 0))
+        {
+            errors.Add("[rivals] fashion：subPermille / reshapePermille ∈ [0,1000]，seasonStartWeeks ∈ [1,12]，spreadRatioFull > spreadRatioStart，saturationSeasons ≥ 1，其余非负。");
+        }
+
+        foreach (string relation in f.RelationWeights.Keys)
+        {
+            if (!Contains(RelationIds.All, relation))
+            {
+                errors.Add($"[rivals] fashion.relationWeights 未知关系类型：{relation}（可用：{string.Join("/", RelationIds.All)}）");
+            }
+        }
+    }
+
+    private const int RivalSystemWeeksPerSeason = 12;
+
+    private static bool Contains(IReadOnlyList<string> list, string value)
+    {
+        foreach (string s in list)
+        {
+            if (s == value)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>题材熟练度（v0.27.2）：门槛升序为正，三档加成 / 波动齐全，波动 ∈ [1,1000]。</summary>
+    private static void ValidateGenreMastery(GameData data, List<string> errors)
+    {
+        GenreMasteryDef m = data.Balance.GenreMastery;
+        if (m.Thresholds.Count == 0 && m.SkillBonus.Count == 0 && m.NoisePermille.Count == 0)
+        {
+            return;
+        }
+
+        bool ascending = m.Thresholds.Count >= 2 && m.Thresholds[0] > 0;
+        for (int i = 1; i < m.Thresholds.Count; i++)
+        {
+            ascending &= m.Thresholds[i] > m.Thresholds[i - 1];
+        }
+
+        bool noiseOk = m.NoisePermille.Count >= 3 && m.NoisePermille.TrueForAll(v => v is >= 1 and <= 1000);
+        if (!ascending || m.SkillBonus.Count < 3 || m.SkillBonus.Exists(v => v < 0) || !noiseOk
+            || m.SubEffectPermille is < 0 or > 1000 || m.MainPointsPerWeek < 0 || m.SubPointsPerWeek < 0)
+        {
+            errors.Add("[balance] genreMastery：thresholds 至少 2 个、为正、严格升序；skillBonus / noisePermille 各 3 个（加成非负、波动 ∈ [1,1000]）；subEffectPermille ∈ [0,1000]。");
         }
     }
 

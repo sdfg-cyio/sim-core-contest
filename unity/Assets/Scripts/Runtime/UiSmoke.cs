@@ -206,7 +206,9 @@ namespace AnimeStudio.Unity
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。
             Click("业界");
             Check(_page == Page.Industry && Find<Label>(l => l.text.EndsWith("（我们）")) != null
-                && Find<Label>(l => l.text.StartsWith("本季对手新番（")) != null, "业界：对手工作室排名（含我们）与本季新番");
+                && Find<Label>(l => l.text.Contains("季新番（")) != null, "业界：对手工作室排名（含我们）与新番发行表");
+            // v0.27.2：本年潮流公告。
+            Check(Find<Label>(l => l.text.Contains("年潮流：")) != null, "业界：本年潮流");
 
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");

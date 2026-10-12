@@ -28,7 +28,7 @@ namespace AnimeStudio.Unity
                 return page;
             }
 
-            page.Add(Label("对手工作室各自立项、出作品、赚赔、兴衰。现在只是看看行情，它们还不会和我们抢观众。", "dim", "wrap-text"));
+            page.Add(Label("对手工作室各自立项、出作品、赚赔、兴衰。同季撞题材的对手会分走观众；本年潮流、题材饱和、霸权都在这里看。", "dim", "wrap-text"));
 
             // 排名：按市值（含我们，同一个公式）。
             List<RivalSystem.Ranked> ranking = RivalSystem.Ranking(s, _session.StudioName);
@@ -80,42 +80,65 @@ namespace AnimeStudio.Unity
             table.Add(Label("市值 = 资金 + 人员 + 作品库 + 近一年利润 × 名气倍数。大手 / 中坚按市值排名，其余成立不满 6 年的算新锐。", "dim", "small", "wrap-text"));
             page.Add(table);
 
-            // 本季新番。
-            List<RivalWork> airing = RivalSystem.AiringThisSeason(s);
-            VisualElement season = Panel($"本季对手新番（{airing.Count} 部）");
-            if (airing.Count == 0)
+            // v0.27.2 新番发行表（本季 + 下季已定档）。
+            int now = FashionSystem.BelongSeason(s.WeekIndex);
+            page.Add(BuildReleaseTable(s, now, $"{FashionSystem.SeasonName(s, now)}季新番"));
+            List<CompetitionSystem.ReleaseRow> next = CompetitionSystem.ReleaseTable(s, now + 1);
+            if (next.Count > 0)
             {
-                season.Add(Label("这一季还没有对手开播。", "dim"));
+                page.Add(BuildReleaseTable(s, now + 1, $"下季已定档：{FashionSystem.SeasonName(s, now + 1)}季"));
             }
 
-            foreach (RivalWork w in airing.OrderByDescending(w => w.Viewers))
+            // 本年潮流 + 题材饱和。
+            VisualElement trends = Panel("潮流与饱和");
+            Fashion? f = s.Market.Fashion;
+            if (f is not null && FashionSystem.Enabled(s))
             {
-                RivalStudio? st = RivalSystem.Find(s.Market, w.StudioId);
-                VisualElement row = Row();
-                row.Add(Cell($"《{w.Title}》", 230, "left"));
-                row.Add(Cell(st?.Name ?? "", 120, "dim"));
-                row.Add(Cell(string.Join(" × ", w.ElementIds.Select(id => s.Data.GetElement(id)?.Name ?? id)), 140));
-                row.Add(Cell(DemographicSystem.GetSlot(s.Data, w.SlotId)?.Name ?? w.SlotId, 90, "dim"));
-                row.Add(Cell($"{w.Episodes} 话", 60, "dim"));
-                row.Add(Cell(ScoreText.Viewers(w.Viewers), 90));
-                row.Add(Cell(EventText.Grade(w.Evaluation), 50, w.Evaluation >= 60 ? "good" : w.Evaluation < 40 ? "bad" : "dim"));
-                season.Add(row);
+                string reshaped = f.ReshapedBy.Length > 0 ? $"（被《{f.ReshapedBy}》带起来的）" : "";
+                trends.Add(Label($"{f.Year}年潮流：「{ElementName(s, f.Explicit)}」{reshaped}、{DemographicSystem.RelationName(f.Relation)}番；" +
+                    $"{(f.Cold.Length > 0 ? $"「{ElementName(s, f.Cold)}」遇冷。" : "")}据说还有一个没人注意到的风口，年底见分晓。", "wrap-text"));
+                trends.Add(Label("潮流题材开播期待 +8%（副题材减半），冷淡题材 −8%；宣传标了潮流片类型 +6%，没标但播出来正好是 → 口碑一次。" +
+                    "饱和 = 最近一年开播的同题材比平均多：只放大评价偏离——做得好的更好、做得差的更差。季初（每季第 1～2 周）开播有新番导视 +5%，错季开播撞车少。",
+                    "dim", "small", "wrap-text"));
             }
 
-            page.Add(season);
-
-            // 题材风向（对手选题用；这一版不影响我们的观众）。
-            VisualElement trends = Panel("题材风向（对手跟风选题的依据）");
             VisualElement trendRow = Row("wrap");
             foreach (ElementDef e in s.Data.Elements)
             {
-                int t = s.Market.Trends.TryGetValue(e.Id, out int v) ? v : 0;
-                string mark = t >= 650 ? "热" : t <= 380 ? "冷" : "平";
-                trendRow.Add(Cell($"{e.Name} {mark}", 90, t >= 650 ? "good" : t <= 380 ? "bad" : "dim"));
+                string mark = CompetitionSystem.TrendMark(s, e.Id);
+                string stars = GenreMasterySystem.Stars(GenreMasterySystem.Tier(s, e.Id));
+                string cls = mark == "潮" ? "good" : mark == "冷" ? "bad" : mark == "饱和" || mark == "偏多" ? "warn" : "dim";
+                trendRow.Add(Cell($"{e.Name}{stars} {(mark == "平" ? "" : mark)}", 110, cls));
             }
 
             trends.Add(trendRow);
+            trends.Add(Label("★ = 我们的题材熟练度（立项 1 档，做满 12 个月 2 档、再 30 个月 3 档）：做熟的题材员工发挥更好、更稳。", "dim", "small", "wrap-text"));
             page.Add(trends);
+
+            // 历季霸权。
+            if (s.Market.Hegemons.Count > 0)
+            {
+                VisualElement hegemons = Panel("历季霸权");
+                foreach (Hegemon h in Enumerable.Reverse(s.Market.Hegemons).Take(8))
+                {
+                    VisualElement row = Row();
+                    if (h.IsPlayer)
+                    {
+                        row.AddToClassList("selected");
+                    }
+
+                    row.Add(Cell($"{FashionSystem.SeasonName(s, h.Season)}季", 100, "dim"));
+                    row.Add(Cell($"《{h.Title}》", 230, "left"));
+                    row.Add(Cell(h.IsPlayer ? "本社" : h.StudioName, 120, h.IsPlayer ? "good" : "dim"));
+                    row.Add(Cell(ElementName(s, h.ElementId), 90));
+                    row.Add(Cell(ScoreText.Viewers(h.Viewers), 90));
+                    row.Add(Cell(EventText.Grade(h.Evaluation), 50, "good"));
+                    row.Add(Cell(h.Reshaped ? "带起了潮流" : "", 100, "good"));
+                    hegemons.Add(row);
+                }
+
+                page.Add(hegemons);
+            }
 
             // 业界动态。
             VisualElement news = Panel("业界动态");
@@ -136,23 +159,99 @@ namespace AnimeStudio.Unity
             return page;
         }
 
-        /// <summary>题材名 + 风向（热 / 冷才标，平的不标，免得满屏字）。</summary>
+        /// <summary>新番发行表（v0.27.2）：开播（月 / 周）、时段、作品、工作室、题材 × 类型、话数、首话、当前、评价、名次。</summary>
+        private VisualElement BuildReleaseTable(GameState s, int season, string title)
+        {
+            List<CompetitionSystem.ReleaseRow> rows = CompetitionSystem.ReleaseTable(s, season);
+            CompetitionSystem.ReleaseRow? top = rows.Where(r => r.Rank == 1).FirstOrDefault();
+            Hegemon? hegemon = FashionSystem.HegemonOf(s, season);
+            string head = $"{title}（{rows.Count} 部）";
+            if (hegemon is not null)
+            {
+                head += $" · 本季霸权：《{hegemon.Title}》{(hegemon.IsPlayer ? "本社" : hegemon.StudioName)}";
+            }
+            else if (top is not null)
+            {
+                head += $" · 当前最高：《{top.Title}》{top.StudioName} {ScoreText.Viewers(top.Premiere)}";
+            }
+
+            VisualElement panel = Panel(head);
+            panel.name = "release-table";
+            if (rows.Count == 0)
+            {
+                panel.Add(Label("这一季还没有新番定档。", "dim"));
+                return panel;
+            }
+
+            VisualElement hdr = Row();
+            foreach ((string n, int w) in new[] { ("开播", 100), ("时段", 70), ("作品", 200), ("工作室", 110), ("题材 × 类型", 210), ("话", 36), ("首话", 80), ("当前", 80), ("评价", 46), ("名次", 46) })
+            {
+                hdr.Add(Cell(n, w, "hdr"));
+            }
+
+            panel.Add(hdr);
+            foreach (CompetitionSystem.ReleaseRow r in rows)
+            {
+                VisualElement row = Row();
+                if (r.IsPlayer)
+                {
+                    row.AddToClassList("selected");
+                }
+
+                GameDate date = GameClock.GetDate(r.AirWeek, s.StartYear);
+                row.Add(Cell($"{date.Month}月第{date.WeekOfMonth}周{(r.OffSeason ? " 变则" : "")}", 100, r.OffSeason ? "warn" : "dim"));
+                row.Add(Cell(DemographicSystem.GetSlot(s.Data, r.SlotId)?.Name ?? r.SlotId, 70, "dim"));
+                row.Add(Cell((r.IsPlayer ? "★" : "") + $"《{r.Title}》", 200, "left"));
+                row.Add(Cell(r.StudioName, 110, r.IsPlayer ? "good" : "dim"));
+                string genres = string.Join(" × ", r.ElementIds.Select(id => ElementName(s, id) + FashionMarkShort(s, id)));
+                string relation = r.Relation.Length > 0 ? " · " + DemographicSystem.RelationName(r.Relation) : "";
+                row.Add(Cell(genres + relation, 210));
+                row.Add(Cell(r.Episodes.ToString(), 36, "dim"));
+                row.Add(Cell(r.Aired ? ScoreText.Viewers(r.Premiere) : "—", 80));
+                row.Add(Cell(r.Aired ? ScoreText.Viewers(r.Current) : "未开播", 80, r.Aired ? "" : "dim"));
+                row.Add(Cell(r.Aired && r.Evaluation > 0 ? EventText.Grade(r.Evaluation) : "—", 46,
+                    r.Evaluation >= 60 ? "good" : r.Evaluation > 0 && r.Evaluation < 40 ? "bad" : "dim"));
+                row.Add(Cell(r.Rank > 0 ? r.Rank.ToString() : "", 46, r.Rank == 1 ? "good" : "dim"));
+                panel.Add(row);
+            }
+
+            panel.Add(Label("按开播周排；名次按首话观众。对手作品不逐话模拟，「当前」就是首话。归属：离开播周最近的季初（3 月下旬开播算春番）。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
+        private static string ElementName(GameState s, string id) => s.Data.GetElement(id)?.Name ?? id;
+
+        /// <summary>题材后的潮流小标：[潮] / [冷]，其余不标。</summary>
+        private static string FashionMarkShort(GameState s, string id)
+        {
+            string mark = FashionSystem.Mark(s, id);
+            return mark.Length > 0 ? $"[{mark}]" : "";
+        }
+
+        /// <summary>题材名 + 熟练度星 + 风向（平的不标，免得满屏字）。</summary>
         private static string ElementWithTrend(GameState s, ElementDef element)
         {
             string mark = CompetitionSystem.TrendMark(s, element.Id);
-            return mark == "平" ? element.Name : $"{element.Name}·{mark}";
+            string stars = GenreMasterySystem.Stars(GenreMasterySystem.Tier(s, element.Id));
+            return element.Name + stars + (mark == "平" ? "" : $"·{mark}");
         }
 
         /// <summary>企划页一行：开播那一季已经官宣的同题材对手（v0.27 竞争轻度接入）。</summary>
         private static string SeasonRivalsText(GameState s, IReadOnlyList<string> elementIds, int airWeek)
         {
-            const string trend = "题材后面的「热 / 冷」是现在的风向：热门题材开播期待高、冷门的低；风向会变，按开播那一刻算。";
+            string trend = FashionSystem.Enabled(s)
+                ? "题材后的 ★ 是熟练度；「潮 / 冷」是本年潮流（期待 ±8%），「饱和 / 偏多」是最近开播多（只放大评价偏离）；季初第 1～2 周开播 +5% 导视。"
+                : "题材后面的「热 / 冷」是现在的风向：热门题材开播期待高、冷门的低；风向会变，按开播那一刻算。";
             if (s.Market is null || elementIds.Count == 0)
             {
                 return trend;
             }
 
             List<RivalWork> rivals = CompetitionSystem.Rivals(s, elementIds, RivalSystem.Season(airWeek));
+            if (FashionSystem.Enabled(s) && FashionSystem.OffSeason(s, airWeek))
+            {
+                trend += $" 这个开播周不在季初（{FashionSystem.SeasonName(s, FashionSystem.BelongSeason(airWeek))}季的变则开播）：没有导视加成，但避开了别家的前几话。";
+            }
             if (rivals.Count == 0)
             {
                 return trend + " 开播那一季还没有对手官宣同题材的作品。";

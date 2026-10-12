@@ -79,6 +79,15 @@ public sealed class CareerStrategy
 
     /// <summary>设了就按玩家真实开局建档（NewGame.Create：开局星数、宣传部、第 0 周人才市场 / 公告板），Team 不再调用。</summary>
     public StartType? Start { get; set; }
+
+    /// <summary>v0.27.2：开局擅长题材（Start 设了才用）。</summary>
+    public string? Specialty { get; set; }
+
+    /// <summary>v0.27.2：自制原创的主题材按这个列表轮换（副题材仍是恐龙）；为空 = 一直 JK × 恐龙。</summary>
+    public string[]? RotateGenres { get; set; }
+
+    /// <summary>v0.27.2：自制原创的主题材追本年显性潮流（副题材恐龙）。</summary>
+    public bool ChaseFashion { get; set; }
 }
 
 /// <summary>生涯里的一部作品。</summary>
@@ -147,6 +156,14 @@ public sealed class CareerWork
     // ---- 诊断（长期曲线用）：完结时的团队与这一部的市场表现 ----
 
     public long PremiereViewers { get; set; }
+
+    /// <summary>开播期待‰与各因子（诊断用：「novelty-40 rival-12 fashion+80」）。</summary>
+    public int Hype { get; set; }
+
+    public string HypeNote { get; set; } = string.Empty;
+
+    /// <summary>完结时的饱和放大‰（v0.27.2）。</summary>
+    public int Spread { get; set; }
 
     public long Cost { get; set; }
 
@@ -266,6 +283,22 @@ public static class CareerSimulation
         {
             Start = StartType.Mid, CareStaff = true, SequelLimit = 99, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
         },
+        // v0.27.2 熟练度 × 潮流：一直做擅长的 JK、轮换主题材、追显性潮流（都是原创，副题材恐龙）。
+        new CareerStrategy("new-mid-focus", "中等工作室开局，擅长 JK，一直做 JK × 恐龙", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Specialty = "jk",
+        },
+        new CareerStrategy("new-mid-rotate", "中等工作室开局，擅长 JK，主题材轮换（JK / 乐队 / 偶像 / 异世界 / 料理 / 机甲）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Specialty = "jk", RotateGenres = new[] { "jk", "band", "idol", "isekai", "cooking", "mecha" },
+        },
+        new CareerStrategy("new-mid-chase", "中等工作室开局，擅长 JK，主题材追本年显性潮流", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Specialty = "jk", ChaseFashion = true,
+        },
         new CareerStrategy("new-tiny-self","小作坊开局 + 海外外包，自主出资", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Tiny, CareStaff = true, Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
@@ -315,7 +348,7 @@ public static class CareerSimulation
         GameState state;
         if (strategy.Start is StartType start)
         {
-            state = NewGame.Create(data, seed, strategy.StartYear, start); // 已含第 0 周人才市场 / 公告板
+            state = NewGame.Create(data, seed, strategy.StartYear, start, strategy.Specialty); // 已含第 0 周人才市场 / 公告板
         }
         else
         {
@@ -619,10 +652,19 @@ public static class CareerSimulation
             };
         }
 
+        string[] elements = ScenarioSetup.DefaultElements.Where(id => state.Data.GetElement(id) is not null).ToArray();
+        string? main = strategy.ChaseFashion ? state.Market?.Fashion?.Explicit
+            : strategy.RotateGenres is { Length: > 0 } rotate ? ContentIds.Qualify(rotate[index % rotate.Length]) : null;
+        if (main is not null && state.Data.GetElement(main) is not null)
+        {
+            string sub = ContentIds.Qualify("dinosaur");
+            elements = main == sub ? new[] { main } : new[] { main, sub };
+        }
+
         return new CreateWorkCommand
         {
             Title = $"自制{index + 1}",
-            ElementIds = ScenarioSetup.DefaultElements.Where(id => state.Data.GetElement(id) is not null).ToArray(),
+            ElementIds = elements,
             Cast = DefaultCast(),
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
@@ -708,6 +750,9 @@ public static class CareerSimulation
         }
 
         record.PremiereViewers = work.PremiereViewers;
+        record.Hype = work.Hype;
+        record.HypeNote = string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
+        record.Spread = work.SpreadPermille;
         record.Cost = work.Cost;
         record.Headcount = state.Employees.Count;
         record.AvgTopSkill = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(x => x.Skills.Top());

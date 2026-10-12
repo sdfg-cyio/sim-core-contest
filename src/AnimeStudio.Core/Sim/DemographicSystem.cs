@@ -307,6 +307,7 @@ public static class DemographicSystem
         work.Relation = RelationOf(state, work);
         work.Mood = MoodOf(state, work);
         work.Pool = PoolOf(state, work, revealed: true);
+        FashionSystem.OnRelationRevealed(state, work, factors); // v0.27.2：显形成潮流片类型，口碑一次
 
         // fit：内容显形后吸引来的人比开播时多（对上了喜欢它的人）→ 口碑 +，少 → −。
         long premiere = Math.Max(1, PremierePoolOf(state, work));

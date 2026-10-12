@@ -53,6 +53,7 @@ public sealed class Simulation
         EconomySystem.AccruePolish(State);
         TraitSystem.RunWeek(State); // v0.15：明星扎堆内耗（没人带这类特质时不做任何事）
         MoraleSystem.RunWeek(State); // v0.27：士气每周向基线 50 靠拢（内耗之后，流水线之前）
+        GenreMasterySystem.RunWeek(State); // v0.27.2：在制作品给题材攒熟练度（流水线之前，本周升档本周生效）
         report.CaptureStaff();
         _pipeline.RunWeek();
         _schedule.RunWeek();

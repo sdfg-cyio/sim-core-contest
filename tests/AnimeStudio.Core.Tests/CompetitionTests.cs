@@ -22,7 +22,7 @@ public class CompetitionTests
 
     private static RivalWork AddRival(GameState s, string element, int studioId)
     {
-        var w = new RivalWork { Id = 9000 + s.Market!.Works.Count, StudioId = studioId, AirStartWeek = 2 * RivalSystem.WeeksPerSeason, Viewers = 200_000, Aired = true };
+        var w = new RivalWork { Id = 9000 + s.Market!.Works.Count, StudioId = studioId, AirStartWeek = 2 * RivalSystem.WeeksPerSeason, Episodes = 12, Viewers = 200_000, Aired = true };
         w.ElementIds.Add(ContentIds.Qualify(element));
         s.Market.Works.Add(w);
         return w;
@@ -56,6 +56,7 @@ public class CompetitionTests
     public void Novelty_FollowsTrend_AndMatchesOldTagsAtHome()
     {
         (GameState s, AnimeWork work) = NewWork("dinosaur");
+        s.Data.Rivals.Fashion.Enabled = false; // v0.27.2 潮流启用时新鲜度不再起作用（见 FashionTests），这里测原口径
         RivalBalanceDef b = s.Data.Rivals.Balance;
         HeatBalanceDef heat = s.Data.Balance.Heat;
         string dino = ContentIds.Qualify("dinosaur");

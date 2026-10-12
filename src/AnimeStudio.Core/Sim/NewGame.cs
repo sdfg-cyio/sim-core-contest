@@ -25,9 +25,14 @@ public enum StartType
 public static class NewGame
 {
     /// <summary>建一局新游戏：空的一号团队 + 按开局类型放入员工。尚未立项。</summary>
-    public static GameState Create(GameData data, ulong seed, int startYear, StartType type)
+    public static GameState Create(GameData data, ulong seed, int startYear, StartType type, string? specialtyGenre = null)
     {
         var state = new GameState(startYear, seed, data);
+        if (!string.IsNullOrEmpty(specialtyGenre) && GenreMasterySystem.Enabled(state))
+        {
+            GenreMasterySystem.SetSpecialty(state, specialtyGenre!); // v0.27.2：开局擅长题材 1 档
+        }
+
         switch (type)
         {
             case StartType.Tiny:

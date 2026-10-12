@@ -1,0 +1,533 @@
+using System;
+using System.Collections.Generic;
+using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+
+namespace AnimeStudio.Core.Sim;
+
+/// <summary>
+/// 潮流、饱和放大、霸权（v0.27.2，全程整数；随机数用 RivalSystem 每周的本地 Rng，不消耗三路随机流）。规则见 FashionDef。
+///   需求端：潮流 / 冷淡题材、潮流片类型、季初导视 → 开播期待（HeatSystem）；对手观众同口径。
+///   供给端：题材风向（Market.Trends，玩家 + 对手开播越多越低）只放大评价偏离（WorkEvaluationSystem / 对手评价）。
+///   霸权：每季结算一次，可能重塑显性潮流。
+/// 关掉（competition 或 fashion 没启用、业界还没开局）时全部为 0 / 不做事。
+/// </summary>
+public static class FashionSystem
+{
+    public static bool Enabled(GameState state) =>
+        CompetitionSystem.Enabled(state) && state.Data.Rivals.Fashion.Enabled;
+
+    // ---- 季 ----
+
+    /// <summary>作品归属的季：离开播周最近的季初（3 月第 3 周 → 春番；2 月第 2 周 → 冬番）。</summary>
+    public static int BelongSeason(int airWeek) => (Math.Max(0, airWeek) + RivalSystem.WeeksPerSeason / 2 - 1) / RivalSystem.WeeksPerSeason;
+
+    /// <summary>开播周不在季初（第 1～seasonStartWeeks 周）= 变则开播。</summary>
+    public static bool OffSeason(GameState state, int airWeek) =>
+        airWeek % RivalSystem.WeeksPerSeason >= Math.Max(1, state.Data.Rivals.Fashion.SeasonStartWeeks);
+
+    /// <summary>季名：「2003年冬」。</summary>
+    public static string SeasonName(GameState state, int season)
+    {
+        string[] names = { "冬", "春", "夏", "秋" };
+        int year = state.StartYear + season / 4;
+        return $"{year}年{names[((season % 4) + 4) % 4]}";
+    }
+
+    // ---- 年度潮流 ----
+
+    /// <summary>每年第 1 周（或旧存档第一次推进）抽本年潮流；年底揭晓上一年的隐性潮流。RivalSystem.RunWeek 调用。</summary>
+    public static void EnsureRolled(GameState state, Rng rng)
+    {
+        RivalMarket? market = state.Market;
+        if (market is null || !Enabled(state) || state.Data.Elements.Count < 4)
+        {
+            return;
+        }
+
+        int year = EraSystem.Year(state);
+        if (market.Fashion is not null && market.Fashion.Year == year)
+        {
+            return;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        if (market.Fashion is not null && market.Fashion.Hidden.Length > 0)
+        {
+            RivalSystem.AddNews(state, $"年度回顾：{market.Fashion.Year}年真正的风口是「{ElementName(state, market.Fashion.Hidden)}」");
+        }
+
+        market.FashionHistory.RemoveAll(r => r.WeekIndex < state.WeekIndex - def.HistoryWeeks);
+        var pool = new List<string>();
+        foreach (ElementDef e in state.Data.Elements)
+        {
+            if (!WasFashion(market, e.Id))
+            {
+                pool.Add(e.Id);
+            }
+        }
+
+        if (pool.Count < 3)
+        {
+            pool.Clear();
+            foreach (ElementDef e in state.Data.Elements)
+            {
+                pool.Add(e.Id);
+            }
+        }
+
+        var fashion = new Fashion { Year = year };
+        fashion.Explicit = Take(pool, rng);
+        fashion.Hidden = Take(pool, rng);
+
+        // 冷淡题材：从全部题材里挑（可以是去年的潮流——过气了），不和今年的潮流重复。
+        var coldPool = new List<string>();
+        foreach (ElementDef e in state.Data.Elements)
+        {
+            if (e.Id != fashion.Explicit && e.Id != fashion.Hidden)
+            {
+                coldPool.Add(e.Id);
+            }
+        }
+
+        fashion.Cold = Take(coldPool, rng);
+        var relations = new List<string>();
+        foreach (string r in RelationIds.All)
+        {
+            if (r != RelationIds.Ensemble)
+            {
+                relations.Add(r);
+            }
+        }
+
+        fashion.Relation = relations[rng.Next(0, relations.Count)];
+        market.Fashion = fashion;
+        market.FashionHistory.Add(new FashionRecord { WeekIndex = state.WeekIndex, ElementId = fashion.Explicit });
+        market.FashionHistory.Add(new FashionRecord { WeekIndex = state.WeekIndex, ElementId = fashion.Hidden });
+        RivalSystem.AddNews(state, $"{year}年潮流：「{ElementName(state, fashion.Explicit)}」、{DemographicSystem.RelationName(fashion.Relation)}番；" +
+            $"「{ElementName(state, fashion.Cold)}」遇冷");
+    }
+
+    /// <summary>这个题材在过去 historyWeeks 周当过潮流（显性 / 隐性 / 重塑）。</summary>
+    public static bool WasFashion(RivalMarket market, string elementId)
+    {
+        foreach (FashionRecord r in market.FashionHistory)
+        {
+            if (r.ElementId == elementId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>题材的潮流标记（界面）：潮 = 显性潮流（隐性不显示）、冷 = 冷淡题材、空 = 都不是。</summary>
+    public static string Mark(GameState state, string elementId)
+    {
+        Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
+        return f is null ? string.Empty : f.Explicit == elementId ? "潮" : f.Cold == elementId ? "冷" : string.Empty;
+    }
+
+    /// <summary>题材部分的期待‰（潮流 + / 冷淡 −；主题材全额、副题材 × subPermille）。玩家和对手同口径。</summary>
+    public static int ElementHype(GameState state, IReadOnlyList<string> elementIds)
+    {
+        Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
+        if (f is null)
+        {
+            return 0;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        long sum = 0;
+        for (int i = 0; i < elementIds.Count; i++)
+        {
+            string id = elementIds[i];
+            int v = id == f.Explicit || id == f.Hidden ? def.TrendHype : id == f.Cold ? -def.ColdHype : 0;
+            sum += i == 0 ? v * 1000L : (long)v * def.SubPermille;
+        }
+
+        return (int)(sum / 1000);
+    }
+
+    /// <summary>玩家作品的期待因子：本年潮流、潮流片类型（宣传标了它）、季初导视。HeatSystem.HypeFactors 调用。</summary>
+    public static void HypeFactors(GameState state, AnimeWork work, List<ScoreFactor> into)
+    {
+        if (!Enabled(state))
+        {
+            return;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        Add(into, ScoreFactorIds.Fashion, ElementHype(state, work.ElementIds));
+        Fashion? f = state.Market?.Fashion;
+        string claimed = work.Promotion?.ClaimRelation ?? string.Empty;
+        if (f is not null && claimed.Length > 0 && claimed == f.Relation)
+        {
+            Add(into, ScoreFactorIds.FashionRelation, def.RelationHype, DemographicSystem.RelationName(claimed));
+        }
+
+        int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
+        if (!OffSeason(state, week))
+        {
+            Add(into, ScoreFactorIds.SeasonStart, def.SeasonStartHype);
+        }
+    }
+
+    /// <summary>
+    /// 播出中关系显形成潮流片类型（宣传没标它）：口碑一次 +relationBuzz‰。DemographicSystem 更新关系之后调用。
+    /// 第 3 话以后才算（前两话关系还不稳）。
+    /// </summary>
+    public static void OnRelationRevealed(GameState state, AnimeWork work, List<ScoreFactor> factors)
+    {
+        Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
+        if (f is null || work.FashionBuzzed || work.Relation != f.Relation)
+        {
+            return;
+        }
+
+        if (work.Promotion?.ClaimRelation == f.Relation)
+        {
+            return; // 宣传已经标了，期待里算过了
+        }
+
+        int aired = 0;
+        foreach (Episode e in work.Episodes)
+        {
+            aired += e.EpisodeNo > 0 && e.DeliveryStatus == DeliveryStatus.Aired ? 1 : 0;
+        }
+
+        if (aired < 3)
+        {
+            return;
+        }
+
+        work.FashionBuzzed = true;
+        HeatSystem.AddWom(factors, ScoreFactorIds.WomFashion, state.Data.Rivals.Fashion.RelationBuzz);
+    }
+
+    /// <summary>对手作品的观众倍率‰：同玩家的题材潮流 + 潮流片类型（对手开新作时就定了类型，按「宣传标了」算）。</summary>
+    public static int RivalHype(GameState state, RivalWork work)
+    {
+        if (!Enabled(state))
+        {
+            return 1000;
+        }
+
+        int hype = 1000 + ElementHype(state, work.ElementIds);
+        Fashion? f = state.Market?.Fashion;
+        if (f is not null && work.Relation.Length > 0 && work.Relation == f.Relation)
+        {
+            hype += state.Data.Rivals.Fashion.RelationHype;
+        }
+
+        return Math.Max(100, hype);
+    }
+
+    // ---- 饱和放大 ----
+
+    /// <summary>
+    /// 饱和放大‰（0～spreadMax）：主题材的饱和度从 spreadRatioStart 升到 spreadRatioFull，放大从 0 到 spreadMax；副题材 × subPermille。
+    /// </summary>
+    public static int Spread(GameState state, IReadOnlyList<string> elementIds, int excludeRivalWork = 0, int excludePlayerWork = 0)
+    {
+        if (state.Market is null || !Enabled(state))
+        {
+            return 0;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        int range = Math.Max(1, def.SpreadRatioFull - def.SpreadRatioStart);
+        long sum = 0;
+        for (int i = 0; i < elementIds.Count; i++)
+        {
+            int depth = Math.Max(0, Math.Min(range, Saturation(state, elementIds[i], excludeRivalWork, excludePlayerWork) - def.SpreadRatioStart));
+            long v = (long)def.SpreadMax * depth / range;
+            sum += i == 0 ? v * 1000 : v * def.SubPermille;
+        }
+
+        return (int)Math.Min(def.SpreadMax, sum / 1000);
+    }
+
+    /// <summary>
+    /// 题材饱和度‰（1000 = 平均）：最近 saturationSeasons 季开播的作品（对手 + 玩家，主题材 1、副题材 subPermille‰），
+    /// 越近的季权重越高（本季 N、上季 N − 1……），这个题材的加权数 × 题材数 ÷ 全部加权数。
+    /// 一段时间没人做就按季线性退回去。不算正在评价的这部（exclude*）；每个题材先垫一部最老一季的量（开局样本少时不乱跳）。
+    /// </summary>
+    public static int Saturation(GameState state, string elementId, int excludeRivalWork = 0, int excludePlayerWork = 0)
+    {
+        RivalMarket? market = state.Market;
+        int n = state.Data.Elements.Count;
+        if (market is null || n == 0)
+        {
+            return 1000;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        int seasons = Math.Max(1, def.SaturationSeasons);
+        int now = BelongSeason(state.WeekIndex);
+        long mine = 1000; // 垫底：每个题材一部、权重 1
+        long total = 1000L * n;
+        void Count(int airWeek, List<string> ids)
+        {
+            int age = now - BelongSeason(airWeek);
+            if (age < 0 || age >= seasons)
+            {
+                return;
+            }
+
+            long weight = seasons - age;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                long w = i == 0 ? weight * 1000 : weight * def.SubPermille;
+                total += w;
+                mine += ids[i] == elementId ? w : 0;
+            }
+        }
+
+        foreach (RivalWork w in market.Works)
+        {
+            if (w.Aired && w.Id != excludeRivalWork)
+            {
+                Count(w.AirStartWeek, w.ElementIds);
+            }
+        }
+
+        foreach (AnimeWork w in state.Works)
+        {
+            if (w.AirStartWeekIndex > 0 && w.AirStartWeekIndex <= state.WeekIndex && w.Id != excludePlayerWork)
+            {
+                Count(w.AirStartWeekIndex, w.ElementIds);
+            }
+        }
+
+        return (int)Math.Min(100_000, mine * n * 1000 / total);
+    }
+
+    /// <summary>把作品分相对基准的偏离放大 spread‰：分数' = 基准 + (分数 − 基准) × (1000 + spread) ÷ 1000（下限 1）。</summary>
+    public static int ApplySpread(int score, int benchmark, int spread)
+    {
+        if (spread <= 0)
+        {
+            return score;
+        }
+
+        long result = benchmark + ((long)score - benchmark) * (1000 + spread) / 1000;
+        return (int)Math.Max(1, Math.Min(int.MaxValue, result));
+    }
+
+    /// <summary>饱和标记（界面）：饱和 / 偏多 / 空（风向在 spreadTrendStart 以上不显示）。</summary>
+    public static string SaturationMark(GameState state, string elementId)
+    {
+        FashionDef def = state.Data.Rivals.Fashion;
+        int ratio = Saturation(state, elementId);
+        return ratio >= (def.SpreadRatioStart + def.SpreadRatioFull) / 2 ? "饱和" : ratio > def.SpreadRatioStart ? "偏多" : string.Empty;
+    }
+
+    // ---- 霸权 ----
+
+    /// <summary>季末 + hegemonDelayWeeks 周结算上一季的霸权（每季一次）。RivalSystem.RunWeek 调用。</summary>
+    public static void SettleHegemon(GameState state, Rng rng)
+    {
+        RivalMarket? market = state.Market;
+        if (market is null || !Enabled(state))
+        {
+            return;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        int season = (state.WeekIndex - def.HegemonDelayWeeks) / RivalSystem.WeeksPerSeason - 1;
+        if (season < 0 || season <= market.LastHegemonSeason)
+        {
+            return;
+        }
+
+        market.LastHegemonSeason = season;
+        List<Entry> entries = Entries(state, season);
+        if (entries.Count < 3)
+        {
+            return;
+        }
+
+        var viewers = new List<long>();
+        foreach (Entry e in entries)
+        {
+            viewers.Add(e.Viewers);
+        }
+
+        viewers.Sort();
+        long median = viewers[viewers.Count / 2];
+        Entry top = entries[0];
+        if (top.Evaluation < def.HegemonEvaluation || top.Viewers * 1000 < median * def.HegemonMedianPermille)
+        {
+            return;
+        }
+
+        var hegemon = new Hegemon
+        {
+            Season = season,
+            Title = top.Title,
+            StudioName = top.StudioName,
+            StudioId = top.StudioId,
+            WorkId = top.WorkId,
+            ElementId = top.ElementId,
+            Viewers = top.Viewers,
+            Evaluation = top.Evaluation,
+        };
+
+        RivalStudio? studio = top.StudioId > 0 ? RivalSystem.Find(market, top.StudioId) : null;
+        if (studio is not null)
+        {
+            studio.Reputation = Math.Min(100, studio.Reputation + def.HegemonReputation);
+            studio.Hegemonies++;
+        }
+
+        RivalSystem.AddNews(state, $"{SeasonName(state, season)}季霸权：{top.StudioName}《{top.Title}》（{EventText.Grade(top.Evaluation)}，{ScoreText.Viewers(top.Viewers)}）");
+
+        // 重塑潮流：主题材过去一年没当过潮流，再看运气。
+        if (top.ElementId.Length > 0 && market.Fashion is not null && !WasFashion(market, top.ElementId)
+            && top.ElementId != market.Fashion.Explicit && rng.ChancePermille(def.ReshapePermille))
+        {
+            market.Fashion.Explicit = top.ElementId;
+            market.Fashion.ReshapedBy = top.Title;
+            if (market.Fashion.Cold == top.ElementId)
+            {
+                market.Fashion.Cold = string.Empty;
+            }
+
+            market.FashionHistory.Add(new FashionRecord { WeekIndex = state.WeekIndex, ElementId = top.ElementId });
+            hegemon.Reshaped = true;
+            RivalSystem.AddNews(state, $"《{top.Title}》带起「{ElementName(state, top.ElementId)}」热潮，成为新的潮流");
+        }
+
+        market.Hegemons.Add(hegemon);
+        if (market.Hegemons.Count > 40)
+        {
+            market.Hegemons.RemoveAt(0);
+        }
+    }
+
+    /// <summary>这一季的霸权（没有 = null）。</summary>
+    public static Hegemon? HegemonOf(GameState state, int season)
+    {
+        if (state.Market is null)
+        {
+            return null;
+        }
+
+        foreach (Hegemon h in state.Market.Hegemons)
+        {
+            if (h.Season == season)
+            {
+                return h;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>归属某季的作品（对手 + 玩家，已开播），按首话观众降序（同值玩家在前、再按 ID）。</summary>
+    public static List<Entry> Entries(GameState state, int season)
+    {
+        var list = new List<Entry>();
+        RivalMarket? market = state.Market;
+        if (market is null)
+        {
+            return list;
+        }
+
+        foreach (RivalWork w in market.Works)
+        {
+            if (w.Aired && BelongSeason(w.AirStartWeek) == season)
+            {
+                list.Add(new Entry(w.Title, RivalSystem.Find(market, w.StudioId)?.Name ?? string.Empty, w.StudioId, w.Id,
+                    w.ElementIds.Count > 0 ? w.ElementIds[0] : string.Empty, w.Viewers, w.Evaluation));
+            }
+        }
+
+        foreach (AnimeWork w in state.Works)
+        {
+            if (w.AirStartWeekIndex > 0 && w.PremiereViewers > 0 && BelongSeason(w.AirStartWeekIndex) == season)
+            {
+                list.Add(new Entry(w.Title, "本社", 0, w.Id, w.ElementIds.Count > 0 ? w.ElementIds[0] : string.Empty,
+                    w.PremiereViewers, PlayerEvaluation(w)));
+            }
+        }
+
+        list.Sort((a, b) => a.Viewers != b.Viewers ? b.Viewers.CompareTo(a.Viewers)
+            : a.StudioId != b.StudioId ? a.StudioId.CompareTo(b.StudioId) : a.WorkId.CompareTo(b.WorkId));
+        return list;
+    }
+
+    /// <summary>玩家作品的评价：完结了用评价，没完结按已播正片的平均质量估。</summary>
+    public static int PlayerEvaluation(AnimeWork w)
+    {
+        if (w.Evaluated)
+        {
+            return w.Evaluation;
+        }
+
+        int sum = 0;
+        int n = 0;
+        foreach (Episode e in w.Episodes)
+        {
+            if (e.EpisodeNo > 0 && e.DeliveryStatus == DeliveryStatus.Aired && e.Quality.Count > 0)
+            {
+                sum += e.OverallQuality;
+                n++;
+            }
+        }
+
+        return n == 0 ? 0 : sum / n;
+    }
+
+    public readonly struct Entry
+    {
+        public Entry(string title, string studioName, int studioId, int workId, string elementId, long viewers, int evaluation)
+        {
+            Title = title;
+            StudioName = studioName;
+            StudioId = studioId;
+            WorkId = workId;
+            ElementId = elementId;
+            Viewers = viewers;
+            Evaluation = evaluation;
+        }
+
+        public string Title { get; }
+
+        public string StudioName { get; }
+
+        public int StudioId { get; }
+
+        public int WorkId { get; }
+
+        public string ElementId { get; }
+
+        public long Viewers { get; }
+
+        public int Evaluation { get; }
+    }
+
+    // ---- 小工具 ----
+
+    private static string Take(List<string> pool, Rng rng)
+    {
+        int i = rng.Next(0, pool.Count);
+        string id = pool[i];
+        pool.RemoveAt(i);
+        return id;
+    }
+
+    private static string ElementName(GameState state, string id) => state.Data.GetElement(id)?.Name ?? id;
+
+    private static void Add(List<ScoreFactor> into, string id, int value, string? arg = null)
+    {
+        if (value != 0)
+        {
+            into.Add(new ScoreFactor { Id = id, Layer = ScoreLayers.Hype, Value = value, Arg = arg });
+        }
+    }
+}

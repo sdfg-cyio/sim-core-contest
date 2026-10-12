@@ -58,6 +58,9 @@ public static class HeatSystem
 
         // 同季竞品：竞品强（基准上浮）的季，观众被分走，期待低。v0.27：读本季同题材对手（CompetitionSystem）。
         Add(factors, ScoreFactorIds.Rival, -(int)((long)CompetitionSystem.Swing(state, work) * heat.RivalExpectScale / 1000));
+
+        // v0.27.2：本年潮流 / 冷淡题材、潮流片类型、季初导视（没启用时不加）。
+        FashionSystem.HypeFactors(state, work, factors);
         return factors;
     }
 

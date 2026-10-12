@@ -88,7 +88,9 @@ public class SequelAudienceTests
         CareerRun a = CareerSimulation.Run(data, chain, 2, works: 6);
         CareerRun b = CareerSimulation.Run(data, fresh, 2, works: 6);
 
-        Assert.True(a.Works[5].PremiereViewers < a.Works[0].PremiereViewers, "续作还是比原创第一季少（新观众少）");
+        // v0.27.2：新鲜度不再统一扣分（同题材一直做不再被罚）+ 熟练度让同一班底越做越好 → 续作首话大致持平；
+        // 只要求不暴涨（第 6 季不超过第一季 1.3 倍）。
+        Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 13, "续作首话不该一路暴涨");
         for (int i = 1; i < a.Works.Count; i++)
         {
             Assert.True(a.Works[i].PremiereViewers * 100 >= a.Works[i - 1].PremiereViewers * 70,

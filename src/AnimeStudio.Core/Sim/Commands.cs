@@ -1160,6 +1160,23 @@ public sealed class BuildRoomCommand : Command
     public override void Apply(GameState state) => RoomSystem.Build(state, RoomId);
 }
 
+/// <summary>选开局擅长题材（v0.27.2）：直接 1 档熟练度。只能在开局（还没有作品）选一次。</summary>
+public sealed class SetSpecialtyCommand : Command
+{
+    public string ElementId { get; set; } = string.Empty;
+
+    public override string Name => "set-specialty";
+
+    public override void Apply(GameState state)
+    {
+        string? error = GenreMasterySystem.SetSpecialty(state, ElementId);
+        if (error is not null)
+        {
+            throw new ArgumentException(error);
+        }
+    }
+}
+
 /// <summary>接别家的整话外包单（v0.24）：派制作班里技能最高的空闲成员去做。</summary>
 public sealed class AcceptContractCommand : Command
 {

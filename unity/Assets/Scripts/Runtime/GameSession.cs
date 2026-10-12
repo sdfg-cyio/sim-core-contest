@@ -103,11 +103,11 @@ namespace AnimeStudio.Unity
         private StreamWriter? _logFile;
         private PlayLog? _playLog;
 
-        public void NewGame(string studioName, StartType type, ulong seed, int startYear)
+        public void NewGame(string studioName, StartType type, ulong seed, int startYear, string? specialtyGenre = null)
         {
             StudioName = string.IsNullOrWhiteSpace(studioName) ? "白垩纪动画" : studioName.Trim();
             StartType = type;
-            Attach(AnimeStudio.Core.Sim.NewGame.Create(Data, seed, startYear, type));
+            Attach(AnimeStudio.Core.Sim.NewGame.Create(Data, seed, startYear, type, specialtyGenre)); // v0.27.2：擅长题材 1 档
             OpenPlayLog("new");
             Add(MessageLevel.Info, $"{StudioName} 成立了。先去「企划」立项吧。");
         }

@@ -201,6 +201,9 @@ public static class QualitySystem
             return projected || process.IsCompleted ? value : (int)((long)value * process.Completion / 1000);
         }
 
+        // v0.27.2 题材熟练度：自家员工做熟悉的题材，有效技能 + 加成、个人波动收窄（外包不吃）。
+        int masteryBonus = GenreMasterySystem.SkillBonus(state, work);
+        int masteryNoise = GenreMasterySystem.NoisePermille(state, work);
         long weighted = 0;
         long points = 0;
         foreach (Contribution contribution in process.Contributions)
@@ -219,7 +222,7 @@ public static class QualitySystem
                 Employee? employee = FindEmployee(state, contribution.EmployeeId);
                 if (employee is not null)
                 {
-                    skill = Math.Max(0, employee.Skills.Get(def.SkillDimension) + Noise(balance, employee.Stability, rng));
+                    skill = Math.Max(0, employee.Skills.Get(def.SkillDimension) + masteryBonus + Noise(balance, employee.Stability, rng, masteryNoise));
                 }
             }
 
@@ -239,9 +242,9 @@ public static class QualitySystem
     }
 
     /// <summary>个人波动（顺序与 v0.6 相同：每名贡献者一次）。rng 为 null 时为 0。</summary>
-    private static int Noise(BalanceDef balance, int stability, Rng? rng)
+    private static int Noise(BalanceDef balance, int stability, Rng? rng, int permille = 1000)
     {
-        int amplitude = (1000 - Clamp(stability, 0, 1000)) * balance.QualityVariance / 1000;
+        int amplitude = (1000 - Clamp(stability, 0, 1000)) * balance.QualityVariance / 1000 * permille / 1000;
         return rng?.Next(-amplitude, amplitude + 1) ?? 0;
     }
 

@@ -113,6 +113,14 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int MoodShifts { get; set; }
 
+    /// <summary>v0.27.2：播出中显形成潮流片类型、口碑加成已给过（一次）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool FashionBuzzed { get; set; }
+
+    /// <summary>v0.27.2：完结时的饱和放大‰（评价偏离 × (1 + 它)）。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int SpreadPermille { get; set; }
+
     /// <summary>开播时的观众盘子（人，关系 / 调性还没显形）。口碑 fit 与 IP 粉丝折算的参照。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public long PremierePool { get; set; }

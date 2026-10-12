@@ -51,6 +51,11 @@ public static class ScoreText
         [ScoreFactorIds.BigProduction] = "大制作",
         [ScoreFactorIds.WomBigProduction] = "大作翻车",
         [ScoreFactorIds.WomShrink] = "预算缩水",
+        // v0.27.2 潮流
+        [ScoreFactorIds.Fashion] = "本年潮流",
+        [ScoreFactorIds.FashionRelation] = "潮流片类型",
+        [ScoreFactorIds.SeasonStart] = "季初新番导视",
+        [ScoreFactorIds.WomFashion] = "正中潮流片类型",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

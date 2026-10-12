@@ -94,6 +94,18 @@ public static class ScoreFactorIds
     /// <summary>大制作播出中缩水（v0.25，口碑层）。</summary>
     public const string WomShrink = "wom-shrink";
 
+    /// <summary>本年潮流 / 冷淡题材（v0.27.2，hype 层）。</summary>
+    public const string Fashion = "fashion";
+
+    /// <summary>宣传标的关系类型正是潮流片类型（v0.27.2，hype 层）。</summary>
+    public const string FashionRelation = "fashion-relation";
+
+    /// <summary>季初开播的新番导视（v0.27.2，hype 层）。</summary>
+    public const string SeasonStart = "season-start";
+
+    /// <summary>播出中显形成潮流片类型（v0.27.2，口碑层，一次）。</summary>
+    public const string WomFashion = "wom-fashion";
+
     // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
 
     /// <summary>本话质量（口碑曲线）。</summary>
