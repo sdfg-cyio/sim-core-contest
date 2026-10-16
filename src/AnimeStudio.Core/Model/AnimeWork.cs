@@ -121,6 +121,10 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int SpreadPermille { get; set; }
 
+    /// <summary>v0.27.3：开播时定下的潮流盘子加成‰（每个人群的盘子 × (1000 + 它)）。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int FashionPoolPermille { get; set; }
+
     /// <summary>开播时的观众盘子（人，关系 / 调性还没显形）。口碑 fit 与 IP 粉丝折算的参照。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public long PremierePool { get; set; }

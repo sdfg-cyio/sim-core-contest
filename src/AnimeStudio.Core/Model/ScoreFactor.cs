@@ -106,6 +106,15 @@ public static class ScoreFactorIds
     /// <summary>播出中显形成潮流片类型（v0.27.2，口碑层，一次）。</summary>
     public const string WomFashion = "wom-fashion";
 
+    /// <summary>去年潮流的余热（v0.27.3，hype 层；年初 linger 周内线性退掉）。</summary>
+    public const string FashionLinger = "fashion-linger";
+
+    /// <summary>续作整季比前作差（v0.27.3，作品整体修正层）。</summary>
+    public const string SequelLetdown = "sequel-letdown";
+
+    /// <summary>续作第一话比前作差，老观众失望弃番（v0.27.3，口碑层，一次）。</summary>
+    public const string WomSequelLetdown = "wom-sequel-letdown";
+
     // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
 
     /// <summary>本话质量（口碑曲线）。</summary>

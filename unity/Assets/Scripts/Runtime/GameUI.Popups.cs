@@ -158,7 +158,8 @@ namespace AnimeStudio.Unity
 
             if (ip != null && !ip.ClientOwned)
             {
-                m.Add(Label($"IP《{ip.Name}》现在 {IpSystem.RatingName(s.Data.Balance, ip.TotalFans)} 级 · 粉丝 {ScoreText.Viewers(ip.TotalFans)}。做续作：沿用角色和题材，前作粉丝回流，声优要重新谈（换人粉丝会不满）。",
+                m.Add(Label($"IP《{ip.Name}》现在 {IpSystem.RatingName(s.Data.Balance, ip.TotalFans)} 级 · 粉丝 {ScoreText.Viewers(ip.TotalFans)}。做续作：沿用角色和题材，前作粉丝回流，声优要重新谈（换人粉丝会不满）。" +
+                    "老观众拿上一季比：不比这部差就平稳落地（核心粉丝更多），做差了第一话就有人弃、整季评价也会被骂。",
                     "dim", "small", "wrap-text"));
                 m.Add(Button("做第二季", () =>
                 {

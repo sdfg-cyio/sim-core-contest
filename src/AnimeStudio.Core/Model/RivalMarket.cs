@@ -63,6 +63,13 @@ public sealed class Fashion
     /// <summary>显性潮流是被哪部霸权作品重塑的（空 = 年初抽的）。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public string ReshapedBy { get; set; } = string.Empty;
+
+    /// <summary>v0.27.3：去年的显性 / 隐性潮流（年初余热用；旧存档为空 = 没有余热）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string PrevExplicit { get; set; } = string.Empty;
+
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public string PrevHidden { get; set; } = string.Empty;
 }
 
 public sealed class FashionRecord

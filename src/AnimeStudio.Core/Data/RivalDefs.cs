@@ -341,6 +341,20 @@ public sealed class FashionDef
     /// <summary>冷淡题材：主题材期待 −N‰（副题材同样打折）。</summary>
     public int ColdHype { get; set; } = 80;
 
+    /// <summary>
+    /// v0.27.3 潮流扩大观众盘子：主题材是潮流 → 每个人群的盘子 +trendPool‰（副题材 × subPermille‰）。
+    /// 风口上本来不看这类题材的人也会来看——和期待不同，它也抬高口碑涨的软上限。开播时定下（AnimeWork.FashionPoolPermille）。
+    /// </summary>
+    public int TrendPool { get; set; }
+
+    /// <summary>
+    /// v0.27.3 潮流余热：去年的潮流（显性 / 隐性）在新年头 lingerWeeks 周还有效果，强度从 lingerStart‰ 线性退到 0。
+    /// 年初换了潮流，年底立项、年初开播的作品不至于一下子扑空。0 = 不启用。
+    /// </summary>
+    public int LingerWeeks { get; set; }
+
+    public int LingerStart { get; set; } = 700;
+
     /// <summary>潮流片类型：宣传时标了这个关系、开播期待 +N‰；没标、播出中显形成这个关系时口碑一次 +relationBuzz‰。</summary>
     public int RelationHype { get; set; } = 60;
 

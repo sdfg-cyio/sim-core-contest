@@ -90,10 +90,19 @@ public static class WorkEvaluationSystem
             ScoreSystem.WorkFactors(state, work, scored, work.AnimationStability, work.SoftRuleIds, work.ScoreFactors);
 
             // v0.20 期待落差：按汇总分（作品因子作用前）的评价和开播前期待比。
-            int gap = HeatSystem.ExpectationGap(balance.Heat, work.Hype, QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark));
+            // v0.27.3：续作的期待不含 IP 粉丝那一项（老粉的标准是上一季，见下面的续作落差）。
+            int rating = QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark);
+            int gap = HeatSystem.ExpectationGap(balance.Heat, SequelSystem.JudgedHype(state, work), rating);
             if (gap != 0)
             {
                 work.ScoreFactors.Add(new ScoreFactor { Id = ScoreFactorIds.ExpectationGap, Layer = ScoreLayers.WorkAdjust, Value = gap });
+            }
+
+            // v0.27.3 续作落差：比上一季差才扣（是续作本身不扣）。
+            int letdown = scored.Count == 0 ? 0 : SequelSystem.Letdown(state, work, rating);
+            if (letdown != 0)
+            {
+                work.ScoreFactors.Add(new ScoreFactor { Id = ScoreFactorIds.SequelLetdown, Layer = ScoreLayers.WorkAdjust, Value = letdown });
             }
 
             work.Score = ScoreSystem.Apply(balance.Score, work.AggregateScore, work.ScoreFactors, ScoreLayers.Work);

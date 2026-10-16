@@ -165,6 +165,25 @@ public sealed class CareerWork
     /// <summary>完结时的饱和放大‰（v0.27.2）。</summary>
     public int Spread { get; set; }
 
+    /// <summary>第几季（1 = 原创 / 第一季）；作品整体修正层的因子（诊断续作：「expectation-gap-40 sequel-letdown-30」）。</summary>
+    public int SeasonNo { get; set; }
+
+    public string WorkNote { get; set; } = string.Empty;
+
+    /// <summary>首话的口碑因子（诊断续作首话落差）。</summary>
+    public string PremiereWomNote { get; set; } = string.Empty;
+
+    /// <summary>主题材、立项周、开播周、开播时的显性潮流（诊断：追潮流有没有追上）。</summary>
+    public string MainElement { get; set; } = string.Empty;
+
+    public int GreenlitWeek { get; set; }
+
+    public int AirWeek { get; set; }
+
+    public string FashionAtAir { get; set; } = string.Empty;
+
+    public string FashionAtGreenlight { get; set; } = string.Empty;
+
     public long Cost { get; set; }
 
     public int Headcount { get; set; }
@@ -392,6 +411,8 @@ public static class CareerSimulation
 
             sim.ApplyCommand(plan!);
             AnimeWork work = state.Works[state.Works.Count - 1];
+            int greenlit = state.WeekIndex;
+            string fashionAtGreenlight = state.Market?.Fashion?.Explicit ?? string.Empty;
             strategy.Setup?.Invoke(state, work);
             if (signed is not null)
             {
@@ -405,7 +426,10 @@ public static class CareerSimulation
             }
 
             run.Completed &= work.Evaluated;
-            run.Works.Add(Record(state, work, before, standingBefore, waited));
+            CareerWork record = Record(state, work, before, standingBefore, waited);
+            record.GreenlitWeek = greenlit;
+            record.FashionAtGreenlight = fashionAtGreenlight;
+            run.Works.Add(record);
         }
 
         run.Profit = state.Funds - startFunds + BatchSimulation.UnpaidCompletion(state);
@@ -753,6 +777,13 @@ public static class CareerSimulation
         record.Hype = work.Hype;
         record.HypeNote = string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
         record.Spread = work.SpreadPermille;
+        record.SeasonNo = Math.Max(1, work.SeasonNo);
+        record.WorkNote = string.Join(" ", work.ScoreFactors.Where(f => f.Layer == ScoreLayers.WorkAdjust).Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
+        Episode? first = work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.AirSlot).FirstOrDefault();
+        record.PremiereWomNote = first is null ? string.Empty : string.Join(" ", first.WomFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
+        record.MainElement = work.ElementIds.Count > 0 ? work.ElementIds[0] : string.Empty;
+        record.AirWeek = work.AirStartWeekIndex;
+        record.FashionAtAir = work.HypeFactors.Exists(f => (f.Id == ScoreFactorIds.Fashion || f.Id == ScoreFactorIds.FashionLinger) && f.Value > 0) ? record.MainElement : string.Empty;
         record.Cost = work.Cost;
         record.Headcount = state.Employees.Count;
         record.AvgTopSkill = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(x => x.Skills.Top());

@@ -424,9 +424,11 @@ public static partial class DataLoader
         FashionDef f = rivals.Fashion;
         if (f.Enabled && (f.SubPermille is < 0 or > 1000 || f.HistoryWeeks < 0 || f.SeasonStartWeeks is < 1 or > RivalSystemWeeksPerSeason
             || f.SpreadRatioFull <= f.SpreadRatioStart || f.SaturationSeasons < 1 || f.SpreadMax < 0 || f.ReshapePermille is < 0 or > 1000 || f.HegemonDelayWeeks < 0
-            || f.MasteryTopGenres < 0 || f.VeteranYears <= 0))
+            || f.MasteryTopGenres < 0 || f.VeteranYears <= 0
+            || f.TrendPool is < 0 or > 3000 || f.LingerWeeks is < 0 or > 48 || f.LingerStart is < 0 or > 1000))
         {
-            errors.Add("[rivals] fashion：subPermille / reshapePermille ∈ [0,1000]，seasonStartWeeks ∈ [1,12]，spreadRatioFull > spreadRatioStart，saturationSeasons ≥ 1，其余非负。");
+            errors.Add("[rivals] fashion：subPermille / reshapePermille / lingerStart ∈ [0,1000]，seasonStartWeeks ∈ [1,12]，lingerWeeks ∈ [0,48]，trendPool ∈ [0,3000]，" +
+                "spreadRatioFull > spreadRatioStart，saturationSeasons ≥ 1，其余非负。");
         }
 
         foreach (string relation in f.RelationWeights.Keys)
@@ -1394,6 +1396,15 @@ public static partial class DataLoader
         {
             CheckRange($"ip.sequel.newcomerBySeason[{i}]", balance.Ip.Sequel.NewcomerBySeason[i], 0, 1000);
         }
+
+        // v0.27.3 续作落差：都非负，封顶不超过 1000‰。
+        SequelAudienceDef sq = balance.Ip.Sequel;
+        CheckRange("ip.sequel.letdownTolerance", sq.LetdownTolerance, 0, 100);
+        CheckRange("ip.sequel.letdownPerPoint", sq.LetdownPerPoint, 0, 1000);
+        CheckRange("ip.sequel.letdownMax", sq.LetdownMax, 0, 1000);
+        CheckRange("ip.sequel.premiereLetdownPerPoint", sq.PremiereLetdownPerPoint, 0, 1000);
+        CheckRange("ip.sequel.premiereLetdownMax", sq.PremiereLetdownMax, 0, 1000);
+        CheckRange("ip.sequel.steadyCoreFanPermille", sq.SteadyCoreFanPermille, 0, 1000);
 
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)

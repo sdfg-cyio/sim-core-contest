@@ -100,4 +100,70 @@ public class SequelAudienceTests
         Assert.True(a.Works[5].PremiereViewers * 100 >= a.Works[0].PremiereViewers * 60, "第 6 季还留着六成以上");
         Assert.Equal(a.Works[0].Evaluation, b.Works[0].Evaluation); // 第一部完全一样
     }
+
+    // ---- v0.27.3 续作落差：只罚比上一季差，不罚是续作 ----
+
+    /// <summary>前作：汇总分 / 基准定下作品因子前的评价，每话质量 = episodeQuality。</summary>
+    private static (GameState, AnimeWork prequel, AnimeWork sequel) Rated(int prequelAggregate, int episodeQuality)
+    {
+        (GameState s, AnimeWork first, AnimeWork second) = Pair(50, 200_000);
+        first.Benchmark = 720;
+        first.AggregateScore = prequelAggregate;
+        foreach (Episode e in first.Episodes.Where(e => e.EpisodeNo > 0))
+        {
+            e.Quality.Clear();
+            e.Quality.Add(episodeQuality);
+            e.OverallQuality = episodeQuality;
+        }
+
+        return (s, first, second);
+    }
+
+    [Fact]
+    public void Letdown_OnlyWhenWorseThanPrequel_BeyondTolerance_Capped()
+    {
+        (GameState s, AnimeWork first, AnimeWork second) = Rated(720, 50);
+        SequelAudienceDef def = s.Data.Balance.Ip.Sequel;
+        int bar = SequelSystem.RawRating(s.Data.Balance, first);
+
+        Assert.Equal(0, SequelSystem.Letdown(s, second, bar + 10));                     // 比上一季好：不扣
+        Assert.Equal(0, SequelSystem.Letdown(s, second, bar - def.LetdownTolerance));   // 容差内：平稳落地
+        Assert.Equal(-def.LetdownPerPoint * 5, SequelSystem.Letdown(s, second, bar - def.LetdownTolerance - 5));
+        Assert.Equal(-def.LetdownMax, SequelSystem.Letdown(s, second, 0));               // 封顶
+
+        // 原创 / 第一季没有前作：永远 0。
+        Assert.Equal(0, SequelSystem.Letdown(s, first, 0));
+    }
+
+    [Fact]
+    public void PremiereLetdown_ComparesFirstEpisodeWithPrequelAverage()
+    {
+        (GameState s, _, AnimeWork second) = Rated(720, 60);
+        SequelAudienceDef def = s.Data.Balance.Ip.Sequel;
+        Assert.Equal(0, SequelSystem.PremiereLetdown(s, second, 60 - def.LetdownTolerance));
+        Assert.Equal(-def.PremiereLetdownPerPoint * 4, SequelSystem.PremiereLetdown(s, second, 60 - def.LetdownTolerance - 4));
+        Assert.Equal(-def.PremiereLetdownMax, SequelSystem.PremiereLetdown(s, second, 0));
+    }
+
+    [Fact]
+    public void Sequel_NotJudgedByIpFanHype_AndSteadyLandingKeepsMoreCoreFans()
+    {
+        (GameState s, AnimeWork first, AnimeWork second) = Rated(720, 50);
+        second.HypeFactors.Add(new ScoreFactor { Id = ScoreFactorIds.IpFans, Layer = ScoreLayers.Hype, Value = 400 });
+        second.HypeFactors.Add(new ScoreFactor { Id = ScoreFactorIds.Promotion, Layer = ScoreLayers.Hype, Value = 50 });
+        second.Hype = HeatSystem.Hype(s.Data.Balance.Heat, second.HypeFactors);
+
+        // 期待落差 / 名气放大按不含 IP 粉丝的期待算：老粉的标准是上一季（由续作落差管），不是「期待高所以该更好」。
+        Assert.Equal(1050, SequelSystem.JudgedHype(s, second));
+        Assert.Equal(first.Hype, SequelSystem.JudgedHype(s, first));
+
+        // 平稳落地（不低于前作 − 容差）：核心粉丝多 steadyCoreFanPermille；做差了就没有。
+        SequelAudienceDef def = s.Data.Balance.Ip.Sequel;
+        second.Benchmark = 720;
+        second.AggregateScore = 720;
+        Assert.Equal(1000 + def.SteadyCoreFanPermille, SequelSystem.SteadyCoreFans(s, second));
+        second.AggregateScore = 300;
+        Assert.Equal(1000, SequelSystem.SteadyCoreFans(s, second));
+        Assert.Equal(1000, SequelSystem.SteadyCoreFans(s, first));
+    }
 }

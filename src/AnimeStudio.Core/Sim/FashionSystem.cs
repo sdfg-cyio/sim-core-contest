@@ -78,7 +78,9 @@ public static class FashionSystem
             }
         }
 
-        var fashion = new Fashion { Year = year };
+        // v0.27.3：记下去年的潮流（年初余热）；隔了不止一年（旧存档 / 测试跳周）不算。
+        Fashion? last = market.Fashion is not null && market.Fashion.Year == year - 1 ? market.Fashion : null;
+        var fashion = new Fashion { Year = year, PrevExplicit = last?.Explicit ?? string.Empty, PrevHidden = last?.Hidden ?? string.Empty };
         fashion.Explicit = Take(pool, rng);
         fashion.Hidden = Take(pool, rng);
 
@@ -124,15 +126,55 @@ public static class FashionSystem
         return false;
     }
 
-    /// <summary>题材的潮流标记（界面）：潮 = 显性潮流（隐性不显示）、冷 = 冷淡题材、空 = 都不是。</summary>
+    /// <summary>题材的潮流标记（界面）：潮 = 显性潮流（隐性不显示）、冷 = 冷淡题材、余热 = 去年的潮流（年初）、空 = 都不是。</summary>
     public static string Mark(GameState state, string elementId)
     {
         Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
-        return f is null ? string.Empty : f.Explicit == elementId ? "潮" : f.Cold == elementId ? "冷" : string.Empty;
+        if (f is null)
+        {
+            return string.Empty;
+        }
+
+        // v0.27.3：去年的潮流（隐性的年底已揭晓）年初还有余热。
+        return f.Explicit == elementId ? "潮" : f.Cold == elementId ? "冷"
+            : TrendStrength(state, elementId, out bool lingering) > 0 && lingering ? "余热" : string.Empty;
     }
 
-    /// <summary>题材部分的期待‰（潮流 + / 冷淡 −；主题材全额、副题材 × subPermille）。玩家和对手同口径。</summary>
-    public static int ElementHype(GameState state, IReadOnlyList<string> elementIds)
+    /// <summary>
+    /// 题材的潮流强度‰：本年潮流（显性 / 隐性）1000；去年的潮流在新年头 lingerWeeks 周从 lingerStart 线性退到 0（余热）；其余 0。
+    /// lingering = 这份强度来自余热。
+    /// </summary>
+    public static int TrendStrength(GameState state, string elementId, out bool lingering)
+    {
+        lingering = false;
+        Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
+        if (f is null || elementId.Length == 0)
+        {
+            return 0;
+        }
+
+        if (elementId == f.Explicit || elementId == f.Hidden)
+        {
+            return 1000;
+        }
+
+        FashionDef def = state.Data.Rivals.Fashion;
+        int week = Math.Max(0, state.WeekIndex) % GameClock.WeeksPerYear;
+        if (def.LingerWeeks <= 0 || week >= def.LingerWeeks || elementId == f.Cold || (elementId != f.PrevExplicit && elementId != f.PrevHidden))
+        {
+            return 0;
+        }
+
+        lingering = true;
+        return def.LingerStart * (def.LingerWeeks - week) / def.LingerWeeks;
+    }
+
+    /// <summary>题材部分的期待‰（潮流 + / 余热 + / 冷淡 −；主题材全额、副题材 × subPermille）。玩家和对手同口径。</summary>
+    public static int ElementHype(GameState state, IReadOnlyList<string> elementIds) =>
+        ElementHype(state, elementIds, current: true) + ElementHype(state, elementIds, current: false);
+
+    /// <summary>current = 本年潮流 + 冷淡那一份；否则 = 去年潮流余热那一份。</summary>
+    public static int ElementHype(GameState state, IReadOnlyList<string> elementIds, bool current)
     {
         Fashion? f = Enabled(state) ? state.Market?.Fashion : null;
         if (f is null)
@@ -145,12 +187,41 @@ public static class FashionSystem
         for (int i = 0; i < elementIds.Count; i++)
         {
             string id = elementIds[i];
-            int v = id == f.Explicit || id == f.Hidden ? def.TrendHype : id == f.Cold ? -def.ColdHype : 0;
-            sum += i == 0 ? v * 1000L : (long)v * def.SubPermille;
+            int strength = TrendStrength(state, id, out bool lingering);
+            long v = lingering != current ? (long)def.TrendHype * strength / 1000 : 0;
+            if (current && id == f.Cold)
+            {
+                v = -def.ColdHype;
+            }
+
+            sum += i == 0 ? v * 1000 : v * def.SubPermille;
         }
 
         return (int)(sum / 1000);
     }
+
+    /// <summary>潮流盘子加成‰（v0.27.3）：主题材 trendPool × 强度，副题材 × subPermille。冷淡题材不缩盘子（只降期待）。</summary>
+    public static int PoolBonus(GameState state, IReadOnlyList<string> elementIds)
+    {
+        FashionDef def = state.Data.Rivals.Fashion;
+        if (!Enabled(state) || def.TrendPool <= 0)
+        {
+            return 0;
+        }
+
+        long sum = 0;
+        for (int i = 0; i < elementIds.Count; i++)
+        {
+            long v = (long)def.TrendPool * TrendStrength(state, elementIds[i], out _) / 1000;
+            sum += i == 0 ? v * 1000 : v * def.SubPermille;
+        }
+
+        return (int)(sum / 1000);
+    }
+
+    /// <summary>玩家作品的潮流盘子加成‰：开播后读开播时定下的值，开播前按现在的潮流估。</summary>
+    public static int PoolBonus(GameState state, AnimeWork work) =>
+        work.Hype > 0 ? work.FashionPoolPermille : PoolBonus(state, work.ElementIds);
 
     /// <summary>玩家作品的期待因子：本年潮流、潮流片类型（宣传标了它）、季初导视。HeatSystem.HypeFactors 调用。</summary>
     public static void HypeFactors(GameState state, AnimeWork work, List<ScoreFactor> into)
@@ -161,7 +232,8 @@ public static class FashionSystem
         }
 
         FashionDef def = state.Data.Rivals.Fashion;
-        Add(into, ScoreFactorIds.Fashion, ElementHype(state, work.ElementIds));
+        Add(into, ScoreFactorIds.Fashion, ElementHype(state, work.ElementIds, current: true));
+        Add(into, ScoreFactorIds.FashionLinger, ElementHype(state, work.ElementIds, current: false));
         Fashion? f = state.Market?.Fashion;
         string claimed = work.Promotion?.ClaimRelation ?? string.Empty;
         if (f is not null && claimed.Length > 0 && claimed == f.Relation)

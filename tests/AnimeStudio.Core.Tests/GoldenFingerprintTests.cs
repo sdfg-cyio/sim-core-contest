@@ -61,7 +61,9 @@ public class GoldenFingerprintTests
     // v0.27 5.2（20 个新题材）：版权池 / 公告板 / 对手选题都从 26 个题材里抽 → snapshot 变；此场景作品题材不变，rng、curves 不变。
     // v0.27 5.5（录音棚）：SchemaVersion 26 → 27（此场景不建房间，Rooms 为空不写）→ 只有 snapshot 变；rng、curves 不变。
     // v0.27 第 6 批（续作回流、委托按成本报价）：此场景没有续作、不接委托；公告板委托书的制作费变 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "f7043f55a373c5c21c4083815f59bceb8fb911fc7bb6672dfb6d2831b5fe4351";
+    // v0.27.3（潮流扩大盘子 + 余热、续作只罚比上一季差）：对手作品观众乘潮流盘子、潮流记下去年 → 快照里的业界变 → 只有 snapshot 变；
+    //       此场景没有续作，rng、curves 不变。schema 不升（新字段默认值不写）。
+    private const string ExpectedSnapshot = "eed6c9a9a1f770caf4e6c9e2029f24c8b5356767cc2c897a7ce82cf3f9c613a1";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

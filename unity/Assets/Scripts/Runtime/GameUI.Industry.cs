@@ -97,7 +97,8 @@ namespace AnimeStudio.Unity
                 string reshaped = f.ReshapedBy.Length > 0 ? $"（被《{f.ReshapedBy}》带起来的）" : "";
                 trends.Add(Label($"{f.Year}年潮流：「{ElementName(s, f.Explicit)}」{reshaped}、{DemographicSystem.RelationName(f.Relation)}番；" +
                     $"{(f.Cold.Length > 0 ? $"「{ElementName(s, f.Cold)}」遇冷。" : "")}据说还有一个没人注意到的风口，年底见分晓。", "wrap-text"));
-                trends.Add(Label("潮流题材开播期待 +8%（副题材减半），冷淡题材 −8%；宣传标了潮流片类型 +6%，没标但播出来正好是 → 口碑一次。" +
+                trends.Add(Label("潮流题材开播期待 +8%、观众盘子 +20%（本来不看这类题材的人也来看；副题材减半），冷淡题材期待 −8%；" +
+                    "去年的潮流在新年头半年还有余热（从七成慢慢退掉）。宣传标了潮流片类型 +6%，没标但播出来正好是 → 口碑一次。" +
                     "饱和 = 最近一年开播的同题材比平均多：只放大评价偏离——做得好的更好、做得差的更差。季初（每季第 1～2 周）开播有新番导视 +5%，错季开播撞车少。",
                     "dim", "small", "wrap-text"));
             }
@@ -107,7 +108,7 @@ namespace AnimeStudio.Unity
             {
                 string mark = CompetitionSystem.TrendMark(s, e.Id);
                 string stars = GenreMasterySystem.Stars(GenreMasterySystem.Tier(s, e.Id));
-                string cls = mark == "潮" ? "good" : mark == "冷" ? "bad" : mark == "饱和" || mark == "偏多" ? "warn" : "dim";
+                string cls = mark == "潮" || mark == "余热" ? "good" : mark == "冷" ? "bad" : mark == "饱和" || mark == "偏多" ? "warn" : "dim";
                 trendRow.Add(Cell($"{e.Name}{stars} {(mark == "平" ? "" : mark)}", 110, cls));
             }
 
@@ -240,7 +241,8 @@ namespace AnimeStudio.Unity
         private static string SeasonRivalsText(GameState s, IReadOnlyList<string> elementIds, int airWeek)
         {
             string trend = FashionSystem.Enabled(s)
-                ? "题材后的 ★ 是熟练度；「潮 / 冷」是本年潮流（期待 ±8%），「饱和 / 偏多」是最近开播多（只放大评价偏离）；季初第 1～2 周开播 +5% 导视。"
+                ? "题材后的 ★ 是熟练度；「潮」是本年潮流（期待 +8%、观众盘子 +20%），「余热」是去年的潮流（年初还剩一部分），「冷」期待 −8%；" +
+                  "「饱和 / 偏多」是最近开播多（只放大评价偏离）；季初第 1～2 周开播 +5% 导视。"
                 : "题材后面的「热 / 冷」是现在的风向：热门题材开播期待高、冷门的低；风向会变，按开播那一刻算。";
             if (s.Market is null || elementIds.Count == 0)
             {

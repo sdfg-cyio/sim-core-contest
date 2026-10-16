@@ -866,6 +866,51 @@ internal static partial class Program
                 }
             }
 
+            // v0.27.2 诊断：自制作品的开播期待因子 / 放大 / 潮流命中（全部种子平均），看追潮流到底输在哪。
+            Console.WriteLine();
+            Console.WriteLine("自制作品诊断（全部种子；期待因子 ‰ 均值；潮流命中 = 开播时主题材仍是潮流）：");
+            foreach (CareerStrategy strategy in strategies)
+            {
+                List<CareerWork> self = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).Where(w => !w.Commissioned).ToList();
+                if (self.Count == 0)
+                {
+                    continue;
+                }
+
+                double Factor(string id) => self.Average(w => w.HypeNote.Split(' ').Where(t => t.StartsWith(id) && t.Length > id.Length && (t[id.Length] == '+' || t[id.Length] == '-'))
+                    .Sum(t => int.TryParse(t.Substring(id.Length), out int v) ? v : 0));
+                int chasing = self.Count(w => w.FashionAtGreenlight.Length > 0 && w.MainElement == w.FashionAtGreenlight);
+                int hit = self.Count(w => w.FashionAtAir.Length > 0);
+                var mains = self.GroupBy(w => w.MainElement).OrderByDescending(g => g.Count()).Take(4)
+                    .Select(g => $"{data.GetElement(g.Key)?.Name ?? g.Key}×{g.Count()}（首话{g.Average(w => w.PremiereViewers) / 10000:F0}万/利{g.Average(w => w.Profit):F0}）");
+                Console.WriteLine($"  {strategy.Id,-16} 评价{self.Average(w => w.Evaluation):F1} 首话{self.Average(w => w.PremiereViewers) / 10000:F1}万 收{self.Average(w => w.WorkRevenue):F0} 本{self.Average(w => w.WorkCost):F0} " +
+                    $"期待{self.Average(w => w.Hype):F0}（潮流{Factor("fashion"):+0;-0} 竞品{Factor("rival"):+0;-0} 导视{Factor("season-start"):+0}）放大{self.Average(w => w.Spread):F0} " +
+                    $"立项时追潮流{chasing * 100 / self.Count}%→开播仍命中{hit * 100 / self.Count}%  主题材 {string.Join(" ", mains)}");
+            }
+
+            // 续作诊断：按第几季分组（只看自制）。整体修正 / 首话口碑因子取均值，看续作是不是「因为是续作」被扣。
+            foreach (CareerStrategy strategy in strategies)
+            {
+                List<CareerWork> self = runs.Where(x => x.StrategyId == strategy.Id).SelectMany(x => x.Works).Where(w => !w.Commissioned).ToList();
+                if (!self.Exists(w => w.SeasonNo > 1))
+                {
+                    continue;
+                }
+
+                static double Note(IEnumerable<CareerWork> ws, Func<CareerWork, string> note, string id) => ws.Average(w => note(w).Split(' ')
+                    .Where(t => t.StartsWith(id) && t.Length > id.Length && (t[id.Length] == '+' || t[id.Length] == '-'))
+                    .Sum(t => int.TryParse(t.Substring(id.Length), out int v) ? v : 0));
+                Console.WriteLine();
+                Console.WriteLine($"续作诊断 {strategy.Id}（第几季：部数 评价 首话 期待 利润｜期待落差 续作落差｜首话口碑 名气放大 续作首话落差）：");
+                foreach (var g in self.GroupBy(w => Math.Min(w.SeasonNo, 6)).OrderBy(g => g.Key))
+                {
+                    Console.WriteLine($"  第{g.Key}{(g.Key == 6 ? "+" : "")}季 ×{g.Count(),-3} 评价{g.Average(w => w.Evaluation):F1} 首话{g.Average(w => w.PremiereViewers) / 10000:F1}万 " +
+                        $"期待{g.Average(w => w.Hype):F0} 利润{g.Average(w => w.Profit):F0}｜落差{Note(g, w => w.WorkNote, "expectation-gap"):+0;-0;0} " +
+                        $"续作{Note(g, w => w.WorkNote, "sequel-letdown"):+0;-0;0}｜首话口碑{Note(g, w => w.PremiereWomNote, "wom-quality"):+0;-0;0} " +
+                        $"名气{Note(g, w => w.PremiereWomNote, "wom-fame"):+0;-0;0} 续作首话{Note(g, w => w.PremiereWomNote, "wom-sequel-letdown"):+0;-0;0}");
+                }
+            }
+
             foreach (CareerStrategy strategy in strategies)
             {
                 CareerRun run = runs.First(x => x.StrategyId == strategy.Id);

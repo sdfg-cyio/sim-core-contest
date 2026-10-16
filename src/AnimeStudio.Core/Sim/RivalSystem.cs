@@ -312,6 +312,7 @@ public static class RivalSystem
         if (FashionSystem.Enabled(state))
         {
             viewers = viewers * FashionSystem.RivalHype(state, work) / 1000;
+            viewers = viewers * (1000 + FashionSystem.PoolBonus(state, work.ElementIds)) / 1000; // v0.27.3：潮流盘子，同玩家
         }
         else
         {

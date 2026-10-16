@@ -149,6 +149,7 @@ public static class HeatSystem
         if (work.Hype <= 0)
         {
             BudgetSystem.JudgeAtPremiere(state, work); // v0.25：大制作在开播这一刻定下
+            work.FashionPoolPermille = FashionSystem.PoolBonus(state, work.ElementIds); // v0.27.3：潮流盘子在开播这一刻定下
             work.HypeFactors.Clear();
             work.HypeFactors.AddRange(HypeFactors(state, work));
             work.Hype = Hype(heat, work.HypeFactors);
@@ -183,22 +184,32 @@ public static class HeatSystem
                 AddWom(factors, ScoreFactorIds.WomGodAnimation, heat.GodAnimationBuzz);
             }
 
-            if (RegularOrder(work, episode) <= heat.EarlyEpisodes)
+            int order = RegularOrder(work, episode);
+            if (order <= heat.EarlyEpisodes)
             {
                 // 三话定律：前几话观众决定弃不弃。期待高的番做砸了掉得更狠（冲名头来的人走得快），
-                // 期待低的番做好了涨得更快（黑马口碑）。
+                // 期待低的番做好了涨得更快（黑马口碑）。v0.27.3：续作按不含 IP 粉丝的期待算（老粉看的是比上一季如何）。
+                int judged = SequelSystem.JudgedHype(state, work);
                 wom = Step(factors, ScoreFactorIds.WomEarly, wom, (int)((long)wom * heat.EarlyMultiplier / 1000));
-                if (wom < 0 && work.Hype > 1000)
+                if (wom < 0 && judged > 1000)
                 {
-                    wom = Step(factors, ScoreFactorIds.WomFame, wom, (int)((long)wom * work.Hype / 1000));
+                    wom = Step(factors, ScoreFactorIds.WomFame, wom, (int)((long)wom * judged / 1000));
                 }
-                else if (wom > 0 && work.Hype < 1000)
+                else if (wom > 0 && judged < 1000)
                 {
-                    wom = Step(factors, ScoreFactorIds.WomDarkHorse, wom, (int)((long)wom * (2000 - work.Hype) / 1000));
+                    wom = Step(factors, ScoreFactorIds.WomDarkHorse, wom, (int)((long)wom * (2000 - judged) / 1000));
                 }
 
                 // v0.25：大制作做砸了骂得更狠（「预算都花哪了」）。
                 wom = Step(factors, ScoreFactorIds.WomBigProduction, wom, BudgetSystem.Disappoint(state, work, wom));
+            }
+
+            // v0.27.3 续作首话落差：第一话比上一季差，老观众失望弃番（一次）。
+            if (order == 1)
+            {
+                int letdown = SequelSystem.PremiereLetdown(state, work, episode.OverallQuality);
+                wom += letdown;
+                AddWom(factors, ScoreFactorIds.WomSequelLetdown, letdown);
             }
 
             // v0.25：大制作播出中缩水（计划里的精良话跌破门槛）。
@@ -311,7 +322,7 @@ public static class HeatSystem
         }
 
         int rate = heat.CoreFanCurve.Count >= 2 ? Capacity.Interpolate(heat.CoreFanCurve, work.Evaluation) : 0;
-        work.CoreFans = work.Viewers * rate / 1000;
+        work.CoreFans = work.Viewers * rate / 1000 * SequelSystem.SteadyCoreFans(state, work) / 1000; // v0.27.3：续作平稳落地，老粉更铁
     }
 
     /// <summary>这一话是第几个播出的正片（总集篇不算）。</summary>

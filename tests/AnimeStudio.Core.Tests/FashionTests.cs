@@ -127,6 +127,57 @@ public class FashionTests
         Assert.NotEqual(f.Hidden, next.Hidden);
         Assert.NotEqual(f.Explicit, next.Hidden);
         Assert.Contains(s.Market.News, n => n.Text.Contains("真正的风口"));
+        Assert.Equal(f.Explicit, next.PrevExplicit); // v0.27.3：记下去年的潮流（年初余热）
+        Assert.Equal(f.Hidden, next.PrevHidden);
+    }
+
+    [Fact]
+    public void Fashion_Lingers_IntoNewYear_FadingLinearly()
+    {
+        GameState s = Mid();
+        FashionDef def = s.Data.Rivals.Fashion;
+        Fashion f = s.Market!.Fashion!;
+        string old = s.Data.Elements.First(e => e.Id != f.Explicit && e.Id != f.Hidden && e.Id != f.Cold).Id;
+        f.PrevExplicit = old;
+
+        Assert.Equal(def.LingerStart, FashionSystem.TrendStrength(s, old, out bool lingering)); // 第 0 周：起始强度
+        Assert.True(lingering);
+        Assert.Equal(1000, FashionSystem.TrendStrength(s, f.Explicit, out bool current));
+        Assert.False(current);
+        Assert.Equal(def.TrendHype * def.LingerStart / 1000, FashionSystem.ElementHype(s, new[] { old }, current: false));
+        Assert.Equal(0, FashionSystem.ElementHype(s, new[] { old }, current: true));
+
+        GameState half = AtWeek(s, def.LingerWeeks / 2);
+        Assert.Equal(def.LingerStart / 2, FashionSystem.TrendStrength(half, old, out _));
+        GameState gone = AtWeek(s, def.LingerWeeks);
+        Assert.Equal(0, FashionSystem.TrendStrength(gone, old, out _));
+
+        // 余热进期待因子（单列「去年潮流余热」）。
+        var work = new AnimeWork { Id = 500, AirStartWeekIndex = 5 };
+        work.ElementIds.Add(old);
+        Assert.Contains(HeatSystem.HypeFactors(s, work), x => x.Id == ScoreFactorIds.FashionLinger && x.Value > 0);
+    }
+
+    [Fact]
+    public void Fashion_WidensAudiencePool_FrozenAtPremiere()
+    {
+        GameState s = Mid();
+        FashionDef def = s.Data.Rivals.Fashion;
+        Fashion f = s.Market!.Fashion!;
+        AnimeWork work = ScenarioSetup.CreateSeason(s, "测试", 10);
+        work.ElementIds.Clear();
+        work.ElementIds.Add(f.Explicit);
+        long trend = DemographicSystem.PoolOf(s, work, revealed: false);
+        Assert.Equal(def.TrendPool, FashionSystem.PoolBonus(s, work));
+
+        f.Explicit = s.Data.Elements.First(e => e.Id != work.ElementIds[0] && e.Id != f.Hidden && e.Id != f.Cold).Id;
+        long plain = DemographicSystem.PoolOf(s, work, revealed: false);
+        Assert.True(trend * 1000 >= plain * (1000 + def.TrendPool) - plain * 5, $"{trend} vs {plain}"); // 每个人群 +trendPool‰（取整误差）
+
+        // 开播后读开播那一刻的值，潮流变了也不变。
+        work.Hype = 1000;
+        work.FashionPoolPermille = def.TrendPool;
+        Assert.Equal(def.TrendPool, FashionSystem.PoolBonus(s, work));
     }
 
     [Fact]

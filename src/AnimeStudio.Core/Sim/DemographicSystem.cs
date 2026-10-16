@@ -114,6 +114,7 @@ public static class DemographicSystem
         int modifier = ClaimActive(work) ? ClaimModifier(state, work, group) : revealed ? Modifier(state, work, group) : 0;
         pool = pool * (1000 + modifier) / 1000;
         pool = pool * PromotionSystem.AwarenessMultiplier(state, work, group.Id) / 1000;
+        pool = pool * (1000 + FashionSystem.PoolBonus(state, work)) / 1000; // v0.27.3：风口上本来不看这类题材的人也来看
         return Math.Max(0, pool);
     }
 

@@ -75,6 +75,24 @@ public sealed class SequelAudienceDef
 
     public bool Enabled => ReturnCurve.Count >= 2 && NewcomerBySeason.Count > 0;
 
+    // ---- v0.27.3 续作落差：只罚「比上一季差」，不罚「是续作」（见 SequelSystem）。全 0 = 不启用。----
+
+    /// <summary>容差（评价分）：比前作低这么多以内不算落差，也算「平稳落地」。</summary>
+    public int LetdownTolerance { get; set; }
+
+    /// <summary>整季落差：作品因子作用前的评价每比前作低 1 分（超出容差的部分），作品整体修正 −perPoint‰，最多 −max‰。</summary>
+    public int LetdownPerPoint { get; set; }
+
+    public int LetdownMax { get; set; }
+
+    /// <summary>首话落差：第一话质量每比前作正片平均低 1 分（超出容差），下一话观众 −perPoint‰（一次），最多 −max‰。</summary>
+    public int PremiereLetdownPerPoint { get; set; }
+
+    public int PremiereLetdownMax { get; set; }
+
+    /// <summary>平稳落地（评价不低于前作 − 容差）：核心粉丝 +steadyCoreFanPermille‰（老粉更铁，BD 周边、下一季回流都更多）。</summary>
+    public int SteadyCoreFanPermille { get; set; }
+
     /// <summary>第 sequelIndex 部续作（1 = 第二季）的新观众比例‰。</summary>
     public int Newcomer(int sequelIndex) => NewcomerBySeason.Count == 0
         ? 1000

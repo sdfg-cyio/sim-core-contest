@@ -56,6 +56,10 @@ public static class ScoreText
         [ScoreFactorIds.FashionRelation] = "潮流片类型",
         [ScoreFactorIds.SeasonStart] = "季初新番导视",
         [ScoreFactorIds.WomFashion] = "正中潮流片类型",
+        // v0.27.3 潮流余热、续作落差
+        [ScoreFactorIds.FashionLinger] = "去年潮流余热",
+        [ScoreFactorIds.SequelLetdown] = "不如上一季",
+        [ScoreFactorIds.WomSequelLetdown] = "第一话不如上一季",
     };
 
     private static readonly Dictionary<string, string> Layers = new()
