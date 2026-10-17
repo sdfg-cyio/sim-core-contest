@@ -204,7 +204,8 @@ public static class EconomySystem
         // v0.27.5：网络配信平台买断看开播期待、不太看单话质量（时段 licenseQualityWeight，1000 = 旧口径）。
         int weight = DemographicSystem.Enabled(state) ? DemographicSystem.SlotOf(state, work)?.LicenseQualityWeight ?? 1000 : 1000;
         multiplier = 1000 + (int)((long)(multiplier - 1000) * weight / 1000);
-        long license = (long)balance.LicenseFeeBase * multiplier / 1000;
+        // v0.27.8：授权费跟着行情涨（委员会按当年的制作费给）：× 年代成本 × 这部作品立项时的年代工作量。基准年不变。
+        long license = EraSystem.Cost(state, (long)balance.LicenseFeeBase * multiplier / 1000 * work.EraWorkloadPermille / 1000);
         long streaming = 0;
         HeatBalanceDef heat = balance.Heat;
         if (heat.Enabled)

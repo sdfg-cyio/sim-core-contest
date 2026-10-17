@@ -63,7 +63,9 @@ public class BatchTests
         Assert.True(Of("mid-solo").All(r => r.Profit < 0) && Of("mid-solo").Average(r => r.Forced + r.Unfinished) >= 5, "不外包做不完");
 
         Assert.InRange(Of("std-2020").Average(r => r.Evaluation), Of("std").Average(r => r.Evaluation) - 3, Of("std").Average(r => r.Evaluation) + 3);
-        Assert.True(Of("std-2020").Average(r => r.Profit) > -500, "2020 年标准团队不再是 17 分巨亏");
+        // v0.27.8 年代工作量：2020 年开局编制按工作量放大（19 → 26 人），单部要先垫 26 人 × 后期工资，单部批量略亏；
+        // 连做多部看生涯（CareerTests.Era_LateStartStillWorks）。
+        Assert.True(Of("std-2020").Average(r => r.Profit) > -1500, "2020 年标准团队不再是 17 分巨亏");
 
         Assert.True(Of("rich-hire").Average(r => r.Evaluation) > Of("mid-careful").Average(r => r.Evaluation), "钱买得到人");
         Assert.True(Of("rich-hire").Average(r => r.Profit) < Of("mid-careful").Average(r => r.Profit), "但第一部不赚（签约金、加价）");

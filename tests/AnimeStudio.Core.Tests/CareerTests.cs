@@ -133,6 +133,16 @@ public class CareerTests
         Assert.True(PerYear("new-mid-cheap-relay") > PerYear("new-mid-cheap-smart"), "节约档接力的年利润应高于不接力");
     }
 
+    /// <summary>v0.27.8 年代工作量：2020 年中等开局（编制按年代放大）认真做仍然盈利，评价和 2003 年开局差不多。</summary>
+    [Fact]
+    public void Era_LateStartStillWorks()
+    {
+        List<CareerRun> late = Of("new-mid-self-2020");
+        Assert.All(late, r => Assert.True(r.Profit > 0, $"种子 {r.Seed} 亏了 {r.Profit}"));
+        double early = Of("new-mid-self").Average(r => r.Works.Average(w => w.Evaluation));
+        Assert.InRange(late.Average(r => r.Works.Average(w => w.Evaluation)), early - 5, early + 5);
+    }
+
     /// <summary>v0.27.6 会经营：人涨了、评价明显高于只连做的 bot，规则本身不封顶（做得出霸权）；编制不超过座位。</summary>
     [Fact]
     public void Manager_GrowsPastTheBotCeiling()

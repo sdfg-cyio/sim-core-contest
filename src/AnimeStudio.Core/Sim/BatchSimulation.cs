@@ -663,7 +663,7 @@ public static class BatchSimulation
 
         long startFunds = state.Funds;
         strategy.Team(state);
-        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "批量", ScenarioSetup.EraPreweeks(state, strategy.Preweeks), strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
         strategy.Setup?.Invoke(state, work);
         if (strategy.Overtime)
         {
@@ -683,7 +683,7 @@ public static class BatchSimulation
         {
             // v0.24.1 连做：上一部完结后立刻立下一部（同样的前置、同样的构成），中间调用 BetweenWorks（招人、培养）。
             strategy.BetweenWorks?.Invoke(state, sim, index);
-            work = ScenarioSetup.CreateSeason(state, $"批量{index + 1}", state.WeekIndex + strategy.Preweeks, strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
+            work = ScenarioSetup.CreateSeason(state, $"批量{index + 1}", state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks), strategy.SeasonFor?.Invoke(seed) ?? strategy.Season);
             strategy.Setup?.Invoke(state, work);
         }
 

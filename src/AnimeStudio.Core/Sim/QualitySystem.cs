@@ -53,6 +53,7 @@ public static class QualitySystem
         }
 
         benchmark = benchmark * (1000 + CompetitionSystem.Swing(state, work)) / 1000; // v0.27：读同季对手（没有业界时退回种子抖动）
+        benchmark = benchmark * work.EraWorkloadPermille / 1000; // v0.27.8：张数多了，观众胃口同步变大（和工序分同一个倍率，相对质量不变）
         return (int)Math.Max(1, Math.Min(int.MaxValue, benchmark));
     }
 
@@ -197,7 +198,7 @@ public static class QualitySystem
 
             // v0.27 试玩反馈 F11：纯外包工序（配音）不吃班长拉动——编剧班长的剧本技能不该把配音分拉高。
             // 自家有音响部时由音响部出音響監督（成员最高声音技能），见 PureOutsourcedLevel。
-            int value = SkillValue(balance, PureOutsourcedLevel(state, work, process, def));
+            int value = (int)((long)SkillValue(balance, PureOutsourcedLevel(state, work, process, def)) * work.EraWorkloadPermille / 1000);
             return projected || process.IsCompleted ? value : (int)((long)value * process.Completion / 1000);
         }
 
@@ -237,8 +238,9 @@ public static class QualitySystem
             points += contribution.Points;
         }
 
+        // v0.27.8：工序分 × 年代工作量（张数多了，同样的人做出来的分数更高；基准按同一倍率涨）。
         long divisor = projected ? points : Math.Max(points, process.WorkloadTotal);
-        return divisor <= 0 ? 0 : (int)Math.Min(int.MaxValue, weighted / divisor);
+        return divisor <= 0 ? 0 : (int)Math.Min(int.MaxValue, weighted / divisor * work.EraWorkloadPermille / 1000);
     }
 
     /// <summary>个人波动（顺序与 v0.6 相同：每名贡献者一次）。rng 为 null 时为 0。</summary>

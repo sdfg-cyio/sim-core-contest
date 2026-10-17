@@ -191,6 +191,17 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public long CharacterRevenue { get; set; }
 
+    /// <summary>
+    /// v0.27.8 年代工作量倍率‰：立项那年的 EraSystem.WorkloadFactor，冻结在作品上（工作量、工序分、市场基准都读它，跨年不变口径）。
+    /// 0 = 旧存档 / 没记，按 1000。0 不写。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int EraWorkload { get; set; }
+
+    /// <summary>年代工作量倍率‰（没记 = 1000）。</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public int EraWorkloadPermille => EraWorkload > 0 ? EraWorkload : 1000;
+
     /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
     public long Cost { get; set; }
 

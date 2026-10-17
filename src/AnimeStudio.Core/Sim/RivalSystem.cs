@@ -88,6 +88,7 @@ public static class RivalSystem
         Rng rng = WeekRng(state, state.WeekIndex);
         BackfillStudios(state, rng); // v0.27.2：旧存档的对手补熟练度、关系偏好（一次）
         FashionSystem.EnsureRolled(state, rng); // v0.27.2：每年第 1 周抽潮流
+        EraNews(state);
         foreach (RivalStudio studio in market.Studios)
         {
             if (!studio.Closed)
@@ -467,9 +468,20 @@ public static class RivalSystem
     public static int WorkCapacity(GameState state, RivalStudio studio)
     {
         int effective = studio.Staff * Personality(state, studio).CapacityPermille / 1000;
-        int per = state.Data.Rivals.Balance.StaffPerWork;
+        int per = StaffPerWork(state);
         return Math.Max(1, (effective + per - 1) / per);
     }
+
+    /// <summary>
+    /// 一部作品要的人。v0.27.8 试过让对手也吃年代工作量：
+    /// - 产能 × 工作量：对手人数封顶 140，第 30 年新番少一半、关门变多（和现实反了）；
+    /// - 只有预算 × 工作量：利润被挤，新番也变少；预算和收入都 × 工作量：利润变厚，霸权 1.2 → 1.5 / 年。
+    /// 对手是简化背景板，「人数」本来就含外包、分包，评价也是相对的，所以年代工作量不进对手，业界保持原样。
+    /// </summary>
+    public static int StaffPerWork(GameState state) => Math.Max(1, state.Data.Rivals.Balance.StaffPerWork);
+
+    /// <summary>每话预算（万，未乘年代成本）。</summary>
+    private static long BudgetPerEpisode(GameState state) => state.Data.Rivals.Balance.BudgetPerEpisode;
 
     public static int InProduction(GameState state, RivalStudio studio)
     {
@@ -490,7 +502,7 @@ public static class RivalSystem
         RivalBalanceDef b = state.Data.Rivals.Balance;
         long weekly = WeeklySalary(state, studio);
         // 钱要够：储备 + 这部的预算（按 12 话估）。不然小社一立项就把自己压进负债。
-        long budget = EraSystem.Cost(state, (long)b.BudgetPerEpisode * 12 * Personality(state, studio).BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
+        long budget = EraSystem.Cost(state, BudgetPerEpisode(state) * 12 * Personality(state, studio).BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
         return InProduction(state, studio) < WorkCapacity(state, studio)
             && studio.Funds >= weekly * Personality(state, studio).ReserveWeeks + budget;
     }
@@ -503,7 +515,7 @@ public static class RivalSystem
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
         int effective = studio.Staff * Personality(state, studio).CapacityPermille / 1000;
-        int crew = effective * 1000 / Math.Max(1, WorkCapacity(state, studio)) / Math.Max(1, b.StaffPerWork);
+        int crew = effective * 1000 / Math.Max(1, WorkCapacity(state, studio)) / StaffPerWork(state);
         return Math.Max(b.CrewMinPermille, Math.Min(1000, crew));
     }
 
@@ -556,7 +568,7 @@ public static class RivalSystem
             }
         }
 
-        work.Cost = EraSystem.Cost(state, (long)b.BudgetPerEpisode * work.Episodes * work.BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
+        work.Cost = EraSystem.Cost(state, BudgetPerEpisode(state) * work.Episodes * work.BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
         if (paid)
         {
             Spend(studio, work.Cost);
@@ -1285,6 +1297,22 @@ public static class RivalSystem
         studio.Funds += amount;
         studio.SeasonIncome += amount;
         work.Revenue += amount;
+    }
+
+    /// <summary>v0.27.8：每 5 年的第 1 周报一次年代工作量（「每话张数比 5 年前多了 N%」），让玩家知道成本为什么在涨。</summary>
+    private static void EraNews(GameState state)
+    {
+        TalentBalanceDef t = state.Data.Balance.Talent;
+        int year = EraSystem.Year(state);
+        if (t.WorkloadYearGrowth <= 0 || year <= t.EraAnchorYear || (year - t.EraAnchorYear) % 5 != 0
+            || GameClock.GetDate(state.WeekIndex, state.StartYear) is not { Month: 1, WeekOfMonth: 1 })
+        {
+            return;
+        }
+
+        int now = EraSystem.WorkloadFactor(state);
+        int before = EraSystem.Compound(t.EraAnchorYear, year - 5, t.WorkloadYearGrowth);
+        News(state, $"业界：{year}年每话平均作画张数比 5 年前多了 {(now - before) * 100 / Math.Max(1, before)}%，制作费跟着水涨船高");
     }
 
     /// <summary>加一条业界动态（CompetitionSystem 也用）。</summary>

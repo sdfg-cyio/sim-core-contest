@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 
@@ -126,6 +127,7 @@ public static class ScenarioSetup
         Add("阿部", "artist");
         Add("清水", "finisher");
         Add("林", "cg-artist");
+        ScaleForEra(state);
     }
 
     /// <summary>
@@ -143,6 +145,7 @@ public static class ScenarioSetup
         Add("田中", "key-animator");
         Add("山本", "inbetweener");
         Add("井上", "finisher");
+        ScaleForEra(state);
     }
 
     /// <summary>小作坊默认前置周数（v0.13 批量校准）。</summary>
@@ -188,6 +191,52 @@ public static class ScenarioSetup
         Add("中村", "inbetweener", 38, 74);
         Add("阿部", "artist", 58, 64);
         Add("井上", "finisher", 55, 61);
+        ScaleForEra(state);
+    }
+
+    /// <summary>年代放大编制的职种（编剧、演出各一人管全局，不跟着加）。</summary>
+    private static readonly string[] EraScaledJobs = { "key-animator", "inbetweener", "artist", "finisher", "cg-artist" };
+
+    /// <summary>年代加人的姓氏（同名会让测试和界面难认，所以单独一组）。</summary>
+    private static readonly string[] EraNames = { "高桥", "斋藤", "森", "池田", "桥本", "石川", "前田", "冈田", "长谷川", "后藤", "近藤", "村上", "远藤", "青木", "坂本", "福田" };
+
+    /// <summary>
+    /// v0.27.8 开局编制随年代工作量放大：预设班底是按 2003 年的张数配的，后期开局同样的「中等工作室」人要多一些，
+    /// 不然一开局就做不完（对手每部作品要的人数也同样 × 年代工作量）。
+    /// 原画、动画、美术、仕上、CG 每职种按人数 × (倍率 − 1) 四舍五入加人，复制该职种中间那个人的技能 / 天赋；房间不够就加座。
+    /// 基准年（倍率 1000）什么都不做。
+    /// </summary>
+    public static void ScaleForEra(GameState state)
+    {
+        int factor = EraSystem.WorkloadFactor(state);
+        if (factor <= 1000)
+        {
+            return;
+        }
+
+        Team team = state.Teams[0];
+        int nextId = state.Employees.Count == 0 ? 1 : state.Employees.Max(e => e.Id) + 1;
+        int name = 0;
+        foreach (string job in EraScaledJobs)
+        {
+            var members = state.Employees.Where(e => e.TeamId == team.Id && e.JobId == job)
+                .OrderBy(e => e.Skills.Get(TalentSystem.MainDimension(state, job))).ThenBy(e => e.Id).ToList();
+            int extra = (int)(((long)members.Count * (factor - 1000) + 500) / 1000);
+            for (int i = 0; i < extra && members.Count > 0; i++)
+            {
+                Employee template = members[members.Count / 2];
+                Employee e = CreateEmployee(state, nextId++, EraNames[name++ % EraNames.Length] + (name > EraNames.Length ? name.ToString() : string.Empty), job);
+                foreach (string dim in Dimensions.All)
+                {
+                    e.Skills.Set(dim, template.Skills.Get(dim));
+                    e.Potential.Set(dim, template.Potential.Get(dim));
+                }
+
+                e.TeamId = template.TeamId;
+                team.RoomCapacity = Math.Max(team.RoomCapacity, state.CountMembers(team.Id) + 1);
+                state.AddEmployee(e);
+            }
+        }
     }
 
     /// <summary>中等工作室的外包方案：作画 60%、画面 50% 交给海外外包。</summary>
@@ -474,6 +523,13 @@ public static class ScenarioSetup
     /// 按季构成创建 12 话作品；开播周 = preweeks + 1。
     /// v0.8：数据里有角色原型时同时建立默认演员表（DefaultCast），并按 AssignFeatured 规则给角色回 / 关系回指定主角色。
     /// </summary>
+    /// <summary>
+    /// v0.27.8 自动玩家（批量 / 生涯）的前置周数随年代工作量变长：张数多了，同样的班底要更早开工（向上取整）。
+    /// 现实里也是这样：后期的番普遍提前一两年开工。玩家自己定档不受影响。
+    /// </summary>
+    public static int EraPreweeks(GameState state, int preweeks) =>
+        (int)(((long)preweeks * EraSystem.WorkloadFactor(state) + 999) / 1000);
+
     public static AnimeWork CreateSeason(
         GameState state, string title, int preweeks, string[]? episodeTypeIds = null)
     {

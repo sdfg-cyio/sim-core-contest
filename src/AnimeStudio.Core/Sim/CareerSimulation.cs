@@ -637,7 +637,7 @@ public static class CareerSimulation
                 CreateWorkCommand plan = SelfPlan(state, strategy, started);
                 plan.TeamId = team.Id;
                 plan.Title = second is null ? plan.Title : $"{plan.Title}（{team.Name}）";
-                plan.AirStartWeekIndex = state.WeekIndex + preweeks + 1;
+                plan.AirStartWeekIndex = state.WeekIndex + ScenarioSetup.EraPreweeks(state, preweeks) + 1;
                 if (CreateWorkCommand.Validate(state, plan) is not null)
                 {
                     continue;
@@ -910,7 +910,7 @@ public static class CareerSimulation
             ElementIds = elements.ToArray(),
             Cast = c.Source is null ? DefaultCast() : new CastSpec[0], // 原作角色自动出场
             EpisodeTypeIds = episodes,
-            AirStartWeekIndex = Math.Min(state.WeekIndex + strategy.Preweeks + 1, c.AirByWeek),
+            AirStartWeekIndex = Math.Min(state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1, c.AirByWeek),
             SlotId = c.SlotId,
             BudgetTiers = tier is null ? new string[0] : Enumerable.Repeat(tier, episodes.Length).ToArray(),
             CommissionId = c.Id,
@@ -926,7 +926,7 @@ public static class CareerSimulation
         if (strategy.Plan is not null && strategy.SequelLimit <= 0)
         {
             CreateWorkCommand custom = strategy.Plan(state, index);
-            custom.AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1;
+            custom.AirStartWeekIndex = state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1;
             return custom;
         }
 
@@ -940,7 +940,7 @@ public static class CareerSimulation
                 SourceIpId = ip.Id,
                 Cast = prequel.Cast.Select(m => new CastSpec { CharacterId = m.CharacterId, Role = m.Role }).ToArray(),
                 EpisodeTypeIds = ScenarioSetup.DefaultSeason,
-                AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
+                AirStartWeekIndex = state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1,
                 SlotId = prequel.SlotId,
             };
         }
@@ -960,7 +960,7 @@ public static class CareerSimulation
             ElementIds = elements,
             Cast = DefaultCast(),
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
-            AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
+            AirStartWeekIndex = state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1,
         };
     }
 

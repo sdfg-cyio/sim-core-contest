@@ -25,7 +25,9 @@ public static class ProductionSetup
             throw new ArgumentException("至少需要一话。", nameof(episodeTypeIds));
         }
 
-        var work = new AnimeWork { Id = NextWorkId(state), Title = title, AirStartWeekIndex = broadcastStartWeekIndex };
+        // v0.27.8：立项那年的年代工作量冻结在作品上（1000 不写，旧口径不变）。
+        int era = EraSystem.WorkloadFactor(state);
+        var work = new AnimeWork { Id = NextWorkId(state), Title = title, AirStartWeekIndex = broadcastStartWeekIndex, EraWorkload = era == 1000 ? 0 : era };
         for (int i = 0; i < episodeTypeIds.Length; i++)
         {
             EpisodeTypeDef? type = state.Data.GetEpisodeType(episodeTypeIds[i]);
@@ -34,7 +36,7 @@ public static class ProductionSetup
                 throw new ArgumentException($"话型卡不存在：{episodeTypeIds[i]}", nameof(episodeTypeIds));
             }
 
-            Episode episode = CreateEpisode(state, type, broadcastStartWeekIndex + i);
+            Episode episode = CreateEpisode(state, type, broadcastStartWeekIndex + i, work.EraWorkloadPermille);
             episode.EpisodeId = NextEpisodeId(state, work);
             episode.EpisodeNo = i + 1;
             episode.AirSlot = i + 1;
@@ -45,8 +47,8 @@ public static class ProductionSetup
         return work;
     }
 
-    /// <summary>按话型卡生成一话（总集篇等立即完成的卡由调用方处理状态）。</summary>
-    public static Episode CreateEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex)
+    /// <summary>按话型卡生成一话（总集篇等立即完成的卡由调用方处理状态）。era = 年代工作量‰（0 = 按当年）。</summary>
+    public static Episode CreateEpisode(GameState state, EpisodeTypeDef type, int broadcastWeekIndex, int era = 0)
     {
         var episode = new Episode
         {
@@ -59,7 +61,7 @@ public static class ProductionSetup
             episode.Processes.Add(new ProcessState
             {
                 ProcessId = process.Id,
-                WorkloadTotal = Workload(state, process, type),
+                WorkloadTotal = Workload(state, process, type, era),
             });
         }
 
@@ -69,19 +71,20 @@ public static class ProductionSetup
     /// <summary>
     /// 一话某工序的工作量 = workloadPerEpisode × loadMultipliers[话型负担] ÷ 1000（向下取整）。
     /// v0.24：再 × 年代工作量倍率（基准年 = 1000，之后每年 +workloadYearGrowth‰；配置为 0 时与以前相同）。
+    /// v0.27.8：era = 作品冻结的年代倍率（AnimeWork.EraWorkloadPermille）；0 = 按当年。
     /// </summary>
-    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type)
+    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, int era = 0)
     {
         int multiplier = state.Data.Balance.LoadMultipliers[type.Load];
         long load = (long)process.WorkloadPerEpisode * multiplier / 1000;
-        return (int)(load * EraSystem.WorkloadFactor(state) / 1000);
+        return (int)(load * (era > 0 ? era : EraSystem.WorkloadFactor(state)) / 1000);
     }
 
     /// <summary>v0.25：再 × 这一话预算档的工作量‰（标准档 = 1000，与上面相同）。换卡按新卡重算时用。</summary>
-    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, Episode episode)
+    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, Episode episode, int era = 0)
     {
         int permille = BudgetSystem.WorkloadPermille(BudgetSystem.TierOf(state, episode), process.Id);
-        int load = Workload(state, process, type);
+        int load = Workload(state, process, type, era);
         return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
     }
 

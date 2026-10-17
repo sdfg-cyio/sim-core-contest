@@ -53,6 +53,9 @@ public static class NewGame
                 break;
         }
 
+        // v0.27.8：开局资金按年代成本折算（工资、外包价涨了，同样的钱能撑的周数不变）。基准年不变。
+        state.Funds = EraSystem.Cost(state, state.Funds);
+
         // v0.23：开局带一个 2 人宣传部（最小团队是黄金场景用的不带；资金开局自己建）。
         if (type != StartType.Minimum && type != StartType.Rich)
         {
