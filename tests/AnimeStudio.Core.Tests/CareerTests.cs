@@ -111,4 +111,36 @@ public class CareerTests
             && y.Works.Average(w => w.Evaluation) >= x.Works.Average(w => w.Evaluation) && y.Profit >= x.Profit);
         Assert.True(boardWins * 10 < Seeds * 9, "承包不应在评价和利润上同时压倒自主出资");
     }
+
+    /// <summary>v0.27.6 接力：作品之间不等播完，所以作品重叠——下一部的立项周早于上一部的完结（评价）周；而且记了制作周。</summary>
+    [Fact]
+    public void Relay_OverlapsWorks()
+    {
+        foreach (CareerRun r in Of("new-mid-relay").Concat(Of("new-mid-cheap-relay")))
+        {
+            Assert.All(r.Works, w => Assert.True(w.ProducedWeek > w.GreenlitWeek, $"{r.StrategyId} 种子 {r.Seed}《{w.Title}》没记制作周"));
+            // 上一部 12 话还在播（开播后 12 周内），下一部已经立项。
+            Assert.True(Enumerable.Range(1, r.Works.Count - 1).Any(i => r.Works[i].GreenlitWeek < r.Works[i - 1].AirWeek + 12),
+                $"{r.StrategyId} 种子 {r.Seed} 没有一部是在上一部播出中立项的");
+        }
+    }
+
+    /// <summary>v0.27.6 节约档 + 接力：同样的时间里赚得比不接力多（做得快变成了钱）。</summary>
+    [Fact]
+    public void Relay_TurnsFrugalSpeedIntoMoney()
+    {
+        double PerYear(string id) => Of(id).Average(r => r.Profit * 48.0 / r.Weeks);
+        Assert.True(PerYear("new-mid-cheap-relay") > PerYear("new-mid-cheap-smart"), "节约档接力的年利润应高于不接力");
+    }
+
+    /// <summary>v0.27.6 会经营：人涨了、评价明显高于只连做的 bot，规则本身不封顶（做得出霸权）；编制不超过座位。</summary>
+    [Fact]
+    public void Manager_GrowsPastTheBotCeiling()
+    {
+        List<CareerRun> m = Of("new-mid-manager");
+        Assert.True(m.Average(r => r.Works.Skip(10).Average(w => w.Evaluation)) > Of("new-mid-self").Average(r => r.Works.Average(w => w.Evaluation)) + 10);
+        Assert.True(m.Average(r => r.Works[r.Works.Count - 1].Headcount) > m.Average(r => r.Works[0].Headcount));
+        Assert.Contains(m.SelectMany(r => r.Works), w => w.Evaluation >= 75);
+        Assert.All(m.SelectMany(r => r.Works), w => Assert.True(w.Headcount <= CareerManager.MaxSeats + 10, $"人数 {w.Headcount}"));
+    }
 }

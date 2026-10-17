@@ -104,6 +104,14 @@ public sealed class CareerStrategy
 
     /// <summary>&gt; 0：多班并行——招第二个制作班（编制同开局），两个班各自连着做，前置改成这么多周（贪心排期）。</summary>
     public int ParallelPreweeks { get; set; }
+
+    // ---- v0.27.6 接力排期与会经营 ----
+
+    /// <summary>接力排期：上一部正片全部做完（交片 / 工序完工）就立下一部，不等它播完、评完（只做自主出资）。</summary>
+    public bool Relay { get; set; }
+
+    /// <summary>每周推进前调用一次（招人、换人、培养室、扩建，见 CareerManager）。</summary>
+    public Action<GameState, Simulation>? Manage { get; set; }
 }
 
 /// <summary>生涯里的一部作品。</summary>
@@ -212,6 +220,9 @@ public sealed class CareerWork
     public string FashionAtAir { get; set; } = string.Empty;
 
     public string FashionAtGreenlight { get; set; } = string.Empty;
+
+    /// <summary>v0.27.6 接力 / 并行：正片全部做完的周（0 = 没记）。制作周数 = 这个 − 立项周。</summary>
+    public int ProducedWeek { get; set; }
 
     public long Cost { get; set; }
 
@@ -405,6 +416,26 @@ public static class CareerSimulation
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
             ParallelPreweeks = 12, Works = 12,
         },
+        // v0.27.6 接力排期：上一部做完（不等播完）就立下一部；看节约档做得快能不能变成钱。
+        new CareerStrategy("new-mid-relay", "同 new-mid-self，但接力排期（上一部做完就立下一部，不等播完）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Relay = true,
+        },
+        new CareerStrategy("new-mid-cheap-relay", "同 cheap-smart，但接力排期（省下的张数换成更早开下一部）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Relay = true,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        // v0.27.6 会经营：招满、换人、培养室、扩建、外包随人数减、宣传 / 预算随钱涨；接力排期，连做 20 部。
+        new CareerStrategy("new-mid-manager", "中等开局，会经营（招满换人、培养室、扩建、外包随人数减、宣传预算随钱涨），接力排期，连做 20 部", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = CareerManager.Outsource,
+            Relay = true, Works = 20, Manage = CareerManager.Weekly,
+            Plan = ManagerPlan,
+            Weekly = (s, sim, w) => BatchSimulation.AutoPromote(s, sim, w, CareerManager.PromoTier(s)),
+        },
         new CareerStrategy("new-tiny-self","小作坊开局 + 海外外包，自主出资", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Tiny, CareStaff = true, Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
@@ -468,9 +499,9 @@ public static class CareerSimulation
         var sim = new Simulation(state);
         var run = new CareerRun { StrategyId = strategy.Id, Seed = seed, MinFunds = state.Funds, Completed = true };
         var seen = new HashSet<int>();
-        if (strategy.ParallelPreweeks > 0)
+        if (strategy.ParallelPreweeks > 0 || strategy.Relay)
         {
-            RunParallel(state, sim, run, strategy, Math.Max(1, works > 0 ? works : strategy.Works));
+            RunChained(state, sim, run, strategy, Math.Max(1, works > 0 ? works : strategy.Works));
             run.Profit = state.Funds - startFunds + BatchSimulation.UnpaidCompletion(state);
             run.Weeks = state.WeekIndex;
             run.FinalReputation = TalentSystem.Reputation(state);
@@ -539,14 +570,20 @@ public static class CareerSimulation
     }
 
     /// <summary>
-    /// v0.27.5 多班并行、贪心排期：开局再建一个制作班（编制同开局一号班，从人才市场招，招不满先开工、靠外包），
-    /// 两个班各自「上一部完结就立下一部」，前置 parallelPreweeks 周，直到总共做满 total 部。只做自主出资。
-    /// 每部的利润按作品自己的收入 − 成本算（并行时资金变化分不开）；全程利润照常按资金算（含工作室公摊）。
+    /// 连着做、作品之间可以重叠（只做自主出资），直到总共做满 total 部：
+    /// - v0.27.5 多班并行（parallelPreweeks &gt; 0）：开局再建一个制作班（编制同开局一号班，从人才市场招，招不满先开工、靠外包），
+    ///   两个班各自「上一部完结就立下一部」，前置 parallelPreweeks 周（贪心排期）。
+    /// - v0.27.6 接力（relay）：上一部正片全部做完就立下一部（不等播完），前置照常 preweeks 周；同一个班，两部可以一边播一边做。
+    ///   两者可以叠加（两个班各自接力）。
+    /// 每部的利润按作品自己的收入 − 成本算（重叠时资金变化分不开）；全程利润照常按资金算（含工作室公摊）。
     /// </summary>
-    private static void RunParallel(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy, int total)
+    private static void RunChained(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy, int total)
     {
+        bool parallel = strategy.ParallelPreweeks > 0;
+        int preweeks = parallel ? strategy.ParallelPreweeks : strategy.Preweeks;
         Team first = state.GetTeam(Team.StartingTeamId)!;
-        Team second = state.AddTeam("二号制作班", first.RoomCapacity);
+        Team? second = parallel ? state.AddTeam("二号制作班", first.RoomCapacity) : null;
+        Team[] teams = second is null ? new[] { first } : new[] { first, second };
         var target = new Dictionary<string, int>();
         foreach (Employee e in state.Employees.Where(e => e.TeamId == Team.StartingTeamId))
         {
@@ -557,6 +594,11 @@ public static class CareerSimulation
         keys.Sort(string.CompareOrdinal);
         void Staff()
         {
+            if (second is null)
+            {
+                return;
+            }
+
             foreach (string job in keys)
             {
                 while (state.Employees.Count(e => e.TeamId == second.Id && e.JobId == job) < target[job])
@@ -574,15 +616,18 @@ public static class CareerSimulation
             }
         }
 
-        var current = new Dictionary<int, (AnimeWork Work, int Greenlit)>();
+        // 在做（还没评完）的作品，按立项顺序；busy[团队] = 这个班手上占着它的那一部（接力：做完就放手）。
+        var inFlight = new List<(AnimeWork Work, int Greenlit, string Fashion)>();
+        var produced = new Dictionary<int, int>(); // 作品 Id → 正片全部做完的周
+        var busy = new Dictionary<int, AnimeWork>();
         int started = 0;
         int done = 0;
         for (int week = 0; week < MaxWeeksPerWork * total && done < total; week++)
         {
             Staff();
-            foreach (Team team in new[] { first, second })
+            foreach (Team team in teams)
             {
-                if (started >= total || current.ContainsKey(team.Id)
+                if (started >= total || busy.ContainsKey(team.Id)
                     || !state.Employees.Exists(e => e.TeamId == team.Id && e.JobId == "director")
                     || !state.Employees.Exists(e => e.TeamId == team.Id && e.JobId == "screenwriter"))
                 {
@@ -591,32 +636,48 @@ public static class CareerSimulation
 
                 CreateWorkCommand plan = SelfPlan(state, strategy, started);
                 plan.TeamId = team.Id;
-                plan.Title = $"{plan.Title}（{team.Name}）";
-                plan.AirStartWeekIndex = state.WeekIndex + strategy.ParallelPreweeks + 1;
+                plan.Title = second is null ? plan.Title : $"{plan.Title}（{team.Name}）";
+                plan.AirStartWeekIndex = state.WeekIndex + preweeks + 1;
                 if (CreateWorkCommand.Validate(state, plan) is not null)
                 {
                     continue;
                 }
 
+                string fashion = state.Market?.Fashion?.Explicit ?? string.Empty;
                 sim.ApplyCommand(plan);
                 AnimeWork work = state.Works[state.Works.Count - 1];
                 strategy.Setup?.Invoke(state, work);
                 ScenarioSetup.CastVoices(state, work, strategy.VoiceTier, strategy.VoiceOffer);
-                current[team.Id] = (work, state.WeekIndex);
+                busy[team.Id] = work;
+                inFlight.Add((work, state.WeekIndex, fashion));
                 started++;
             }
 
-            var teamIds = current.Keys.ToList(); // 允许遍历：下面按团队 Id 排序
-            teamIds.Sort();
-            foreach (int teamId in teamIds)
+            foreach ((AnimeWork work, _, _) in inFlight)
             {
-                strategy.Weekly?.Invoke(state, sim, current[teamId].Work);
+                strategy.Weekly?.Invoke(state, sim, work);
             }
 
             Advance(state, sim, run, strategy);
-            foreach (int teamId in current.Keys.ToList()) // 允许遍历：只删，顺序无关
+            foreach ((AnimeWork work, _, _) in inFlight)
             {
-                (AnimeWork work, int greenlit) = current[teamId];
+                if (!produced.ContainsKey(work.Id) && Produced(work))
+                {
+                    produced[work.Id] = state.WeekIndex;
+                }
+            }
+
+            foreach (Team team in teams)
+            {
+                if (busy.TryGetValue(team.Id, out AnimeWork? held) && (held.Evaluated || (strategy.Relay && produced.ContainsKey(held.Id))))
+                {
+                    busy.Remove(team.Id);
+                }
+            }
+
+            for (int i = 0; i < inFlight.Count; i++)
+            {
+                (AnimeWork work, int greenlit, string fashion) = inFlight[i];
                 if (!work.Evaluated)
                 {
                     continue;
@@ -625,14 +686,20 @@ public static class CareerSimulation
                 CareerWork record = Record(state, work, 0, state.ContractStanding, 0);
                 record.Profit = record.WorkRevenue - record.WorkCost;
                 record.GreenlitWeek = greenlit;
+                record.FashionAtGreenlight = fashion;
+                record.ProducedWeek = produced.TryGetValue(work.Id, out int w) ? w : state.WeekIndex;
                 run.Works.Add(record);
-                current.Remove(teamId);
+                inFlight.RemoveAt(i--);
                 done++;
             }
         }
 
         run.Completed = done >= total;
     }
+
+    /// <summary>正片全部做完：每一话都交了片（或已播），或者所有工序都完工了（只差等交片周）。</summary>
+    private static bool Produced(AnimeWork work) =>
+        work.Episodes.TrueForAll(e => e.DeliveryStatus != DeliveryStatus.InProduction || e.Processes.TrueForAll(p => p.IsCompleted));
 
     /// <summary>开局建录音棚（v0.27 5.5）。</summary>
     private static void BuildStudio(GameState state) => new BuildRoomCommand { RoomId = "recording-studio" }.Apply(state);
@@ -667,6 +734,7 @@ public static class CareerSimulation
 
     private static void Advance(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy)
     {
+        strategy.Manage?.Invoke(state, sim);
         if (strategy.CareStaff)
         {
             CareForStaff(state, sim);
@@ -945,6 +1013,19 @@ public static class CareerSimulation
             BudgetTiers = budget is null ? new string[0]
                 : season.Select(t => keepSellingPoints && SellingPoints.Contains(t) ? "standard" : budget).ToArray(),
         };
+    }
+
+    /// <summary>v0.27.6 会经营的企划：JK × 恐龙、懂行企划；资金 6000 以上时高潮 / 最终话用精良档。</summary>
+    private static CreateWorkCommand ManagerPlan(GameState state, int index)
+    {
+        CreateWorkCommand plan = Plan(state, index, new[] { "jk", "dinosaur" }, ScenarioSetup.ThoughtfulSeason, null, null, null);
+        if (state.Funds >= 6000)
+        {
+            plan.BudgetTiers = plan.EpisodeTypeIds
+                .Select(t => t == EpisodeTypeIds.Climax || t == EpisodeTypeIds.Finale ? "premium" : "standard").ToArray();
+        }
+
+        return plan;
     }
 
     /// <summary>省钱也不省的话：福利回、高潮、最终话（卖点）。</summary>

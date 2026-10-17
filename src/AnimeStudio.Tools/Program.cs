@@ -846,6 +846,24 @@ internal static partial class Program
                 string.Concat(works.Where(w => w.Commissioned).GroupBy(w => w.Grade).OrderBy(g => g.Key).Select(g => $"  档{g.Key} {Split(g)}")));
         }
 
+        // v0.27.6 节奏与天花板：一年出几部、每年赚多少；评价分档；霸权（≥ 75，同对手 hitEvaluation）第一次出现在第几年。
+        Console.WriteLine();
+        Console.WriteLine("节奏与天花板（制作周 = 立项到正片做完，只有接力 / 并行记；霸权 = 评价 ≥ 75）：");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            List<CareerWork> works = r.SelectMany(x => x.Works).ToList();
+            double years = Math.Max(0.1, r.Average(x => x.Weeks) / 48.0);
+            List<CareerWork> timed = works.Where(w => w.ProducedWeek > 0).ToList();
+            string made = timed.Count == 0 ? "—" : $"{timed.Average(w => w.ProducedWeek - w.GreenlitWeek):F0}周";
+            string bands = $"B+以上{works.Count(w => w.Evaluation >= 70) * 100 / works.Count}% B{works.Count(w => w.Evaluation is >= 60 and < 70) * 100 / works.Count}% " +
+                $"C+{works.Count(w => w.Evaluation is >= 50 and < 60) * 100 / works.Count}% C以下{works.Count(w => w.Evaluation < 50) * 100 / works.Count}%";
+            var firstHit = r.Select(x => x.Works.FirstOrDefault(w => w.Evaluation >= 75)).Where(w => w is not null).ToList();
+            string hit = firstHit.Count == 0 ? "霸权 —"
+                : $"霸权 {firstHit.Count}/{r.Count}局 首部第{firstHit.Average(w => w!.Year - strategy.StartYear + 1):F1}年 每部利润{works.Where(w => w.Evaluation >= 75).Average(w => w.Profit):F0}";
+            Console.WriteLine($"  {strategy.Id,-15} 每年{r.Average(x => x.Works.Count) / years:F1}部 年利润{r.Average(x => x.Profit) / years:F0} 制作{made} 最高{works.Max(w => w.Evaluation)}  {bands}  {hit}");
+        }
+
         if (detail)
         {
             // 长期曲线：第 n 部（所有种子平均），看哪一部开始变差、是市场还是团队的原因。
