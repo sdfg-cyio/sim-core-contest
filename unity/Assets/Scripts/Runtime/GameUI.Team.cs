@@ -96,7 +96,7 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(e.WeeklySalary + "万", 54));
                 string status = e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周"
                     : TalentSystem.IsOnContract(s, e.Id) ? "外单中"
-                    : GrowthSystem.IsTrainee(s, e) ? $"培养中 {e.TrainingWeeks}/{s.Data.Balance.Talent.TrainingWeeks}周"
+                    : GrowthSystem.IsTrainee(s, e) ? $"培养中 {e.TrainingWeeks}/{GrowthSystem.TrainingWeeks(s, s.GetTeam(e.TeamId))}周"
                     : string.Join(" ", e.Traits.Select(t => s.Data.GetTrait(t)?.Name ?? t));
                 row.Add(Cell(status, 120, "left", "small"));
                 int id = e.Id;

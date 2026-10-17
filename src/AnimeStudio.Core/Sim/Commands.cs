@@ -294,6 +294,18 @@ public sealed class SetCourseCommand : Command
     public override void Apply(GameState state) => GrowthSystem.SetCourse(state, TeamId, Course);
 }
 
+/// <summary>培养室的档次（v0.27.4）：talent.trainingTiers 的 id（学费、经验倍率、周数）。</summary>
+public sealed class SetCourseTierCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public string Tier { get; set; } = string.Empty;
+
+    public override string Name => "set-course-tier";
+
+    public override void Apply(GameState state) => GrowthSystem.SetCourseTier(state, TeamId, Tier);
+}
+
 /// <summary>转职（v0.24.1）：目标职种主维度技能达到门槛。工资按新职种重定（不降）。</summary>
 public sealed class ChangeJobCommand : Command
 {

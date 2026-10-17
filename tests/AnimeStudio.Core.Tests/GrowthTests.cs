@@ -98,8 +98,9 @@ public class GrowthTests
     }
 
     [Fact]
-    public void TrainingRoom_FasterThanWork_LecturerSetsCeiling_GraduatesHome_PaysStipend()
+    public void TrainingRoom_TiersBuyTime_NoLecturer_GraduatesHome()
     {
+        // v0.27.4：没有讲师；档次 = 学费 + 经验倍率 + 周数，越贵练得越快。
         GameState s = Mid(2);
         TalentBalanceDef t = s.Data.Balance.Talent;
         long funds = s.Funds;
@@ -107,29 +108,55 @@ public class GrowthTests
         Assert.Equal(funds - 300, s.Funds); // 建造费
         Team room = s.Teams.Last();
         Assert.Equal(Dimensions.Animation, room.Course);
+        Assert.Same(t.TrainingTiers[0], GrowthSystem.TierOf(s, room)); // 默认第一档
 
         Employee trainee = s.Employees.First(e => e.Name == "中村");
         new MoveEmployeeToTeamCommand { EmployeeId = trainee.Id, TeamId = room.Id }.Apply(s);
+        new SetTeamLeaderCommand { TeamId = room.Id, EmployeeId = trainee.Id }.Apply(s);
         Assert.Equal(1, trainee.TrainingFrom);
-        Assert.True(GrowthSystem.IsTrainee(s, trainee));
-
-        Employee lecturer = s.Employees.First(e => e.Name == "小林"); // 作画 64 → 学员最多练到 59
-        new MoveEmployeeToTeamCommand { EmployeeId = lecturer.Id, TeamId = room.Id }.Apply(s);
-        new SetTeamLeaderCommand { TeamId = room.Id, EmployeeId = lecturer.Id }.Apply(s);
-        Assert.False(GrowthSystem.IsTrainee(s, lecturer));
+        Assert.True(GrowthSystem.IsTrainee(s, trainee)); // 班长也是学员
 
         int before = trainee.Skills.Animation;
         var sim = new Simulation(s);
-        Run(s, sim, t.TrainingWeeks - 1);
+        Run(s, sim, GrowthSystem.TrainingWeeks(s, room) - 1);
         Assert.Equal(room.Id, trainee.TeamId);
         sim.AdvanceWeek();
         Assert.Contains(s.PendingEvents.OfType<TrainingFinishedEvent>(), e => e.EmployeeId == trainee.Id && e.Before == before);
         s.PendingEvents.Clear();
-
         Assert.Equal(1, trainee.TeamId); // 结业回原团队
-        Assert.True(trainee.Skills.Animation - before >= 7, $"12 周 {before} → {trainee.Skills.Animation}，应明显快于边干边学（一年 +6）");
-        Assert.True(trainee.Skills.Animation <= lecturer.Skills.Animation - 5);
         Assert.True(trainee.Loyalty >= 500 + t.TrainingLoyalty);
+        int basicGain = trainee.Skills.Animation - before;
+        Assert.True(basicGain >= 3, $"基础班 {before} → {trainee.Skills.Animation}，应快于边干边学（一年 +6）");
+
+        // 同一个人从同样起点上名师班：练得更多。
+        GameState m = Mid(2);
+        new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = "培养室", RoomCapacity = 5 }.Apply(m);
+        Team room2 = m.Teams.Last();
+        new SetCourseTierCommand { TeamId = room2.Id, Tier = t.TrainingTiers.Last().Id }.Apply(m);
+        Employee again = m.Employees.First(e => e.Name == "中村");
+        new MoveEmployeeToTeamCommand { EmployeeId = again.Id, TeamId = room2.Id }.Apply(m);
+        Run(m, new Simulation(m), GrowthSystem.TrainingWeeks(m, room2) - 1);
+        Assert.True(again.Skills.Animation - before > basicGain, $"名师班 {before} → {again.Skills.Animation}，基础班 +{basicGain}");
+        Assert.True(again.Skills.Animation <= again.Potential.Animation);
+    }
+
+    [Fact]
+    public void TrainingRoom_GrowsPastGrowthCap_UpToPotential()
+    {
+        GameState s = Mid(2);
+        TalentBalanceDef t = s.Data.Balance.Talent;
+        new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = "培养室", RoomCapacity = 5 }.Apply(s);
+        Team room = s.Teams.Last();
+        Employee vet = s.Employees.First(e => e.Name == "小林");
+        vet.Skills.Set(Dimensions.Animation, t.GrowthCap);
+        vet.Potential.Set(Dimensions.Animation, t.GrowthCap + 3);
+        new MoveEmployeeToTeamCommand { EmployeeId = vet.Id, TeamId = room.Id }.Apply(s);
+        for (int i = 0; i < 40; i++)
+        {
+            GrowthSystem.Gain(s, vet, Dimensions.Animation, 100_000, int.MaxValue);
+        }
+
+        Assert.Equal(t.GrowthCap + 3, vet.Skills.Animation); // 培养不受 growthCap 限制，但到天赋上限为止
     }
 
     [Fact]
@@ -149,7 +176,9 @@ public class GrowthTests
         s.PendingEvents.Clear();
         sim.AdvanceWeek();
         WeeklyFinanceEvent fin = s.PendingEvents.OfType<WeeklyFinanceEvent>().First();
-        Assert.Equal(full - trainee.WeeklySalary + trainee.WeeklySalary * s.Data.Balance.Talent.TrainingPay / 1000, fin.Salaries);
+        Assert.Equal(full - trainee.WeeklySalary + trainee.WeeklySalary * s.Data.Balance.Talent.TrainingPay / 1000
+            + GrowthSystem.TrainingFee(s, trainee), fin.Salaries); // v0.27.4：另交学费
+        Assert.True(GrowthSystem.TrainingFee(s, trainee) > 0);
     }
 
     [Fact]

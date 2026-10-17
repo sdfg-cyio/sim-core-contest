@@ -142,14 +142,15 @@ public class BatchTests
     {
         Assert.All(GrowthRuns.Value, r => Assert.True(r.Completed && r.Evaluations.Count == 6, $"{r.StrategyId} 种子 {r.Seed}"));
         Assert.All(GrowthRuns.Value, r => Assert.Equal(0, r.OverPotential));
-        Assert.All(Grow("grow-ojt").Concat(Grow("grow-room")).Concat(Grow("grow-room-solo")), r => Assert.True(r.TopSkill < 85, $"{r.StrategyId} 练出了 {r.TopSkill}"));
+        Assert.All(Grow("grow-ojt").Concat(Grow("grow-room")).Concat(Grow("grow-room-basic")), r => Assert.True(r.TopSkill < 85, $"{r.StrategyId} 练出了 {r.TopSkill}"));
 
         double Last(string id) => Grow(id).Average(r => r.Evaluations[5]);
         double First(string id) => Grow(id).Average(r => r.Evaluations[0]);
         Assert.True(Last("grow-ojt") > First("grow-ojt") + 4, "边干边学：6 部之后明显变好");
-        Assert.True(Last("grow-room-solo") > Last("grow-ojt"), "培养室：评价高过只靠边干边学");
-        Assert.True(Last("grow-buy") > Last("grow-room-solo"), "买现成的人评价最高");
-        Assert.True(Grow("grow-buy").Average(r => r.Headcount) > Grow("grow-room-solo").Average(r => r.Headcount));
+        // v0.27.4：培养室改成按档次花钱买时间（没有讲师）。
+        Assert.True(Last("grow-room-basic") > Last("grow-ojt"), "培养室：评价高过只靠边干边学");
+        Assert.True(Last("grow-buy") > Last("grow-room-basic"), "买现成的人评价最高");
+        Assert.True(Grow("grow-buy").Average(r => r.Headcount) > Grow("grow-room-basic").Average(r => r.Headcount));
     }
 
     /// <summary>v0.13：小作坊（6 人）靠外包能做完一季、利润远好于不外包；不外包做不完、全部亏损（v0.19 临时经济下小作坊 ≈ D～C）。</summary>

@@ -44,4 +44,8 @@ public sealed class Team
     /// <summary>培养室的课程方向（v0.24.1，技能维度；"refresher" = 进修）。null 不写进快照。</summary>
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public string? Course { get; set; }
+
+    /// <summary>培养室的档次（v0.27.4，talent.trainingTiers 的 id；null = 第一档）。null 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? CourseTier { get; set; }
 }

@@ -1397,6 +1397,20 @@ public static partial class DataLoader
             CheckRange($"ip.sequel.newcomerBySeason[{i}]", balance.Ip.Sequel.NewcomerBySeason[i], 0, 1000);
         }
 
+        // v0.27.4 培养档次：id 不重复，学费非负，经验倍率 ≥ 1000‰，周数 ≥ 1。
+        var trainingIds = new HashSet<string>();
+        foreach (TrainingTierDef training in balance.Talent.TrainingTiers)
+        {
+            if (string.IsNullOrWhiteSpace(training.Id) || !trainingIds.Add(training.Id))
+            {
+                errors.Add($"[balance] talent.trainingTiers：id 为空或重复（{training.Id}）。");
+            }
+
+            CheckRange($"talent.trainingTiers[{training.Id}].fee", training.Fee, 0, 10000);
+            CheckRange($"talent.trainingTiers[{training.Id}].exp", training.Exp, 1000, 100000);
+            CheckRange($"talent.trainingTiers[{training.Id}].weeks", training.Weeks, 1, 96);
+        }
+
         // v0.27.3 续作落差：都非负，封顶不超过 1000‰。
         SequelAudienceDef sq = balance.Ip.Sequel;
         CheckRange("ip.sequel.letdownTolerance", sq.LetdownTolerance, 0, 100);

@@ -8,10 +8,11 @@ namespace AnimeStudio.Core.Sim;
 /// <summary>
 /// 员工成长（v0.24.1，全程整数，不抽随机数）。三条硬约束防止练满：
 ///   1. 天赋上限（Employee.Potential，隐藏）：技能永远不超过；离上限 ≤ nearCapGap 时所需经验翻倍。
-///   2. growthCap（70）以上：边干边学和培养室都不再涨，只有参与评价 ≥ workBonusEvaluation 的作品，完结时 +workBonus。
+///   2. growthCap（70）以上：边干边学不再涨，只有参与评价 ≥ workBonusEvaluation 的作品完结时 +workBonus，或者花钱进培养室。
 ///   3. 衰退：入行满 declineYears 年后，每年第一周所有维度 −1（技能和上限一起）；进修可以抵消。
 /// 边干边学：本周在某一维干了活（工序贡献 / 工程包 / 外单）→ 经验 += growthExp × 带教倍率；攒满 growthCost(技能) 技能 +1。
-/// 培养室（部门 Training）：成员不干活，按团队课程学，班长 = 讲师；trainingWeeks 周后结业回原团队，忠诚 +。
+/// 培养室（部门 Training，v0.27.4 改）：成员不干活，按团队课程 + 档次学（花钱买时间：学费、经验倍率、周数），
+/// 一直练到天赋上限（不受 growthCap 限制），没有讲师；一期结业回原团队，忠诚 +。
 /// growthExp ≤ 0 时整个系统不做任何事。
 /// </summary>
 public static class GrowthSystem
@@ -23,9 +24,27 @@ public static class GrowthSystem
     /// <summary>员工是否在培养室里。</summary>
     public static bool InTraining(GameState state, Employee e) => IsTrainingRoom(state, state.GetTeam(e.TeamId));
 
-    /// <summary>培养室学员（不含讲师 = 班长）。</summary>
-    public static bool IsTrainee(GameState state, Employee e) =>
-        state.GetTeam(e.TeamId) is Team team && IsTrainingRoom(state, team) && team.LeaderId != e.Id;
+    /// <summary>培养室学员（v0.27.4 起没有讲师：培养室里的人都是学员）。</summary>
+    public static bool IsTrainee(GameState state, Employee e) => InTraining(state, e);
+
+    /// <summary>培养室这一期的档次（没设 / 找不到 = 第一档；没配档次 = null，走旧口径）。</summary>
+    public static TrainingTierDef? TierOf(GameState state, Team? team)
+    {
+        List<TrainingTierDef> tiers = state.Data.Balance.Talent.TrainingTiers;
+        if (tiers.Count == 0)
+        {
+            return null;
+        }
+
+        return tiers.Find(x => x.Id == team?.CourseTier) ?? tiers[0];
+    }
+
+    /// <summary>一期多少周。</summary>
+    public static int TrainingWeeks(GameState state, Team? team) => TierOf(state, team)?.Weeks ?? state.Data.Balance.Talent.TrainingWeeks;
+
+    /// <summary>学员每周的学费（万，随年代涨；进修课程也收）。不是学员 = 0。</summary>
+    public static long TrainingFee(GameState state, Employee e) =>
+        IsTrainee(state, e) && TierOf(state, state.GetTeam(e.TeamId)) is TrainingTierDef tier ? EraSystem.Cost(state, tier.Fee) : 0;
 
     public static bool IsTrainingRoom(GameState state, Team? team) =>
         team?.DepartmentTypeId is string type && state.Data.GetDepartment(type) is { Training: true };
@@ -192,8 +211,9 @@ public static class GrowthSystem
                 continue;
             }
 
-            Employee? lecturer = state.Employees.Find(x => x.Id == team.LeaderId && x.TeamId == team.Id);
-            var trainees = state.Employees.FindAll(x => x.TeamId == team.Id && x.Id != team.LeaderId && x.LeaveWeeks <= 0);
+            TrainingTierDef? tier = TierOf(state, team);
+            int weeks = TrainingWeeks(state, team);
+            var trainees = state.Employees.FindAll(x => x.TeamId == team.Id && x.LeaveWeeks <= 0);
             trainees.Sort((a, b) => a.Id.CompareTo(b.Id));
             foreach (Employee e in trainees)
             {
@@ -213,12 +233,11 @@ public static class GrowthSystem
                 }
                 else
                 {
-                    int factor = lecturer is null ? t.TrainingBase : t.TrainingBase + (lecturer.Skills.Get(team.Course) - 50) * t.TrainingPerSkill;
-                    int cap = lecturer is null ? t.TrainingSoloCap : Math.Min(lecturer.Skills.Get(team.Course) - 5, t.GrowthCap);
-                    Gain(state, e, team.Course, (long)t.GrowthExp * Math.Max(1000, factor) / 1000, cap);
+                    // v0.27.4：档次定经验倍率；一直练到天赋上限（Gain 里封顶），不再看讲师。
+                    Gain(state, e, team.Course, (long)t.GrowthExp * (tier?.Exp ?? 2500) / 1000, int.MaxValue);
                 }
 
-                if (e.TrainingWeeks >= t.TrainingWeeks)
+                if (e.TrainingWeeks >= weeks)
                 {
                     Graduate(state, e, team);
                 }
@@ -260,6 +279,23 @@ public static class GrowthSystem
         e.TrainingFrom = 0;
         e.TrainingWeeks = 0;
         e.TrainingStartSkill = 0;
+    }
+
+    /// <summary>换档次（v0.27.4）：已经在练的人进度保留，按新档次的周数结业。</summary>
+    public static void SetCourseTier(GameState state, int teamId, string tierId)
+    {
+        Team team = state.GetTeam(teamId) ?? throw new ArgumentException("没有这个团队。");
+        if (!IsTrainingRoom(state, team))
+        {
+            throw new ArgumentException($"{team.Name} 不是培养室。");
+        }
+
+        if (!state.Data.Balance.Talent.TrainingTiers.Exists(x => x.Id == tierId))
+        {
+            throw new ArgumentException($"没有这个培养档次：{tierId}");
+        }
+
+        team.CourseTier = tierId;
     }
 
     public static void SetCourse(GameState state, int teamId, string course)

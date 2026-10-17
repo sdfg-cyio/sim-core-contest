@@ -380,21 +380,27 @@ public static class BatchSimulation
     {
         new BatchStrategy("grow-ojt", "中等工作室连做 6 部，只靠边干边学（不招人）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason) { Works = 6 },
-        new BatchStrategy("grow-room", "同上 + 培养室（建 300 万；最强原画当讲师；招 4 名看着有灵气的新人动画师进去练；人手够了少外包）", ScenarioSetup.MidPreweeks, MidTeam,
+        // v0.27.4：培养室没有讲师了，按档次花钱买时间（学费 + 周数），一直练到天赋上限。
+        new BatchStrategy("grow-room", "同上 + 培养室进阶班（建 300 万；招 4 名看着有灵气的新人动画师进去练；人手够了少外包）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
         {
-            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim),
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, "advanced"), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim),
         },
-        new BatchStrategy("grow-room-solo", "同上，但培养室不派讲师（最强原画留在制作线上；学员练得没那么快、最多练到 60）", ScenarioSetup.MidPreweeks, MidTeam,
+        new BatchStrategy("grow-room-basic", "同上，但培养室只开基础班（学费最低、练得最慢）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
         {
-            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, lecturer: false), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim, lecturer: false),
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, "basic"), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim),
         },
-        new BatchStrategy("grow-mix", "买人 + 不派讲师的培养室（新卒进去练，现成的人直接上线）", ScenarioSetup.MidPreweeks, MidTeam,
+        new BatchStrategy("grow-room-master", "同上，但培养室开名师班（学费最贵、一期 16 周、练得最快）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
         {
-            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, lecturer: false),
-            BetweenWorks = (s, sim, i) => { AutoHire(s, sim, BuyTarget(s), 1500); FillTrainingRoom(s, sim, lecturer: false); },
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, "master"), BetweenWorks = (s, sim, i) => FillTrainingRoom(s, sim),
+        },
+        new BatchStrategy("grow-mix", "买人 + 基础班培养室（新卒进去练，现成的人直接上线）", ScenarioSetup.MidPreweeks, MidTeam,
+            setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
+        {
+            Works = 6, Weekly = (s, sim, w) => RoomWeekly(s, sim, w, "basic"),
+            BetweenWorks = (s, sim, i) => { AutoHire(s, sim, BuyTarget(s), 1500); FillTrainingRoom(s, sim); },
         },
         new BatchStrategy("grow-buy", "同上，但每部之间用赚的钱买现成的骨干 / 中坚（原画 2、动画 1；人手够了少外包）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: OutsourceByHeadcount, season: ScenarioSetup.ThoughtfulSeason)
@@ -421,31 +427,28 @@ public static class BatchSimulation
 
     private const string TrainingRoomName = "培养室";
 
-    /// <summary>grow-room：第 0 周建培养室并招人；之后每周看一眼（没学员了讲师回制作班）。</summary>
-    private static void RoomWeekly(GameState state, Simulation sim, AnimeWork work, bool lecturer = true)
+    /// <summary>grow-room*：第 0 周建培养室、定档次并招人；新卒季再招一批。</summary>
+    private static void RoomWeekly(GameState state, Simulation sim, AnimeWork work, string tier)
     {
         Team? room = state.Teams.Find(t => GrowthSystem.IsTrainingRoom(state, t));
         if (room is null && state.WeekIndex == 0)
         {
             sim.ApplyCommand(new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = TrainingRoomName, RoomCapacity = 5 });
-            FillTrainingRoom(state, sim, lecturer);
+            room = state.Teams.Find(t => GrowthSystem.IsTrainingRoom(state, t));
+            sim.ApplyCommand(new SetCourseTierCommand { TeamId = room!.Id, Tier = tier });
+            FillTrainingRoom(state, sim);
             return;
         }
 
         // 新卒季（4 月第一周刷新后）再招一批。
         if (room is not null && GameClock.GetDate(state.WeekIndex, state.StartYear) is { Month: 4, WeekOfMonth: 1 })
         {
-            FillTrainingRoom(state, sim, lecturer);
-        }
-
-        if (room is not null && room.LeaderId > 0 && !state.Employees.Exists(e => e.TeamId == room.Id && e.Id != room.LeaderId))
-        {
-            sim.ApplyCommand(new MoveEmployeeToTeamCommand { EmployeeId = room.LeaderId, TeamId = Team.StartingTeamId });
+            FillTrainingRoom(state, sim);
         }
     }
 
-    /// <summary>招新人动画师进培养室（看暗示和印象挑，不看隐藏的天赋上限）；有学员就让一号团队最强的原画进去当讲师。</summary>
-    private static void FillTrainingRoom(GameState state, Simulation sim, bool lecturer = true)
+    /// <summary>招新人动画师进培养室（看暗示和印象挑，不看隐藏的天赋上限）。</summary>
+    private static void FillTrainingRoom(GameState state, Simulation sim)
     {
         Team? room = state.Teams.Find(t => GrowthSystem.IsTrainingRoom(state, t));
         if (room is null)
@@ -458,7 +461,7 @@ public static class BatchSimulation
         rookies.Sort((a, b) => Promise(b) != Promise(a) ? Promise(b).CompareTo(Promise(a)) : a.Id.CompareTo(b.Id));
         foreach (TalentCandidate c in rookies)
         {
-            if (state.CountMembers(room.Id) >= room.RoomCapacity - 1 || state.Funds < 2000
+            if (state.CountMembers(room.Id) >= room.RoomCapacity - 1 || state.Funds < 2000 // 留一个座位（和旧口径人数一致，方便对比）
                 || state.CountMembers(Team.StartingTeamId) + state.CountMembers(room.Id) >= state.GetTeam(Team.StartingTeamId)!.RoomCapacity
                 || TalentSystem.ValidateHire(state, c.Id, room.Id, false) is not null)
             {
@@ -468,24 +471,6 @@ public static class BatchSimulation
             sim.ApplyCommand(new HireCommand { CandidateId = c.Id, TeamId = room.Id });
         }
 
-        if (lecturer && room.LeaderId == 0 && state.Employees.Exists(e => e.TeamId == room.Id))
-        {
-            Employee? best = null;
-            foreach (Employee e in state.Employees)
-            {
-                if (e.TeamId == Team.StartingTeamId && e.JobId == "key-animator" && TalentSystem.ValidateFire(state, e.Id) is null
-                    && (best is null || e.Skills.Animation > best.Skills.Animation))
-                {
-                    best = e;
-                }
-            }
-
-            if (best is not null)
-            {
-                sim.ApplyCommand(new MoveEmployeeToTeamCommand { EmployeeId = best.Id, TeamId = room.Id });
-                sim.ApplyCommand(new SetTeamLeaderCommand { TeamId = room.Id, EmployeeId = best.Id });
-            }
-        }
     }
 
     /// <summary>资金开局的目标编制（与老牌工作室 19 人同构）。</summary>

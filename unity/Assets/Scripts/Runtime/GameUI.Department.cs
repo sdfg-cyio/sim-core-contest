@@ -80,26 +80,30 @@ namespace AnimeStudio.Unity
                 Refresh();
             }));
 
-            Employee? lecturer = s.Employees.Find(e => e.Id == team.LeaderId && e.TeamId == team.Id);
+            // v0.27.4：档次 = 花钱买时间（学费 / 经验倍率 / 周数），没有讲师，一直练到天赋上限。
+            TrainingTierDef? tier = GrowthSystem.TierOf(s, team);
+            int weeks = GrowthSystem.TrainingWeeks(s, team);
+            if (t.TrainingTiers.Count > 0)
+            {
+                int tierIndex = System.Math.Max(0, t.TrainingTiers.IndexOf(tier!));
+                panel.Add(Dropdown("档次", t.TrainingTiers.Select(x => $"{x.Name}（每人每周 {EraSystem.Cost(s, x.Fee)} 万 · {x.Weeks} 周 · 成长 ×{x.Exp / 100 / 10.0:0.#}）").ToList(),
+                    tierIndex, k =>
+                    {
+                        _session.Apply(new SetCourseTierCommand { TeamId = tid, Tier = t.TrainingTiers[k].Id });
+                        Refresh();
+                    }));
+            }
+
             string course = team.Course ?? Dimensions.Animation;
             if (course == GrowthSystem.Refresher)
             {
                 panel.Add(Label($"进修：入行 {t.RefresherYears} 年以上的老手每进修 {t.RefresherWeeks} 周，抵消一年「手生」。不涨技能。", "dim", "small", "wrap-text"));
             }
-            else if (lecturer != null)
-            {
-                panel.Add(Label($"讲师：{lecturer.Name}（{TalentSystem.DimensionName(course)} {lecturer.Skills.Get(course)}）· 学员最多练到 {System.Math.Min(lecturer.Skills.Get(course) - 5, t.GrowthCap)}，讲师越强学得越快。讲师这段时间也不参加制作。",
-                    "dim", "small", "wrap-text"));
-            }
-            else
-            {
-                panel.Add(Label($"没有讲师：学员自己练，最多练到 {t.TrainingSoloCap}。在「团队」页把一个老手调进来、设为班长，就是讲师。", "dim", "small", "wrap-text"));
-            }
 
-            foreach (Employee e in members.Where(e => e.Id != team.LeaderId))
+            foreach (Employee e in members)
             {
                 string skill = course == GrowthSystem.Refresher ? $"入行 {GrowthSystem.CareerYears(s, e)} 年" : $"{TalentSystem.DimensionName(course)} {e.TrainingStartSkill} → {e.Skills.Get(course)}";
-                panel.Add(Label($"· {e.Name}（{s.Data.GetJob(e.JobId)?.Name}）{skill} · 第 {e.TrainingWeeks}/{t.TrainingWeeks} 周", "small"));
+                panel.Add(Label($"· {e.Name}（{s.Data.GetJob(e.JobId)?.Name}）{skill} · 第 {e.TrainingWeeks}/{weeks} 周", "small"));
             }
 
             if (members.Count == 0)
@@ -107,8 +111,8 @@ namespace AnimeStudio.Unity
                 panel.Add(Label("还没有学员。在「团队」页把人调进来，或在「人才市场」直接招进培养室。", "dim"));
             }
 
-            panel.Add(Label($"学员不做本社作品、工资只发 {t.TrainingPay / 10}%，{t.TrainingWeeks} 周后结业回原来的团队（忠诚 +）。练出来的人会要求加薪。" +
-                $"培养最多练到 {t.GrowthCap}：再往上只能靠做出好作品。", "dim", "small", "wrap-text"));
+            panel.Add(Label($"学员不做本社作品、工资只发 {t.TrainingPay / 10}%，另按档次交学费；{weeks} 周后结业回原来的团队（忠诚 +）。" +
+                "档次越高越贵、练得越快；一直练到这个人的天赋上限为止（上限看不见，练不动了就是到顶了）。练出来的人会要求加薪。", "dim", "small", "wrap-text"));
             return panel;
         }
 

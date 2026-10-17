@@ -134,13 +134,13 @@ public sealed class TalentBalanceDef
     /// <summary>骨干以上候选人带「带新人」特质的概率‰。</summary>
     public int MentorTraitPermille { get; set; } = 150;
 
-    /// <summary>（v0.24.1）培养室：没有讲师 × trainingBase‰、最多练到 trainingSoloCap；有讲师 × (trainingBase + (讲师技能 − 50) × trainingPerSkill)‰、最多练到 min(讲师 − 5, growthCap)。</summary>
-    public int TrainingBase { get; set; } = 1500;
+    /// <summary>
+    /// （v0.27.4）培养档次：花钱买时间。每名学员每周交 fee 万（随年代涨），经验 × exp‰，weeks 周结业；
+    /// 一直练到天赋上限（不受 growthCap 限制），没有讲师。第一档是默认。为空 = 旧口径（12 周、×2500‰、不收费）。
+    /// </summary>
+    public List<TrainingTierDef> TrainingTiers { get; set; } = new();
 
-    public int TrainingPerSkill { get; set; } = 50;
-
-    public int TrainingSoloCap { get; set; } = 60;
-
+    /// <summary>旧口径的结业周数（TrainingTiers 为空时用）。</summary>
     public int TrainingWeeks { get; set; } = 12;
 
     /// <summary>培养室里只发津贴：工资 × trainingPay‰（不干活；讲师照常发）。</summary>
@@ -253,6 +253,23 @@ public sealed class TalentTierDef
 
     /// <summary>true = 天赋上限按 potentialBands 抽（新人 / 中坚）；false = 当前技能 + 0～3（已经接近顶点）。</summary>
     public bool RollPotential { get; set; }
+}
+
+/// <summary>培养档次（v0.27.4）：基础班 / 进阶班 / 名师班……</summary>
+public sealed class TrainingTierDef
+{
+    public string Id { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>每名学员每周的学费（万，随年代涨），另付工资 × trainingPay‰。</summary>
+    public int Fee { get; set; }
+
+    /// <summary>每周经验 = growthExp × exp‰。</summary>
+    public int Exp { get; set; } = 1000;
+
+    /// <summary>一期多少周。</summary>
+    public int Weeks { get; set; } = 12;
 }
 
 /// <summary>天赋上限的一段。</summary>

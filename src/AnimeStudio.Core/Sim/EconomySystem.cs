@@ -102,6 +102,7 @@ public static class EconomySystem
             if (GrowthSystem.IsTrainee(state, employee))
             {
                 pay = pay * balance.Talent.TrainingPay / 1000; // v0.24.1：培养室学员只发津贴
+                pay += GrowthSystem.TrainingFee(state, employee); // v0.27.4：按档次交学费（记在工资一栏）
             }
 
             if (IsWorkingOvertime(state, employee))
