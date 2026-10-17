@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 
@@ -61,7 +62,27 @@ public static class HeatSystem
 
         // v0.27.2：本年潮流 / 冷淡题材、潮流片类型、季初导视（没启用时不加）。
         FashionSystem.HypeFactors(state, work, factors);
+
+        // v0.27.7 工作室名气：星数越高，观众越愿意来看「那家的新番」。
+        Add(factors, ScoreFactorIds.StudioFame, (StudioRatingSystem.Stars(state) - 1) * heat.StudioFamePerStar);
         return factors;
+    }
+
+    /// <summary>
+    /// v0.27.7 老观众按工作室近作要求的「该有」质量（0 = 不要求）：星数够、有近作时，
+    /// = 近 studioTrackWorks 部已评完的自家作品（不含本作）平均评价 × studioTrackPermille‰。
+    /// </summary>
+    public static int StudioTrack(GameState state, AnimeWork work)
+    {
+        HeatBalanceDef heat = state.Data.Balance.Heat;
+        if (heat.StudioTrackWorks <= 0 || heat.StudioTrackPermille <= 0 || StudioRatingSystem.Stars(state) < heat.StudioTrackMinStars)
+        {
+            return 0;
+        }
+
+        var recent = state.Works.Where(w => w.Id != work.Id && w.Evaluated && w.Evaluation > 0)
+            .OrderByDescending(w => w.AirStartWeekIndex).ThenByDescending(w => w.Id).Take(heat.StudioTrackWorks).ToList();
+        return recent.Count == 0 ? 0 : (int)(recent.Sum(w => (long)w.Evaluation) / recent.Count * heat.StudioTrackPermille / 1000);
     }
 
     /// <summary>期待‰ = 1000 + 因子之和，钳制到 [expectMin, expectMax]。</summary>
@@ -296,21 +317,24 @@ public static class HeatSystem
     /// 期待落差（作品整体修正层的因子‰）：rating = 作品因子作用前的评价。
     /// 期待 &gt; 1000‰ 且做得比「该有」差 → 扣（期待越高骂得越狠）；期待 ≤ 1000‰ 且做得比「该有」好 → 小加（黑马）。
     /// </summary>
-    public static int ExpectationGap(HeatBalanceDef heat, int hype, int rating)
+    public static int ExpectationGap(HeatBalanceDef heat, int hype, int rating) => ExpectationGap(heat, hype, rating, 0);
+
+    /// <summary>track = 老观众按工作室近作要求的质量（StudioTrack，0 = 不要求）：「该有」质量取两者较高；有近作要求时就算期待不高也会失望。</summary>
+    public static int ExpectationGap(HeatBalanceDef heat, int hype, int rating, int track)
     {
         if (!heat.Enabled || hype <= 0)
         {
             return 0;
         }
 
-        int expected = Math.Min(heat.ExpectedQualityMax, heat.ExpectedQualityBase + (int)((long)(hype - 1000) * heat.ExpectedQualityPerHype / 1000));
+        int expected = Math.Min(heat.ExpectedQualityMax, Math.Max(track, heat.ExpectedQualityBase + (int)((long)(hype - 1000) * heat.ExpectedQualityPerHype / 1000)));
         int diff = rating - expected;
         int value = 0;
-        if (diff < 0 && hype > 1000)
+        if (diff < 0 && (hype > 1000 || track > 0))
         {
             value = diff * heat.DisappointPerPoint;
         }
-        else if (diff > 0 && hype <= 1000)
+        else if (diff > 0 && hype <= 1000 && track <= 0)
         {
             value = diff * heat.DarkHorsePerPoint;
         }

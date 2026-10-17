@@ -92,7 +92,8 @@ public static class WorkEvaluationSystem
             // v0.20 期待落差：按汇总分（作品因子作用前）的评价和开播前期待比。
             // v0.27.3：续作的期待不含 IP 粉丝那一项（老粉的标准是上一季，见下面的续作落差）。
             int rating = QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark);
-            int gap = HeatSystem.ExpectationGap(balance.Heat, SequelSystem.JudgedHype(state, work), rating);
+            // v0.27.7：名气大的工作室，老观众按它近作的水平要求（「那家的新番怎么这样」）。
+            int gap = HeatSystem.ExpectationGap(balance.Heat, SequelSystem.JudgedHype(state, work), rating, HeatSystem.StudioTrack(state, work));
             if (gap != 0)
             {
                 work.ScoreFactors.Add(new ScoreFactor { Id = ScoreFactorIds.ExpectationGap, Layer = ScoreLayers.WorkAdjust, Value = gap });

@@ -118,6 +118,9 @@ public static class ScoreFactorIds
     /// <summary>观众挑不挑（v0.27.5，口碑层）：做差了时按当前观众构成的质量敏感度放大 / 缩小流失。</summary>
     public const string WomTolerance = "wom-tolerance";
 
+    /// <summary>工作室名气（v0.27.7，hype 层）：星数越高开播期待越高。</summary>
+    public const string StudioFame = "studio-fame";
+
     // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
 
     /// <summary>本话质量（口碑曲线）。</summary>

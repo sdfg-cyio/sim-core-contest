@@ -62,6 +62,8 @@ public static class ScoreText
         [ScoreFactorIds.WomSequelLetdown] = "第一话不如上一季",
         // v0.27.5 自然经济
         [ScoreFactorIds.WomTolerance] = "观众挑不挑",
+        // v0.27.7
+        [ScoreFactorIds.StudioFame] = "工作室名气",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

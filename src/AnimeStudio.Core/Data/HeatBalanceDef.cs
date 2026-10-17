@@ -99,4 +99,19 @@ public sealed class HeatBalanceDef
 
     /// <summary>期待落差因子上下限（‰）。</summary>
     public int GapMax { get; set; } = 100;
+
+    // ---- v0.27.7 工作室名气（全 0 = 旧口径）----
+
+    /// <summary>工作室每比 1★ 多一星，开播期待 +N‰（hype 层 studio-fame）：名气大，首话来的人多，做砸了掉得也狠。</summary>
+    public int StudioFamePerStar { get; set; }
+
+    /// <summary>
+    /// 老观众按这家工作室的近作要求：「该有」质量至少 = 近 studioTrackWorks 部自家作品（不含续作本身的标准）平均评价 × studioTrackPermille‰，
+    /// 星数 ≥ studioTrackMinStars 才算（小作坊没人盯）；仍不超过 expectedQualityMax。0 = 不启用。
+    /// </summary>
+    public int StudioTrackWorks { get; set; }
+
+    public int StudioTrackPermille { get; set; }
+
+    public int StudioTrackMinStars { get; set; }
 }
