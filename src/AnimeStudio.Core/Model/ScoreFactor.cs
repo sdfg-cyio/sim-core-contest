@@ -115,6 +115,9 @@ public static class ScoreFactorIds
     /// <summary>续作第一话比前作差，老观众失望弃番（v0.27.3，口碑层，一次）。</summary>
     public const string WomSequelLetdown = "wom-sequel-letdown";
 
+    /// <summary>观众挑不挑（v0.27.5，口碑层）：做差了时按当前观众构成的质量敏感度放大 / 缩小流失。</summary>
+    public const string WomTolerance = "wom-tolerance";
+
     // ---- 口碑层（v0.23.2，ScoreLayers.Wom）：每条都是「下一话观众 ±‰」 ----
 
     /// <summary>本话质量（口碑曲线）。</summary>

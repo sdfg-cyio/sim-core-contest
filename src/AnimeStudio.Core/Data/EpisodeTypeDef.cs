@@ -35,4 +35,10 @@ public sealed class EpisodeTypeDef
 
     /// <summary>尺度 0～3（v0.22）：超过播出时段的上限就打码。</summary>
     public int Intensity { get; set; }
+
+    /// <summary>福利度 0～1000（v0.27.5）：作品福利度 = 已播正片平均（打码的话只算 censoredServicePermille‰）；见 DemographicSystem.ServiceLevel。</summary>
+    public int Service { get; set; }
+
+    /// <summary>这一话出场角色的人气曝光再 × exposureBonus‰（v0.27.5：福利回让角色更出圈；0 / 1000 = 不变）。</summary>
+    public int ExposureBonus { get; set; }
 }

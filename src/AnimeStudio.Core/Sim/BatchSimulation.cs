@@ -133,6 +133,14 @@ public static class BatchSimulation
     {
         new BatchStrategy("std", "标准团队 19 人，前置 10 周", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam),
         new BatchStrategy("std-rush", "标准团队，前置 6 周（抢档期）", 6, ScenarioSetup.AddStandardTeam),
+        // v0.27.5：懂行企划里两张日常 / 事件换成泳装回（一季三张），看福利多了评分和观众怎么变。
+        new BatchStrategy("std-service", "标准团队 + 懂行企划，但一季三张泳装回", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            season: new[]
+            {
+                EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character,
+                EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Relationship, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Turning,
+                EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Climax, EpisodeTypeIds.Character, EpisodeTypeIds.Finale,
+            }), // 对照：已有的 std-thoughtful
         new BatchStrategy("std-safe", "标准团队，前置 16 周（保守）", 16, ScenarioSetup.AddStandardTeam),
         new BatchStrategy("std-ot", "标准团队 + 全程加班", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, overtime: true),
         new BatchStrategy("min", "最小团队 8 人，前置 12 周", 12, ScenarioSetup.AddMinimumTeam),
@@ -564,6 +572,10 @@ public static class BatchSimulation
     /// 批量用的宣传排期：公告马上发；其余开播前 ≤ 6 周才做（衰减少）；社交运营开播前 1 周开（16 周盖住播出）。
     /// 能下就下（人手、时机、前置不满足就等下周）。
     /// </summary>
+    /// <summary>生涯模拟也用（v0.27.5）：按档自动宣传。</summary>
+    internal static void AutoPromote(GameState state, Simulation sim, AnimeWork work, PromoTier tier) =>
+        AutoPromote(state, sim, work, TierPackages[tier]);
+
     private static void AutoPromote(GameState state, Simulation sim, AnimeWork work, string[] packages)
     {
         Team? dept = state.Teams.Find(t => t.DepartmentTypeId == "core:promo-dept" || t.DepartmentTypeId == "promo-dept");

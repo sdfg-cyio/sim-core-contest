@@ -60,6 +60,8 @@ public static class ScoreText
         [ScoreFactorIds.FashionLinger] = "去年潮流余热",
         [ScoreFactorIds.SequelLetdown] = "不如上一季",
         [ScoreFactorIds.WomSequelLetdown] = "第一话不如上一季",
+        // v0.27.5 自然经济
+        [ScoreFactorIds.WomTolerance] = "观众挑不挑",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

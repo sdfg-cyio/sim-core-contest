@@ -883,6 +883,8 @@ internal static partial class Program
                 int hit = self.Count(w => w.FashionAtAir.Length > 0);
                 var mains = self.GroupBy(w => w.MainElement).OrderByDescending(g => g.Count()).Take(4)
                     .Select(g => $"{data.GetElement(g.Key)?.Name ?? g.Key}×{g.Count()}（首话{g.Average(w => w.PremiereViewers) / 10000:F0}万/利{g.Average(w => w.Profit):F0}）");
+                Console.WriteLine($"  {strategy.Id,-16} 拆账 授权{self.Average(w => w.LicenseRevenue):F0} 配信{self.Average(w => w.StreamingRevenue):F0} " +
+                    $"BD{self.Average(w => w.DiscRevenue):F0} 角色{self.Average(w => w.CharacterRevenue):F0} 福利度{self.Average(w => w.Service):F0}");
                 Console.WriteLine($"  {strategy.Id,-16} 评价{self.Average(w => w.Evaluation):F1} 首话{self.Average(w => w.PremiereViewers) / 10000:F1}万 收{self.Average(w => w.WorkRevenue):F0} 本{self.Average(w => w.WorkCost):F0} " +
                     $"期待{self.Average(w => w.Hype):F0}（潮流{Factor("fashion"):+0;-0} 竞品{Factor("rival"):+0;-0} 导视{Factor("season-start"):+0}）放大{self.Average(w => w.Spread):F0} " +
                     $"立项时追潮流{chasing * 100 / self.Count}%→开播仍命中{hit * 100 / self.Count}%  主题材 {string.Join(" ", mains)}");

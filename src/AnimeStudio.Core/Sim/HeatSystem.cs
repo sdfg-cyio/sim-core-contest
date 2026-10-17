@@ -204,6 +204,12 @@ public static class HeatSystem
                 wom = Step(factors, ScoreFactorIds.WomBigProduction, wom, BudgetSystem.Disappoint(state, work, wom));
             }
 
+            // v0.27.5 观众挑不挑：做差了（口碑为负）时，流失 × 当前观众的加权质量敏感度（大众 / 海外下班看爽片，不太挑）。
+            if (wom < 0)
+            {
+                wom = Step(factors, ScoreFactorIds.WomTolerance, wom, (int)((long)wom * DemographicSystem.QualitySensitivity(state, work) / 1000));
+            }
+
             // v0.27.3 续作首话落差：第一话比上一季差，老观众失望弃番（一次）。
             if (order == 1)
             {

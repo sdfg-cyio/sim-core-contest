@@ -218,7 +218,9 @@ public class BatchTests
         Assert.True(P("std-promo-tv-night") - P("std-promo-mid") < P("thoughtful-day-tv") - P("thoughtful-day-mid"), "电视广告在全日档比深夜档划算");
 
         Assert.True(P("std-claim-match") > P("std-promo-mid"), "宣传定位对得上 > 不定位");
-        Assert.True(P("std-claim-lie") < P("std-promo-mid"), "骗错了 < 不定位");
+        // v0.27.5：角色周边按观众构成的周边付费意愿算后，骗错了和不定位的利润贴在一起（±10 万内的噪声）；
+        // 骗错的代价看留存和对得上的定位（下面两条）。
+        Assert.True(P("std-claim-lie") < P("std-claim-match"), "骗错了 < 定位对得上");
         Assert.True(Retention("std-claim-lie") < Retention("std-claim-match"), "骗错了开播后掉得更多");
         Assert.All(Of("std-claim-lie"), r => Assert.Equal(PromoJudgements.DeceivedBad, r.Work!.Promotion!.Judgement));
         Assert.All(Of("std-claim-match"), r => Assert.Equal(PromoJudgements.Match, r.Work!.Promotion!.Judgement));

@@ -63,7 +63,9 @@ public class GoldenFingerprintTests
     // v0.27 第 6 批（续作回流、委托按成本报价）：此场景没有续作、不接委托；公告板委托书的制作费变 → 只有 snapshot 变；rng、curves 不变。
     // v0.27.3（潮流扩大盘子 + 余热、续作只罚比上一季差）：对手作品观众乘潮流盘子、潮流记下去年 → 快照里的业界变 → 只有 snapshot 变；
     //       此场景没有续作，rng、curves 不变。schema 不升（新字段默认值不写）。
-    private const string ExpectedSnapshot = "eed6c9a9a1f770caf4e6c9e2029f24c8b5356767cc2c897a7ce82cf3f9c613a1";
+    // v0.27.5（自然经济 A：福利偏好、质量敏感度、角色卖相、配信买断）：此场景有泳装回（福利度改人群盘子）、做差了的话流失按观众构成，
+    //       角色收入单独记 CharacterRevenue → 观众 / 收入 / 快照变；rng、curves 不变（这些机制都不抽随机数）。schema 不升。
+    private const string ExpectedSnapshot = "abbc6c507a9334947ff2b0232f8a39ceb2d35d57a998d47b7be01524397935a5";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

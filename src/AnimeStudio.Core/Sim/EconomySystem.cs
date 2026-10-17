@@ -201,6 +201,9 @@ public static class EconomySystem
         int multiplier = balance.LicenseQualityCurve.Count >= 2
             ? Capacity.Interpolate(balance.LicenseQualityCurve, episode.OverallQuality)
             : 1000;
+        // v0.27.5：网络配信平台买断看开播期待、不太看单话质量（时段 licenseQualityWeight，1000 = 旧口径）。
+        int weight = DemographicSystem.Enabled(state) ? DemographicSystem.SlotOf(state, work)?.LicenseQualityWeight ?? 1000 : 1000;
+        multiplier = 1000 + (int)((long)(multiplier - 1000) * weight / 1000);
         long license = (long)balance.LicenseFeeBase * multiplier / 1000;
         long streaming = 0;
         HeatBalanceDef heat = balance.Heat;
@@ -296,10 +299,13 @@ public static class EconomySystem
                 : 0;
         }
 
+        // v0.27.5：character = 跟着角色走的那部分（人气第一角色 + 角色周边），单独记下来（拆账），并可 × 付费意愿。
+        long character = 0;
         List<Character> ranked = PopularitySystem.RankCast(state, work);
         if (ranked.Count > 0)
         {
-            total += (long)ranked[0].Popularity * balance.CompletionRevenuePerPopularity / 1000;
+            character = (long)ranked[0].Popularity * balance.CompletionRevenuePerPopularity / 1000;
+            total += character;
         }
 
         // v0.13：按正片话数折算（曲线按 12 话季番标定；3 话短片只有 3/12）。12 话时与 v0.12 完全相同。
@@ -313,22 +319,34 @@ public static class EconomySystem
         if (regular > 0 && regular < StandardSeasonEpisodes)
         {
             total = total * regular / StandardSeasonEpisodes;
+            character = character * regular / StandardSeasonEpisodes;
         }
         else if (regular > StandardSeasonEpisodes)
         {
             // v0.25：2 季度番 BD 拆成更多卷，单卷销量下降——超过 12 话的部分按 longSeriesRevenuePermille 折算（0 = 不加，旧口径）。
             long extra = balance.Budget.LongSeriesRevenuePermille;
             total += total * (regular - StandardSeasonEpisodes) * extra / StandardSeasonEpisodes / 1000;
+            character += character * (regular - StandardSeasonEpisodes) * extra / StandardSeasonEpisodes / 1000;
         }
 
         // v0.16 周边：每名演员角色每比 1 星多一星，+merchPerStar 万（角色要红到一定程度才出得了周边）。
         foreach (CastMember member in work.Cast)
         {
-            Character? character = state.GetCharacter(member.CharacterId);
-            if (character is not null)
+            Character? c = state.GetCharacter(member.CharacterId);
+            if (c is not null)
             {
-                total += (long)(StarRatings.Character(balance, character) - 1) * balance.MerchPerStar;
+                long merch = (long)(StarRatings.Character(balance, c) - 1) * balance.MerchPerStar;
+                character += merch;
+                total += merch;
             }
+        }
+
+        // v0.27.5：角色部分（人气、周边）× 观众付费意愿（宅群买手办，大众不买）。characterSpend 关掉 = 旧口径。
+        if (heat.Enabled && balance.Audience.CharacterSpend)
+        {
+            long scaled = character * DemographicSystem.SpendPermille(state, work, merch: true) / 1000;
+            total += scaled - character;
+            character = scaled;
         }
 
         // v0.27 原声碟：BD / 商品（含周边）× 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
@@ -341,9 +359,11 @@ public static class EconomySystem
             // v0.27：参股的单子按 sharePermille 分回一部分。
             total = total * work.Commission.SharePermille / 1000;
             tail = tail * work.Commission.SharePermille / 1000;
+            character = character * work.Commission.SharePermille / 1000;
         }
 
         work.AftermarketRevenue = total;
+        work.CharacterRevenue = character;
         work.StreamingRevenue += tail;
         total += tail;
         work.CompletionRevenueTotal = total;

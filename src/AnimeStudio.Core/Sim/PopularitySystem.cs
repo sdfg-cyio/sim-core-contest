@@ -63,6 +63,12 @@ public static class PopularitySystem
             bool featured = episode.CharacterIds.Contains(character.Id);
             int appeal = state.Data.GetArchetype(character.ArchetypeId)?.Appeal ?? 1000;
             long raw = (long)balance.PopularityBaseGain * Exposure(balance, member.Role, featured) * appeal / 1000 * presentation / 1_000_000;
+            // v0.27.5：福利回让出场的角色更出圈（话型 exposureBonus；出场 = 本话主角色，没指定时全员）。
+            int bonus = state.Data.GetEpisodeType(episode.EpisodeTypeId)?.ExposureBonus ?? 0;
+            if (bonus > 0 && (featured || episode.CharacterIds.Count == 0))
+            {
+                raw = raw * bonus / 1000;
+            }
 
             // v0.16 声优：演技 × 原型匹配（没有声优时倍率 1000，结果与 v0.15 相同）。
             int voice = VoiceSystem.PopularityModifier(state, member, character);
@@ -126,11 +132,29 @@ public static class PopularitySystem
         return ranked;
     }
 
+    /// <summary>
+    /// v0.27.5 角色卖相看的质量：总质量和画面（作画、美术两维平均）按 popularityDesignWeight 混合。
+    /// 权重 0 / 没有五维质量 = 总质量（旧口径）。
+    /// </summary>
+    public static int PresentedQuality(BalanceDef balance, Episode episode)
+    {
+        int weight = balance.PopularityDesignWeight;
+        int animation = ((IList<string>)Dimensions.All).IndexOf(Dimensions.Animation);
+        int visual = ((IList<string>)Dimensions.All).IndexOf(Dimensions.Visual);
+        if (weight <= 0 || episode.Quality.Count <= Math.Max(animation, visual))
+        {
+            return episode.OverallQuality;
+        }
+
+        int design = (episode.Quality[animation] + episode.Quality[visual]) / 2;
+        return (int)(((long)episode.OverallQuality * (1000 - weight) + (long)design * weight) / 1000);
+    }
+
     /// <summary>呈现系数‰：质量曲线（为空时 1000），神作画再乘加成。</summary>
     public static int Presentation(BalanceDef balance, Episode episode)
     {
         int presentation = balance.PopularityQualityCurve.Count >= 2
-            ? Capacity.Interpolate(balance.PopularityQualityCurve, episode.OverallQuality)
+            ? Capacity.Interpolate(balance.PopularityQualityCurve, PresentedQuality(balance, episode))
             : 1000;
         if (episode.GodAnimation)
         {

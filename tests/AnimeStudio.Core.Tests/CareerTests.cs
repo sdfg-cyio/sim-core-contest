@@ -36,7 +36,7 @@ public class CareerTests
         Assert.All(Runs.Value, r =>
         {
             Assert.True(r.Completed, $"{r.StrategyId} 种子 {r.Seed} 有作品没完结");
-            Assert.Equal(6, r.Works.Count);
+            Assert.Equal(Strategy(r.StrategyId).Works, r.Works.Count); // v0.27.5 多班并行做 12 部
         });
     }
 

@@ -143,6 +143,12 @@ public sealed class BalanceDef
     /// <summary>神作画话的呈现系数额外倍率（千分比）。</summary>
     public int PopularityGodAnimationBonus { get; set; } = 1300;
 
+    /// <summary>
+    /// v0.27.5 角色卖相：呈现用的质量 = 总质量 × (1000 − 权重) + 画面（作画、美术平均）× 权重，‰。
+    /// 人设好看、作画在线，剧本烂也能出老婆（0 = 旧口径，只看总质量）。
+    /// </summary>
+    public int PopularityDesignWeight { get; set; }
+
     /// <summary>获得的关注度中转入长期喜爱的比例（千分比，不衰减）。</summary>
     public int AffectionRate { get; set; } = 250;
 

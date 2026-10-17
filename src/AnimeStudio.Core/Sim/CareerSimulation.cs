@@ -88,6 +88,22 @@ public sealed class CareerStrategy
 
     /// <summary>v0.27.2：自制原创的主题材追本年显性潮流（副题材恐龙）。</summary>
     public bool ChaseFashion { get; set; }
+
+    // ---- v0.27.5 自然经济的测试做法 ----
+
+    /// <summary>自制原创的企划（题材、演员、季构成、时段、预算档），设了就不用默认的 JK × 恐龙。index = 第几部。</summary>
+    public Func<GameState, int, CreateWorkCommand>? Plan { get; set; }
+
+    /// <summary>每周推进前调用（自动宣传等）。</summary>
+    public Action<GameState, Simulation, AnimeWork>? Weekly { get; set; }
+
+    /// <summary>声优档次与出价‰（默认中坚 × 1000）。</summary>
+    public string VoiceTier { get; set; } = "mid";
+
+    public int VoiceOffer { get; set; } = 1000;
+
+    /// <summary>&gt; 0：多班并行——招第二个制作班（编制同开局），两个班各自连着做，前置改成这么多周（贪心排期）。</summary>
+    public int ParallelPreweeks { get; set; }
 }
 
 /// <summary>生涯里的一部作品。</summary>
@@ -164,6 +180,19 @@ public sealed class CareerWork
 
     /// <summary>完结时的饱和放大‰（v0.27.2）。</summary>
     public int Spread { get; set; }
+
+    /// <summary>v0.27.5 收入拆账（万）：授权 / 配信（含长尾）/ BD 周边（不含角色）/ 角色（人气 + 周边）；福利度‰；星级进度点。</summary>
+    public long LicenseRevenue { get; set; }
+
+    public long StreamingRevenue { get; set; }
+
+    public long DiscRevenue { get; set; }
+
+    public long CharacterRevenue { get; set; }
+
+    public int Service { get; set; }
+
+    public string SlotId { get; set; } = string.Empty;
 
     /// <summary>第几季（1 = 原创 / 第一季）；作品整体修正层的因子（诊断续作：「expectation-gap-40 sequel-letdown-30」）。</summary>
     public int SeasonNo { get; set; }
@@ -318,6 +347,64 @@ public static class CareerSimulation
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
             Specialty = "jk", ChaseFashion = true,
         },
+        // v0.27.5 自然经济的测试做法（都是中等开局、自主出资、原创；不贴标签，只是企划不同）。
+        new CareerStrategy("new-mid-cheap", "中等开局：异世界 × JK、全节约档、四张泳装回、卖相好的原型、网络配信（恰烂钱的做法）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast),
+        },
+        new CareerStrategy("new-mid-cheap-smart", "同上，但福利回 / 高潮 / 最终话用标准档（省在日常回，卖点不省）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        new CareerStrategy("new-mid-cheap-fast", "同 cheap-smart，但前置只有 10 周（省出来的张数换成多出几部）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = 10, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        new CareerStrategy("new-mid-cheap-2020", "同 cheap-smart，但 2020 年开局（海外观众 450 万，配信平台买断多）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        new CareerStrategy("new-mid-self-2020", "中等开局自制（对照 cheap-2020），2020 年开局", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
+        },
+        new CareerStrategy("new-mid-cheap-parallel", "同 cheap-smart，但两班并行（省下的张数换成多一个班的产量），一共 12 部", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            ParallelPreweeks = 16, Works = 12,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        new CareerStrategy("new-mid-service","中等开局：JK × 恐龙、标准档、四张泳装回、卖相好的原型、深夜档（只多塞福利）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "jk", "dinosaur" }, CheapSeason, null, null, CheapCast),
+        },
+        new CareerStrategy("new-mid-cheap-night", "同上，但放深夜档（泳装回不打码，平台不买断）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "late-night", "frugal", CheapCast),
+        },
+        new CareerStrategy("new-mid-art", "中等开局：悬疑 × 宇宙、懂行企划、没有福利回、深夜档（叫好不叫座的做法）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "mystery", "space" }, ArtSeason, "late-night", null, null),
+        },
+        new CareerStrategy("new-mid-gamble", "中等开局：JK × 恐龙、全精良档、顶格宣传、一线声优（赌爆款）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            Plan = (s, i) => Plan(s, i, new[] { "jk", "dinosaur" }, ScenarioSetup.ThoughtfulSeason, null, "premium", null),
+            Weekly = (s, sim, w) => BatchSimulation.AutoPromote(s, sim, w, BatchSimulation.PromoTier.Top),
+            VoiceTier = "top", VoiceOffer = 1100,
+        },
+        new CareerStrategy("new-mid-parallel", "中等开局：再招一个制作班，两班并行连做（前置 12 周，贪心排期），一共 12 部", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing,
+            ParallelPreweeks = 12, Works = 12,
+        },
         new CareerStrategy("new-tiny-self","小作坊开局 + 海外外包，自主出资", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Tiny, CareStaff = true, Preweeks = ScenarioSetup.TinyPreweeks, Setup = ScenarioSetup.ApplyTinyStudioOutsourcing,
@@ -381,6 +468,16 @@ public static class CareerSimulation
         var sim = new Simulation(state);
         var run = new CareerRun { StrategyId = strategy.Id, Seed = seed, MinFunds = state.Funds, Completed = true };
         var seen = new HashSet<int>();
+        if (strategy.ParallelPreweeks > 0)
+        {
+            RunParallel(state, sim, run, strategy, Math.Max(1, works > 0 ? works : strategy.Works));
+            run.Profit = state.Funds - startFunds + BatchSimulation.UnpaidCompletion(state);
+            run.Weeks = state.WeekIndex;
+            run.FinalReputation = TalentSystem.Reputation(state);
+            run.FinalStanding = state.ContractStanding;
+            run.FinalStars = StudioRatingSystem.Stars(state);
+            return run;
+        }
 
         for (int index = 0; index < Math.Max(1, works > 0 ? works : strategy.Works); index++)
         {
@@ -419,9 +516,10 @@ public static class CareerSimulation
                 CastClauseVoice(state, work);
             }
 
-            ScenarioSetup.CastVoices(state, work, "mid", 1000);
+            ScenarioSetup.CastVoices(state, work, strategy.VoiceTier, strategy.VoiceOffer);
             for (int i = 0; i < MaxWeeksPerWork && !work.Evaluated; i++)
             {
+                strategy.Weekly?.Invoke(state, sim, work);
                 Advance(state, sim, run, strategy);
             }
 
@@ -438,6 +536,102 @@ public static class CareerSimulation
         run.FinalStanding = state.ContractStanding;
         run.FinalStars = StudioRatingSystem.Stars(state);
         return run;
+    }
+
+    /// <summary>
+    /// v0.27.5 多班并行、贪心排期：开局再建一个制作班（编制同开局一号班，从人才市场招，招不满先开工、靠外包），
+    /// 两个班各自「上一部完结就立下一部」，前置 parallelPreweeks 周，直到总共做满 total 部。只做自主出资。
+    /// 每部的利润按作品自己的收入 − 成本算（并行时资金变化分不开）；全程利润照常按资金算（含工作室公摊）。
+    /// </summary>
+    private static void RunParallel(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy, int total)
+    {
+        Team first = state.GetTeam(Team.StartingTeamId)!;
+        Team second = state.AddTeam("二号制作班", first.RoomCapacity);
+        var target = new Dictionary<string, int>();
+        foreach (Employee e in state.Employees.Where(e => e.TeamId == Team.StartingTeamId))
+        {
+            target[e.JobId] = target.TryGetValue(e.JobId, out int n) ? n + 1 : 1;
+        }
+
+        var keys = target.Keys.ToList(); // 允许遍历：下面按 key 排序
+        keys.Sort(string.CompareOrdinal);
+        void Staff()
+        {
+            foreach (string job in keys)
+            {
+                while (state.Employees.Count(e => e.TeamId == second.Id && e.JobId == job) < target[job])
+                {
+                    TalentCandidate? best = state.Candidates.Where(c => c.Employee.JobId == job
+                            && TalentSystem.ValidateHire(state, c.Id, second.Id, false) is null)
+                        .OrderByDescending(c => c.Employee.Skills.Top()).ThenBy(c => c.Id).FirstOrDefault();
+                    if (best is null || state.Funds - TalentSystem.SigningFee(state, best, false) < 1500)
+                    {
+                        break;
+                    }
+
+                    sim.ApplyCommand(new HireCommand { CandidateId = best.Id, TeamId = second.Id });
+                }
+            }
+        }
+
+        var current = new Dictionary<int, (AnimeWork Work, int Greenlit)>();
+        int started = 0;
+        int done = 0;
+        for (int week = 0; week < MaxWeeksPerWork * total && done < total; week++)
+        {
+            Staff();
+            foreach (Team team in new[] { first, second })
+            {
+                if (started >= total || current.ContainsKey(team.Id)
+                    || !state.Employees.Exists(e => e.TeamId == team.Id && e.JobId == "director")
+                    || !state.Employees.Exists(e => e.TeamId == team.Id && e.JobId == "screenwriter"))
+                {
+                    continue;
+                }
+
+                CreateWorkCommand plan = SelfPlan(state, strategy, started);
+                plan.TeamId = team.Id;
+                plan.Title = $"{plan.Title}（{team.Name}）";
+                plan.AirStartWeekIndex = state.WeekIndex + strategy.ParallelPreweeks + 1;
+                if (CreateWorkCommand.Validate(state, plan) is not null)
+                {
+                    continue;
+                }
+
+                sim.ApplyCommand(plan);
+                AnimeWork work = state.Works[state.Works.Count - 1];
+                strategy.Setup?.Invoke(state, work);
+                ScenarioSetup.CastVoices(state, work, strategy.VoiceTier, strategy.VoiceOffer);
+                current[team.Id] = (work, state.WeekIndex);
+                started++;
+            }
+
+            var teamIds = current.Keys.ToList(); // 允许遍历：下面按团队 Id 排序
+            teamIds.Sort();
+            foreach (int teamId in teamIds)
+            {
+                strategy.Weekly?.Invoke(state, sim, current[teamId].Work);
+            }
+
+            Advance(state, sim, run, strategy);
+            foreach (int teamId in current.Keys.ToList()) // 允许遍历：只删，顺序无关
+            {
+                (AnimeWork work, int greenlit) = current[teamId];
+                if (!work.Evaluated)
+                {
+                    continue;
+                }
+
+                CareerWork record = Record(state, work, 0, state.ContractStanding, 0);
+                record.Profit = record.WorkRevenue - record.WorkCost;
+                record.GreenlitWeek = greenlit;
+                run.Works.Add(record);
+                current.Remove(teamId);
+                done++;
+            }
+        }
+
+        run.Completed = done >= total;
     }
 
     /// <summary>开局建录音棚（v0.27 5.5）。</summary>
@@ -661,6 +855,13 @@ public static class CareerSimulation
     /// </summary>
     private static CreateWorkCommand SelfPlan(GameState state, CareerStrategy strategy, int index)
     {
+        if (strategy.Plan is not null && strategy.SequelLimit <= 0)
+        {
+            CreateWorkCommand custom = strategy.Plan(state, index);
+            custom.AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1;
+            return custom;
+        }
+
         AnimeWork? prequel = strategy.SequelLimit > 0 ? state.Works.LastOrDefault(w => w.Commission is null && w.Evaluated) : null;
         IpRecord? ip = prequel is null ? null : state.GetIp(prequel.IpId);
         if (prequel is not null && ip is not null && !ip.ClientOwned && IpSystem.WorksOf(state, ip.Id).Count < strategy.SequelLimit)
@@ -694,6 +895,60 @@ public static class CareerSimulation
             AirStartWeekIndex = state.WeekIndex + strategy.Preweeks + 1,
         };
     }
+
+    /// <summary>v0.27.5：四张泳装回、没有转折（爽就完了）。第 3 话是事件回，免得「第 3 话就是日常」。</summary>
+    // 写成属性：Strategies 是更早初始化的静态字段，lambda 里读这些表时它们必须已经可用。
+    private static string[] CheapSeason => new[]
+    {
+        EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Swimsuit,
+        EpisodeTypeIds.Character, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Event, EpisodeTypeIds.Swimsuit,
+        EpisodeTypeIds.Character, EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Climax, EpisodeTypeIds.Finale,
+    };
+
+    /// <summary>v0.27.5：懂行企划去掉泳装回（换成转折）。</summary>
+    private static string[] ArtSeason => new[]
+    {
+        EpisodeTypeIds.Intro, EpisodeTypeIds.Daily, EpisodeTypeIds.Event, EpisodeTypeIds.Character,
+        EpisodeTypeIds.Turning, EpisodeTypeIds.Relationship, EpisodeTypeIds.Event, EpisodeTypeIds.Turning,
+        EpisodeTypeIds.Daily, EpisodeTypeIds.Climax, EpisodeTypeIds.Character, EpisodeTypeIds.Finale,
+    };
+
+    /// <summary>v0.27.5：卖相好的原型（吉祥物、傲娇、三无）。</summary>
+    private static (string Name, string ArchetypeId, CastRole Role)[] CheapCast => new[]
+    {
+        ("莉莉丝", "core:tsundere", CastRole.Lead),
+        ("零", "core:kuudere", CastRole.Main),
+        ("咕噜", "core:mascot", CastRole.Support),
+        ("米娅", "core:tsundere", CastRole.Support),
+    };
+
+    /// <summary>v0.27.5 测试做法的企划：题材（不带命名空间）、季构成、时段（null = 默认）、全季预算档（null = 默认）、演员（null = 默认）。</summary>
+    private static CreateWorkCommand Plan(GameState state, int index, string[] elements, string[] season, string? slot, string? budget,
+        (string Name, string ArchetypeId, CastRole Role)[]? cast, bool keepSellingPoints = false)
+    {
+        CastSpec[] specs = DefaultCast();
+        if (cast is not null)
+        {
+            for (int i = 0; i < specs.Length && i < cast.Length; i++)
+            {
+                specs[i] = new CastSpec { Name = cast[i].Name, ArchetypeId = cast[i].ArchetypeId, Role = cast[i].Role, Position = ScenarioSetup.DefaultPositions[i] };
+            }
+        }
+
+        return new CreateWorkCommand
+        {
+            Title = $"自制{index + 1}",
+            ElementIds = elements.Select(e => ContentIds.Qualify(e)).Where(id => state.Data.GetElement(id) is not null).ToArray(),
+            Cast = specs,
+            EpisodeTypeIds = season,
+            SlotId = slot ?? string.Empty,
+            BudgetTiers = budget is null ? new string[0]
+                : season.Select(t => keepSellingPoints && SellingPoints.Contains(t) ? "standard" : budget).ToArray(),
+        };
+    }
+
+    /// <summary>省钱也不省的话：福利回、高潮、最终话（卖点）。</summary>
+    private static readonly HashSet<string> SellingPoints = new() { EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Climax, EpisodeTypeIds.Finale };
 
     private static CastSpec[] DefaultCast()
     {
@@ -778,6 +1033,12 @@ public static class CareerSimulation
         record.HypeNote = string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
         record.Spread = work.SpreadPermille;
         record.SeasonNo = Math.Max(1, work.SeasonNo);
+        record.LicenseRevenue = work.LicenseRevenue;
+        record.StreamingRevenue = work.StreamingRevenue;
+        record.CharacterRevenue = work.CharacterRevenue;
+        record.DiscRevenue = work.AftermarketRevenue - work.CharacterRevenue;
+        record.Service = DemographicSystem.ServiceLevel(state, work);
+        record.SlotId = work.SlotId ?? string.Empty;
         record.WorkNote = string.Join(" ", work.ScoreFactors.Where(f => f.Layer == ScoreLayers.WorkAdjust).Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
         Episode? first = work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.AirSlot).FirstOrDefault();
         record.PremiereWomNote = first is null ? string.Empty : string.Join(" ", first.WomFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));

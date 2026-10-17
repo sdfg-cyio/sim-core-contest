@@ -214,7 +214,12 @@ public static class DemographicSystem
     }
 
     /// <summary>当前盘子的平均付费意愿‰（未启用 = 1000）。</summary>
-    public static int SpendPermille(GameState state, AnimeWork work)
+    public static int SpendPermille(GameState state, AnimeWork work) => SpendPermille(state, work, merch: false);
+
+    /// <summary>
+    /// merch = true（v0.27.5）：按周边付费意愿 merchSpend 算（孩子买玩具、宅群买手办，大众不买；没写 = spend）。
+    /// </summary>
+    public static int SpendPermille(GameState state, AnimeWork work, bool merch)
     {
         if (!Enabled(state))
         {
@@ -230,7 +235,7 @@ public static class DemographicSystem
         {
             long pool = GroupPool(state, work, group, year, revealed, withBreakout: false);
             people += pool;
-            weighted += pool * group.Spend;
+            weighted += pool * (merch && group.MerchSpend > 0 ? group.MerchSpend : group.Spend);
         }
 
         // IP 粉丝（前作粉丝、原作读者）是额外来的人，付费意愿按 fanSpend 算（认这个 IP 的人更舍得买）。
@@ -529,7 +534,63 @@ public static class DemographicSystem
             }
         }
 
+        // v0.27.5 福利：作品福利度偏离常态 × 这群人的福利敏感度（宅男 / 海外喜欢，儿童 / 宅女反感）。
+        if (audience.ServiceNorm > 0 && group.Service != 0)
+        {
+            value += (long)(ServiceLevel(state, work) - audience.ServiceNorm) * group.Service / 1000;
+        }
+
         return (int)Math.Max(-audience.ModifierMax, Math.Min(audience.ModifierMax, value));
+    }
+
+    /// <summary>作品福利度‰（v0.27.5）：已播正片的话型福利度平均，打码的话 × censoredServicePermille‰。没播 = 0。</summary>
+    public static int ServiceLevel(GameState state, AnimeWork work)
+    {
+        AudienceBalanceDef audience = state.Data.Balance.Audience;
+        long sum = 0;
+        int n = 0;
+        foreach (Episode e in work.Episodes)
+        {
+            if (e.EpisodeNo <= 0 || e.DeliveryStatus != DeliveryStatus.Aired)
+            {
+                continue;
+            }
+
+            int service = state.Data.GetEpisodeType(e.EpisodeTypeId)?.Service ?? 0;
+            sum += e.Censored ? (long)service * audience.CensoredServicePermille / 1000 : service;
+            n++;
+        }
+
+        return n == 0 ? 0 : (int)(sum / n);
+    }
+
+    /// <summary>当前观众构成的加权质量敏感度‰（v0.27.5；没启用 / 没有观众 = 1000）。</summary>
+    public static int QualitySensitivity(GameState state, AnimeWork work)
+    {
+        AudienceBalanceDef audience = state.Data.Balance.Audience;
+        if (!Enabled(state) || !audience.QualitySensitivityEnabled)
+        {
+            return 1000;
+        }
+
+        long people = 0;
+        long weighted = 0;
+        foreach ((AudienceGroupDef group, long n) in Composition(state, work))
+        {
+            people += n;
+            weighted += n * group.QualitySensitivity;
+        }
+
+        int sensitivity = people > 0 ? (int)(weighted / people) : 1000;
+
+        // 冲着福利来的人不太挑剧情：福利度每 1000‰ 让敏感度 × (1 − serviceTolerance‰)。
+        if (audience.ServiceTolerance > 0)
+        {
+            long cut = (long)Math.Min(1000, ServiceLevel(state, work)) * audience.ServiceTolerance / 1000;
+            sensitivity = (int)(sensitivity * (1000 - cut) / 1000);
+        }
+
+        return sensitivity;
     }
 
     /// <summary>各人群当前人数（界面「观众构成」用；revealed 规则同 SpendPermille）。</summary>

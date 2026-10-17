@@ -187,6 +187,10 @@ public sealed class AnimeWork
 
     public long AftermarketRevenue { get; set; }
 
+    /// <summary>v0.27.5：完结收益里跟着角色走的那部分（人气第一角色 + 角色周边星级，含在 AftermarketRevenue 里）。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public long CharacterRevenue { get; set; }
+
     /// <summary>累计成本（万日元，v0.9）：分摊到本作的工资、房租，加外包费。</summary>
     public long Cost { get; set; }
 

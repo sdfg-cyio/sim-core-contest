@@ -69,6 +69,23 @@ public sealed class AudienceBalanceDef
 
     /// <summary>恋爱：最多的一对男女关系回次数 ≥ 第二对 × N‰。</summary>
     public int RomanceDominance { get; set; } = 2000;
+
+    // ---- v0.27.5 自然经济（全 0 / false = 旧口径）----
+
+    /// <summary>福利常态‰：作品福利度高于它才算「福利多」（大约一季一张泳装回的平均）；低于它 = 福利少（福利党失望、反感的人加分）。</summary>
+    public int ServiceNorm { get; set; }
+
+    /// <summary>打码的话福利度只算这么多‰（打了码就不香了）。</summary>
+    public int CensoredServicePermille { get; set; } = 500;
+
+    /// <summary>质量敏感度启用：本话口碑为负时，下一话流失 × 当前观众构成的加权质量敏感度（口碑因子 wom-tolerance）。</summary>
+    public bool QualitySensitivityEnabled { get; set; }
+
+    /// <summary>冲着福利来的人不太挑：作品福利度 1000‰ 时质量敏感度 × (1 − serviceTolerance‰)，按福利度线性。</summary>
+    public int ServiceTolerance { get; set; }
+
+    /// <summary>完结收益里跟着角色走的部分（人气、周边）× 观众付费意愿（宅群买手办，大众不买）。</summary>
+    public bool CharacterSpend { get; set; }
 }
 
 /// <summary>一个受众人群：人数随年份变化（纯数据，不抽随机数）。</summary>
@@ -89,6 +106,15 @@ public sealed class AudienceGroupDef
 
     /// <summary>关系偏好‰（显形后加到吸引度倍率上）。</summary>
     public Dictionary<string, int> Relation { get; set; } = new();
+
+    /// <summary>福利敏感度（v0.27.5）：作品福利度每比常态 serviceNorm 高 1‰，吸引度 + 敏感度 ÷ 1000 ‰（负 = 反感）。</summary>
+    public int Service { get; set; }
+
+    /// <summary>周边付费意愿‰（v0.27.5，角色人气 / 周边那部分用）：孩子不买 BD 但买玩具。0 = 同 spend。</summary>
+    public int MerchSpend { get; set; }
+
+    /// <summary>质量敏感度‰（v0.27.5）：做差了（本话口碑为负）时这群人流失的倍率。大众 / 海外低（下班看爽片），宅群高。</summary>
+    public int QualitySensitivity { get; set; } = 1000;
 }
 
 /// <summary>播出时段（代替年龄分级）。</summary>
@@ -114,6 +140,12 @@ public sealed class BroadcastSlotDef
 
     /// <summary>电视广告在这个时段的效果‰（v0.23：深夜档打电视广告，大众 / 儿童看不到你的番）。</summary>
     public int TvAdEffect { get; set; } = 1000;
+
+    /// <summary>
+    /// 授权费看单话质量的权重‰（v0.27.5）：质量曲线倍率' = 1000 + (曲线 − 1000) × 权重 ÷ 1000。
+    /// 网络配信平台买断看开播期待、不太看单话质量（权重低）；电视台按话付（1000 = 旧口径）。
+    /// </summary>
+    public int LicenseQualityWeight { get; set; } = 1000;
 }
 
 /// <summary>调性四维与关系类型（固定词表；名字在 DemographicSystem）。</summary>
