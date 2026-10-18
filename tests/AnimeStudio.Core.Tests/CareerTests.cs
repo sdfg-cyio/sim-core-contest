@@ -143,6 +143,16 @@ public class CareerTests
         Assert.InRange(late.Average(r => r.Works.Average(w => w.Evaluation)), early - 5, early + 5);
     }
 
+    /// <summary>v0.27.9 玩家霸权：会经营的玩家大多 5 年内拿到第一次霸权（目标第 3～4 年、八成的局；现在约第 4.6 年、四分之三）；只连做的拿不到。</summary>
+    [Fact]
+    public void Hegemon_ManagerUsuallyGetsOne_PlainBotDoesNot()
+    {
+        List<CareerRun> m = Of("new-mid-manager");
+        Assert.True(m.Count(r => r.FirstHegemonWeek > 0 && r.FirstHegemonWeek < 5 * GameClock.WeeksPerYear) * 2 >= m.Count, "过半的局 5 年内拿到霸权");
+        Assert.True(m.Average(r => r.PlayerHegemons) >= 3);
+        Assert.All(Of("new-mid-self"), r => Assert.Equal(0, r.PlayerHegemons));
+    }
+
     /// <summary>v0.27.6 会经营：人涨了、评价明显高于只连做的 bot，规则本身不封顶（做得出霸权）；编制不超过座位。</summary>
     [Fact]
     public void Manager_GrowsPastTheBotCeiling()

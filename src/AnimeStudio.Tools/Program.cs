@@ -864,6 +864,34 @@ internal static partial class Program
             Console.WriteLine($"  {strategy.Id,-15} 每年{r.Average(x => x.Works.Count) / years:F1}部 年利润{r.Average(x => x.Profit) / years:F0} 制作{made} 最高{works.Max(w => w.Evaluation)}  {bands}  {hit}");
         }
 
+        // 诊断：真正的「季霸权」（FashionSystem：同季首话第一 + 评价 ≥ 70 + 观众 ≥ 中位数 3 倍）是谁拿的；本社作品和同季对手比。
+        Console.WriteLine();
+        Console.WriteLine("季霸权与同季对手（本社霸权 / 对手霸权：全程季数；名次 = 同季首话观众名次；对手最高 = 同季对手最高评价）：");
+        foreach (CareerStrategy strategy in strategies)
+        {
+            List<CareerRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            List<CareerWork> works = r.SelectMany(x => x.Works).Where(w => w.SeasonRank > 0).ToList();
+            if (works.Count == 0)
+            {
+                continue;
+            }
+
+            var mine = r.SelectMany(x => x.Works.Where(w => x.HegemonWorkIds.Contains(w.WorkId))).ToList();
+            var first = r.Where(x => x.FirstHegemonWeek > 0).ToList();
+            string mineNote = (mine.Count == 0 ? "" : $" 本社霸权作品评价{mine.Average(w => w.Evaluation):F0}/利润{mine.Average(w => w.Profit):F0}")
+                + (first.Count == 0 ? "" : $"  首次霸权 {first.Count}/{r.Count}局 平均第{first.Average(x => x.FirstHegemonWeek / 48.0 + 1):F1}年 5年内{r.Count(x => x.FirstHegemonWeek > 0 && x.FirstHegemonWeek < 5 * 48)}局");
+            var strong = works.Where(w => w.Evaluation >= 75).ToList();
+            if (strong.Count > 0)
+            {
+                Console.WriteLine($"  {strategy.Id,-15} 本社 ≥ 75 分的作品：首话{strong.Average(w => w.PremiereViewers) / 10000:F1}万 最高{strong.Average(w => w.PeakViewers) / 10000:F1}万 vs 同季对手首话最多{strong.Average(w => w.SeasonRivalTopViewers) / 10000:F1}万");
+            }
+
+            Console.WriteLine($"  {strategy.Id,-15} 本社霸权{r.Average(x => x.PlayerHegemons):F1} 对手霸权{r.Average(x => x.RivalHegemons):F1}  " +
+                $"名次第一{works.Count(w => w.SeasonRank == 1) * 100 / works.Count}% 平均名次{works.Average(w => w.SeasonRank):F1}  " +
+                $"本社评价{works.Average(w => w.Evaluation):F0} vs 同季对手最高{works.Average(w => w.SeasonRivalBest):F0}  " +
+                $"评价高过同季所有对手{works.Count(w => w.Evaluation > w.SeasonRivalBest) * 100 / works.Count}%{mineNote}");
+        }
+
         if (detail)
         {
             // 长期曲线：第 n 部（所有种子平均），看哪一部开始变差、是市场还是团队的原因。

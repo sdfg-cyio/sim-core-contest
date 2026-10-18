@@ -149,6 +149,14 @@ public static class StudioRatingSystem
         Gain(state, def.KeptPoints + kpiMet * def.KpiPoints, $"《{work.Title}》守约结项{(kpiMet > 0 ? $"（对赌达成 {kpiMet} 条）" : string.Empty)}");
     }
 
+    /// <summary>本社作品拿下季霸权（FashionSystem 调用，v0.27.9）：hegemonPoints，承包作品打折。</summary>
+    public static void OnHegemon(GameState state, AnimeWork work, string seasonName)
+    {
+        StudioRatingDef def = state.Data.Balance.StudioRating;
+        int points = work.Commission is null ? def.HegemonPoints : def.HegemonPoints * def.CommissionedPermille / 1000;
+        Gain(state, points, $"{seasonName}季霸权《{work.Title}》");
+    }
+
     /// <summary>制作班外单做得好（TalentSystem 调用）。</summary>
     public static void OnContractGood(GameState state, string client) =>
         Gain(state, state.Data.Balance.StudioRating.ContractPoints, $"外单「{client}」做得好");

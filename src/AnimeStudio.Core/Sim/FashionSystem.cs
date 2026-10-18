@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnimeStudio.Core.Common;
 using AnimeStudio.Core.Content;
 using AnimeStudio.Core.Data;
@@ -400,7 +401,10 @@ public static class FashionSystem
 
     // ---- 霸权 ----
 
-    /// <summary>季末 + hegemonDelayWeeks 周结算上一季的霸权（每季一次）。RivalSystem.RunWeek 调用。</summary>
+    /// <summary>
+    /// 季度交替时（每季第 1 周）评上一季的霸权（v0.27.9）：参评 = 上一季里播完（最后一话在这一季播出）的作品，对手和本社统一比平均观众。
+    /// 霸权 = 平均观众第一、评价 ≥ hegemonEvaluation、平均观众 ≥ 参评作品中位数 × hegemonMedianPermille‰。RivalSystem.RunWeek 调用。
+    /// </summary>
     public static void SettleHegemon(GameState state, Rng rng)
     {
         RivalMarket? market = state.Market;
@@ -410,14 +414,14 @@ public static class FashionSystem
         }
 
         FashionDef def = state.Data.Rivals.Fashion;
-        int season = (state.WeekIndex - def.HegemonDelayWeeks) / RivalSystem.WeeksPerSeason - 1;
+        int season = state.WeekIndex / RivalSystem.WeeksPerSeason - 1;
         if (season < 0 || season <= market.LastHegemonSeason)
         {
             return;
         }
 
         market.LastHegemonSeason = season;
-        List<Entry> entries = Entries(state, season);
+        List<Entry> entries = Finished(state, season);
         if (entries.Count < 3)
         {
             return;
@@ -454,6 +458,10 @@ public static class FashionSystem
         {
             studio.Reputation = Math.Min(100, studio.Reputation + def.HegemonReputation);
             studio.Hegemonies++;
+        }
+        else if (top.StudioId == 0 && state.Works.Find(w => w.Id == top.WorkId) is AnimeWork mine)
+        {
+            StudioRatingSystem.OnHegemon(state, mine, SeasonName(state, season)); // v0.27.9：补上本社的名气（星级进度）
         }
 
         RivalSystem.AddNews(state, $"{SeasonName(state, season)}季霸权：{top.StudioName}《{top.Title}》（{EventText.Grade(top.Evaluation)}，{ScoreText.Viewers(top.Viewers)}）");
@@ -525,6 +533,52 @@ public static class FashionSystem
             {
                 list.Add(new Entry(w.Title, "本社", 0, w.Id, w.ElementIds.Count > 0 ? w.ElementIds[0] : string.Empty,
                     w.PremiereViewers, PlayerEvaluation(w)));
+            }
+        }
+
+        list.Sort((a, b) => a.Viewers != b.Viewers ? b.Viewers.CompareTo(a.Viewers)
+            : a.StudioId != b.StudioId ? a.StudioId.CompareTo(b.StudioId) : a.WorkId.CompareTo(b.WorkId));
+        return list;
+    }
+
+    /// <summary>
+    /// 霸权参评（v0.27.9）：这一季（第 season×12 ～ season×12+11 周）里播完的作品，按平均观众降序（同值对手 ID、作品 ID 定序）。
+    /// 对手 = 最后一话在这一季播出、观众数（对手每话一样）；本社 = 已评价、最后一话正片在这一季播出、各话观众的平均。
+    /// </summary>
+    public static List<Entry> Finished(GameState state, int season)
+    {
+        var list = new List<Entry>();
+        RivalMarket? market = state.Market;
+        if (market is null)
+        {
+            return list;
+        }
+
+        int from = season * RivalSystem.WeeksPerSeason;
+        int to = from + RivalSystem.WeeksPerSeason;
+        foreach (RivalWork w in market.Works)
+        {
+            int last = w.AirEndWeek - 1;
+            if (w.Aired && last >= from && last < to)
+            {
+                list.Add(new Entry(w.Title, RivalSystem.Find(market, w.StudioId)?.Name ?? string.Empty, w.StudioId, w.Id,
+                    w.ElementIds.Count > 0 ? w.ElementIds[0] : string.Empty, w.Viewers, w.Evaluation));
+            }
+        }
+
+        foreach (AnimeWork w in state.Works)
+        {
+            List<Episode> aired = w.Episodes.FindAll(e => e.EpisodeNo > 0 && e.DeliveryStatus == DeliveryStatus.Aired);
+            if (!w.Evaluated || aired.Count == 0)
+            {
+                continue;
+            }
+
+            int last = aired.Max(e => e.BroadcastWeekIndex);
+            if (last >= from && last < to)
+            {
+                list.Add(new Entry(w.Title, "本社", 0, w.Id, w.ElementIds.Count > 0 ? w.ElementIds[0] : string.Empty,
+                    aired.Sum(e => e.Viewers) / aired.Count, w.Evaluation));
             }
         }
 

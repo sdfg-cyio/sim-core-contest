@@ -326,7 +326,8 @@ public sealed class CompetitionDef
 /// v0.27.2 潮流与霸权（FashionSystem）。需求端只动开播期待，供给端（饱和）只放大评价偏离，不直接加减评价。
 ///   潮流：每年 1 月第 1 周抽 显性 / 隐性潮流题材、潮流片类型、冷淡题材，互不相同，过去 historyWeeks 周当过潮流的题材不抽。
 ///   饱和：题材风向 ≤ spreadTrendStart 起放大，到 spreadTrendFull 满 spreadMax‰：比值 = 1 + (分数 ÷ 基准 − 1) × (1 + 放大)。
-///   霸权：每季（季末 + hegemonDelayWeeks 周）归属本季、首话观众第一、评价 ≥ hegemonEvaluation、观众 ≥ 中位数 × hegemonMedianPermille‰。
+///   霸权（v0.27.9）：每季第 1 周评上一季播完的作品，平均观众第一、评价 ≥ hegemonEvaluation、平均观众 ≥ 中位数 × hegemonMedianPermille‰。
+///   对手拿到名气 + hegemonReputation，本社拿到星级进度 studioRating.hegemonPoints。
 ///     主题材过去 historyWeeks 周没当过潮流时按 reshapePermille‰ 替换显性潮流。
 /// </summary>
 public sealed class FashionDef
@@ -386,7 +387,7 @@ public sealed class FashionDef
 
     public int HegemonMedianPermille { get; set; } = 3000;
 
-    /// <summary>季末多少周后结算霸权（让错季开播的作品也播一大半）。</summary>
+    /// <summary>（v0.27.9 起不用：霸权改在季度交替时评上一季播完的作品。保留字段兼容旧数据。）</summary>
     public int HegemonDelayWeeks { get; set; } = 6;
 
     public int HegemonReputation { get; set; } = 5;

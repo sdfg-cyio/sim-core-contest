@@ -181,6 +181,8 @@ public sealed class CareerWork
 
     public long PremiereViewers { get; set; }
 
+    public long PeakViewers { get; set; }
+
     /// <summary>开播期待‰与各因子（诊断用：「novelty-40 rival-12 fashion+80」）。</summary>
     public int Hype { get; set; }
 
@@ -220,6 +222,15 @@ public sealed class CareerWork
     public string FashionAtAir { get; set; } = string.Empty;
 
     public string FashionAtGreenlight { get; set; } = string.Empty;
+
+    /// <summary>诊断：作品 Id；同季首话观众名次（1 = 第一）、同季对手最高评价、同季对手首话最多的人数。</summary>
+    public int WorkId { get; set; }
+
+    public int SeasonRank { get; set; }
+
+    public int SeasonRivalBest { get; set; }
+
+    public long SeasonRivalTopViewers { get; set; }
 
     /// <summary>v0.27.6 接力 / 并行：正片全部做完的周（0 = 没记）。制作周数 = 这个 − 立项周。</summary>
     public int ProducedWeek { get; set; }
@@ -271,6 +282,19 @@ public sealed class CareerRun
 
     /// <summary>Board 策略等不到单、退回自主出资的次数。</summary>
     public int Fallbacks { get; set; }
+
+    /// <summary>诊断：全程结算出的霸权（本社 / 对手），以及本社霸权作品的作品 Id。</summary>
+    public int PlayerHegemons { get; set; }
+
+    public int RivalHegemons { get; set; }
+
+    public List<int> HegemonWorkIds { get; set; } = new();
+
+    /// <summary>本社第一次霸权评出的周（0 = 没有）。</summary>
+    public int FirstHegemonWeek { get; set; }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public int LastHegemonSeason { get; set; } = -1;
 
     public bool Completed { get; set; }
 }
@@ -750,6 +774,19 @@ public static class CareerSimulation
         }
 
         state.PendingEvents.Clear();
+        if (state.Market is not null && state.Market.Hegemons.Count > 0 && state.Market.Hegemons[state.Market.Hegemons.Count - 1] is { } h
+            && h.Season > run.LastHegemonSeason)
+        {
+            run.LastHegemonSeason = h.Season;
+            run.PlayerHegemons += h.IsPlayer ? 1 : 0;
+            run.RivalHegemons += h.IsPlayer ? 0 : 1;
+            if (h.IsPlayer)
+            {
+                run.HegemonWorkIds.Add(h.WorkId);
+                run.FirstHegemonWeek = run.FirstHegemonWeek > 0 ? run.FirstHegemonWeek : state.WeekIndex;
+            }
+        }
+
         if (strategy.AcceptOffers)
         {
             foreach (ExternalOffer offer in new List<ExternalOffer>(state.ExternalOffers))
@@ -1110,6 +1147,7 @@ public static class CareerSimulation
         }
 
         record.PremiereViewers = work.PremiereViewers;
+        record.PeakViewers = work.PeakViewers;
         record.Hype = work.Hype;
         record.HypeNote = string.Join(" ", work.HypeFactors.Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));
         record.Spread = work.SpreadPermille;
@@ -1132,6 +1170,18 @@ public static class CareerSimulation
         record.WeeklyWages = state.Employees.Sum(x => (long)x.WeeklySalary);
         record.AvgMorale = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(x => x.Morale);
         record.Year = EraSystem.Year(state);
+        record.WorkId = work.Id;
+        if (state.Market is not null && work.AirStartWeekIndex > 0)
+        {
+            // 和霸权同一口径：这部播完的那一季里播完的作品，比平均观众。
+            int lastWeek = work.Episodes.Where(e => e.EpisodeNo > 0).Select(e => e.BroadcastWeekIndex).DefaultIfEmpty(work.AirStartWeekIndex).Max();
+            List<FashionSystem.Entry> entries = FashionSystem.Finished(state, lastWeek / RivalSystem.WeeksPerSeason);
+            record.SeasonRank = entries.FindIndex(e => e.StudioId == 0 && e.WorkId == work.Id) + 1;
+            List<FashionSystem.Entry> rivals = entries.FindAll(e => e.StudioId != 0);
+            record.SeasonRivalBest = rivals.Count == 0 ? 0 : rivals.Max(e => e.Evaluation);
+            record.SeasonRivalTopViewers = rivals.Count == 0 ? 0 : rivals.Max(e => e.Viewers);
+        }
+
         return record;
     }
 }

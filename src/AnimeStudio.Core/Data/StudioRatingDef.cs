@@ -39,6 +39,9 @@ public sealed class StudioRatingDef
     /// <summary>制作班外单做得好（v0.24）加多少点。</summary>
     public int ContractPoints { get; set; }
 
+    /// <summary>本社作品拿下季霸权（v0.27.9）加多少点；承包作品 × commissionedPermille。对手拿霸权是名气 +hegemonReputation。</summary>
+    public int HegemonPoints { get; set; }
+
     /// <summary>开局星数：按开局类型（standard / mid / tiny / minimum / rich）；没写的 = 1。</summary>
     public Dictionary<string, int> StartStars { get; set; } = new();
 
