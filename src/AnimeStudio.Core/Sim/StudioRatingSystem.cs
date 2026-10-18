@@ -163,6 +163,7 @@ public static class StudioRatingSystem
     {
         StudioRatingDef def = state.Data.Balance.StudioRating;
         int points = rank >= 1 && rank <= def.ChartPoints.Count ? def.ChartPoints[rank - 1] : 0;
+        points = work.Evaluation < def.ChartMinEvaluation ? 0 : points; // v0.27.11：评价太低不算业界认可
         points = work.Commission is null ? points : points * def.CommissionedPermille / 1000;
         if (points > 0)
         {

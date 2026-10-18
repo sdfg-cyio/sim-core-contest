@@ -271,6 +271,12 @@ public sealed class RivalWork
 
     public long Viewers { get; set; }
 
+    /// <summary>
+    /// v0.27.11 算收入用的观众（= 观众按基准年的盘子折回去；0 = 旧存档，用 Viewers）。
+    /// 观众随年代线性涨（和玩家比榜单用），收入已经 × 年代成本，再按人数涨会让对手越晚越肥、几乎不倒闭。
+    /// </summary>
+    public long RevenueViewers { get; set; }
+
     /// <summary>已到账收入（播出中每周一话，完结时补 BD / 商品）。</summary>
     public long Revenue { get; set; }
 

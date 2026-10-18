@@ -48,6 +48,12 @@ public sealed class StudioRatingDef
     /// </summary>
     public List<int> ChartPoints { get; set; } = new();
 
+    /// <summary>
+    /// v0.27.11 季度榜拿点数的评价下限（0 = 不限）：观众多但评价低的作品照样上榜，但不算业界认可、不加星级进度
+    /// （配信档的低成本异世界在晚开局时观众盘子最大，否则烂片也能靠榜单点数升星）。
+    /// </summary>
+    public int ChartMinEvaluation { get; set; }
+
     /// <summary>开局星数：按开局类型（standard / mid / tiny / minimum / rich）；没写的 = 1。</summary>
     public Dictionary<string, int> StartStars { get; set; } = new();
 

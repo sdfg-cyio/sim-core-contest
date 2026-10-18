@@ -901,6 +901,15 @@ internal static partial class Program
                 Console.WriteLine($"  {strategy.Id,-15} 季度榜 {seasons}季：霸权{V("hegemon") * 100 / seasons}% 互啄{V("weak") * 100 / seasons}% 隔季挡住{V("gap") * 100 / seasons}% " +
                     $"高手如云{r.Sum(x => x.CrowdedSeasons) * 100 / seasons}%  每年霸权 {dist}  本社进前十{r.Average(x => x.PlayerTopTen):F1}次 榜单点数{r.Average(x => x.ChartPoints):F0}");
             }
+
+            // v0.27.11 口径：本社平均观众 ÷ 同条件对手（同题材 / 时段 / 评价 / 季）的观众，按中位数看（1.0 = 两边一个口径）。
+            List<double> ratios = works.Where(w => w.TwinViewers > 0 && w.AverageViewers > 0)
+                .Select(w => (double)w.AverageViewers / w.TwinViewers).OrderBy(x => x).ToList();
+            if (ratios.Count > 0)
+            {
+                Console.WriteLine($"  {strategy.Id,-15} 观众口径：本社 ÷ 同条件对手 中位{ratios[ratios.Count / 2]:F2} 四分位{ratios[ratios.Count / 4]:F2}～{ratios[ratios.Count * 3 / 4]:F2}  " +
+                    $"本社平均观众{works.Average(w => w.AverageViewers) / 10000:F1}万 同条件对手{works.Average(w => w.TwinViewers) / 10000:F1}万 同季对手最多{works.Average(w => w.SeasonRivalTopViewers) / 10000:F1}万");
+            }
         }
 
         if (detail)

@@ -66,7 +66,9 @@ public class GoldenFingerprintTests
     // v0.27.5（自然经济 A：福利偏好、质量敏感度、角色卖相、配信买断）：此场景有泳装回（福利度改人群盘子）、做差了的话流失按观众构成，
     //       角色收入单独记 CharacterRevenue → 观众 / 收入 / 快照变；rng、curves 不变（这些机制都不抽随机数）。schema 不升。
     // v0.27.10（季度榜、霸权隔季）：业界多记季度榜（SeasonCharts）、同一家霸权隔两季 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "fda06e86237e57ea1082dba0bf78227300a56156e78fd305133a6179641ef446";
+    // v0.27.11（对手观众和玩家同口径）：对手观众随年代线性涨、选时段跟盘子、评价曲线低端抬高、霸权中位数门槛 2.5 → 1.8 倍
+    //       → 快照里的业界变 → 只有 snapshot 变；rng、curves 不变。schema 不升（RevenueViewers 默认 0 不写）。
+    private const string ExpectedSnapshot = "398a1bfa46cd4f39e8ef916a5266748785dc6cde96534a0f90c3bdb16b54b59d";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

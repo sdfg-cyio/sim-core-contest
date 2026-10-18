@@ -131,6 +131,25 @@ public sealed class RivalBalanceDef
     /// <summary>平均盘子（人）：盘子系数 = √(本作盘子 ÷ 它)。</summary>
     public int ReferencePool { get; set; } = 300_000;
 
+    /// <summary>
+    /// v0.27.11 盘子基准年（0 = 关，旧算法）：盘子系数的开平方只用在这一年的盘子上，此后的增长按线性乘上
+    /// （本年盘子 ÷ 基准年盘子，不封顶），和玩家「盘子 × 期待」同口径。
+    /// 关掉时年代越晚、配信档海外越多，对手越吃不满盘子，玩家 D 档作品也能季季第一。
+    /// </summary>
+    public int PoolBaseYear { get; set; }
+
+    /// <summary>
+    /// v0.27.11 对手选时段跟着盘子走（‰，0 = 不跟，只看本社偏好）：权重 × (1 + (本年盘子 ÷ 基准年盘子 − 1) × 它)。
+    /// 配信 / 海外观众涨起来以后对手也往配信档挪，不会把最大的盘子空给玩家。需要 poolBaseYear。
+    /// </summary>
+    public int SlotFollowPermille { get; set; }
+
+    /// <summary>
+    /// v0.27.11 本社偏好里没有的时段（预设工作室大多只写了全日 / 深夜）：盘子比基准年涨了以后也会去试，
+    /// 权重 = 它 × (涨幅 − 1) × slotFollowPermille‰。0 = 不去。
+    /// </summary>
+    public int SlotNewWeight { get; set; }
+
     /// <summary>每季开播超过 N 部后，每部观众 × √(N ÷ 部数)。</summary>
     public int CrowdReference { get; set; } = 10;
 

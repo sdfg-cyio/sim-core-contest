@@ -126,7 +126,8 @@ public static class RivalSystem
             if (work.Aired && state.WeekIndex < work.AirEndWeek)
             {
                 // 收入也随年代成本放大（否则 30 年后工资涨、收入不涨，全行业慢慢饿死；玩家那边的同一问题见 v0.27.1）。
-                Earn(studio, work, EraSystem.Cost(state, work.Viewers * b.RevenuePerTenThousandPerEpisode / 10_000));
+                long paying = work.RevenueViewers > 0 ? work.RevenueViewers : work.Viewers;
+                Earn(studio, work, EraSystem.Cost(state, paying * b.RevenuePerTenThousandPerEpisode / 10_000));
             }
             else if (work.Aired && state.WeekIndex >= work.AirEndWeek)
             {
@@ -253,6 +254,22 @@ public static class RivalSystem
         long delta = (long)(work.Strength - IndustrySkill(state)) * b.EvaluationScale / 1000 * (1000 + spread) / 1000;
         work.Evaluation = (int)Math.Max(5, Math.Min(98, b.EvaluationBase + delta));
         work.Viewers = Viewers(state, work);
+        work.RevenueViewers = RevenueViewers(state, work);
+    }
+
+    /// <summary>算收入的观众：基准年之后的盘子增长折掉（收入另乘年代成本）；没开 poolBaseYear = 0（直接用 Viewers）。</summary>
+    public static long RevenueViewers(GameState state, RivalWork work)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int year = EraSystem.Year(state);
+        if (b.PoolBaseYear <= 0 || year == b.PoolBaseYear)
+        {
+            return 0;
+        }
+
+        long basePool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, b.PoolBaseYear);
+        long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, year);
+        return pool <= 0 || basePool <= 0 ? 0 : Math.Max(1, work.Viewers * basePool / pool);
     }
 
     /// <summary>
@@ -277,15 +294,27 @@ public static class RivalSystem
     /// <summary>
     /// 对手作品的首话观众 = referenceViewers × reachCurve(评价)‰ × 盘子系数 × 同季拥挤 × 同季同题材饱和 × 续作加成。
     ///   盘子系数 = √(人群盘子 ÷ referencePool)（和玩家同一套 DemographicSystem.EstimatePool；开平方压缩题材 / 时段差距，0.3～3 倍）；
+    ///   v0.27.11 poolBaseYear：开平方只用在基准年的盘子上，之后的增长 × 本年盘子 ÷ 基准年盘子（线性，不封顶，同玩家）；
     ///   同季拥挤 = √(crowdReference ÷ 本季开播部数)，最多 1（新番越多，每部分到的人越少——业界总的注意力有限）。
     /// </summary>
     public static long Viewers(GameState state, RivalWork work)
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
         long viewers = (long)b.ReferenceViewers * Capacity.Interpolate(b.ReachCurve, work.Evaluation) / 1000;
-        long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, EraSystem.Year(state));
-        int poolFactor = pool <= 0 ? 1000 : Math.Max(300, Math.Min(3000, ISqrt(pool * 1_000_000 / Math.Max(1, b.ReferencePool))));
-        viewers = viewers * poolFactor / 1000;
+        int year = EraSystem.Year(state);
+        long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, year);
+        if (b.PoolBaseYear > 0 && year != b.PoolBaseYear)
+        {
+            // v0.27.11：题材 / 时段之间的差距按基准年开平方（同旧版）；基准年之后的盘子增长按线性乘上，
+            // 和玩家「盘子 × 期待」同口径——否则年代越晚、配信档海外越多，对手越吃不满盘子。
+            long basePool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, b.PoolBaseYear);
+            viewers = viewers * PoolFactor(b, basePool) / 1000;
+            viewers = basePool <= 0 ? viewers : viewers * pool / basePool;
+        }
+        else
+        {
+            viewers = viewers * PoolFactor(b, pool) / 1000;
+        }
 
         int season = Season(work.AirStartWeek);
         int sameSeason = 0;
@@ -330,6 +359,55 @@ public static class RivalSystem
 
         return Math.Max(1000, viewers);
     }
+
+    /// <summary>
+    /// 选时段的权重 = 本社时段偏好 × 跟涨系数（这组题材在该时段的盘子比基准年涨了多少 × slotFollowPermille，v0.27.11）：
+    /// 配信 / 海外观众涨起来以后，对手也往配信档挪，不会把最大的盘子空给玩家。没开 = 原样的偏好。
+    /// </summary>
+    public static Dictionary<string, int> SlotWeights(GameState state, RivalStudio studio, IReadOnlyList<string> elementIds)
+    {
+        RivalBalanceDef b = state.Data.Rivals.Balance;
+        int year = EraSystem.Year(state);
+        if (b.PoolBaseYear <= 0 || b.SlotFollowPermille <= 0 || year == b.PoolBaseYear)
+        {
+            return studio.Slots;
+        }
+
+        var weights = new Dictionary<string, int>();
+        // 本社从没做过的时段：盘子涨起来以后也会去试（权重 = slotNewWeight × 涨幅超出部分 × slotFollow）。
+        foreach (BroadcastSlotDef slot in state.Data.Balance.Audience.Slots)
+        {
+            if (b.SlotNewWeight <= 0 || studio.Slots.ContainsKey(slot.Id))
+            {
+                continue;
+            }
+
+            long basePool = DemographicSystem.EstimatePool(state.Data, elementIds, slot.Id, b.PoolBaseYear);
+            long pool = DemographicSystem.EstimatePool(state.Data, elementIds, slot.Id, year);
+            long extra = basePool <= 0 ? 0 : pool * 1000 / basePool - 1000;
+            int w = (int)Math.Min(int.MaxValue / 64, Math.Max(0, b.SlotNewWeight * extra / 1000 * b.SlotFollowPermille / 1000));
+            if (w > 0)
+            {
+                weights[slot.Id] = w;
+            }
+        }
+
+        foreach (KeyValuePair<string, int> kv in studio.Slots)
+        {
+            long basePool = DemographicSystem.EstimatePool(state.Data, elementIds, kv.Key, b.PoolBaseYear);
+            long pool = DemographicSystem.EstimatePool(state.Data, elementIds, kv.Key, year);
+            // 涨幅‰（1000 = 没涨）；跌了也照样按比例往下压，最少留 1。
+            long growth = basePool <= 0 ? 1000 : pool * 1000 / basePool;
+            long factor = Math.Max(100, 1000 + (growth - 1000) * b.SlotFollowPermille / 1000);
+            weights[kv.Key] = (int)Math.Max(kv.Value > 0 ? 1 : 0, Math.Min(int.MaxValue / 64, kv.Value * factor / 1000));
+        }
+
+        return weights;
+    }
+
+    /// <summary>盘子系数‰ = √(盘子 ÷ referencePool)，限 0.3～3 倍；盘子 0 = 1 倍。</summary>
+    private static int PoolFactor(RivalBalanceDef b, long pool) =>
+        pool <= 0 ? 1000 : Math.Max(300, Math.Min(3000, ISqrt(pool * 1_000_000 / Math.Max(1, b.ReferencePool))));
 
     /// <summary>整数平方根（向下取整；确定性，不用浮点）。</summary>
     public static int ISqrt(long n)
@@ -553,7 +631,7 @@ public static class RivalSystem
                 work.ElementIds.Add(PickGenre(state, studio, rng, main));
             }
 
-            work.SlotId = PickWeighted(studio.Slots, rng) ?? "late-night";
+            work.SlotId = PickWeighted(SlotWeights(state, studio, work.ElementIds), rng) ?? "late-night";
             work.Title = Title(state, work.ElementIds, rng);
             // v0.27.2 关系类型：按本社偏好抽（没有偏好 = 群像）。
             work.Relation = studio.Relations.Count > 0 ? PickWeighted(studio.Relations, rng) ?? RelationIds.Ensemble : RelationIds.Ensemble;

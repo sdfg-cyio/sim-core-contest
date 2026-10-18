@@ -141,6 +141,9 @@ internal static partial class Program
 
         public int LastChart { get; set; } = -1;
 
+        /// <summary>v0.27.11 时段份额：「5 年段号:时段」→ 部数（看对手会不会随配信盘子涨往配信档挪）。</summary>
+        public Dictionary<string, int> SlotCount { get; } = new();
+
         /// <summary>开播时主题材正是显性潮流的作品数 / 正是隐性潮流的作品数。</summary>
         public int OnExplicit { get; set; }
 
@@ -202,6 +205,9 @@ internal static partial class Program
                     run.Evaluations.Add(w.Evaluation);
                     string main = w.ElementIds.Count > 0 ? w.ElementIds[0] : "?";
                     run.GenreCount[main] = (run.GenreCount.TryGetValue(main, out int g) ? g : 0) + 1;
+                    int band = (week - 1) / GameClock.WeeksPerYear / 5; // 每 5 年一段
+                    string slotKey = $"{band}:{w.SlotId}";
+                    run.SlotCount[slotKey] = (run.SlotCount.TryGetValue(slotKey, out int sc) ? sc : 0) + 1;
                     run.OnExplicit += m.Fashion?.Explicit == main ? 1 : 0;
                     run.OnHidden += m.Fashion?.Hidden == main ? 1 : 0;
                     run.Spreads.Add((FashionSystem.Spread(state, w.ElementIds), w.Evaluation));
@@ -360,6 +366,16 @@ internal static partial class Program
 
         Console.WriteLine("  题材份额（均 / 最低～最高）：" + string.Join("  ", data.Elements.Select(e =>
             $"{e.Name} {share[e.Id].Average() / 10:F0}%（{share[e.Id].Min() / 10}～{share[e.Id].Max() / 10}）")));
+        var slotIds = data.Balance.Audience.Slots.Select(s => s.Id).ToList();
+        var bands = new List<string>();
+        for (int band = 0; band * 5 < years; band++)
+        {
+            int Count(string slot) => runs.Sum(r => r.SlotCount.TryGetValue($"{band}:{slot}", out int c) ? c : 0);
+            int all = Math.Max(1, slotIds.Sum(Count));
+            bands.Add($"{start + band * 5}～ " + string.Join("/", slotIds.Select(s => $"{Count(s) * 100 / all}")));
+        }
+
+        Console.WriteLine($"  时段份额 %（{string.Join("/", data.Balance.Audience.Slots.Select(s => s.Name))}）：{string.Join("  ", bands)}");
         FashionSummary(data, runs, years);
         return 0;
     }

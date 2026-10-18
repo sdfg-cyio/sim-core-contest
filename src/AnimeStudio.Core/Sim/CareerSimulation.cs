@@ -232,6 +232,12 @@ public sealed class CareerWork
 
     public long SeasonRivalTopViewers { get; set; }
 
+    /// <summary>v0.27.11 口径诊断：同题材 / 时段 / 评价 / 播出季的对手作品按 RivalSystem.Viewers 会有多少观众（和本社平均观众比）。</summary>
+    public long TwinViewers { get; set; }
+
+    /// <summary>本社这部的平均每话观众（季度榜口径）。</summary>
+    public long AverageViewers { get; set; }
+
     /// <summary>v0.27.6 接力 / 并行：正片全部做完的周（0 = 没记）。制作周数 = 这个 − 立项周。</summary>
     public int ProducedWeek { get; set; }
 
@@ -423,6 +429,15 @@ public static class CareerSimulation
         new CareerStrategy("new-mid-self-2020", "中等开局自制（对照 cheap-2020），2020 年开局", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
+        },
+        new CareerStrategy("new-mid-cheap-2015", "同 cheap-smart，但 2015 年开局（开局年份滑条的上限）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2015,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, CheapSeason, "web", "frugal", CheapCast, keepSellingPoints: true),
+        },
+        new CareerStrategy("new-mid-self-2015", "中等开局自制，2015 年开局", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2015,
         },
         new CareerStrategy("new-mid-cheap-parallel", "同 cheap-smart，但两班并行（省下的张数换成多一个班的产量），一共 12 部", NoTeam, FundingPolicy.Self)
         {
@@ -1216,6 +1231,18 @@ public static class CareerSimulation
             List<FashionSystem.Entry> rivals = entries.FindAll(e => e.StudioId != 0);
             record.SeasonRivalBest = rivals.Count == 0 ? 0 : rivals.Max(e => e.Evaluation);
             record.SeasonRivalTopViewers = rivals.Count == 0 ? 0 : rivals.Max(e => e.Viewers);
+            record.AverageViewers = record.SeasonRank > 0 ? entries[record.SeasonRank - 1].Viewers : 0;
+            // 同条件的对手作品（不进市场，只拿来算观众）：看两边观众公式是不是一个口径。
+            var twin = new RivalWork
+            {
+                Id = -1,
+                ElementIds = new List<string>(work.ElementIds),
+                SlotId = string.IsNullOrEmpty(work.SlotId) ? state.Data.Balance.Audience.DefaultSlot : work.SlotId!,
+                Episodes = record.Episodes,
+                AirStartWeek = work.AirStartWeekIndex,
+                Evaluation = work.Evaluation,
+            };
+            record.TwinViewers = RivalSystem.Viewers(state, twin);
         }
 
         return record;
