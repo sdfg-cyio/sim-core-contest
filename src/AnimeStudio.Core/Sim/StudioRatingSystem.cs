@@ -150,11 +150,26 @@ public static class StudioRatingSystem
     }
 
     /// <summary>本社作品拿下季霸权（FashionSystem 调用，v0.27.9）：hegemonPoints，承包作品打折。</summary>
-    public static void OnHegemon(GameState state, AnimeWork work, string seasonName)
+    public static int OnHegemon(GameState state, AnimeWork work, string seasonName)
     {
         StudioRatingDef def = state.Data.Balance.StudioRating;
         int points = work.Commission is null ? def.HegemonPoints : def.HegemonPoints * def.CommissionedPermille / 1000;
         Gain(state, points, $"{seasonName}季霸权《{work.Title}》");
+        return points;
+    }
+
+    /// <summary>季度榜上榜（v0.27.10）：第 rank 名按 chartPoints 加点，承包作品打折。返回加了多少点。</summary>
+    public static int OnChart(GameState state, AnimeWork work, int rank, string seasonName)
+    {
+        StudioRatingDef def = state.Data.Balance.StudioRating;
+        int points = rank >= 1 && rank <= def.ChartPoints.Count ? def.ChartPoints[rank - 1] : 0;
+        points = work.Commission is null ? points : points * def.CommissionedPermille / 1000;
+        if (points > 0)
+        {
+            Gain(state, points, $"{seasonName}季度榜第 {rank} 名《{work.Title}》");
+        }
+
+        return points;
     }
 
     /// <summary>制作班外单做得好（TalentSystem 调用）。</summary>

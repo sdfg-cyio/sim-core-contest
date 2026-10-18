@@ -42,6 +42,12 @@ public sealed class StudioRatingDef
     /// <summary>本社作品拿下季霸权（v0.27.9）加多少点；承包作品 × commissionedPermille。对手拿霸权是名气 +hegemonReputation。</summary>
     public int HegemonPoints { get; set; }
 
+    /// <summary>
+    /// v0.27.10 季度榜：本社作品第 n 名加 chartPoints[n−1] 点（列表外 = 0）；成了霸权的那部只拿 hegemonPoints、不再叠加。
+    /// 承包作品 × commissionedPermille。
+    /// </summary>
+    public List<int> ChartPoints { get; set; } = new();
+
     /// <summary>开局星数：按开局类型（standard / mid / tiny / minimum / rich）；没写的 = 1。</summary>
     public Dictionary<string, int> StartStars { get; set; } = new();
 

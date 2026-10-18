@@ -296,6 +296,23 @@ public sealed class CareerRun
     [Newtonsoft.Json.JsonIgnore]
     public int LastHegemonSeason { get; set; } = -1;
 
+    /// <summary>
+    /// v0.27.10 季度榜诊断：结算了几季、各结果几季（hegemon / weak = 第一没过门槛 / gap = 被隔季挡住 / few），
+    /// 高手如云 = 过门槛的有 2 部以上；每年霸权数（第 n 年）；本社上榜次数和拿到的点数。
+    /// </summary>
+    public Dictionary<string, int> ChartVerdicts { get; set; } = new();
+
+    public int CrowdedSeasons { get; set; }
+
+    public List<int> HegemonsByYear { get; set; } = new();
+
+    public int PlayerTopTen { get; set; }
+
+    public int ChartPoints { get; set; }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public int LastChartSeason { get; set; } = -1;
+
     public bool Completed { get; set; }
 }
 
@@ -784,6 +801,25 @@ public static class CareerSimulation
             {
                 run.HegemonWorkIds.Add(h.WorkId);
                 run.FirstHegemonWeek = run.FirstHegemonWeek > 0 ? run.FirstHegemonWeek : state.WeekIndex;
+            }
+        }
+
+        if (state.Market?.SeasonCharts is { Count: > 0 } charts && charts[charts.Count - 1] is { } chart && chart.Season > run.LastChartSeason)
+        {
+            run.LastChartSeason = chart.Season;
+            run.ChartVerdicts[chart.Verdict] = run.ChartVerdicts.TryGetValue(chart.Verdict, out int n) ? n + 1 : 1;
+            run.CrowdedSeasons += chart.Contenders >= 2 ? 1 : 0;
+            int year = chart.Season / 4;
+            while (run.HegemonsByYear.Count <= year)
+            {
+                run.HegemonsByYear.Add(0);
+            }
+
+            run.HegemonsByYear[year] += chart.Verdict == "hegemon" ? 1 : 0;
+            foreach (ChartEntry e in chart.Entries)
+            {
+                run.PlayerTopTen += e.IsPlayer && e.Rank <= FashionSystem.ChartSize ? 1 : 0;
+                run.ChartPoints += e.Points;
             }
         }
 

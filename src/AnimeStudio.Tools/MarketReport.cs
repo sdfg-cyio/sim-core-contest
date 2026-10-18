@@ -132,6 +132,15 @@ internal static partial class Program
 
         public int Reshapes { get; set; }
 
+        /// <summary>v0.27.10 季度榜：各结果几季、高手如云几季、每年霸权数。</summary>
+        public Dictionary<string, int> Verdicts { get; } = new();
+
+        public int Crowded { get; set; }
+
+        public int[] HegemonsByYear { get; set; } = Array.Empty<int>();
+
+        public int LastChart { get; set; } = -1;
+
         /// <summary>开播时主题材正是显性潮流的作品数 / 正是隐性潮流的作品数。</summary>
         public int OnExplicit { get; set; }
 
@@ -172,6 +181,18 @@ internal static partial class Program
             sim.AdvanceWeek();
             state.PendingEvents.Clear();
             RivalMarket m = state.Market!;
+            if (m.SeasonCharts is { Count: > 0 } charts && charts[charts.Count - 1] is { } chart && chart.Season > run.LastChart)
+            {
+                run.LastChart = chart.Season;
+                run.Verdicts[chart.Verdict] = run.Verdicts.TryGetValue(chart.Verdict, out int vc) ? vc + 1 : 1;
+                run.Crowded += chart.Contenders >= 2 ? 1 : 0;
+                if (run.HegemonsByYear.Length == 0)
+                {
+                    run.HegemonsByYear = new int[years + 1];
+                }
+
+                run.HegemonsByYear[Math.Min(years, chart.Season / 4)] += chart.Verdict == "hegemon" ? 1 : 0;
+            }
             foreach (RivalWork w in m.Works)
             {
                 if (w.Aired && seenWorks.Add(w.Id))
@@ -353,6 +374,17 @@ internal static partial class Program
 
         Console.WriteLine();
         Console.WriteLine($"潮流 / 霸权（每局均）：霸权 {runs.Average(r => r.Hegemons) / years:F2}/年、重塑潮流 {runs.Average(r => r.Reshapes) / years:F2}/年");
+        int seasons = runs.Sum(r => r.Verdicts.Values.Sum());
+        if (seasons > 0)
+        {
+            int V(string k) => runs.Sum(r => r.Verdicts.TryGetValue(k, out int n) ? n : 0);
+            // 第 1 年只有 3 季（第 0 季没人播完）、最后一年不满，去掉头尾。
+            List<int> perYear = runs.SelectMany(r => r.HegemonsByYear.Skip(1).Take(Math.Max(0, years - 1))).ToList();
+            string dist = string.Join(" ", Enumerable.Range(0, 5).Select(k => $"{k}部{perYear.Count(y => y == k) * 100 / Math.Max(1, perYear.Count)}%"));
+            Console.WriteLine($"  季度榜 {seasons} 季：有霸权 {V("hegemon") * 100 / seasons}%、第一没过门槛（互啄）{V("weak") * 100 / seasons}%、" +
+                $"被隔季挡住 {V("gap") * 100 / seasons}%、高手如云（过门槛 ≥ 2 部）{runs.Sum(r => r.Crowded) * 100 / seasons}%；每年霸权 {dist}");
+        }
+
         double fair = 1000.0 / Math.Max(1, data.Elements.Count);
         Console.WriteLine($"  开播时主题材 = 显性潮流 {runs.Average(r => r.OnExplicit * 1000.0 / Math.Max(1, r.Evaluations.Count)) / 10:F1}%、" +
             $"= 隐性潮流 {runs.Average(r => r.OnHidden * 1000.0 / Math.Max(1, r.Evaluations.Count)) / 10:F1}%（平均一个题材 {fair / 10:F1}%）");

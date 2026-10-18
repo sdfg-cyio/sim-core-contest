@@ -890,6 +890,17 @@ internal static partial class Program
                 $"名次第一{works.Count(w => w.SeasonRank == 1) * 100 / works.Count}% 平均名次{works.Average(w => w.SeasonRank):F1}  " +
                 $"本社评价{works.Average(w => w.Evaluation):F0} vs 同季对手最高{works.Average(w => w.SeasonRivalBest):F0}  " +
                 $"评价高过同季所有对手{works.Count(w => w.Evaluation > w.SeasonRivalBest) * 100 / works.Count}%{mineNote}");
+
+            // v0.27.10 季度榜：有霸权的季占比、第一没过门槛（互啄）、被隔季挡住、高手如云（过门槛 ≥ 2 部）、整年没霸权的年数。
+            int seasons = r.Sum(x => x.ChartVerdicts.Values.Sum());
+            if (seasons > 0)
+            {
+                int V(string k) => r.Sum(x => x.ChartVerdicts.TryGetValue(k, out int n) ? n : 0);
+                List<int> years = r.SelectMany(x => x.HegemonsByYear.Skip(1).Take(Math.Max(0, x.HegemonsByYear.Count - 2))).ToList(); // 去掉头尾不满一年的
+                string dist = years.Count == 0 ? "" : string.Join(" ", Enumerable.Range(0, 5).Select(k => $"{k}{(k == 4 ? "+" : "")}部{years.Count(y => k == 4 ? y >= 4 : y == k) * 100 / years.Count}%"));
+                Console.WriteLine($"  {strategy.Id,-15} 季度榜 {seasons}季：霸权{V("hegemon") * 100 / seasons}% 互啄{V("weak") * 100 / seasons}% 隔季挡住{V("gap") * 100 / seasons}% " +
+                    $"高手如云{r.Sum(x => x.CrowdedSeasons) * 100 / seasons}%  每年霸权 {dist}  本社进前十{r.Average(x => x.PlayerTopTen):F1}次 榜单点数{r.Average(x => x.ChartPoints):F0}");
+            }
         }
 
         if (detail)

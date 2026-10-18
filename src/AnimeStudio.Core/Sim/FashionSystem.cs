@@ -422,8 +422,10 @@ public static class FashionSystem
 
         market.LastHegemonSeason = season;
         List<Entry> entries = Finished(state, season);
+        SeasonChart chart = SettleChart(state, season, entries);
         if (entries.Count < 3)
         {
+            chart.Verdict = "few";
             return;
         }
 
@@ -435,11 +437,30 @@ public static class FashionSystem
 
         viewers.Sort();
         long median = viewers[viewers.Count / 2];
+        foreach (Entry e in entries)
+        {
+            chart.Contenders += e.Evaluation >= def.HegemonEvaluation && e.Viewers * 1000 >= median * def.HegemonMedianPermille ? 1 : 0;
+        }
+
         Entry top = entries[0];
         if (top.Evaluation < def.HegemonEvaluation || top.Viewers * 1000 < median * def.HegemonMedianPermille)
         {
+            chart.Verdict = "weak";
+            RewardChart(state, chart, false);
             return;
         }
+
+        // v0.27.10：同一家两次霸权至少隔 hegemonGapSeasons 季（被挡住 = 这一季只有季度第一，没有霸权）。
+        if (RecentHegemon(market, top.StudioId, season, def.HegemonGapSeasons))
+        {
+            chart.Verdict = "gap";
+            RewardChart(state, chart, false);
+            RivalSystem.AddNews(state, $"{SeasonName(state, season)}季第一：{top.StudioName}《{top.Title}》（{ScoreText.Viewers(top.Viewers)}），该社上一部霸权刚过不久，本季不另评霸权");
+            return;
+        }
+
+        chart.Verdict = "hegemon";
+        RewardChart(state, chart, true);
 
         var hegemon = new Hegemon
         {
@@ -461,7 +482,7 @@ public static class FashionSystem
         }
         else if (top.StudioId == 0 && state.Works.Find(w => w.Id == top.WorkId) is AnimeWork mine)
         {
-            StudioRatingSystem.OnHegemon(state, mine, SeasonName(state, season)); // v0.27.9：补上本社的名气（星级进度）
+            chart.Entries[0].Points = StudioRatingSystem.OnHegemon(state, mine, SeasonName(state, season)); // v0.27.9：补上本社的名气（星级进度）
         }
 
         RivalSystem.AddNews(state, $"{SeasonName(state, season)}季霸权：{top.StudioName}《{top.Title}》（{EventText.Grade(top.Evaluation)}，{ScoreText.Viewers(top.Viewers)}）");
@@ -488,6 +509,74 @@ public static class FashionSystem
             market.Hegemons.RemoveAt(0);
         }
     }
+
+    /// <summary>季度榜收录前几名（十名开外的本社作品另外附在后面）。</summary>
+    public const int ChartSize = 10;
+
+    /// <summary>这一家（0 = 本社）在 season 之前 gap 季内拿过霸权。</summary>
+    public static bool RecentHegemon(RivalMarket market, int studioId, int season, int gap)
+    {
+        foreach (Hegemon h in market.Hegemons)
+        {
+            if (h.StudioId == studioId && h.Season < season && season - h.Season <= gap)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>v0.27.10 季度榜：参评作品（已按平均观众排好）取前十 + 十名开外的本社作品，记进 SeasonCharts（最多 8 季）。</summary>
+    private static SeasonChart SettleChart(GameState state, int season, List<Entry> entries)
+    {
+        RivalMarket market = state.Market!;
+        var chart = new SeasonChart { Season = season, Count = entries.Count };
+        for (int i = 0; i < entries.Count; i++)
+        {
+            Entry e = entries[i];
+            if (i < ChartSize || e.StudioId == 0)
+            {
+                chart.Entries.Add(new ChartEntry
+                {
+                    Rank = i + 1,
+                    Title = e.Title,
+                    StudioName = e.StudioName,
+                    StudioId = e.StudioId,
+                    WorkId = e.WorkId,
+                    Viewers = e.Viewers,
+                    Evaluation = e.Evaluation,
+                });
+            }
+        }
+
+        market.SeasonCharts ??= new List<SeasonChart>();
+        market.SeasonCharts.Add(chart);
+        if (market.SeasonCharts.Count > 8)
+        {
+            market.SeasonCharts.RemoveAt(0);
+        }
+
+        return chart;
+    }
+
+    /// <summary>季度榜奖励：本社上榜作品按名次拿星级进度（成了霸权的第一名由 OnHegemon 给，这里跳过）。</summary>
+    private static void RewardChart(GameState state, SeasonChart chart, bool topIsHegemon)
+    {
+        foreach (ChartEntry e in chart.Entries)
+        {
+            if (!e.IsPlayer || (topIsHegemon && e.Rank == 1) || state.Works.Find(w => w.Id == e.WorkId) is not AnimeWork work)
+            {
+                continue;
+            }
+
+            e.Points = StudioRatingSystem.OnChart(state, work, e.Rank, SeasonName(state, chart.Season));
+        }
+    }
+
+    /// <summary>某一季的季度榜（没有 = null）。</summary>
+    public static SeasonChart? ChartOf(GameState state, int season) =>
+        state.Market?.SeasonCharts?.Find(c => c.Season == season);
 
     /// <summary>这一季的霸权（没有 = null）。</summary>
     public static Hegemon? HegemonOf(GameState state, int season)

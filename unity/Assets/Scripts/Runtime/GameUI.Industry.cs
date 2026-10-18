@@ -80,6 +80,13 @@ namespace AnimeStudio.Unity
             table.Add(Label("市值 = 资金 + 人员 + 作品库 + 近一年利润 × 名气倍数。大手 / 中坚按市值排名，其余成立不满 6 年的算新锐。", "dim", "small", "wrap-text"));
             page.Add(table);
 
+            // v0.27.10 每周排行榜 + 季度榜。
+            page.Add(BuildWeeklyChart(s));
+            if (s.Market.SeasonCharts is { Count: > 0 })
+            {
+                page.Add(BuildSeasonChart(s));
+            }
+
             // v0.27.2 新番发行表（本季 + 下季已定档）。
             int now = FashionSystem.BelongSeason(s.WeekIndex);
             page.Add(BuildReleaseTable(s, now, $"{FashionSystem.SeasonName(s, now)}季新番"));
@@ -217,6 +224,113 @@ namespace AnimeStudio.Unity
             }
 
             panel.Add(Label("按开播周排；名次按首话观众。对手作品不逐话模拟，「当前」就是首话。归属：离开播周最近的季初（3 月下旬开播算春番）。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
+        /// <summary>季度榜下拉选的季号（-1 = 最新一季）。</summary>
+        private int _chartSeason = -1;
+
+        /// <summary>每周排行榜（v0.27.10）：这一周播出的作品按当周观众排，播完撤出。</summary>
+        private VisualElement BuildWeeklyChart(GameState s)
+        {
+            List<ChartSystem.WeeklyRow> rows = ChartSystem.Weekly(s, s.WeekIndex);
+            GameDate date = GameClock.GetDate(s.WeekIndex, s.StartYear);
+            VisualElement panel = Panel($"每周排行榜（{date.Year}年{date.Month}月第{date.WeekOfMonth}周 · 播出中 {rows.Count} 部）");
+            panel.name = "weekly-chart";
+            if (rows.Count == 0)
+            {
+                panel.Add(Label("这一周没有作品在播。", "dim"));
+                return panel;
+            }
+
+            VisualElement hdr = Row();
+            foreach ((string n, int w) in new[] { ("#", 36), ("升降", 56), ("作品", 220), ("工作室", 120), ("话", 70), ("本周观众", 90) })
+            {
+                hdr.Add(Cell(n, w, "hdr"));
+            }
+
+            panel.Add(hdr);
+            foreach (ChartSystem.WeeklyRow r in rows)
+            {
+                VisualElement row = Row();
+                if (r.IsPlayer)
+                {
+                    row.AddToClassList("selected");
+                }
+
+                string move = r.LastRank == 0 ? "新" : r.LastRank > r.Rank ? $"↑{r.LastRank - r.Rank}" : r.LastRank < r.Rank ? $"↓{r.Rank - r.LastRank}" : "—";
+                row.Add(Cell(r.Rank.ToString(), 36, r.Rank <= 3 ? "good" : "dim"));
+                row.Add(Cell(move, 56, r.LastRank == 0 ? "warn" : r.LastRank > r.Rank ? "good" : r.LastRank < r.Rank ? "bad" : "dim"));
+                row.Add(Cell((r.IsPlayer ? "★" : "") + $"《{r.Title}》", 220, "left"));
+                row.Add(Cell(r.StudioName, 120, r.IsPlayer ? "good" : "dim"));
+                row.Add(Cell((r.EpisodeNo == 0 ? "总集篇" : $"{r.EpisodeNo}/{r.Episodes}") + (r.Final ? " 终" : ""), 70, "dim"));
+                row.Add(Cell(ScoreText.Viewers(r.Viewers), 90));
+                panel.Add(row);
+            }
+
+            panel.Add(Label("对手作品不逐话模拟：榜上的逐话观众是按评价画出来的走势（评价高越播越涨），整部平均就是它的观众数；季度榜和霸权按整部平均算。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
+        /// <summary>季度榜（v0.27.10）：上一季播完的作品按平均观众排，前十 + 十名开外的本社作品；第一名过门槛才是霸权。</summary>
+        private VisualElement BuildSeasonChart(GameState s)
+        {
+            List<SeasonChart> charts = s.Market!.SeasonCharts!;
+            int index = charts.FindIndex(c => c.Season == _chartSeason);
+            index = index < 0 ? charts.Count - 1 : index;
+            SeasonChart chart = charts[index];
+            string verdict = chart.Verdict switch
+            {
+                "hegemon" => "第一名成了本季霸权",
+                "weak" => "第一名没到霸权门槛：本季无霸权",
+                "gap" => "第一名的工作室两季内刚拿过霸权：本季无霸权",
+                "few" => "参评作品太少，不评霸权",
+                _ => "",
+            };
+            if (chart.Contenders >= 2)
+            {
+                verdict += $"（过了霸权门槛的有 {chart.Contenders} 部，高手如云）";
+            }
+
+            VisualElement panel = Panel($"{FashionSystem.SeasonName(s, chart.Season)}季度榜（播完 {chart.Count} 部）· {verdict}");
+            panel.name = "season-chart";
+            if (charts.Count > 1)
+            {
+                List<SeasonChart> newest = Enumerable.Reverse(charts).ToList();
+                panel.Add(Dropdown("季度", newest.Select(c => $"{FashionSystem.SeasonName(s, c.Season)}季").ToList(), newest.IndexOf(chart),
+                    k => { _chartSeason = newest[k].Season; Refresh(); }));
+            }
+
+            VisualElement hdr = Row();
+            foreach ((string n, int w) in new[] { ("#", 46), ("作品", 220), ("工作室", 120), ("平均观众", 90), ("评价", 46), ("本社所得", 110) })
+            {
+                hdr.Add(Cell(n, w, "hdr"));
+            }
+
+            panel.Add(hdr);
+            foreach (ChartEntry e in chart.Entries)
+            {
+                VisualElement row = Row();
+                if (e.IsPlayer)
+                {
+                    row.AddToClassList("selected");
+                }
+
+                bool hegemon = e.Rank == 1 && chart.Verdict == "hegemon";
+                row.Add(Cell(e.Rank > FashionSystem.ChartSize ? $"第{e.Rank}" : e.Rank.ToString(), 46, e.Rank == 1 ? "good" : "dim"));
+                row.Add(Cell((e.IsPlayer ? "★" : "") + $"《{e.Title}》" + (hegemon ? " 霸权" : ""), 220, "left"));
+                row.Add(Cell(e.IsPlayer ? "本社" : e.StudioName, 120, e.IsPlayer ? "good" : "dim"));
+                row.Add(Cell(ScoreText.Viewers(e.Viewers), 90));
+                row.Add(Cell(EventText.Grade(e.Evaluation), 46, e.Evaluation >= 70 ? "good" : "dim"));
+                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}" : "", 110, "good"));
+                panel.Add(row);
+            }
+
+            StudioRatingDef def = s.Data.Balance.StudioRating;
+            string pts = def.ChartPoints.Count >= 4 ? $"第 1 名 +{def.ChartPoints[0]}、2～3 名 +{def.ChartPoints[1]}、4～10 名 +{def.ChartPoints[3]}" : "";
+            panel.Add(Label($"季度交替时结算上一季播完的作品。本社上榜加评级进度：{pts}；成了霸权的拿 +{def.HegemonPoints}（不叠加），承包作品打折。" +
+                $"霸权 = 第一名评价 ≥ {s.Data.Rivals.Fashion.HegemonEvaluation}、平均观众 ≥ 参评中位数 {s.Data.Rivals.Fashion.HegemonMedianPermille / 1000.0:0.#} 倍，" +
+                $"同一家两次霸权至少隔 {s.Data.Rivals.Fashion.HegemonGapSeasons} 季。", "dim", "small", "wrap-text"));
             return panel;
         }
 

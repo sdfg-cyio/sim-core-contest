@@ -41,6 +41,57 @@ public sealed class RivalMarket
 
     /// <summary>上次结算霸权的季号（-1 = 没结算过）。</summary>
     public int LastHegemonSeason { get; set; } = -1;
+
+    /// <summary>历季季度榜（v0.27.10，和霸权同时结算），新的在后，最多 8 季。null = 还没结算过（旧存档）。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public List<SeasonChart>? SeasonCharts { get; set; }
+}
+
+/// <summary>一季的季度榜（v0.27.10）：这一季播完的作品按平均观众排，前十 + 十名开外的本社作品。</summary>
+public sealed class SeasonChart
+{
+    public int Season { get; set; }
+
+    /// <summary>参评作品数。</summary>
+    public int Count { get; set; }
+
+    /// <summary>前十名 + 十名开外的本社作品（按名次）。</summary>
+    public List<ChartEntry> Entries { get; set; } = new();
+
+    /// <summary>
+    /// 结果：hegemon = 第一名成了霸权；weak = 第一名没过门槛（菜鸡互啄）；gap = 第一名的工作室两季内拿过霸权；
+    /// few = 参评太少不评。
+    /// </summary>
+    public string Verdict { get; set; } = string.Empty;
+
+    /// <summary>过了霸权门槛的作品数（第一名之外也过了 = 高手如云）。</summary>
+    public int Contenders { get; set; }
+}
+
+public sealed class ChartEntry
+{
+    public int Rank { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string StudioName { get; set; } = string.Empty;
+
+    /// <summary>对手工作室 ID（0 = 本社）。</summary>
+    public int StudioId { get; set; }
+
+    public int WorkId { get; set; }
+
+    /// <summary>平均观众。</summary>
+    public long Viewers { get; set; }
+
+    public int Evaluation { get; set; }
+
+    /// <summary>本社拿到的星级进度点（对手 0）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int Points { get; set; }
+
+    [Newtonsoft.Json.JsonIgnore]
+    public bool IsPlayer => StudioId == 0;
 }
 
 /// <summary>一年的潮流：显性 / 隐性潮流题材、潮流片类型（关系类型）、冷淡题材。</summary>

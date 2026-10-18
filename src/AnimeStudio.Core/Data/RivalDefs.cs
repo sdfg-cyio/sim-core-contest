@@ -328,6 +328,7 @@ public sealed class CompetitionDef
 ///   饱和：题材风向 ≤ spreadTrendStart 起放大，到 spreadTrendFull 满 spreadMax‰：比值 = 1 + (分数 ÷ 基准 − 1) × (1 + 放大)。
 ///   霸权（v0.27.9）：每季第 1 周评上一季播完的作品，平均观众第一、评价 ≥ hegemonEvaluation、平均观众 ≥ 中位数 × hegemonMedianPermille‰。
 ///   对手拿到名气 + hegemonReputation，本社拿到星级进度 studioRating.hegemonPoints。
+///   v0.27.10：同一家两次霸权至少隔 hegemonGapSeasons 季；同时出季度榜（前十），本社上榜按名次拿星级进度。
 ///     主题材过去 historyWeeks 周没当过潮流时按 reshapePermille‰ 替换显性潮流。
 /// </summary>
 public sealed class FashionDef
@@ -391,6 +392,9 @@ public sealed class FashionDef
     public int HegemonDelayWeeks { get; set; } = 6;
 
     public int HegemonReputation { get; set; } = 5;
+
+    /// <summary>v0.27.10：同一家（本社也算）拿过霸权后隔开几季才能再拿（2 = 春季霸权 → 夏、秋不能，冬可以）。被挡住时这一季没有霸权。</summary>
+    public int HegemonGapSeasons { get; set; }
 
     public int ReshapePermille { get; set; } = 500;
 
