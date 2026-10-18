@@ -127,6 +127,9 @@ internal static partial class Program
 
         public int Booms { get; set; }
 
+        /// <summary>v0.27.12：当过显性潮流的题材（潮流开着时代替「题材爆火」统计）。</summary>
+        public HashSet<string> FashionGenres { get; } = new();
+
         // v0.27.2 潮流 / 霸权 / 饱和。
         public int Hegemons { get; set; }
 
@@ -238,6 +241,11 @@ internal static partial class Program
                 run.Reshapes += item.Text.Contains("成为新的潮流") ? 1 : 0;
             }
 
+            if (m.Fashion is { Explicit.Length: > 0 } fashion)
+            {
+                run.FashionGenres.Add(fashion.Explicit);
+            }
+
             if (week % GameClock.WeeksPerYear == 0)
             {
                 RecordYear(state, run);
@@ -290,7 +298,10 @@ internal static partial class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine($"新开 {run.Openings}、解散 {run.Closures}、被收购 {run.Acquisitions}、出走 {run.SpinOffs}、题材爆火 {run.Booms}；作品 {run.Evaluations.Count} 部，评价均 {Avg(run.Evaluations)}（{Pct(run.Evaluations, e => e >= 60)} B 以上，{Pct(run.Evaluations, e => e < 30)} D 以下）");
+        string boom = data.Rivals.Fashion.Enabled
+            ? $"年度潮流轮到过 {run.FashionGenres.Count} 种题材"
+            : $"题材爆火 {run.Booms}";
+        Console.WriteLine($"新开 {run.Openings}、解散 {run.Closures}、被收购 {run.Acquisitions}、出走 {run.SpinOffs}、{boom}；作品 {run.Evaluations.Count} 部，评价均 {Avg(run.Evaluations)}（{Pct(run.Evaluations, e => e >= 60)} B 以上，{Pct(run.Evaluations, e => e < 30)} D 以下）");
         List<RivalWork> done = run.Final.Works.Where(w => w.Finished).ToList();
         if (done.Count > 0)
         {
@@ -347,7 +358,11 @@ internal static partial class Program
                 $"关门时人数均 {dead.Average(s => s.Staff):F0}");
         }
 
-        Console.WriteLine($"全程（每局均）：新开 {runs.Average(r => r.Openings):F1}、解散 {runs.Average(r => r.Closures):F1}、被收购 {runs.Average(r => r.Acquisitions):F1}、出走 {runs.Average(r => r.SpinOffs):F1}、题材爆火 {runs.Average(r => r.Booms):F1}");
+        // v0.27.12：潮流开着时不再随机「题材爆火」（v0.27.2 起由年度潮流接替），改数潮流轮到过几种题材。
+        string boom = data.Rivals.Fashion.Enabled
+            ? $"年度潮流轮到过 {runs.Average(r => r.FashionGenres.Count):F1} 种题材"
+            : $"题材爆火 {runs.Average(r => r.Booms):F1}";
+        Console.WriteLine($"全程（每局均）：新开 {runs.Average(r => r.Openings):F1}、解散 {runs.Average(r => r.Closures):F1}、被收购 {runs.Average(r => r.Acquisitions):F1}、出走 {runs.Average(r => r.SpinOffs):F1}、{boom}");
         Console.WriteLine($"  解散 0 的局 {runs.Count(r => r.Closures == 0)}/{seeds}；新开 0 的局 {runs.Count(r => r.Openings == 0)}/{seeds}");
         var evals = runs.SelectMany(r => r.Evaluations).ToList();
         Console.WriteLine($"  作品评价均 {Avg(evals)}：B 以上 {Pct(evals, e => e >= 60)}、C 段 {Pct(evals, e => e is >= 40 and < 60)}、D 以下 {Pct(evals, e => e < 30)}");

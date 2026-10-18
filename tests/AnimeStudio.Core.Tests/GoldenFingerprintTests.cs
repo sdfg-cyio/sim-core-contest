@@ -68,7 +68,8 @@ public class GoldenFingerprintTests
     // v0.27.10（季度榜、霸权隔季）：业界多记季度榜（SeasonCharts）、同一家霸权隔两季 → 只有 snapshot 变；rng、curves 不变。
     // v0.27.11（对手观众和玩家同口径）：对手观众随年代线性涨、选时段跟盘子、评价曲线低端抬高、霸权中位数门槛 2.5 → 1.8 倍
     //       → 快照里的业界变 → 只有 snapshot 变；rng、curves 不变。schema 不升（RevenueViewers 默认 0 不写）。
-    private const string ExpectedSnapshot = "398a1bfa46cd4f39e8ef916a5266748785dc6cde96534a0f90c3bdb16b54b59d";
+    // v0.27.12（对手题材分散）：预设工作室补新题材偏好、热度反馈下限 → 业界选题变 → 只有 snapshot 变；rng、curves 不变。
+    private const string ExpectedSnapshot = "aa3f82754ee9c26738ec45b984748cb17de8e9b15a0a590e2c995924eb6df678";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

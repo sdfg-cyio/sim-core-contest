@@ -66,7 +66,8 @@ public static class EventText
             case DeadlineApproachingEvent approaching:
                 return Line(MessageLevel.Warning, $"第{approaching.EpisodeNo}话临近交片（W{approaching.DeadlineWeek}，完成度 {Pct(approaching.Completion)}）");
             case EpisodeForcedDeliveryEvent forced:
-                return Line(MessageLevel.Warning, $"第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）");
+                return Line(MessageLevel.Warning, $"第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）" +
+                    (forced.NotStarted.Count > 0 ? $"，{string.Join("、", forced.NotStarted)}还没开工，对应的质量按 0 分算" : string.Empty));
             case EpisodeAiredEvent aired:
                 return Line(MessageLevel.Info, $"【播出】《{aired.WorkTitle}》第{aired.EpisodeNo}话播出" +
                     (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty));

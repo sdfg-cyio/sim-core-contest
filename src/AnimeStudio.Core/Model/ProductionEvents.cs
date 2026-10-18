@@ -176,13 +176,18 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 	/// <summary>交片时加权完成度 0～1000（千分比）。</summary>
 	public int Completion { get; }
 
-	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, int completion)
+	/// <summary>v0.27.12：交片时一点没做的工序名（这些工序对应的质量维度按 0 算）。</summary>
+	public IReadOnlyList<string> NotStarted { get; }
+
+	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, int completion,
+		IReadOnlyList<string>? notStarted = null)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
 		EpisodeId = episodeId;
 		EpisodeNo = episodeNo;
 		Completion = completion;
+		NotStarted = notStarted ?? System.Array.Empty<string>();
 	}
 }
 

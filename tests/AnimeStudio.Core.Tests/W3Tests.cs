@@ -398,6 +398,17 @@ public class W3Tests
         EpisodeAiredEvent aired = events.OfType<EpisodeAiredEvent>().Single();
         Assert.True(aired.Forced);
         Assert.False(aired.Unfinished);
+
+        // v0.27.12：事件带上一点没做的工序（这一话里没开工的工序 = 事件 / 看板写出来的那几个）。
+        EpisodeForcedDeliveryEvent forced = events.OfType<EpisodeForcedDeliveryEvent>().Single();
+        List<string> expected = episode.Processes.Where(p => !p.IsCompleted && p.WorkloadDone <= 0 && p.WorkloadTotal > 0)
+            .Select(p => state.Data.GetProcess(p.ProcessId)?.Name ?? p.ProcessId).ToList();
+        Assert.Equal(expected, forced.NotStarted);
+        Assert.Equal(expected, ScheduleSystem.NotStartedProcesses(state.Data, episode));
+        Assert.NotEmpty(expected); // 这个场景画面只做了 2/3，后面的工序还没开工
+        string? text = AnimeStudio.Core.Content.EventText.Describe(state, forced)?.Text;
+        Assert.Contains("还没开工", text);
+        Assert.Contains(expected[0], text);
     }
 
     // ── 7. 完成度 &lt;70%：待决 + Tick 阻塞 + ResolveDeadline ───────────

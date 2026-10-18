@@ -228,7 +228,10 @@ namespace AnimeStudio.Unity
 
         private static string DeliveryText(GameState s, Episode ep)
         {
-            string flag = ep.Unfinished ? "（未完成版）" : ep.ForcedDelivery ? "（强行）" : "";
+            // v0.27.12：强行交片时一点没做的工序写出来（那一维质量按 0 算）。
+            List<string> notStarted = ep.ForcedDelivery && !ep.Unfinished ? ScheduleSystem.NotStartedProcesses(s.Data, ep) : null;
+            string flag = ep.Unfinished ? "（未完成版）"
+                : ep.ForcedDelivery ? (notStarted is { Count: > 0 } ? $"（强行，{string.Join("、", notStarted)}没开工）" : "（强行）") : "";
             switch (ep.DeliveryStatus)
             {
                 case DeliveryStatus.Aired: return "已播出" + flag;

@@ -47,7 +47,8 @@ public class RivalTests
         RivalMarket m = s.Market!;
         RivalBalanceDef b = s.Data.Rivals.Balance;
         int active = RivalSystem.Active(m);
-        Assert.InRange(active, b.ActiveMin, b.ActiveMax + 3);
+        // 编好的工作室按成立年份入场、不看上限，所以可以略超 activeMax；v0.27.11 低端作品观众抬高后弱社少倒闭，余量 3 → 5。
+        Assert.InRange(active, b.ActiveMin, b.ActiveMax + 5);
         Assert.Contains(m.Studios, st => st.Closed);                         // 有倒闭
         Assert.Contains(m.Studios, st => st.DefId.Length == 0);              // 有新开（不在表里的）
         Assert.Contains(m.Studios, st => !st.Closed && st.FoundedYear > 2003);

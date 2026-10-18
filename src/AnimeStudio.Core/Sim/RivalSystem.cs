@@ -677,6 +677,8 @@ public static class RivalSystem
         RivalBalanceDef b = state.Data.Rivals.Balance;
         FashionDef fashion = state.Data.Rivals.Fashion;
         int follow = Personality(state, studio).TrendFollow;
+        // v0.27.12：热度反馈的下限——专精型（150）也会躲开做烂了的题材（否则份额几乎全由预设定，机甲长期独大）。
+        int heatFollow = Math.Max(follow, b.TrendFollowMin);
         long total = 0;
         var weights = new List<(string Id, long W)>();
         foreach (ElementDef element in state.Data.Elements)
@@ -689,7 +691,7 @@ public static class RivalSystem
             long w = studio.Genres.TryGetValue(element.Id, out int g) ? g : b.DefaultGenreWeight;
             int trend = state.Market!.Trends.TryGetValue(element.Id, out int t) ? t : b.TrendBase;
             // 跟风部分：权重 × (1000 + (热度 / 基线 − 1) × follow)‰
-            long factor = 1000 + (long)(trend - b.TrendBase) * 1000 / Math.Max(1, b.TrendBase) * follow / 1000;
+            long factor = 1000 + (long)(trend - b.TrendBase) * 1000 / Math.Max(1, b.TrendBase) * heatFollow / 1000;
             w = Math.Max(1, w * Math.Max(50, factor) / 1000);
 
             // v0.27.2：熟练的题材更愿意做；公告的显性潮流按跟风程度扎堆（隐性潮流对手不知道）。

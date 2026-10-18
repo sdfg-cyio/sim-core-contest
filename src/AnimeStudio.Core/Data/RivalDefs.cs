@@ -287,6 +287,12 @@ public sealed class RivalBalanceDef
     /// <summary>没列在偏好里的题材权重。</summary>
     public int DefaultGenreWeight { get; set; } = 10;
 
+    /// <summary>
+    /// v0.27.12 选题时热度反馈的最低跟风程度‰（0 = 按性格原样）：权重 × (1 + (热度 ÷ 基线 − 1) × max(性格跟风, 它))。
+    /// 只影响「做的人多、热度掉了就少做」这一项；公告潮流的扎堆仍按性格。
+    /// </summary>
+    public int TrendFollowMin { get; set; }
+
     /// <summary>市值 = 资金 + 人数 × staffValue + max(0, 近一年利润) × 倍数(名气)‰ ÷ 1000。</summary>
     public int StaffValue { get; set; } = 60;
 

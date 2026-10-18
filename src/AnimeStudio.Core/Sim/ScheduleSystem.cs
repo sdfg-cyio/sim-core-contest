@@ -102,7 +102,9 @@ public sealed class ScheduleSystem
         {
             episode.DeliveryStatus = DeliveryStatus.Delivered;
             episode.ForcedDelivery = true;
-            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, (int)(weighted / weightSum)));
+            // v0.27.12：一点没做的工序（交片时那一维质量按 0 算），写进提示里，免得玩家看到 0 分以为出错了。
+            Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, (int)(weighted / weightSum),
+                NotStartedProcesses(_state.Data, episode)));
             QualitySystem.SettleEpisode(_state, work, episode);
             return;
         }
@@ -249,6 +251,24 @@ public sealed class ScheduleSystem
         }
 
         return (weighted, weightSum);
+    }
+
+    /// <summary>
+    /// 一点没做的工序名（v0.27.12）：强行交片时这些工序对应的质量维度按 0 算（QualitySystem 没开工 = 0 分）。
+    /// 事件提示和看板都写出来，免得玩家看到某一维 0 分以为出错了。
+    /// </summary>
+    public static List<string> NotStartedProcesses(GameData data, Episode episode)
+    {
+        var names = new List<string>();
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (!process.IsCompleted && process.WorkloadDone <= 0 && process.WorkloadTotal > 0)
+            {
+                names.Add(data.GetProcess(process.ProcessId)?.Name ?? process.ProcessId);
+            }
+        }
+
+        return names;
     }
 
     private static bool AllCompleted(Episode episode)
