@@ -357,6 +357,11 @@ public static partial class DataLoader
             errors.Add("[rivals] balance：yearlySalaryPerStaff / staffPerWork 为正，reach / aftermarket / profitMultiple 曲线至少 2 点，能力 / 人数 / 在营业数 / 热度上下限有效，saturationPermille ∈ [0,1000)。");
         }
 
+        if (b.RevenueReachCurve.Count > 0)
+        {
+            ValidateCurve(b.RevenueReachCurve, "rivals.balance.revenueReachCurve", errors);
+        }
+
         if (rivals.Names.StudioPrefixes.Count == 0 || rivals.Names.StudioSuffixes.Count == 0 || rivals.Names.CommonWords.Count == 0 || rivals.Names.TitlePatterns.Count == 0)
         {
             errors.Add("[rivals] names：studioPrefixes / studioSuffixes / commonWords / titlePatterns 都不能为空。");
@@ -1368,6 +1373,7 @@ public static partial class DataLoader
                      (balance.Heat.WordOfMouthCurve, "heat.wordOfMouthCurve"),
                      (balance.Heat.CoreFanCurve, "heat.coreFanCurve"),
                      (balance.Heat.LicenseExpectCurve, "heat.licenseExpectCurve"),
+                     (balance.StudioRating.ChartEvaluationCurve, "studioRating.chartEvaluationCurve"),
                  })
         {
             if (curve.Count > 0)

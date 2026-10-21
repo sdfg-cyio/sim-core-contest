@@ -257,19 +257,37 @@ public static class RivalSystem
         work.RevenueViewers = RevenueViewers(state, work);
     }
 
-    /// <summary>算收入的观众：基准年之后的盘子增长折掉（收入另乘年代成本）；没开 poolBaseYear = 0（直接用 Viewers）。</summary>
+    /// <summary>
+    /// 算收入的观众：基准年之后的盘子增长折掉（收入另乘年代成本）；
+    /// v0.27.13：再按 revenueReachCurve ÷ reachCurve 折（烂片观众多但不掏钱，弱社照样会倒）。
+    /// 两样都没开 = 0（直接用 Viewers）。
+    /// </summary>
     public static long RevenueViewers(GameState state, RivalWork work)
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
         int year = EraSystem.Year(state);
-        if (b.PoolBaseYear <= 0 || year == b.PoolBaseYear)
+        bool eraScaled = b.PoolBaseYear > 0 && year != b.PoolBaseYear;
+        bool paying = b.RevenueReachCurve.Count >= 2;
+        if (!eraScaled && !paying)
         {
             return 0;
         }
 
-        long basePool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, b.PoolBaseYear);
-        long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, year);
-        return pool <= 0 || basePool <= 0 ? 0 : Math.Max(1, work.Viewers * basePool / pool);
+        long viewers = work.Viewers;
+        if (eraScaled)
+        {
+            long basePool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, b.PoolBaseYear);
+            long pool = DemographicSystem.EstimatePool(state.Data, work.ElementIds, work.SlotId, year);
+            viewers = pool <= 0 || basePool <= 0 ? viewers : viewers * basePool / pool;
+        }
+
+        if (paying)
+        {
+            int reach = Math.Max(1, Capacity.Interpolate(b.ReachCurve, work.Evaluation));
+            viewers = viewers * Capacity.Interpolate(b.RevenueReachCurve, work.Evaluation) / reach;
+        }
+
+        return Math.Max(1, viewers);
     }
 
     /// <summary>

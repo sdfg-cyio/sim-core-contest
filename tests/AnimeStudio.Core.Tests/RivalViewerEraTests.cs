@@ -81,6 +81,81 @@ public class RivalViewerEraTests
     }
 
     [Fact]
+    public void SeasonChart_FirstPlacePoints_ScaleWithEvaluation()
+    {
+        // v0.27.13：榜单只排人气，名气看质量 —— 同样第一名，评价越高拿得越多，70 分以上拿满。
+        StudioRatingDef def = TestEnv.LoadRealData().Balance.StudioRating;
+        int full = def.ChartPoints[0];
+        int min = def.ChartMinEvaluation;
+        int low = FirstPlacePoints(min);
+        int mid = FirstPlacePoints(55);
+        // 70 分以上的第一名会成霸权（拿霸权点），这里直接看折扣：拿满。
+        Assert.Equal(1000, StudioRatingSystem.ChartEvaluationPermille(def, 70));
+        Assert.Equal(1000, StudioRatingSystem.ChartEvaluationPermille(def, 85));
+        Assert.True(low > 0 && low < mid && mid < full);
+        Assert.InRange(low, full / 5, full / 2); // 评价 40 大约三成
+    }
+
+    [Fact]
+    public void RivalRevenue_LowEvaluation_PaysLessPerViewer()
+    {
+        // v0.27.13：对手烂片观众按 reachCurve 算（和玩家同口径），收入按 revenueReachCurve 折（不怎么掏钱），弱社会倒。
+        GameState s = At(2003);
+        RivalWork bad = Twin(s, "late-night", 30);
+        bad.Viewers = RivalSystem.Viewers(s, bad);
+        RivalWork good = Twin(s, "late-night", 75);
+        good.Viewers = RivalSystem.Viewers(s, good);
+        double badRate = (double)RivalSystem.RevenueViewers(s, bad) / bad.Viewers;
+        double goodRate = (double)RivalSystem.RevenueViewers(s, good) / good.Viewers;
+        Assert.True(badRate < 0.8);
+        Assert.InRange(goodRate, 0.99, 1.01);
+    }
+
+    /// <summary>2003 开局、只有本社一部 + 4 部对手，本社观众最多（第一名），给定评价时拿多少点。</summary>
+    private static int FirstPlacePoints(int evaluation)
+    {
+        GameState s = ChartState();
+        AnimeWork mine = ScenarioSetup.CreateSeason(s, "本社", 1);
+        int k = 0;
+        foreach (Episode e in mine.Episodes.Where(e => e.EpisodeNo > 0))
+        {
+            e.DeliveryStatus = DeliveryStatus.Aired;
+            e.BroadcastWeekIndex = k++;
+            e.Viewers = 2_000_000;
+        }
+
+        mine.Evaluated = true;
+        mine.Evaluation = evaluation;
+        FashionSystem.SettleHegemon(s, new Rng(1, 1));
+        ChartEntry entry = FashionSystem.ChartOf(s, 0)!.Entries.Single(e => e.IsPlayer);
+        Assert.Equal(1, entry.Rank);
+        Assert.NotEqual("hegemon", FashionSystem.ChartOf(s, 0)!.Verdict); // 评价 < 70 不会成霸权
+        return entry.Points;
+    }
+
+    private static GameState ChartState()
+    {
+        GameState s0 = NewGame.Create(TestEnv.LoadRealData(), 21, 2003, StartType.Mid);
+        GameSnapshot snapshot = s0.Capture();
+        snapshot.WeekIndex = RivalSystem.WeeksPerSeason;
+        snapshot.Market!.LastHegemonSeason = -1;
+        GameState s = GameState.Restore(snapshot, s0.Data);
+        s.Market!.Works.Clear();
+        for (int i = 0; i < 4; i++)
+        {
+            var w = new RivalWork
+            {
+                Id = 7000 + i, StudioId = s.Market.Studios[i].Id, AirStartWeek = 0, Episodes = 12, Aired = true,
+                Viewers = 100_000, Evaluation = 50, Title = $"对手{i}",
+            };
+            w.ElementIds.Add(ContentIds.Qualify("jk"));
+            s.Market.Works.Add(w);
+        }
+
+        return s;
+    }
+
+    [Fact]
     public void SeasonChart_LowEvaluation_StaysOnChart_ButNoPoints()
     {
         GameState s0 = NewGame.Create(TestEnv.LoadRealData(), 21, 2003, StartType.Mid);

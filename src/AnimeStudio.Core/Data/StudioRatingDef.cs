@@ -54,6 +54,12 @@ public sealed class StudioRatingDef
     /// </summary>
     public int ChartMinEvaluation { get; set; }
 
+    /// <summary>
+    /// v0.27.13 季度榜点数按评价打折‰（x = 评价，y = 拿几成；空 = 不打折）：榜单只排人气，名气看质量。
+    /// 在 chartMinEvaluation 之后再乘（低于下限仍然是 0）。
+    /// </summary>
+    public List<CurvePoint> ChartEvaluationCurve { get; set; } = new();
+
     /// <summary>开局星数：按开局类型（standard / mid / tiny / minimum / rich）；没写的 = 1。</summary>
     public Dictionary<string, int> StartStars { get; set; } = new();
 

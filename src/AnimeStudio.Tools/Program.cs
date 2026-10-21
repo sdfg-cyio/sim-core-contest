@@ -908,7 +908,8 @@ internal static partial class Program
             if (ratios.Count > 0)
             {
                 Console.WriteLine($"  {strategy.Id,-15} 观众口径：本社 ÷ 同条件对手 中位{ratios[ratios.Count / 2]:F2} 四分位{ratios[ratios.Count / 4]:F2}～{ratios[ratios.Count * 3 / 4]:F2}  " +
-                    $"本社平均观众{works.Average(w => w.AverageViewers) / 10000:F1}万 同条件对手{works.Average(w => w.TwinViewers) / 10000:F1}万 同季对手最多{works.Average(w => w.SeasonRivalTopViewers) / 10000:F1}万");
+                    $"本社平均观众{works.Average(w => w.AverageViewers) / 10000:F1}万 同条件对手{works.Average(w => w.TwinViewers) / 10000:F1}万 同季对手最多{works.Average(w => w.SeasonRivalTopViewers) / 10000:F1}万" +
+                    $"  全季均÷首话{works.Where(w => w.PremiereViewers > 0).Average(w => (double)w.AverageViewers / w.PremiereViewers):F2}");
             }
         }
 

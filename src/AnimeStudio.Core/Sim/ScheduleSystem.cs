@@ -104,7 +104,7 @@ public sealed class ScheduleSystem
             episode.ForcedDelivery = true;
             // v0.27.12：一点没做的工序（交片时那一维质量按 0 算），写进提示里，免得玩家看到 0 分以为出错了。
             Emit(new EpisodeForcedDeliveryEvent(_state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo, (int)(weighted / weightSum),
-                NotStartedProcesses(_state.Data, episode)));
+                NotStartedProcesses(_state.Data, episode), BarelyStartedProcesses(_state.Data, episode)));
             QualitySystem.SettleEpisode(_state, work, episode);
             return;
         }
@@ -265,6 +265,27 @@ public sealed class ScheduleSystem
             if (!process.IsCompleted && process.WorkloadDone <= 0 && process.WorkloadTotal > 0)
             {
                 names.Add(data.GetProcess(process.ProcessId)?.Name ?? process.ProcessId);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>v0.27.13 强行交片提示「只做了一点」的完成度上限‰（开了工但不到这个数）。</summary>
+    public const int BarelyStartedPermille = 500;
+
+    /// <summary>
+    /// 开了工但只做了一点的工序（v0.27.13）：「美术（11%）」。没做完的工序质量按完成度打折，
+    /// 做得太少时和没开工一样要提示（测试报告：第 3 话美术只做了 11% 也没提示）。
+    /// </summary>
+    public static List<string> BarelyStartedProcesses(GameData data, Episode episode)
+    {
+        var names = new List<string>();
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (!process.IsCompleted && process.WorkloadDone > 0 && process.WorkloadTotal > 0 && process.Completion < BarelyStartedPermille)
+            {
+                names.Add($"{data.GetProcess(process.ProcessId)?.Name ?? process.ProcessId}（{process.Completion / 10}%）");
             }
         }
 

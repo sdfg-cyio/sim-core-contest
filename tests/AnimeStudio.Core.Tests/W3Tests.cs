@@ -409,6 +409,27 @@ public class W3Tests
         string? text = AnimeStudio.Core.Content.EventText.Describe(state, forced)?.Text;
         Assert.Contains("还没开工", text);
         Assert.Contains(expected[0], text);
+        Assert.Equal(ScheduleSystem.BarelyStartedProcesses(state.Data, episode), forced.BarelyStarted);
+    }
+
+    [Fact]
+    public void ForcedDelivery_BarelyStartedProcess_IsListedWithPercent()
+    {
+        // v0.27.13：开了工但不到一半的工序也要提示（测试报告：第 3 话美术只做了 11% 也没写）。
+        var state = NewState();
+        AnimeWork work = ProductionSetup.CreateWork(state, "一点点", 10, "event");
+        Episode episode = work.Episodes[0];
+        ProcessState p = episode.Processes.First(x => x.WorkloadTotal > 0);
+        p.WorkloadDone = Math.Max(1, p.WorkloadTotal / 9);
+        string name = state.Data.GetProcess(p.ProcessId)?.Name ?? p.ProcessId;
+
+        List<string> barely = ScheduleSystem.BarelyStartedProcesses(state.Data, episode);
+        Assert.Contains($"{name}（{p.Completion / 10}%）", barely);
+        Assert.DoesNotContain(name, ScheduleSystem.NotStartedProcesses(state.Data, episode));
+
+        var forced = new EpisodeForcedDeliveryEvent(0, work.Title, episode.EpisodeId, episode.EpisodeNo, 800, null, barely);
+        Assert.Contains("只做了一点", forced.ShortfallNote());
+        Assert.Contains(name, forced.ShortfallNote());
     }
 
     // ── 7. 完成度 &lt;70%：待决 + Tick 阻塞 + ResolveDeadline ───────────

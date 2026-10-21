@@ -229,9 +229,25 @@ namespace AnimeStudio.Unity
         private static string DeliveryText(GameState s, Episode ep)
         {
             // v0.27.12：强行交片时一点没做的工序写出来（那一维质量按 0 算）。
-            List<string> notStarted = ep.ForcedDelivery && !ep.Unfinished ? ScheduleSystem.NotStartedProcesses(s.Data, ep) : null;
+            // v0.27.13：只做了一点的工序也写（「美术（11%）只做一点」）。
+            var parts = new List<string>();
+            if (ep.ForcedDelivery && !ep.Unfinished)
+            {
+                List<string> notStarted = ScheduleSystem.NotStartedProcesses(s.Data, ep);
+                List<string> barely = ScheduleSystem.BarelyStartedProcesses(s.Data, ep);
+                if (notStarted.Count > 0)
+                {
+                    parts.Add($"{string.Join("、", notStarted)}没开工");
+                }
+
+                if (barely.Count > 0)
+                {
+                    parts.Add($"{string.Join("、", barely)}只做一点");
+                }
+            }
+
             string flag = ep.Unfinished ? "（未完成版）"
-                : ep.ForcedDelivery ? (notStarted is { Count: > 0 } ? $"（强行，{string.Join("、", notStarted)}没开工）" : "（强行）") : "";
+                : ep.ForcedDelivery ? (parts.Count > 0 ? $"（强行，{string.Join("，", parts)}）" : "（强行）") : "";
             switch (ep.DeliveryStatus)
             {
                 case DeliveryStatus.Aired: return "已播出" + flag;

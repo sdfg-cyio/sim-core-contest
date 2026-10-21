@@ -273,7 +273,7 @@ internal static class Program
                 ProcessBlockedEvent blocked => $"  事件：⚠ [{blocked.ProcessName}] 堵塞·{ReasonName(blocked.Reason)}（第{blocked.EpisodeNo}话）",
                 EpisodeCompletedEvent done => $"  事件：第{done.EpisodeNo}话全部完成",
                 DeadlineApproachingEvent approaching => $"  事件：⏰ 第{approaching.EpisodeNo}话临近交片（W{approaching.DeadlineWeek}，当前完成度 {Pct(approaching.Completion)}）",
-                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）",
+                EpisodeForcedDeliveryEvent forced => $"  事件：⚠ 第{forced.EpisodeNo}话强行交片（完成度 {Pct(forced.Completion)}）{forced.ShortfallNote()}",
                 EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeNo}话播出" +
                     (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty),
                 EpisodeQualitySettledEvent quality => $"  事件：第{quality.EpisodeNo}话质量 {quality.OverallQuality}" +

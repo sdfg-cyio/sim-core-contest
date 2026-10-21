@@ -125,6 +125,12 @@ public sealed class RivalBalanceDef
     /// <summary>评价 → 观众倍率‰（相对 referenceViewers，分段线性；评价 45 ≈ 1000）。</summary>
     public List<CurvePoint> ReachCurve { get; set; } = new();
 
+    /// <summary>
+    /// v0.27.13 算收入用的评价曲线‰（空 = 同 reachCurve）：收入观众 = 观众 × 本曲线 ÷ reachCurve。
+    /// v0.27.11 抬了低分段的观众（和玩家同口径），但烂片的观众不怎么掏钱，收入还按旧曲线算，弱社照样会倒。
+    /// </summary>
+    public List<CurvePoint> RevenueReachCurve { get; set; } = new();
+
     /// <summary>标准作品（评价 45、平均盘子、不拥挤）的首话观众（人）。</summary>
     public int ReferenceViewers { get; set; } = 200_000;
 

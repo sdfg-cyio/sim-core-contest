@@ -322,13 +322,19 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(e.IsPlayer ? "本社" : e.StudioName, 120, e.IsPlayer ? "good" : "dim"));
                 row.Add(Cell(ScoreText.Viewers(e.Viewers), 90));
                 row.Add(Cell(EventText.Grade(e.Evaluation), 46, e.Evaluation >= 70 ? "good" : "dim"));
-                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}" : "", 110, "good"));
+                // v0.27.13：本社上了前十却没拿到点，写明是评价太低（免得以为出 bug）。
+                bool lowRated = e.IsPlayer && e.Points == 0 && e.Rank <= FashionSystem.ChartSize && e.Evaluation < s.Data.Balance.StudioRating.ChartMinEvaluation;
+                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}" : lowRated ? "评价太低，不加" : "", 110, lowRated ? "dim" : "good"));
                 panel.Add(row);
             }
 
             StudioRatingDef def = s.Data.Balance.StudioRating;
             string pts = def.ChartPoints.Count >= 4 ? $"第 1 名 +{def.ChartPoints[0]}、2～3 名 +{def.ChartPoints[1]}、4～10 名 +{def.ChartPoints[3]}" : "";
-            panel.Add(Label($"季度交替时结算上一季播完的作品。本社上榜加评级进度：{pts}；成了霸权的拿 +{def.HegemonPoints}（不叠加），承包作品打折。" +
+            string byEval = def.ChartEvaluationCurve.Count >= 2
+                ? $"榜单按人气排，加多少看评价：低于 {def.ChartMinEvaluation} 分不加，{def.ChartEvaluationCurve[0].X} 分拿 {StudioRatingSystem.ChartEvaluationPermille(def, def.ChartEvaluationCurve[0].X) / 10}%，" +
+                  $"{def.ChartEvaluationCurve[^1].X} 分以上拿满。"
+                : def.ChartMinEvaluation > 0 ? $"评价低于 {def.ChartMinEvaluation} 不加。" : "";
+            panel.Add(Label($"季度交替时结算上一季播完的作品。本社上榜加评级进度：{pts}；{byEval}成了霸权的拿 +{def.HegemonPoints}（不叠加），承包作品打折。" +
                 $"霸权 = 第一名评价 ≥ {s.Data.Rivals.Fashion.HegemonEvaluation}、平均观众 ≥ 参评中位数 {s.Data.Rivals.Fashion.HegemonMedianPermille / 1000.0:0.#} 倍，" +
                 $"同一家两次霸权至少隔 {s.Data.Rivals.Fashion.HegemonGapSeasons} 季。", "dim", "small", "wrap-text"));
             return panel;

@@ -164,6 +164,7 @@ public static class StudioRatingSystem
         StudioRatingDef def = state.Data.Balance.StudioRating;
         int points = rank >= 1 && rank <= def.ChartPoints.Count ? def.ChartPoints[rank - 1] : 0;
         points = work.Evaluation < def.ChartMinEvaluation ? 0 : points; // v0.27.11：评价太低不算业界认可
+        points = points * ChartEvaluationPermille(def, work.Evaluation) / 1000; // v0.27.13：评价越高，上榜加的名气越多
         points = work.Commission is null ? points : points * def.CommissionedPermille / 1000;
         if (points > 0)
         {
@@ -172,6 +173,10 @@ public static class StudioRatingSystem
 
         return points;
     }
+
+    /// <summary>季度榜点数按评价拿几成‰（chartEvaluationCurve；没配 = 1000）。界面说明也用。</summary>
+    public static int ChartEvaluationPermille(StudioRatingDef def, int evaluation) =>
+        def.ChartEvaluationCurve.Count >= 2 ? Capacity.Interpolate(def.ChartEvaluationCurve, evaluation) : 1000;
 
     /// <summary>制作班外单做得好（TalentSystem 调用）。</summary>
     public static void OnContractGood(GameState state, string client) =>

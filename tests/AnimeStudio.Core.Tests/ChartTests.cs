@@ -86,7 +86,8 @@ public class ChartTests
 
         ChartEntry mine = FashionSystem.ChartOf(s, 0)!.Entries.Single(e => e.IsPlayer);
         Assert.Equal(2, mine.Rank);
-        Assert.Equal(s.Data.Balance.StudioRating.ChartPoints[1], mine.Points);
+        StudioRatingDef def = s.Data.Balance.StudioRating;
+        Assert.Equal(def.ChartPoints[1] * StudioRatingSystem.ChartEvaluationPermille(def, 60) / 1000, mine.Points); // v0.27.13：按评价打折
         Assert.Equal(before + mine.Points, s.StarProgress);
         Assert.Contains(s.StarLog, g => g.Source.Contains("季度榜第 2 名"));
     }
@@ -103,7 +104,9 @@ public class ChartTests
         SeasonChart chart = FashionSystem.ChartOf(s, 0)!;
         Assert.Equal("weak", chart.Verdict);
         Assert.Null(FashionSystem.HegemonOf(s, 0));
-        Assert.Equal(before + s.Data.Balance.StudioRating.ChartPoints[0], s.StarProgress);
+        StudioRatingDef def = s.Data.Balance.StudioRating;
+        int evaluation = s.Data.Rivals.Fashion.HegemonEvaluation - 1;
+        Assert.Equal(before + def.ChartPoints[0] * StudioRatingSystem.ChartEvaluationPermille(def, evaluation) / 1000, s.StarProgress);
     }
 
     [Fact]

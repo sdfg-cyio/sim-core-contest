@@ -69,7 +69,9 @@ public class GoldenFingerprintTests
     // v0.27.11（对手观众和玩家同口径）：对手观众随年代线性涨、选时段跟盘子、评价曲线低端抬高、霸权中位数门槛 2.5 → 1.8 倍
     //       → 快照里的业界变 → 只有 snapshot 变；rng、curves 不变。schema 不升（RevenueViewers 默认 0 不写）。
     // v0.27.12（对手题材分散）：预设工作室补新题材偏好、热度反馈下限 → 业界选题变 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "aa3f82754ee9c26738ec45b984748cb17de8e9b15a0a590e2c995924eb6df678";
+    // v0.27.13（对手收入按评价折、榜单点数按评价打折）：对手收入观众 RevenueViewers 基准年也写（按 revenueReachCurve 折）→ 业界资金 / 倒闭变
+    //       → 只有 snapshot 变；rng、curves 不变。schema 不升。
+    private const string ExpectedSnapshot = "7d3e46b2847bac1ab9cc3b6b554c96a468ba9efab3f9ffb45dbeee358f7a005d";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

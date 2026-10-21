@@ -430,6 +430,12 @@ public static class CareerSimulation
         {
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
         },
+        // v0.27.13 对照：同样的异世界 × JK、网络配信，但懂行企划、标准档（看同题材同时段下认真做和省钱做谁排得高）。
+        new CareerStrategy("new-mid-isekai-2020", "中等开局，2020 年：异世界 × JK、网络配信、懂行企划、标准档（对照 cheap-2020）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, ScenarioSetup.ThoughtfulSeason, "web", null, null),
+        },
         new CareerStrategy("new-mid-cheap-2015", "同 cheap-smart，但 2015 年开局（开局年份滑条的上限）", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2015,

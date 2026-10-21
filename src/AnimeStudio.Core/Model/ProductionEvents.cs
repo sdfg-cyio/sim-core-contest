@@ -179,8 +179,11 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 	/// <summary>v0.27.12：交片时一点没做的工序名（这些工序对应的质量维度按 0 算）。</summary>
 	public IReadOnlyList<string> NotStarted { get; }
 
+	/// <summary>v0.27.13：开了工但只做了一点的工序（「美术（11%）」，质量按完成度打折）。</summary>
+	public IReadOnlyList<string> BarelyStarted { get; }
+
 	public EpisodeForcedDeliveryEvent(int weekIndex, string workTitle, int episodeId, int episodeNo, int completion,
-		IReadOnlyList<string>? notStarted = null)
+		IReadOnlyList<string>? notStarted = null, IReadOnlyList<string>? barelyStarted = null)
 		: base(weekIndex)
 	{
 		WorkTitle = workTitle;
@@ -188,6 +191,24 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 		EpisodeNo = episodeNo;
 		Completion = completion;
 		NotStarted = notStarted ?? System.Array.Empty<string>();
+		BarelyStarted = barelyStarted ?? System.Array.Empty<string>();
+	}
+
+	/// <summary>提示后缀（消息栏 / 控制台共用）：「，配音还没开工，对应的质量按 0 分算；美术（11%）只做了一点，质量按完成度打折」。</summary>
+	public string ShortfallNote()
+	{
+		string note = string.Empty;
+		if (NotStarted.Count > 0)
+		{
+			note += $"，{string.Join("、", NotStarted)}还没开工，对应的质量按 0 分算";
+		}
+
+		if (BarelyStarted.Count > 0)
+		{
+			note += $"{(note.Length > 0 ? "；" : "，")}{string.Join("、", BarelyStarted)}只做了一点，质量按完成度打折";
+		}
+
+		return note;
 	}
 }
 
