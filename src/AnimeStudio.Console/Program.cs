@@ -277,7 +277,7 @@ internal static class Program
                 EpisodeAiredEvent aired => $"  事件：📺 第{aired.EpisodeNo}话播出" +
                     (aired.Forced ? "（强行交片）" : aired.Unfinished ? "（未完成版）" : string.Empty),
                 EpisodeQualitySettledEvent quality => $"  事件：第{quality.EpisodeNo}话质量 {quality.OverallQuality}" +
-                    $"（剧本/演出/作画/美术/声音 {string.Join("/", quality.Quality)}）" +
+                    $"（剧本/演出/作画/画面/声音 {string.Join("/", quality.Quality)}）" +
                     (quality.Breakdown ? " 作画崩坏" : quality.GodAnimation ? " 神作画" : string.Empty),
                 SpecialBroadcastEvent special => $"  事件：📺 特番播出（《{special.WorkTitle}》延期空出的档期）",
                 WorkEvaluatedEvent evaluated => $"  事件：《{evaluated.WorkTitle}》综合评价 {evaluated.Evaluation}（作画稳定度 {evaluated.AnimationStability}）" +

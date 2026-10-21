@@ -324,9 +324,21 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(EventText.Grade(e.Evaluation), 46, e.Evaluation >= 70 ? "good" : "dim"));
                 // v0.27.13：本社上了前十却没拿到点，写明是评价太低（免得以为出 bug）。
                 bool lowRated = e.IsPlayer && e.Points == 0 && e.Rank <= FashionSystem.ChartSize && e.Evaluation < s.Data.Balance.StudioRating.ChartMinEvaluation;
-                // v0.27.14：按评价打了折就写出来（「+56（评价七成）」），免得以为说明里的满额写错了。
+                // v0.27.14：按评价打了折、承包打了折都写出来（「+48（评价95%·承包60%）」），免得以为说明里的满额写错了。
                 int permille = hegemon ? 1000 : StudioRatingSystem.ChartEvaluationPermille(s.Data.Balance.StudioRating, e.Evaluation);
-                string discount = permille < 1000 ? $"（评价{permille / 100}成）" : "";
+                bool commissioned = e.IsPlayer && s.Works.Find(w => w.Id == e.WorkId)?.Commission is not null;
+                var cuts = new List<string>();
+                if (permille < 1000)
+                {
+                    cuts.Add($"评价{permille / 10}%");
+                }
+
+                if (commissioned)
+                {
+                    cuts.Add($"承包{s.Data.Balance.StudioRating.CommissionedPermille / 10}%");
+                }
+
+                string discount = cuts.Count > 0 ? $"（{string.Join("·", cuts)}）" : "";
                 row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}{discount}" : lowRated ? "评价太低，不加" : "", 160, lowRated ? "dim" : "good"));
                 panel.Add(row);
             }

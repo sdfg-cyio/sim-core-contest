@@ -170,7 +170,19 @@ public static class StudioRatingSystem
         if (points > 0)
         {
             // v0.27.14：日志写明按评价打了几成（升星要靠评价，玩家从这里就能看出来）。
-            string note = permille < 1000 ? $"（评价 {work.Evaluation}，按评价拿{permille / 100}成）" : string.Empty;
+            // v0.27.14：用百分比（成数截断会把 950‰ 写成 9 成）；承包打折也写出来。
+            var parts = new List<string>();
+            if (permille < 1000)
+            {
+                parts.Add($"评价 {work.Evaluation}，按评价拿 {permille / 10}%");
+            }
+
+            if (work.Commission is not null)
+            {
+                parts.Add($"承包作品 × {def.CommissionedPermille / 10}%");
+            }
+
+            string note = parts.Count > 0 ? $"（{string.Join("；", parts)}）" : string.Empty;
             Gain(state, points, $"{seasonName}季度榜第 {rank} 名《{work.Title}》{note}");
         }
 
