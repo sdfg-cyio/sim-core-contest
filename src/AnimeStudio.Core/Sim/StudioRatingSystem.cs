@@ -164,11 +164,14 @@ public static class StudioRatingSystem
         StudioRatingDef def = state.Data.Balance.StudioRating;
         int points = rank >= 1 && rank <= def.ChartPoints.Count ? def.ChartPoints[rank - 1] : 0;
         points = work.Evaluation < def.ChartMinEvaluation ? 0 : points; // v0.27.11：评价太低不算业界认可
-        points = points * ChartEvaluationPermille(def, work.Evaluation) / 1000; // v0.27.13：评价越高，上榜加的名气越多
+        int permille = ChartEvaluationPermille(def, work.Evaluation);
+        points = points * permille / 1000; // v0.27.13：评价越高，上榜加的名气越多
         points = work.Commission is null ? points : points * def.CommissionedPermille / 1000;
         if (points > 0)
         {
-            Gain(state, points, $"{seasonName}季度榜第 {rank} 名《{work.Title}》");
+            // v0.27.14：日志写明按评价打了几成（升星要靠评价，玩家从这里就能看出来）。
+            string note = permille < 1000 ? $"（评价 {work.Evaluation}，按评价拿{permille / 100}成）" : string.Empty;
+            Gain(state, points, $"{seasonName}季度榜第 {rank} 名《{work.Title}》{note}");
         }
 
         return points;

@@ -160,6 +160,12 @@ internal static partial class Program
 
         public List<int> ActiveByYear { get; } = new();
 
+        public List<int> IdleByYear { get; } = new();
+
+        public List<int> BrokeByYear { get; } = new();
+
+        public List<int> CapacityByYear { get; } = new();
+
         public List<int> Top3ShareByYear { get; } = new();
 
         /// <summary>每年市值第一的工作室 ID。</summary>
@@ -270,6 +276,11 @@ internal static partial class Program
         long total = Math.Max(1, active.Sum(s => s.MarketValue));
         long top3 = active.Take(3).Sum(s => s.MarketValue);
         run.ActiveByYear.Add(active.Count);
+        // v0.27.14 诊断：有空产能位的工作室里，多少家是因为钱不够立不了项。
+        List<RivalStudio> idle = active.Where(s => RivalSystem.InProduction(state, s) < RivalSystem.WorkCapacity(state, s)).ToList();
+        run.IdleByYear.Add(idle.Count);
+        run.BrokeByYear.Add(idle.Count(s => !RivalSystem.CanAfford(state, s)));
+        run.CapacityByYear.Add(active.Sum(s => RivalSystem.WorkCapacity(state, s)));
         run.Top3ShareByYear.Add((int)(top3 * 1000 / total));
         run.LeaderByYear.Add(active.Count > 0 ? active[0].Id : 0);
         run.MajorsByYear.Add(new HashSet<int>(active.Take(state.Data.Rivals.Balance.MajorCount).Select(s => s.Id)));
@@ -344,7 +355,8 @@ internal static partial class Program
             int perSeason = (int)runs.Average(r => r.NewWorksBySeason.Where(kv => kv.Key >= i * 4 && kv.Key < (i + 1) * 4).Sum(kv => kv.Value) / 4.0);
             Console.WriteLine($"第 {mark,2} 年：营业 {runs.Average(r => r.ActiveByYear[i]):F1}（{runs.Min(r => r.ActiveByYear[i])}～{runs.Max(r => r.ActiveByYear[i])}）" +
                 $"  每季新番 {perSeason}  前3市值占 {runs.Average(r => r.Top3ShareByYear[i]) / 10:F0}%（最高 {runs.Max(r => r.Top3ShareByYear[i]) / 10}%）" +
-                $"  平均能力 {runs.Average(r => r.MinSkillByYear[i]):F0}～{runs.Average(r => r.MaxSkillByYear[i]):F0}");
+                $"  平均能力 {runs.Average(r => r.MinSkillByYear[i]):F0}～{runs.Average(r => r.MaxSkillByYear[i]):F0}" +
+                $"  产能位 {runs.Average(r => r.CapacityByYear[i]):F0}  有空位 {runs.Average(r => r.IdleByYear[i]):F1} 家（其中缺钱 {runs.Average(r => r.BrokeByYear[i]):F1}）");
         }
 
         Console.WriteLine();

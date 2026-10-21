@@ -157,7 +157,8 @@ namespace AnimeStudio.Unity
 
         private const int ProcessCellWidth = 92;
 
-        private static readonly string[] DimensionNames = { "剧本", "演出", "作画", "美术", "声音" };
+        // v0.27.14：「美术」改「画面」，和工序名、TalentSystem.DimensionName 一致（测试报告：提示写画面、质量行写美术，对不上）。
+        private static readonly string[] DimensionNames = { "剧本", "演出", "作画", "画面", "声音" };
 
         /// <summary>
         /// 作品五维总览：每一维 = 各正片该维度质量的均值（已交片用结算值，未交片用预估）；

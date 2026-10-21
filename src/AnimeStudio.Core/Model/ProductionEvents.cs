@@ -200,12 +200,13 @@ public sealed class EpisodeForcedDeliveryEvent : GameEvent
 		string note = string.Empty;
 		if (NotStarted.Count > 0)
 		{
-			note += $"，{string.Join("、", NotStarted)}还没开工，对应的质量按 0 分算";
+			note += $"，{string.Join("、", NotStarted)}还没开工，{(NotStarted.Count > 1 ? "这几项" : "这一项")}质量是 0";
 		}
 
+		// v0.27.14：做了一半不到的分数远低于完成度（43% 可能只有十几分），不说「按完成度打折」免得以为是线性的。
 		if (BarelyStarted.Count > 0)
 		{
-			note += $"{(note.Length > 0 ? "；" : "，")}{string.Join("、", BarelyStarted)}只做了一点，质量按完成度打折";
+			note += $"{(note.Length > 0 ? "；" : "，")}{string.Join("、", BarelyStarted)}只做了一小半，{(BarelyStarted.Count > 1 ? "这几项" : "这一项")}质量会很低（分数比完成度低得多）";
 		}
 
 		return note;

@@ -264,11 +264,34 @@ public sealed class ScheduleSystem
         {
             if (!process.IsCompleted && process.WorkloadDone <= 0 && process.WorkloadTotal > 0)
             {
-                names.Add(data.GetProcess(process.ProcessId)?.Name ?? process.ProcessId);
+                names.Add(ProcessLabel(data, process, string.Empty));
             }
         }
 
         return names;
+    }
+
+    /// <summary>
+    /// 工序名 + 对应的质量维度（v0.27.14）：工序名和质量那一行的维度名不一样时写成「画面（美术）」，
+    /// extra 非空时并进括号：「画面（美术，43%）」。
+    /// </summary>
+    public static string ProcessLabel(GameData data, ProcessState process, string extra)
+    {
+        ProcessDef? def = data.GetProcess(process.ProcessId);
+        string name = def?.Name ?? process.ProcessId;
+        string dim = def is null || string.IsNullOrEmpty(def.SkillDimension) ? string.Empty : TalentSystem.DimensionName(def.SkillDimension);
+        var inner = new List<string>();
+        if (dim.Length > 0 && dim != name)
+        {
+            inner.Add(dim);
+        }
+
+        if (extra.Length > 0)
+        {
+            inner.Add(extra);
+        }
+
+        return inner.Count == 0 ? name : $"{name}（{string.Join("，", inner)}）";
     }
 
     /// <summary>v0.27.13 强行交片提示「只做了一点」的完成度上限‰（开了工但不到这个数）。</summary>
@@ -285,7 +308,7 @@ public sealed class ScheduleSystem
         {
             if (!process.IsCompleted && process.WorkloadDone > 0 && process.WorkloadTotal > 0 && process.Completion < BarelyStartedPermille)
             {
-                names.Add($"{data.GetProcess(process.ProcessId)?.Name ?? process.ProcessId}（{process.Completion / 10}%）");
+                names.Add(ProcessLabel(data, process, $"{process.Completion / 10}%"));
             }
         }
 

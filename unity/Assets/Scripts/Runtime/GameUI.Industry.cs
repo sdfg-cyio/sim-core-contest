@@ -302,7 +302,7 @@ namespace AnimeStudio.Unity
             }
 
             VisualElement hdr = Row();
-            foreach ((string n, int w) in new[] { ("#", 46), ("作品", 220), ("工作室", 120), ("平均观众", 90), ("评价", 46), ("本社所得", 110) })
+            foreach ((string n, int w) in new[] { ("#", 46), ("作品", 220), ("工作室", 120), ("平均观众", 90), ("评价", 46), ("本社所得", 160) })
             {
                 hdr.Add(Cell(n, w, "hdr"));
             }
@@ -324,7 +324,10 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(EventText.Grade(e.Evaluation), 46, e.Evaluation >= 70 ? "good" : "dim"));
                 // v0.27.13：本社上了前十却没拿到点，写明是评价太低（免得以为出 bug）。
                 bool lowRated = e.IsPlayer && e.Points == 0 && e.Rank <= FashionSystem.ChartSize && e.Evaluation < s.Data.Balance.StudioRating.ChartMinEvaluation;
-                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}" : lowRated ? "评价太低，不加" : "", 110, lowRated ? "dim" : "good"));
+                // v0.27.14：按评价打了折就写出来（「+56（评价七成）」），免得以为说明里的满额写错了。
+                int permille = hegemon ? 1000 : StudioRatingSystem.ChartEvaluationPermille(s.Data.Balance.StudioRating, e.Evaluation);
+                string discount = permille < 1000 ? $"（评价{permille / 100}成）" : "";
+                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}{discount}" : lowRated ? "评价太低，不加" : "", 160, lowRated ? "dim" : "good"));
                 panel.Add(row);
             }
 

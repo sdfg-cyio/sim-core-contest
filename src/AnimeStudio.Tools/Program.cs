@@ -879,7 +879,7 @@ internal static partial class Program
             var mine = r.SelectMany(x => x.Works.Where(w => x.HegemonWorkIds.Contains(w.WorkId))).ToList();
             var first = r.Where(x => x.FirstHegemonWeek > 0).ToList();
             string mineNote = (mine.Count == 0 ? "" : $" 本社霸权作品评价{mine.Average(w => w.Evaluation):F0}/利润{mine.Average(w => w.Profit):F0}")
-                + (first.Count == 0 ? "" : $"  首次霸权 {first.Count}/{r.Count}局 平均第{first.Average(x => x.FirstHegemonWeek / 48.0 + 1):F1}年 5年内{r.Count(x => x.FirstHegemonWeek > 0 && x.FirstHegemonWeek < 5 * 48)}局");
+                + (first.Count == 0 ? "" : $"  首次霸权 {first.Count}/{r.Count}局 平均第{first.Average(x => x.FirstHegemonWeek / 48.0 + 1):F1}年 4年内{r.Count(x => x.FirstHegemonWeek > 0 && x.FirstHegemonWeek < 4 * 48)}局 5年内{r.Count(x => x.FirstHegemonWeek > 0 && x.FirstHegemonWeek < 5 * 48)}局");
             var strong = works.Where(w => w.Evaluation >= 75).ToList();
             if (strong.Count > 0)
             {
@@ -900,6 +900,16 @@ internal static partial class Program
                 string dist = years.Count == 0 ? "" : string.Join(" ", Enumerable.Range(0, 5).Select(k => $"{k}{(k == 4 ? "+" : "")}部{years.Count(y => k == 4 ? y >= 4 : y == k) * 100 / years.Count}%"));
                 Console.WriteLine($"  {strategy.Id,-15} 季度榜 {seasons}季：霸权{V("hegemon") * 100 / seasons}% 互啄{V("weak") * 100 / seasons}% 隔季挡住{V("gap") * 100 / seasons}% " +
                     $"高手如云{r.Sum(x => x.CrowdedSeasons) * 100 / seasons}%  每年霸权 {dist}  本社进前十{r.Average(x => x.PlayerTopTen):F1}次 榜单点数{r.Average(x => x.ChartPoints):F0}");
+            }
+
+            // v0.27.14 星级进度从哪来（每局均）。
+            var keys = new[] { "评价", "榜单", "霸权", "承包", "IP", "外单" };
+            double total = r.Average(x => x.StarSources.Values.Sum());
+            if (total > 0)
+            {
+                Console.WriteLine($"  {strategy.Id,-15} 星级进度来源（每局均）：共{total:F0}  " + string.Join(" ", keys
+                    .Select(k => (k, v: r.Average(x => x.StarSources.TryGetValue(k, out int n) ? n : 0))).Where(t => t.v > 0)
+                    .Select(t => $"{t.k}{t.v:F0}（{t.v * 100 / total:F0}%）")));
             }
 
             // v0.27.11 口径：本社平均观众 ÷ 同条件对手（同题材 / 时段 / 评价 / 季）的观众，按中位数看（1.0 = 两边一个口径）。

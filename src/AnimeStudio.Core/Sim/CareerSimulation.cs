@@ -319,6 +319,12 @@ public sealed class CareerRun
     [Newtonsoft.Json.JsonIgnore]
     public int LastChartSeason { get; set; } = -1;
 
+    /// <summary>v0.27.14 诊断：星级进度点按来源累计（评价 / 榜单 / 霸权 / 承包 / IP / 外单），看升星靠什么。</summary>
+    public Dictionary<string, int> StarSources { get; set; } = new();
+
+    [Newtonsoft.Json.JsonIgnore]
+    public StarGain? LastStarGain { get; set; }
+
     public bool Completed { get; set; }
 }
 
@@ -434,6 +440,11 @@ public static class CareerSimulation
         new CareerStrategy("new-mid-isekai-2020", "中等开局，2020 年：异世界 × JK、网络配信、懂行企划、标准档（对照 cheap-2020）", NoTeam, FundingPolicy.Self)
         {
             Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2020,
+            Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, ScenarioSetup.ThoughtfulSeason, "web", null, null),
+        },
+        new CareerStrategy("new-mid-isekai-2015", "同 isekai-2020，但 2015 年开局（对照 cheap-2015）", NoTeam, FundingPolicy.Self)
+        {
+            Start = StartType.Mid, CareStaff = true, Preweeks = ScenarioSetup.MidPreweeks, Setup = ScenarioSetup.ApplyMidStudioOutsourcing, StartYear = 2015,
             Plan = (s, i) => Plan(s, i, new[] { "isekai", "jk" }, ScenarioSetup.ThoughtfulSeason, "web", null, null),
         },
         new CareerStrategy("new-mid-cheap-2015", "同 cheap-smart，但 2015 年开局（开局年份滑条的上限）", NoTeam, FundingPolicy.Self)
@@ -794,6 +805,21 @@ public static class CareerSimulation
         return (Of("animation-dept"), Of("visual-dept"), Of("sound-dept"));
     }
 
+    /// <summary>星级日志里上次记到之后的新条目，按来源归类累计（日志只留最近几条，所以每周扫）。</summary>
+    private static void CountStarSources(GameState state, CareerRun run)
+    {
+        int start = run.LastStarGain is null ? 0 : state.StarLog.IndexOf(run.LastStarGain) + 1;
+        for (int i = start; i < state.StarLog.Count; i++)
+        {
+            StarGain g = state.StarLog[i];
+            string key = g.Source.Contains("季霸权") ? "霸权" : g.Source.Contains("季度榜") ? "榜单" : g.Source.Contains("完结") ? "评价"
+                : g.Source.Contains("守约") ? "承包" : g.Source.Contains("IP") ? "IP" : "外单";
+            run.StarSources[key] = run.StarSources.TryGetValue(key, out int n) ? n + g.Points : g.Points;
+        }
+
+        run.LastStarGain = state.StarLog.Count > 0 ? state.StarLog[state.StarLog.Count - 1] : null;
+    }
+
     private static void Advance(GameState state, Simulation sim, CareerRun run, CareerStrategy strategy)
     {
         strategy.Manage?.Invoke(state, sim);
@@ -803,6 +829,7 @@ public static class CareerSimulation
         }
 
         sim.AdvanceWeek();
+        CountStarSources(state, run);
         foreach (Common.GameEvent e in state.PendingEvents)
         {
             if (e is StudioStarEvent star && star.Stars < run.StarWeeks.Length)

@@ -593,14 +593,15 @@ public static class RivalSystem
         return n;
     }
 
-    private static bool CanGreenlight(GameState state, RivalStudio studio)
+    private static bool CanGreenlight(GameState state, RivalStudio studio) =>
+        InProduction(state, studio) < WorkCapacity(state, studio) && CanAfford(state, studio);
+
+    /// <summary>钱够不够立项：储备 + 这部的预算（按 12 话估）。不然小社一立项就把自己压进负债。market 诊断也用。</summary>
+    public static bool CanAfford(GameState state, RivalStudio studio)
     {
-        RivalBalanceDef b = state.Data.Rivals.Balance;
         long weekly = WeeklySalary(state, studio);
-        // 钱要够：储备 + 这部的预算（按 12 话估）。不然小社一立项就把自己压进负债。
         long budget = EraSystem.Cost(state, BudgetPerEpisode(state) * 12 * Personality(state, studio).BudgetPermille / 1000 * CrewPermille(state, studio) / 1000);
-        return InProduction(state, studio) < WorkCapacity(state, studio)
-            && studio.Funds >= weekly * Personality(state, studio).ReserveWeeks + budget;
+        return studio.Funds >= weekly * Personality(state, studio).ReserveWeeks + budget;
     }
 
     /// <summary>
