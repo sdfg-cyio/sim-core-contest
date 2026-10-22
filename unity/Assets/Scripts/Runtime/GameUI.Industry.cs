@@ -302,7 +302,7 @@ namespace AnimeStudio.Unity
             }
 
             VisualElement hdr = Row();
-            foreach ((string n, int w) in new[] { ("#", 46), ("作品", 220), ("工作室", 120), ("平均观众", 90), ("评价", 46), ("本社所得", 160) })
+            foreach ((string n, int w) in new[] { ("#", 46), ("作品", 200), ("工作室", 120), ("平均观众", 90), ("评价", 46), ("本社所得", 200) })
             {
                 hdr.Add(Cell(n, w, "hdr"));
             }
@@ -318,7 +318,7 @@ namespace AnimeStudio.Unity
 
                 bool hegemon = e.Rank == 1 && chart.Verdict == "hegemon";
                 row.Add(Cell(e.Rank > FashionSystem.ChartSize ? $"第{e.Rank}" : e.Rank.ToString(), 46, e.Rank == 1 ? "good" : "dim"));
-                row.Add(Cell((e.IsPlayer ? "★" : "") + $"《{e.Title}》" + (hegemon ? " 霸权" : ""), 220, "left"));
+                row.Add(Cell((e.IsPlayer ? "★" : "") + $"《{e.Title}》" + (hegemon ? " 霸权" : ""), 200, "left"));
                 row.Add(Cell(e.IsPlayer ? "本社" : e.StudioName, 120, e.IsPlayer ? "good" : "dim"));
                 row.Add(Cell(ScoreText.Viewers(e.Viewers), 90));
                 row.Add(Cell(EventText.Grade(e.Evaluation), 46, e.Evaluation >= 70 ? "good" : "dim"));
@@ -339,7 +339,7 @@ namespace AnimeStudio.Unity
                 }
 
                 string discount = cuts.Count > 0 ? $"（{string.Join("·", cuts)}）" : "";
-                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}{discount}" : lowRated ? "评价太低，不加" : "", 160, lowRated ? "dim" : "good"));
+                row.Add(Cell(e.Points > 0 ? $"评级 +{e.Points}{discount}" : lowRated ? "评价太低，不加" : "", 200, lowRated ? "dim" : "good"));
                 panel.Add(row);
             }
 

@@ -154,7 +154,8 @@ public static class StudioRatingSystem
     {
         StudioRatingDef def = state.Data.Balance.StudioRating;
         int points = work.Commission is null ? def.HegemonPoints : def.HegemonPoints * def.CommissionedPermille / 1000;
-        Gain(state, points, $"{seasonName}季霸权《{work.Title}》");
+        string note = work.Commission is null ? string.Empty : $"（承包作品 × {def.CommissionedPermille / 10}%）";
+        Gain(state, points, $"{seasonName}季霸权《{work.Title}》{note}");
         return points;
     }
 

@@ -154,7 +154,7 @@ public static class RivalSystem
             SettleSeason(state, rng);
         }
 
-        FashionSystem.SettleHegemon(state, rng); // v0.27.2：季末 + 6 周结算上一季霸权
+        FashionSystem.SettleHegemon(state, rng); // 每季第 1 周结算上一季播完作品的霸权（hegemonDelayWeeks 已不用）
     }
 
     // ---- 熟练度（v0.27.2，同玩家：GenreMasterySystem） ----

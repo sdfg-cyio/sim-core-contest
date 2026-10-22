@@ -134,6 +134,22 @@ public class ChartTests
     }
 
     [Fact]
+    public void Hegemon_Commissioned_LogsTheCut()
+    {
+        // 承包作品拿霸权：点数 × commissionedPermille，日志写明（和业界页格子「承包60%」对上）。
+        GameState s = Settling(0, 6);
+        AnimeWork work = Mine(s, 0, 5_000_000, 85);
+        work.Commission = new Commission();
+        Settle(s);
+
+        StudioRatingDef def = s.Data.Balance.StudioRating;
+        Assert.Equal("hegemon", FashionSystem.ChartOf(s, 0)!.Verdict);
+        StarGain last = s.StarLog[s.StarLog.Count - 1];
+        Assert.Equal(def.HegemonPoints * def.CommissionedPermille / 1000, last.Points);
+        Assert.Contains($"承包作品 × {def.CommissionedPermille / 10}%", last.Source);
+    }
+
+    [Fact]
     public void Hegemon_Contenders_CountsEveryoneOverTheGate()
     {
         // 两部都远超中位数、评价都过线：高手如云（过门槛 2 部），只有第一名是霸权。
