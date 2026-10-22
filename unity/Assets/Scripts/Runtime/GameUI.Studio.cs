@@ -40,7 +40,7 @@ namespace AnimeStudio.Unity
             panel.Add(Text("工作室名", _newStudioName, v => _newStudioName = v));
             int index = Array.FindIndex(Starts, s => s.Type == _newStart);
             panel.Add(Dropdown("开局", Starts.Select(s => s.Name).ToList(), index, i => { _newStart = Starts[i].Type; Refresh(); }));
-            panel.Add(Label(Starts[index].Desc, "dim", "small"));
+            panel.Add(Label(Starts[index].Desc, "dim", "small", "wrap-text")); // 1280×720 下中等开局的说明会被截 3px，改成换行
 
             // v0.27.2：擅长题材（直接 1 档熟练度，做这个题材员工发挥略好、更稳）。
             List<ElementDef> genres = _session.Data.Elements.ToList();
