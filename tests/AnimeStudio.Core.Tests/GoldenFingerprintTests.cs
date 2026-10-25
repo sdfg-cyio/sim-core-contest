@@ -75,7 +75,8 @@ public class GoldenFingerprintTests
     // v0.27.14（榜单点数曲线放宽中段、对手收入曲线放宽 40 分附近）：业界资金变 → 只有 snapshot 变；rng、curves 不变。
     // v0.28（事件第一批）：事件按默认结算进快照（事件日志、冷却、员工士气 / 周薪 / 疲劳、工序暂停等）→ snapshot 变；
     //       事件实例多了时间刻 / 标题 / 正文，完美主义特质进人才市场（候选人多抽一次本地 Rng）。schema 不升（新字段默认值不写或旧档为空）。
-    private const string ExpectedSnapshot = "9291202981d9bc4005dd6f3a5f3c4f3c3d324ef5f89658ff80b3540b5277623c";
+    // v0.28.1（事件时间刻去掉周几 / 时段窗口，改为种子哈希 mod 28）：快照里事件实例的 Tick 变 → 只有 snapshot 变；rng、curves 不变。
+    private const string ExpectedSnapshot = "d299c687994d666d25837175a18f32eb4636af36daa78e79df996b04ad5c4560";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

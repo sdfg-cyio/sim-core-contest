@@ -30,16 +30,17 @@ public static class IncidentCatalog
 
         IncidentBalanceDef pace = data.Balance.Incidents;
         sb.Append($"共 {data.Incidents.Count} 个：机制事件 {data.Incidents.Count - flavor} 个（会反复出现），风味事件 {flavor} 个（一局一次）。");
-        sb.Append($"每周最多 {pace.PerWeek} 个，其中风味事件最多 {pace.FlavorPerWeek} 个；超出的按下表顺序丢弃。\n\n");
+        sb.Append($"每周最多 {pace.PerWeek} 个，其中风味事件最多 {pace.FlavorPerWeek} 个；超出的按下表顺序丢弃。\n");
+        sb.Append("同一周的几件事在本周画面里按随机时间刻错开弹出（只管先后，不对应周几 / 钟点），弹窗写「X月第Y周 · 下周起生效」。\n\n");
 
         sb.Append("## 总表\n\n");
-        sb.Append("| # | 标题 | 类别 | 触发 | 概率 | 冷却 / 上限 | 时间刻 | 默认 |\n|---|---|---|---|---|---|---|---|\n");
+        sb.Append("| # | 标题 | 类别 | 触发 | 概率 | 冷却 / 上限 | 默认 |\n|---|---|---|---|---|---|---|\n");
         for (int i = 0; i < data.Incidents.Count; i++)
         {
             IncidentDef def = data.Incidents[i];
             string trigger = Trigger(data, def.Trigger) + (def.Conditions.Count > 0 ? "，且 " + Conditions(data, def.Conditions) : string.Empty);
             sb.Append($"| {i + 1} | [{Cell(def.Title)}](#{Anchor(i, def)}) | {(def.OncePerGame ? "风味（一局一次）" : "机制")} | {Cell(trigger)} | " +
-                $"{Pct(def.Chance)} | {Cell(Limits(def))} | {Cell(Time(def.Time))} | {Cell(DefaultText(def))} |\n");
+                $"{Pct(def.Chance)} | {Cell(Limits(def))} | {Cell(DefaultText(def))} |\n");
         }
 
         sb.Append("\n## 逐条\n");
@@ -64,7 +65,6 @@ public static class IncidentCatalog
         }
 
         sb.Append($"- 概率：{Pct(def.Chance)}　{Limits(def)}\n");
-        sb.Append($"- 时间刻：{Time(def.Time)}\n");
         sb.Append("- 正文：\n");
         for (int i = 0; i < def.Body.Count; i++)
         {
@@ -274,43 +274,6 @@ public static class IncidentCatalog
         Dimensions.Sound => "声音",
         _ => dim,
     };
-
-    /// <summary>时间刻窗口 → 中文（「周一～周五 下午」「播出次日 早上」）。</summary>
-    public static string Time(IncidentTimeDef time)
-    {
-        var periods = new List<string>();
-        foreach (string p in time.Periods)
-        {
-            int i = IncidentTime.PeriodIndex(p);
-            periods.Add(i >= 0 ? IncidentTime.PeriodNames[i] : p);
-        }
-
-        string when = periods.Count == 0 ? "任意时段" : string.Join(" / ", periods);
-        if (time.Anchor == IncidentTime.Air)
-        {
-            return (time.DayOffset == 0 ? "播出当天" : $"播出后第 {time.DayOffset} 天") + " " + when;
-        }
-
-        var days = new List<int>(time.Days);
-        days.Sort();
-        string day = days.Count == 0 || days.Count == 7 ? "每天"
-            : IsRun(days) && days.Count > 2 ? $"{IncidentTime.DayNames[days[0] - 1]}～{IncidentTime.DayNames[days[days.Count - 1] - 1]}"
-            : string.Join("、", days.ConvertAll(d => IncidentTime.DayNames[d - 1]));
-        return day + " " + when;
-    }
-
-    private static bool IsRun(List<int> days)
-    {
-        for (int i = 1; i < days.Count; i++)
-        {
-            if (days[i] != days[i - 1] + 1)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     private static string PersonName(string person) => person switch
     {

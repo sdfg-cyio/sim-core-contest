@@ -59,8 +59,7 @@ public class IncidentPaceTests
         Assert.Equal(12, GameClock.GetDate(party.WeekIndex, state.StartYear).Month);
         Assert.Equal(GameClock.GetDate(party.WeekIndex, state.StartYear).Year + " 年要结束了。有人在群里问：今年办不办忘年会？", party.Body);
         Assert.Equal("忘年会", party.Title);
-        Assert.Equal(4 * IncidentTime.PeriodsPerDay + 2, party.Tick); // 周五晚上（窗口只有这一刻）
-        Assert.Equal("周五 晚上", IncidentTime.Label(party.Tick));
+        Assert.InRange(party.Tick, 0, IncidentTime.TicksPerWeek - 1);
     }
 
     [Fact]
@@ -81,27 +80,32 @@ public class IncidentPaceTests
     }
 
     [Fact]
-    public void Tick_DoesNotConsumeEventRng()
+    public void Tick_IsStableHash_InRange_AndDoesNotConsumeEventRng()
     {
-        // 同一周同样的候选：有没有时间刻窗口，抽完概率后的随机流状态一样（时间刻用稳定哈希）。
-        RngState Run(bool narrow)
+        // 时间刻只管本周画面里的先后：0～27、同种子可复现、不吃 EventRng（概率 1000 时随机流只被概率判定推进）。
+        (List<int> ticks, RngState rng) Run(int chance)
         {
             GameData data = TestEnv.LoadRealData();
             data.Incidents.RemoveAll(i => i.Id != "core:raise_talk");
-            data.Incidents[0].Time = narrow ? new IncidentTimeDef { Days = { 1 }, Periods = { "morning" } } : new IncidentTimeDef();
+            data.Incidents[0].Chance = chance;
+            data.Balance.Incidents.PerWeek = 99;
             GameState state = Studio(data);
             state.Employees.ForEach(e => e.SalarySkill = 1);
             new IncidentSystem(state).RunWeek();
-            Assert.All(state.PendingIncidents, p => Assert.InRange(p.Tick, 0, IncidentTime.TicksPerWeek - 1));
-            if (narrow)
-            {
-                Assert.All(state.PendingIncidents, p => Assert.Equal(0, p.Tick));
-            }
-
-            return state.EventRng.Capture();
+            return (state.PendingIncidents.Select(p => p.Tick).ToList(), state.EventRng.Capture());
         }
 
-        Assert.Equal(Run(true), Run(false));
+        (List<int> a, RngState rngA) = Run(1000);
+        (List<int> b, RngState rngB) = Run(1000);
+        Assert.True(a.Count > 1);
+        Assert.Equal(a, b);
+        Assert.All(a, t => Assert.InRange(t, 0, IncidentTime.TicksPerWeek - 1));
+        Assert.Equal(rngA, rngB);
+
+        // 命中与否不影响随机流：概率 0 时同样每个候选抽一次概率，抽完状态一样 → 时间刻没有额外抽数。
+        (List<int> none, RngState rngNone) = Run(0);
+        Assert.Empty(none);
+        Assert.Equal(rngA, rngNone);
     }
 
     [Fact]

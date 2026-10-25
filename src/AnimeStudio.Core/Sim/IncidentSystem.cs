@@ -17,7 +17,7 @@ namespace AnimeStudio.Core.Sim;
 /// v0.28 重写格式：
 ///   节奏：每周最多 balance.incidents.perWeek 个，风味事件（oncePerGame，一局一次）最多 flavorPerWeek 个；
 ///     名额满了直接跳过（在抽随机数之前判定，不排队）。perWork 限制同一部作品最多几次。
-///   命中后再抽一次 EventRng 定时间刻（IncidentTime），套占位生成标题 / 正文（Body 按第几次发生轮换）。
+///   命中后用种子哈希定时间刻（IncidentTime，只管本周画面里的先后），套占位生成标题 / 正文（Body 按第几次发生轮换）。
 ///   选项 requires 不成立时玩家不能选（Unavailable 给原因）；默认项校验保证没有条件。
 /// </summary>
 public sealed class IncidentSystem
@@ -267,59 +267,11 @@ public sealed class IncidentSystem
     }
 
     /// <summary>
-    /// 时间刻（v0.28）：在 time 窗口允许的刻里用 EventRng 抽一个。anchor = air 时以作品播出日为准（AirDay）。
-    /// 窗口为空（数据校验挡住了，这里兜底）→ 周五晚上。
+    /// 时间刻（0～27）：本周画面里第几刻弹出，只管同周几件事的先后，不对应周几 / 钟点（见 IncidentTime）。
+    /// 只决定表现、不该改变模拟结果：用稳定哈希（周 × 实例 × 事件 id × 种子）代替 EventRng，后面的随机数不受影响。
     /// </summary>
     private int RollTick(IncidentDef def, PendingIncident candidate)
     {
-        IncidentTimeDef time = def.Time;
-        var periods = new List<int>();
-        foreach (string p in time.Periods)
-        {
-            int index = IncidentTime.PeriodIndex(p);
-            if (index >= 0 && !periods.Contains(index))
-            {
-                periods.Add(index);
-            }
-        }
-
-        if (periods.Count == 0)
-        {
-            for (int i = 0; i < IncidentTime.PeriodsPerDay; i++)
-            {
-                periods.Add(i);
-            }
-        }
-
-        var days = new List<int>();
-        AnimeWork? work = _state.Works.Find(w => w.Id == candidate.WorkId);
-        if (time.Anchor == IncidentTime.Air && work is not null)
-        {
-            days.Add((AirDay(_state, work) - 1 + time.DayOffset) % 7 + 1);
-        }
-        else
-        {
-            foreach (int d in time.Days)
-            {
-                if (d is >= 1 and <= 7 && !days.Contains(d))
-                {
-                    days.Add(d);
-                }
-            }
-
-            if (days.Count == 0)
-            {
-                for (int d = 1; d <= 7; d++)
-                {
-                    days.Add(d);
-                }
-            }
-        }
-
-        days.Sort();
-        periods.Sort();
-        // 时间刻只决定这周哪一刻弹出（表现），不该改变模拟结果：用稳定哈希（周 × 实例 × 事件 id × 种子）代替 EventRng，
-        // 加不加时间刻、窗口怎么改，后面的随机数都不受影响。
         uint h = 2166136261u;
         foreach (char ch in def.Id + "|" + candidate.TargetKey)
         {
@@ -329,23 +281,7 @@ public sealed class IncidentSystem
         h = (h ^ (uint)_state.WeekIndex) * 16777619u;
         h = (h ^ (uint)candidate.Id) * 16777619u;
         h = (h ^ (uint)_state.WorldSeed) * 16777619u;
-        int pick = (int)(h % (uint)(days.Count * periods.Count));
-        return (days[pick / periods.Count] - 1) * IncidentTime.PeriodsPerDay + periods[pick % periods.Count];
-    }
-
-    /// <summary>
-    /// 作品的播出日（1 = 周一…7 = 周日，v0.28 只用于事件时间刻）：按时段 + 作品 Id 定下，不进存档、不抽随机数。
-    /// 深夜档周四～周日、全日档周六日、网络配信周一～周五。
-    /// </summary>
-    public static int AirDay(GameState state, AnimeWork work)
-    {
-        string slot = DemographicSystem.SlotOf(state, work)?.Id ?? string.Empty;
-        return slot switch
-        {
-            "daytime" => 6 + work.Id % 2,
-            "web" => 1 + work.Id % 5,
-            _ => 4 + work.Id % 4,
-        };
+        return (int)(h % IncidentTime.TicksPerWeek);
     }
 
     /// <summary>

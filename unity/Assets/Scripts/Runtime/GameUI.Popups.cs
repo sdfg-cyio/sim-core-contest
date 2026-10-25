@@ -69,7 +69,7 @@ namespace AnimeStudio.Unity
         }
 
         /// <summary>
-        /// v0.28 事件弹窗：标题 + 时间刻 → 插图（Resources/IncidentArt/&lt;scene&gt;，没出图时占位框写画面描述）→ 正文 → 起因 →
+        /// v0.28 事件弹窗：标题 + 「X月第Y周 · 下周起生效」→ 插图（Resources/IncidentArt/&lt;scene&gt;，没出图时占位框写画面描述）→ 正文 → 起因 →
         /// 选项（代价写在按钮上；条件不满足的灰掉并写原因）→ 稍后处理。
         /// </summary>
         private VisualElement BuildIncident(GameState s, PendingIncident p)
@@ -79,7 +79,9 @@ namespace AnimeStudio.Unity
             string title = p.Title.Length > 0 ? p.Title : def?.Title ?? p.IncidentId;
             VisualElement head = Row();
             head.Add(Label(title, "modal-title", "grow"));
-            head.Add(Label(IncidentTime.Label(p.Tick), "dim", "incident-tick"));
+            // 游戏按周计时：只写发生在哪一周，不写周几 / 钟点（时间刻只决定本周画面里的弹出先后）
+            GameDate date = GameClock.GetDate(p.WeekIndex, s.StartYear);
+            head.Add(Label($"{date.Month}月第{date.WeekOfMonth}周 · 下周起生效", "dim", "incident-tick"));
             m.Add(head);
             if (def != null)
             {

@@ -18,7 +18,6 @@
       },
       "chance": 500,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "crunch",
@@ -56,7 +55,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "swap",

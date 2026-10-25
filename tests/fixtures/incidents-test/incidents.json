@@ -17,7 +17,6 @@
       },
       "chance": 250,
       "cooldownWeeks": 4,
-      "time": {},
       "choices": [
         {
           "id": "rest",
@@ -60,7 +59,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "crunch",
@@ -99,7 +97,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "praise",
@@ -143,7 +140,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "retake",
@@ -183,7 +179,6 @@
       },
       "chance": 300,
       "cooldownWeeks": 8,
-      "time": {},
       "choices": [
         {
           "id": "persuade",
@@ -225,7 +220,6 @@
       },
       "chance": 400,
       "cooldownWeeks": 6,
-      "time": {},
       "choices": [
         {
           "id": "mediate",
@@ -271,7 +265,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "swap",
@@ -311,7 +304,6 @@
       },
       "chance": 700,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "accept",
@@ -361,7 +353,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 8,
-      "time": {},
       "choices": [
         {
           "id": "accept",
@@ -410,7 +401,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 1,
-      "time": {},
       "choices": [
         {
           "id": "apologize",
@@ -453,7 +443,6 @@
       },
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "accept",
@@ -513,7 +502,6 @@
       ],
       "chance": 1000,
       "cooldownWeeks": 52,
-      "time": {},
       "choices": [
         {
           "id": "redo",

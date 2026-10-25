@@ -707,7 +707,6 @@ public static partial class DataLoader
                 }
             }
 
-            ValidateIncidentTime(def, where, errors);
             if (def.PerWork < 0)
             {
                 errors.Add($"{where} perWork 不能为负。");
@@ -820,45 +819,6 @@ public static partial class DataLoader
             if (!choiceIds.Contains(def.Default))
             {
                 errors.Add($"{where} default \"{def.Default}\" 不是已有选项。");
-            }
-        }
-    }
-
-    /// <summary>v0.28 时间刻窗口：anchor week / air，days 1～7，periods 合法；air 只能用在有作品对象的触发上。</summary>
-    private static void ValidateIncidentTime(IncidentDef def, string where, List<string> errors)
-    {
-        IncidentTimeDef? time = def.Time;
-        if (time is null)
-        {
-            errors.Add($"{where} 缺少 time（随机时间刻窗口）。");
-            return;
-        }
-
-        if (time.Anchor is not (IncidentTime.Week or IncidentTime.Air))
-        {
-            errors.Add($"{where} time.anchor 只能是 week / air，当前 \"{time.Anchor}\"。");
-        }
-
-        if (time.Anchor == IncidentTime.Air && def.Trigger?.Type is IncidentTriggers.Calendar or IncidentTriggers.Employee)
-        {
-            errors.Add($"{where} time.anchor = air 要有作品对象，{def.Trigger.Type} 触发不能用。");
-        }
-
-        if (time.Days.Exists(d => d is < 1 or > 7))
-        {
-            errors.Add($"{where} time.days 只能是 1～7（周一～周日）。");
-        }
-
-        if (time.DayOffset is < 0 or > 6)
-        {
-            errors.Add($"{where} time.dayOffset 只能是 0～6。");
-        }
-
-        foreach (string p in time.Periods)
-        {
-            if (IncidentTime.PeriodIndex(p) < 0)
-            {
-                errors.Add($"{where} time.periods 只能是 {string.Join(" / ", IncidentTime.Periods)}，当前 \"{p}\"。");
             }
         }
     }

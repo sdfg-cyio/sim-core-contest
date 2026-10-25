@@ -38,9 +38,6 @@ public sealed class IncidentDef
     /// <summary>同一部作品最多触发几次（0 = 不限）。返修这类机制事件用它防止一季全是它。</summary>
     public int PerWork { get; set; }
 
-    /// <summary>随机时间刻窗口。</summary>
-    public IncidentTimeDef Time { get; set; } = new();
-
     public List<IncidentChoiceDef> Choices { get; set; } = new();
 
     /// <summary>默认选项 ID：玩家未处理就推进下一周时自动采用（最不折腾的项，不能带 requires）。</summary>
@@ -70,56 +67,13 @@ public sealed class IncidentArtDef
 }
 
 /// <summary>
-/// 时间刻窗口。anchor = "week"：days（1 = 周一…7 = 周日，空 = 每天）× periods（morning / afternoon / evening / night，空 = 全部）；
-/// anchor = "air"：以本话 / 本作的播出日为准，dayOffset 天之后（0 = 播出当天，1 = 次日），periods 同上。
+/// 时间刻：一周分 28 刻（0～27），只表示这件事在本周画面里的先后（UI 时间线按 (tick + 0.5) / 28 的进度弹出），
+/// 不对应周几 / 钟点——游戏按周计时，主画面昼夜是表现层自己的 60 秒循环、与周不对齐（开发.txt 15.3）。
+/// 事件数据里没有时间字段，刻由 IncidentSystem 用种子哈希决定，不影响结算。
 /// </summary>
-public sealed class IncidentTimeDef
-{
-    public string Anchor { get; set; } = IncidentTime.Week;
-
-    public List<int> Days { get; set; } = new();
-
-    public List<string> Periods { get; set; } = new();
-
-    public int DayOffset { get; set; }
-}
-
-/// <summary>一周 28 刻：tick = (day − 1) × 4 + period（day 1～7，period 0 早 / 1 午 / 2 晚 / 3 深夜）。</summary>
 public static class IncidentTime
 {
-    public const string Week = "week";
-
-    public const string Air = "air";
-
-    public const int PeriodsPerDay = 4;
-
-    public const int TicksPerWeek = 7 * PeriodsPerDay;
-
-    public static readonly IReadOnlyList<string> Periods = new[] { "morning", "afternoon", "evening", "night" };
-
-    public static readonly IReadOnlyList<string> PeriodNames = new[] { "早上", "下午", "晚上", "深夜" };
-
-    public static readonly IReadOnlyList<string> DayNames = new[] { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
-
-    public static int PeriodIndex(string period)
-    {
-        for (int i = 0; i < Periods.Count; i++)
-        {
-            if (Periods[i] == period)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>「周五 深夜」。UI 时间线按 (tick + 0.5) / TicksPerWeek 的进度弹出（浮点只在表现层）。</summary>
-    public static string Label(int tick)
-    {
-        int t = tick < 0 ? 0 : tick >= TicksPerWeek ? TicksPerWeek - 1 : tick;
-        return $"{DayNames[t / PeriodsPerDay]} {PeriodNames[t % PeriodsPerDay]}";
-    }
+    public const int TicksPerWeek = 28;
 }
 
 /// <summary>

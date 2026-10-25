@@ -62,7 +62,7 @@ public sealed class PendingIncident
     /// <summary>是否由推进时自动走 default。</summary>
     public bool AutoResolved { get; set; }
 
-    /// <summary>v0.28：这周的第几刻发生（0～27，见 IncidentTime），UI 时间线走到这一刻才弹出。</summary>
+    /// <summary>v0.28：本周画面里第几刻弹出（0～27，见 IncidentTime；只管先后，不对应周几 / 钟点）。</summary>
     public int Tick { get; set; }
 
     /// <summary>v0.28：触发时套好占位的标题与正文（存档里留着，改了数据也能看到当时说了什么）。</summary>
