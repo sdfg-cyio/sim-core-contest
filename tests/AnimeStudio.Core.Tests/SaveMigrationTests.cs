@@ -16,6 +16,36 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v29（v0.29）：银行（透支、超额周数）、出道新人、引退声优读回来不变；引退的不进名册、谈不了；能继续跑。</summary>
+    [Fact]
+    public void FixtureV29_Loads_WithBankAndVoicePool_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v29.json");
+        Assert.Equal(29, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.True(state.BankEnabled);
+        Assert.Equal(3, state.OverLimitWeeks);
+        Assert.True(BankSystem.OverLimit(state));
+        Assert.NotNull(state.GetVoiceActor("core:debut-2003-1"));
+        Assert.Contains(VoiceSystem.Roster(state, 0), v => v.Id == "core:debut-2003-1");
+        Assert.DoesNotContain(VoiceSystem.Roster(state, 0), v => v.Id == "core:kurosaki-jin");
+        ContinueRunning(LoadFixture("v29.json"), 4);
+    }
+
+    /// <summary>v28 → v29：旧档不开银行（资金为负照旧没有后果）、声优池读档后第一次推进时初始化。</summary>
+    [Fact]
+    public void V28Fixture_HasNoBank_AndVoicePoolStartsOnNextWeek()
+    {
+        GameSnapshot snapshot = LoadFixture("v28.json");
+        Assert.Equal(28, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.False(state.BankEnabled);
+        Assert.Equal(long.MaxValue, BankSystem.Limit(state));
+        Assert.Equal(0, state.VoicePoolYear);
+        VoicePoolSystem.RunWeek(state); // 第一次推进时（AdvanceWeek 开头）就是这一步
+        Assert.Equal(EraSystem.Year(state), state.VoicePoolYear);
+    }
+
     /// <summary>v24 → v25：删除制作进行，旧档里的制作进行改成演出家，读档后能继续跑。</summary>
     [Fact]
     public void V24Fixture_ProducerBecomesDirector()
@@ -717,8 +747,22 @@ public class SaveMigrationTests
             state.PendingEvents.Clear();
         }
 
+        // v29 起：fixture 开了银行、在透支（超额 3 周）；声优池有一名出道新人、一名引退的初始声优。
+        state.BankEnabled = true;
+        long overdrawn = -BankSystem.Limit(state) - 100;
+        state.OverLimitWeeks = 3;
+        state.DebutVoiceActors.Add(new VoiceActorDef
+        {
+            Id = "core:debut-2003-1", Name = "存档 新人", Agency = "星屑事务所", BirthYear = 1983, Acting = 55, Fame = 60, Slots = 4,
+            Archetypes = { "core:genki" },
+        });
+        state.VoiceActors.Add(new VoiceActorState { VoiceActorId = "core:debut-2003-1", Fame = 60, Acting = 55 });
+        VoiceSystem.GetState(state, "kurosaki-jin", create: true)!.RetiredYear = 2003;
+        GameSnapshot output = state.Capture();
+        output.Funds = overdrawn;
+
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonConvert.SerializeObject(state.Capture(), Formatting.Indented));
+        File.WriteAllText(path, JsonConvert.SerializeObject(output, Formatting.Indented));
     }
 
     private static GameSnapshot LoadFixture(string name)

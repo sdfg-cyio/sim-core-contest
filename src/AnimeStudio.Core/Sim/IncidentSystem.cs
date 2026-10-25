@@ -304,7 +304,7 @@ public sealed class IncidentSystem
         }
 
         CastMember? lead = work?.Cast.Find(m => m.Role == CastRole.Lead);
-        string voice = lead?.VoiceActorId is null ? string.Empty : _state.Data.GetVoiceActor(lead.VoiceActorId)?.Name ?? string.Empty;
+        string voice = lead?.VoiceActorId is null ? string.Empty : _state.GetVoiceActor(lead.VoiceActorId)?.Name ?? string.Empty;
         int? weeksLeft = episode is null || episode.BroadcastWeekIndex <= 0
             ? null
             : episode.BroadcastWeekIndex - _state.Data.Balance.DeliveryLeadWeeks - _state.WeekIndex;
@@ -1265,14 +1265,16 @@ public sealed class IncidentSystem
             else if (effect.Verb == "funds")
             {
                 // 收入记入作品收入，支出记入作品成本（每部作品的账都能看到事件的代价）。
-                state.Funds += effect.Value;
-                if (effect.Value >= 0)
+                // v0.29：数据里写的是 2003 年物价，按年代成本放大（和工资、包价同口径）。
+                long amount = EraSystem.Cost(state, effect.Value);
+                state.Funds += amount;
+                if (amount >= 0)
                 {
-                    target.Revenue += effect.Value;
+                    target.Revenue += amount;
                 }
                 else
                 {
-                    target.Cost -= effect.Value;
+                    target.Cost -= amount;
                 }
             }
             else if (effect.Verb == "castAttention")
@@ -1486,7 +1488,7 @@ public sealed class IncidentSystem
         switch (effect.Verb)
         {
             case "funds":
-                state.Funds += effect.Value;
+                state.Funds += EraSystem.Cost(state, effect.Value); // v0.29：按年代成本
                 break;
             case "star":
                 StudioRatingSystem.Gain(state, effect.Value, $"事件「{(incident.Title.Length > 0 ? incident.Title : incident.IncidentId)}」");
@@ -1495,7 +1497,7 @@ public sealed class IncidentSystem
                 state.ContractStanding = Math.Max(0, state.ContractStanding + effect.Value);
                 break;
             case "payAll":
-                state.Funds -= (long)effect.Value * state.Employees.Count;
+                state.Funds -= EraSystem.Cost(state, (long)effect.Value * state.Employees.Count); // v0.29：按年代成本
                 break;
         }
     }

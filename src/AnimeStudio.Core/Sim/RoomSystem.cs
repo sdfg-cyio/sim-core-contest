@@ -26,8 +26,7 @@ public static class RoomSystem
             return $"{def.Name}已经建好了。";
         }
 
-        long cost = EraSystem.Cost(state, def.BuildCost);
-        return state.Funds < cost ? $"建{def.Name}要 {cost} 万，资金不够。" : null;
+        return BankSystem.CanSpend(state, EraSystem.Cost(state, def.BuildCost), $"建{def.Name}"); // v0.29：可以用银行额度
     }
 
     public static void Build(GameState state, string roomId)

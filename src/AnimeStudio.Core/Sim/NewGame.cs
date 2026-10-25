@@ -27,7 +27,7 @@ public static class NewGame
     /// <summary>建一局新游戏：空的一号团队 + 按开局类型放入员工。尚未立项。</summary>
     public static GameState Create(GameData data, ulong seed, int startYear, StartType type, string? specialtyGenre = null)
     {
-        var state = new GameState(startYear, seed, data);
+        var state = new GameState(startYear, seed, data) { BankEnabled = true }; // v0.29：新开局开银行（普通模式会破产）
         if (!string.IsNullOrEmpty(specialtyGenre) && GenreMasterySystem.Enabled(state))
         {
             GenreMasterySystem.SetSpecialty(state, specialtyGenre!); // v0.27.2：开局擅长题材 1 档
@@ -56,17 +56,14 @@ public static class NewGame
         // v0.27.8：开局资金按年代成本折算（工资、外包价涨了，同样的钱能撑的周数不变）。基准年不变。
         state.Funds = EraSystem.Cost(state, state.Funds);
 
-        // v0.23：开局带一个 2 人宣传部（最小团队是黄金场景用的不带；资金开局自己建）。
-        if (type != StartType.Minimum && type != StartType.Rich)
-        {
-            ScenarioSetup.AddPromotionDepartment(state);
-        }
+        // v0.29：开局不再送宣传部（v0.23～v0.28 送 2 人）——宣传部是专业部门，要做宣传自己建、自己招宣传。
 
         // v0.27：开局星数（老牌工作室 3★；按开局类型，见 balance.studioRating.startStars）。要在人才市场、公告板刷新之前。
         StudioRatingSystem.SetStart(state, type.ToString().ToLowerInvariant());
         TalentSystem.Refresh(state); // v0.24：第 0 周人才市场就开放
         CommissionSystem.Refresh(state); // v0.27：第 0 周委托公告板也挂出第一季的单子
         RivalSystem.EnsureInitialized(state); // v0.27：第 0 周业界就有对手工作室和在播作品
+        VoicePoolSystem.EnsureInitialized(state); // v0.29：声优池演变到开局年（第 0 周名册就是那一年的样子）
         return state;
     }
 

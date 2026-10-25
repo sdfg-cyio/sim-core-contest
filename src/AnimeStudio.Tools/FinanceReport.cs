@@ -50,6 +50,9 @@ internal static class FinanceReport
         /// <summary>季末中坚档（名气 200～599）声优人数；bot 只请这一档。</summary>
         public int MidVoices;
 
+        /// <summary>v0.29：这一季（或之前）破产了。</summary>
+        public bool Bankrupt;
+
         /// <summary>季末在做作品里签了声优的演员 / 全部演员。</summary>
         public int CastSigned;
 
@@ -260,6 +263,9 @@ internal static class FinanceReport
                     case IncidentResolvedEvent r:
                         IncidentFunds(state, r, In, Out);
                         break;
+                    case BankInterestEvent bi: // v0.29
+                        Out("银行利息", bi.Interest);
+                        break;
                 }
             }
 
@@ -276,7 +282,8 @@ internal static class FinanceReport
             q.Employees = state.Employees.Count;
             q.Stars = StudioRatingSystem.Stars(state);
             q.Seats = state.GetTeam(Team.StartingTeamId)?.RoomCapacity ?? 0;
-            q.MidVoices = state.Data.VoiceActors.Count(v => VoiceSystem.Fame(state, v) is >= 200 and < 600);
+            q.MidVoices = VoicePoolSystem.Active(state).Count(v => VoiceSystem.Fame(state, v) is >= 200 and < 600); // v0.29：只数还在接戏的
+            q.Bankrupt |= state.Bankrupt;
             q.CastSigned = state.Works.Where(x => !x.Evaluated).Sum(x => x.Cast.Count(m => m.VoiceActorId is not null));
             q.CastTotal = state.Works.Where(x => !x.Evaluated).Sum(x => x.Cast.Count);
             q.Producing = state.Works.Count(x => !x.Evaluated && x.Episodes.Exists(ep => ep.EpisodeNo > 0 && ep.DeliveryStatus == DeliveryStatus.InProduction));
@@ -361,6 +368,7 @@ internal static class FinanceReport
                 }
 
                 string head = effect.Substring(0, colon);
+                v = EraSystem.Cost(state, v); // v0.29：事件的钱按年代成本结算
                 if (head.EndsWith(".funds"))
                 {
                     if (v >= 0)

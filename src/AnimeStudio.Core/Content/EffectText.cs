@@ -72,4 +72,19 @@ public static class EffectText
 
         return string.Join("、", parts);
     }
+
+    /// <summary>
+    /// v0.29：事件里的钱是 2003 年物价，结算时 × 年代成本；文案里「N 万」「N万」照同一倍率改成当年的数（界面显示用）。
+    /// costFactor = EraSystem.CostFactor（‰），1000 时原样返回。
+    /// </summary>
+    public static string ScaleMoney(string text, int costFactor)
+    {
+        if (costFactor == 1000 || string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+
+        return System.Text.RegularExpressions.Regex.Replace(text, @"(\d+)(\s*万)", m =>
+            (long.Parse(m.Groups[1].Value) * costFactor / 1000).ToString() + m.Groups[2].Value);
+    }
 }

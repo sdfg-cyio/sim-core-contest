@@ -64,7 +64,7 @@ namespace AnimeStudio.Unity
                 row.Add(Cell($"{c.Attention} / {c.Affection}", 110, "dim"));
                 row.Add(Cell($"{c.FeaturedEpisodes} 话", 80, "dim"));
                 string history = string.Join("；", IpSystem.AppearancesOf(s, c).Select(a =>
-                    $"第 {a.Work.SeasonNo} 部 {RoleNames[(int)a.Role]}" + (a.VoiceActorId == null ? "" : $"（{s.Data.GetVoiceActor(a.VoiceActorId)?.Name}）")));
+                    $"第 {a.Work.SeasonNo} 部 {RoleNames[(int)a.Role]}" + (a.VoiceActorId == null ? "" : $"（{s.GetVoiceActor(a.VoiceActorId)?.Name}）")));
                 row.Add(Cell(history.Length == 0 ? "还没出场" : history, 360, "left", "small"));
                 box.Add(row);
             }

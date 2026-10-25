@@ -573,8 +573,16 @@ public static class BatchSimulation
     /// 能下就下（人手、时机、前置不满足就等下周）。
     /// </summary>
     /// <summary>生涯模拟也用（v0.27.5）：按档自动宣传。</summary>
-    internal static void AutoPromote(GameState state, Simulation sim, AnimeWork work, PromoTier tier) =>
+    /// v0.29：新开局不送宣传部，生涯 bot 先自己建、招人（CareerManager.EnsurePromotionDepartment）。
+    internal static void AutoPromote(GameState state, Simulation sim, AnimeWork work, PromoTier tier)
+    {
+        if (tier != PromoTier.None)
+        {
+            CareerManager.EnsurePromotionDepartment(state, sim);
+        }
+
         AutoPromote(state, sim, work, TierPackages[tier]);
+    }
 
     private static void AutoPromote(GameState state, Simulation sim, AnimeWork work, string[] packages)
     {
@@ -687,7 +695,7 @@ public static class BatchSimulation
             strategy.Setup?.Invoke(state, work);
         }
 
-        for (int i = 0; i < MaxWeeks && !work.Evaluated; i++)
+        for (int i = 0; i < MaxWeeks && !work.Evaluated && !state.Bankrupt; i++) // v0.29：破产就停
         {
             strategy.Weekly?.Invoke(state, sim, work);
             sim.AdvanceWeek();

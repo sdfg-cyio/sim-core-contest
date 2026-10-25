@@ -165,6 +165,56 @@ public sealed class GameState
     /// <summary>开局选的擅长题材（直接 1 档；空 = 没选）。</summary>
     public string SpecialtyGenre { get; set; } = string.Empty;
 
+    // ---- v0.29 银行信用与声优池（见 BankSystem / VoicePoolSystem） ----
+
+    /// <summary>
+    /// 这一局开了银行（v0.29，NewGame.Create 开的新局 = true）。测试场景直接 new GameState、v28 及以前的旧存档 = false：
+    /// 资金为负没有后果（同 v0.28），黄金场景和旧档行为不变。
+    /// </summary>
+    public bool BankEnabled { get; set; }
+
+    /// <summary>试跑（ForecastSystem）用：照算利息和超额，但不破产（预估只看排期和钱，不该半路停）。不进快照。</summary>
+    public bool NoBankruptcy { get; set; }
+
+    /// <summary>连续超出透支额度的周数（回到额度内清零）。</summary>
+    public int OverLimitWeeks { get; set; }
+
+    /// <summary>破产（游戏结束）：AdvanceWeek 拒绝推进。</summary>
+    public bool Bankrupt { get; set; }
+
+    /// <summary>出道的新声优（不在 voice_actors.json 里，按出道顺序）。查声优一律走 GetVoiceActor / AllVoiceActors。</summary>
+    public List<VoiceActorDef> DebutVoiceActors { get; } = new();
+
+    /// <summary>声优池上次年度更新的年份（0 = 还没跑过：第一次会先按开局年份清掉超龄的初始声优）。</summary>
+    public int VoicePoolYear { get; set; }
+
+    /// <summary>按 Id 查声优（初始声优 + 出道新人，含已引退的）。</summary>
+    public VoiceActorDef? GetVoiceActor(string id)
+    {
+        VoiceActorDef? def = Data.GetVoiceActor(id);
+        if (def is not null)
+        {
+            return def;
+        }
+
+        string qualified = ContentIds.Qualify(id);
+        return DebutVoiceActors.Find(v => v.Id == qualified);
+    }
+
+    /// <summary>全部声优（初始 + 出道，含已引退的；名册 / 挑人用 VoiceSystem.Active）。</summary>
+    public IEnumerable<VoiceActorDef> AllVoiceActors()
+    {
+        foreach (VoiceActorDef v in Data.VoiceActors)
+        {
+            yield return v;
+        }
+
+        foreach (VoiceActorDef v in DebutVoiceActors)
+        {
+            yield return v;
+        }
+    }
+
     /// <summary>按 Id 查 IP；不存在返回 null。</summary>
     public IpRecord? GetIp(int ipId)
     {
@@ -436,6 +486,11 @@ public sealed class GameState
             Rooms = Rooms,
             GenreMastery = GenreMastery,
             SpecialtyGenre = SpecialtyGenre,
+            BankEnabled = BankEnabled,
+            OverLimitWeeks = OverLimitWeeks,
+            Bankrupt = Bankrupt,
+            DebutVoiceActors = DebutVoiceActors,
+            VoicePoolYear = VoicePoolYear,
         };
     }
 
@@ -495,6 +550,11 @@ public sealed class GameState
         state.Rooms.AddRange(snapshot.Rooms);
         state.GenreMastery.AddRange(snapshot.GenreMastery);
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
+        state.BankEnabled = snapshot.BankEnabled;
+        state.OverLimitWeeks = snapshot.OverLimitWeeks;
+        state.Bankrupt = snapshot.Bankrupt;
+        state.DebutVoiceActors.AddRange(snapshot.DebutVoiceActors);
+        state.VoicePoolYear = snapshot.VoicePoolYear;
         Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
         return state;
     }

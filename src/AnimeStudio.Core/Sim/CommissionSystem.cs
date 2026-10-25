@@ -298,7 +298,7 @@ public static class CommissionSystem
             case "voice":
             {
                 int fame = ByGrade(t.VoiceFame, c.Grade);
-                var voices = state.Data.VoiceActors.FindAll(v => VoiceSystem.Fame(state, v) >= fame);
+                var voices = VoicePoolSystem.Active(state).FindAll(v => VoiceSystem.Fame(state, v) >= fame); // v0.29：只挑还在接戏的
                 if (voices.Count == 0)
                 {
                     return null;

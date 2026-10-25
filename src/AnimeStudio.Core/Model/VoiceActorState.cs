@@ -29,4 +29,7 @@ public sealed class VoiceActorState
     public int CounterWorkId { get; set; }
 
     public int CounterCharacterId { get; set; }
+
+    /// <summary>v0.29：引退 / 转幕后的年份（0 = 还在接戏）。引退后不进名册、不能谈，已签的合同照演完。</summary>
+    public int RetiredYear { get; set; }
 }

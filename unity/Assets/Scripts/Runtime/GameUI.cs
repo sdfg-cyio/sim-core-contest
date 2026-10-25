@@ -123,6 +123,15 @@ namespace AnimeStudio.Unity
             long funds = _timeline?.DisplayFunds() ?? s.Funds;
             _fundsLabel = Label($"资金 ¥{funds:N0}万", funds < 0 ? "funds-neg" : "good");
             bar.Add(_fundsLabel);
+            if (BankSystem.Enabled(s))
+            {
+                // v0.29：银行额度一直看得到；超额时标红并写还剩几周破产。
+                long limit = BankSystem.Limit(s);
+                string credit = s.Bankrupt ? "已破产"
+                    : BankSystem.OverLimit(s) ? $"超出额度 {limit:N0}万 · 再 {Math.Max(0, s.Data.Balance.Bank.BankruptWeeks - s.OverLimitWeeks)} 周破产"
+                    : $"银行额度 {limit:N0}万";
+                bar.Add(Label(credit, s.Bankrupt || BankSystem.OverLimit(s) ? "funds-neg" : "dim"));
+            }
             if (_timeline != null)
             {
                 // F1.5：周进度 + 暂停 / 三档倍速（倍速只改时间推进与冒字频率，小人动作不加快）

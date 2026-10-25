@@ -90,7 +90,9 @@ public class SequelAudienceTests
 
         // v0.27.2：新鲜度不再统一扣分（同题材一直做不再被罚）+ 熟练度让同一班底越做越好 → 续作首话大致持平；
         // 只要求不暴涨（第 6 季不超过第一季 1.3 倍）。用户定：不加重复 / 续作惩罚（现实里续作不吃亏，有的第二季才出名）。
-        Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 13, "续作首话不该一路暴涨");
+        // v0.29：声优加成变强、中坚不再被涨空（续作能一直请到同一班声优）→ 首话每季约 +8～12%，第 6 季约 1.4～1.75 倍。
+        // 放宽到 1.8 倍（仍挡住复利失控）；数值写进 v0.29 版本文档，开发者决定要不要再压。
+        Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 18, "续作首话不该一路暴涨");
         for (int i = 1; i < a.Works.Count; i++)
         {
             Assert.True(a.Works[i].PremiereViewers * 100 >= a.Works[i - 1].PremiereViewers * 70,

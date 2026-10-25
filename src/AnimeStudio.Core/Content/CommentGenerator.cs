@@ -101,7 +101,7 @@ public static class CommentGenerator
             "element" => state.Data.GetElement(key) is not null,
             "incident" => state.IncidentLog.Exists(i => i.Id == id) || state.PendingIncidents.Exists(i => i.Id == id),
             "note" => state.Data.AudienceNotes.Exists(n => n.Id == key),
-            "voice" => state.Data.GetVoiceActor(key) is not null,
+            "voice" => state.GetVoiceActor(key) is not null,
             _ => false,
         };
     }
@@ -812,7 +812,7 @@ public static class CommentGenerator
                 // v0.16：{character}（没有则主角）的声优；没签声优时取不到，该变体跳过。
                 int voiced = b.Character > 0 ? b.Character : LeadId(ctx.Work);
                 string? vaId = ctx.Work.Cast.Find(m => m.CharacterId == voiced)?.VoiceActorId;
-                return vaId is null ? null : state.Data.GetVoiceActor(vaId)?.Name;
+                return vaId is null ? null : state.GetVoiceActor(vaId)?.Name;
             case "episode":
                 return ctx.Episode is null || ctx.Episode.EpisodeNo <= 0 ? null : $"第{ctx.Episode.EpisodeNo}话";
             case "character":

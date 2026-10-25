@@ -296,6 +296,8 @@ internal static class Program
                     (finance.Outsourcing > 0 ? $"、外包 −{finance.Outsourcing}" : string.Empty) +
                     (finance.CompletionRevenue > 0 ? $"、完结收益 +{finance.CompletionRevenue}" : string.Empty) + "）",
                 FundsNegativeEvent negative => $"  事件：💸 资金跌破 0（¥{negative.Funds:N0}万）",
+                OverLimitEvent over => $"  事件：🏦 欠款 ¥{over.Debt:N0}万超出银行额度 ¥{over.Limit:N0}万（再 {over.WeeksLeft} 周破产）",
+                BankruptEvent bankrupt => $"  事件：☠ 破产（欠款 ¥{bankrupt.Debt:N0}万）",
                 _ => null,
             };
 

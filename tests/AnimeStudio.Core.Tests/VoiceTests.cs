@@ -115,7 +115,12 @@ public class VoiceTests
     public void FullSchedule_IsRejectedWithoutTouchingRng()
     {
         (GameState state, AnimeWork work) = Season();
-        VoiceActorDef top = state.Data.VoiceActors.First(v => VoiceSystem.Booked(state, v, VoiceSystem.SeasonOf(state, work)) >= v.Slots);
+        // v0.29：一线别家最多占到只剩 1 档，最后一档被本社同季的另一部用掉 → 满。
+        int season = VoiceSystem.SeasonOf(state, work);
+        VoiceActorDef top = state.Data.VoiceActors.First(v => VoiceSystem.IsTop(state, v) && VoiceSystem.Booked(state, v, season) == v.Slots - 1);
+        AnimeWork other = ScenarioSetup.CreateSeason(state, "声优同季", work.AirStartWeekIndex - state.WeekIndex);
+        SignOne(state, other, other.Cast[0].CharacterId, top.Id);
+        Assert.Equal(top.Slots, VoiceSystem.Booked(state, top, season));
         var before = state.EventRng.Capture();
         Assert.Throws<ArgumentException>(() => new NegotiateVoiceCommand
         {
@@ -219,7 +224,7 @@ public class VoiceTests
         VoiceActorView after = VoiceSystem.Roster(state, 0).Single(v => v.Id == "core:kanade-mio");
         Assert.Equal(70, after.ActingMin);
         Assert.Equal(70, after.ActingMax);
-        Assert.Equal(16, VoiceSystem.Roster(state, 0).Count);
+        Assert.Equal(30, VoiceSystem.Roster(state, 0).Count); // v0.29：初始 30 人（新人 12 / 中坚 10 / 一线 8）
     }
 
     [Fact]

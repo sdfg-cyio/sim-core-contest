@@ -116,7 +116,7 @@ public static class VoiceSystem
     /// <summary>取声优状态；不存在且 create 时按初始值建立。</summary>
     public static VoiceActorState? GetState(GameState state, string voiceActorId, bool create)
     {
-        VoiceActorDef? def = state.Data.GetVoiceActor(voiceActorId);
+        VoiceActorDef? def = state.GetVoiceActor(voiceActorId);
         if (def is null)
         {
             return null;
@@ -140,11 +140,12 @@ public static class VoiceSystem
 
     public static int Age(GameState state, VoiceActorDef def) => GameClock.GetDate(state.WeekIndex, state.StartYear).Year - def.BirthYear;
 
-    /// <summary>要价（万 / 话）= askCurve(名气)，至少 1。</summary>
+    /// <summary>要价（万 / 话）= askCurve(名气) × 年代成本（v0.29），至少 1。</summary>
     public static int Ask(GameState state, VoiceActorDef def)
     {
         List<CurvePoint> curve = state.Data.Balance.Voice.AskCurve;
-        return Math.Max(1, curve.Count >= 2 ? Capacity.Interpolate(curve, Fame(state, def)) : 1);
+        int ask = curve.Count >= 2 ? Capacity.Interpolate(curve, Fame(state, def)) : 1;
+        return (int)Math.Max(1, EraSystem.Cost(state, ask));
     }
 
     /// <summary>别家在这一季占用的档期：由 WorldSeed 派生，名气越高越容易满。</summary>
@@ -155,8 +156,13 @@ public static class VoiceSystem
         x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
         x ^= x >> 31;
         int roll = (int)(x % 1000);
-        int booked = (int)((long)def.Slots * (roll + Fame(state, def)) / 1600);
-        return Math.Min(def.Slots, booked);
+        int fame = Fame(state, def);
+        VoicePoolDef pool = state.Data.Balance.Voice.Pool;
+        int busy = fame >= pool.TopFame ? pool.TopBusyBonus : 0; // v0.29：一线常忙
+        int booked = (int)((long)def.Slots * (roll + fame + busy) / 1600);
+        // v0.29：一线别家最多占到只剩 1 档（请得到，但难按标准价请到）；其余档照旧可能整季满。
+        int cap = busy > 0 ? def.Slots - 1 : def.Slots;
+        return Math.Max(0, Math.Min(cap, booked));
     }
 
     /// <summary>本社在这一季用了这名声优几次（未完结、同季开播的作品）。</summary>
@@ -173,6 +179,10 @@ public static class VoiceSystem
 
         return count;
     }
+
+    /// <summary>v0.29：一线（名气 ≥ voice.pool.topFame，且启用了一线常忙）。</summary>
+    public static bool IsTop(GameState state, VoiceActorDef def) =>
+        state.Data.Balance.Voice.Pool.TopBusyBonus > 0 && Fame(state, def) >= state.Data.Balance.Voice.Pool.TopFame;
 
     public static int Booked(GameState state, VoiceActorDef def, int season) =>
         Math.Min(def.Slots, RivalBookings(state, def, season) + OwnBookings(state, def, season));
@@ -205,7 +215,7 @@ public static class VoiceSystem
     {
         var views = new List<VoiceActorView>();
         int range = state.Data.Balance.Voice.HiddenRange;
-        foreach (VoiceActorDef def in state.Data.VoiceActors)
+        foreach (VoiceActorDef def in VoicePoolSystem.Active(state)) // v0.29：引退的不进名册
         {
             int acting = Acting(state, def);
             bool revealed = ActingRevealed(state, def);
@@ -239,7 +249,7 @@ public static class VoiceSystem
     public static string? Validate(GameState state, int workId, int characterId, string voiceActorId, int offerFee, bool counter = false)
     {
         AnimeWork? work = state.Works.Find(w => w.Id == workId);
-        VoiceActorDef? def = state.Data.GetVoiceActor(voiceActorId);
+        VoiceActorDef? def = state.GetVoiceActor(voiceActorId);
         if (work is null || def is null)
         {
             return work is null ? $"作品不存在：{workId}" : $"声优不存在：{voiceActorId}";
@@ -272,6 +282,11 @@ public static class VoiceSystem
         }
 
         VoiceActorState? s = GetState(state, def.Id, create: false);
+        if (s is not null && s.RetiredYear > 0)
+        {
+            return $"{def.Name} 已经引退了。";
+        }
+
         if (!counter && s is not null && s.CooldownUntilWeek > state.WeekIndex)
         {
             return $"{def.Name} 第 {s.CooldownUntilWeek} 周前不再谈（上次谈判失败）。";
@@ -287,7 +302,7 @@ public static class VoiceSystem
     {
         VoiceBalanceDef v = state.Data.Balance.Voice;
         AnimeWork work = state.Works.Find(w => w.Id == workId)!;
-        VoiceActorDef def = state.Data.GetVoiceActor(voiceActorId)!;
+        VoiceActorDef def = state.GetVoiceActor(voiceActorId)!;
         CastMember member = work.Cast.Find(m => m.CharacterId == characterId)!;
         var factors = new List<ChanceFactor> { new("基础", v.BaseChance) };
 
@@ -324,6 +339,11 @@ public static class VoiceSystem
             factors.Add(new("工作室还没有代表作", -v.FameGapPenalty));
         }
 
+        if (IsTop(state, def) && v.Pool.TopNegotiationPenalty > 0)
+        {
+            factors.Add(new("一线档期紧", -v.Pool.TopNegotiationPenalty)); // v0.29：标准价大多谈不下来，要加价
+        }
+
         if (work.VoiceCastingBonus > 0)
         {
             factors.Add(new("音响部选角", work.VoiceCastingBonus));
@@ -348,7 +368,7 @@ public static class VoiceSystem
         }
 
         VoiceBalanceDef v = state.Data.Balance.Voice;
-        VoiceActorDef def = state.Data.GetVoiceActor(voiceActorId)!;
+        VoiceActorDef def = state.GetVoiceActor(voiceActorId)!;
         AnimeWork work = state.Works.Find(w => w.Id == workId)!;
         (int chance, List<ChanceFactor> _) = Chance(state, workId, characterId, voiceActorId, offerFee);
         int roll = state.EventRng.Next(1000);
@@ -368,7 +388,8 @@ public static class VoiceSystem
         }
 
         int counterFee = 0;
-        if (roll < chance + v.CounterMargin)
+        int margin = IsTop(state, def) && v.Pool.TopCounterMargin > 0 ? v.Pool.TopCounterMargin : v.CounterMargin;
+        if (roll < chance + margin)
         {
             counterFee = Math.Max(ask, (int)((long)offerFee * v.CounterRaise / 1000));
             s.CounterFee = counterFee;
@@ -384,7 +405,7 @@ public static class VoiceSystem
     /// <summary>接受事务所的还价（只在还价当周有效，不受冷却限制）。</summary>
     public static void AcceptCounter(GameState state, string voiceActorId)
     {
-        VoiceActorDef def = state.Data.GetVoiceActor(voiceActorId) ?? throw new ArgumentException($"声优不存在：{voiceActorId}");
+        VoiceActorDef def = state.GetVoiceActor(voiceActorId) ?? throw new ArgumentException($"声优不存在：{voiceActorId}");
         VoiceActorState? s = GetState(state, def.Id, create: false);
         if (s is null || s.CounterFee <= 0 || s.CounterWeek != state.WeekIndex)
         {
@@ -432,7 +453,7 @@ public static class VoiceSystem
                 continue;
             }
 
-            VoiceActorDef? def = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+            VoiceActorDef? def = member.VoiceActorId is null ? null : state.GetVoiceActor(member.VoiceActorId);
             if (def is not null)
             {
                 character.Attention += (int)((long)Fame(state, def) * v.FirstAirBuzz / 1000);
@@ -453,7 +474,7 @@ public static class VoiceSystem
     /// <summary>人气增量倍率‰：演技曲线 × 原型匹配（没有声优为 1000）。</summary>
     public static int PopularityModifier(GameState state, CastMember member, Character character)
     {
-        VoiceActorDef? def = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+        VoiceActorDef? def = member.VoiceActorId is null ? null : state.GetVoiceActor(member.VoiceActorId);
         if (def is null)
         {
             return 1000;
@@ -498,7 +519,7 @@ public static class VoiceSystem
         foreach (int id in ids)
         {
             CastMember? member = work.Cast.Find(m => m.CharacterId == id);
-            VoiceActorDef? def = member?.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+            VoiceActorDef? def = member?.VoiceActorId is null ? null : state.GetVoiceActor(member.VoiceActorId);
             if (def is not null)
             {
                 sum += Acting(state, def);
@@ -533,7 +554,7 @@ public static class VoiceSystem
                 continue;
             }
 
-            VoiceActorDef? def = state.Data.GetVoiceActor(member.VoiceActorId);
+            VoiceActorDef? def = state.GetVoiceActor(member.VoiceActorId);
             VoiceActorState? s = GetState(state, member.VoiceActorId, create: true);
             if (def is null || s is null)
             {

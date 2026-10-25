@@ -204,7 +204,9 @@ public class TalentTests
     {
         GameData data = TestEnv.LoadRealData();
         GameState mid = NewGame.Create(data, 1, 2003, StartType.Mid);
-        Assert.Equal(10, mid.Employees.Count);
+        Assert.Equal(8, mid.Employees.Count); // v0.29：开局不再送 2 人宣传部
+        Assert.DoesNotContain(mid.Teams, t => t.DepartmentTypeId == "core:promo-dept");
+        Assert.True(mid.BankEnabled);
         Assert.Equal(ScenarioSetup.MidRoom, mid.Teams[0].RoomCapacity);
         Assert.Equal(0, TalentSystem.Reputation(mid));
 

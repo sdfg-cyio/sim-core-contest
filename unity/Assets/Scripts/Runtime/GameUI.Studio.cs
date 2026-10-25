@@ -119,6 +119,19 @@ namespace AnimeStudio.Unity
             GameState s = _session.State;
             VisualElement page = Col();
             page.Add(Label("工作室", "h1"));
+            if (s.Bankrupt)
+            {
+                // v0.29 破产结局（占位：一块面板 + 一句话；正式结局画面等美术）
+                VisualElement end = Panel("破产");
+                end.Add(Label($"欠银行 {BankSystem.Debt(s):N0}万，连续 {s.Data.Balance.Bank.BankruptWeeks} 周超出额度。工作室倒闭了。", "warn", "wrap-text"));
+                end.Add(Label($"经营到 {GameClock.GetDate(s.WeekIndex, s.StartYear)}，做了 {s.Works.Count} 部作品。存档还能看，但不能再推进。", "dim", "wrap-text"));
+                page.Add(end);
+            }
+            else if (BankSystem.OverLimit(s))
+            {
+                page.Add(Label("⚠ " + EventText.Bank(s) + "。先等回款，或者解雇人手减开销。", "warn", "wrap-text"));
+            }
+
             if (_stage != null)
             {
                 // F1.5 占位舞台：同一个元素跨重建复用（冒字、平滑不因整页重建中断）

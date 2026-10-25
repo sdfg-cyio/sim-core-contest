@@ -102,7 +102,8 @@ namespace AnimeStudio.Unity
             {
                 string cid = choice.Id;
                 string tag = cid == def!.Default ? "（默认）" : "";
-                string cost = choice.Cost.Length > 0 ? choice.Cost : EffectText.DescribeAll(choice.Effects);
+                // v0.29：事件的钱按年代成本结算，文案里的「N 万」也换成当年的数。
+                string cost = EffectText.ScaleMoney(choice.Cost.Length > 0 ? choice.Cost : EffectText.DescribeAll(choice.Effects), EraSystem.CostFactor(s));
                 string? blocked = IncidentSystem.Unavailable(s, p, choice);
                 Button button = Button($"{choice.Text}{tag}：{cost}", () =>
                 {

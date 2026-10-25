@@ -220,6 +220,13 @@ namespace AnimeStudio.Unity
             page.Add(Label("报表", "h1"));
             VisualElement money = Panel("收支");
             money.Add(Label($"资金 ¥{s.Funds:N0}万 · 每周工资合计 {s.Employees.Sum(e => (long)e.WeeklySalary)}万"));
+            string bank = EventText.Bank(s); // v0.29：信用评级 = 工作室星级
+            if (bank.Length > 0)
+            {
+                money.Add(Label(bank, BankSystem.OverLimit(s) ? "warn" : "dim", "wrap-text"));
+                money.Add(Label("钱不够时自动向银行透支（有钱进账先还）；欠款超出额度就不能立项、招人、下单，连续超额 " +
+                    $"{s.Data.Balance.Bank.BankruptWeeks} 周破产。额度 = 资产（现金 + 待回款 + 在制作品投入 + 房间设施）× 星级比例。", "dim", "small", "wrap-text"));
+            }
             foreach (AnimeWork w in s.Works)
             {
                 money.Add(Label($"《{w.Title}》 成本 {w.Cost}万 · 已到账 {w.Revenue}万 · 完结收益 {w.CompletionRevenueTotal}万（已到 {w.CompletionRevenuePaid}）· 预计利润 {EconomySystem.ProjectedProfit(w)}万" +

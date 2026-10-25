@@ -288,7 +288,8 @@ public class BatchTests
     /// <summary>
     /// v0.19 / v0.19.1：企划与声优的分量（同一支标准团队）。
     /// 企划：随机 / 随手企划比默认（本身已是合理构成）低 2 档左右；懂行企划高于默认。
-    /// 声优：低星声优和无名声优差不多（不超过 1 档）；只有一线声优明显拉高。
+    /// 声优（v0.29 开发者定）：市场上的声优都比不请加分，档次越高越多——不请 &lt; 新人 &lt; 中坚 &lt; 一线，一线比不请明显高。
+    /// （批量新人 bot 按演技挑，挑到的是演技 58～70 的「潜力新人」，所以离中坚不远；差在名气带来的开播期待。）
     /// </summary>
     [Fact]
     public void Anchor_PlanAndVoiceMatter()
@@ -298,8 +299,12 @@ public class BatchTests
         Assert.True(Of("std-random").Average(r => r.Evaluation) < std - 10);
         Assert.True(Of("std-thoughtful").Average(r => r.Evaluation) > std);
         double rookie = Of("std-va-rookie").Average(r => r.Evaluation);
-        Assert.True(rookie < std + 5, $"新人声优 {rookie} 不该比不签高太多（std {std}）");
-        Assert.True(Of("std-va-top").Average(r => r.Evaluation) > rookie + 5);
+        double mid = Of("std-va-mid").Average(r => r.Evaluation);
+        double top = Of("std-va-top").Average(r => r.Evaluation);
+        Assert.True(rookie > std, $"新人声优 {rookie} 应比不请 {std} 高");
+        Assert.True(mid > rookie, $"中坚 {mid} 应比新人 {rookie} 高");
+        Assert.True(top > mid, $"一线 {top} 应比中坚 {mid} 高");
+        Assert.True(top > std + 8, $"一线 {top} 应比不请 {std} 明显高");
     }
 
     /// <summary>v0.15：部门接外单后比不接明显更赚钱。</summary>

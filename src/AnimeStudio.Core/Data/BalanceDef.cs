@@ -291,6 +291,9 @@ public sealed class BalanceDef
     /// <summary>事件节奏（v0.28）。</summary>
     public IncidentBalanceDef Incidents { get; set; } = new();
 
+    /// <summary>银行信用（v0.29）。</summary>
+    public BankDef Bank { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

@@ -267,9 +267,10 @@ public sealed class CreateDepartmentCommand : Command
         Data.DepartmentDef def = state.Data.GetDepartment(DepartmentTypeId)
             ?? throw new ArgumentException($"部门类型不存在：{DepartmentTypeId}");
         long cost = EraSystem.Cost(state, def.BuildCost); // v0.24.1：培养室要建造费
-        if (cost > 0 && state.Funds < cost)
+        string? error = BankSystem.CanSpend(state, cost, $"建{def.Name}"); // v0.29：可以用银行额度
+        if (error is not null)
         {
-            throw new ArgumentException($"建{def.Name}要 {cost} 万，资金不够。");
+            throw new ArgumentException(error);
         }
 
         Team team = state.AddTeam(TeamName, RoomCapacity);
@@ -712,12 +713,8 @@ public sealed class CreateWorkCommand : Command
             cast.Add(new Member { Name = spec.Name, ArchetypeId = spec.ArchetypeId, Position = spec.Position, Role = spec.Role });
         }
 
-        if (fee > 0 && state.Funds < fee)
-        {
-            return $"版权费 {fee} 万，资金不够（现有 {state.Funds} 万）。";
-        }
-
-        return null;
+        // v0.29：版权费可以用银行额度；超额时不能立项（不管有没有版权费）。
+        return BankSystem.CanSpend(state, fee, $"付版权费");
     }
 
     public static string? Validate(GameState state, CreateWorkCommand c)

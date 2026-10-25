@@ -248,7 +248,13 @@ public class IncidentPaceTests
     }
 
     /// <summary>中等开局（社长 + 一个团队），第 0 周。</summary>
-    private static GameState Studio(GameData data) => NewGame.Create(data, Seed, 2003, StartType.Mid);
+    // v0.29：空转几年没收入会破产；这里只测事件节奏，关掉银行。
+    private static GameState Studio(GameData data)
+    {
+        GameState s = NewGame.Create(data, Seed, 2003, StartType.Mid);
+        s.BankEnabled = false;
+        return s;
+    }
 
     /// <summary>借一个正式事件的定义（只在这份内存数据里改它的选项），对指定的话 / 工序结算给定效果。</summary>
     private static void Apply(GameState state, AnimeWork work, Episode ep, string processId, params string[] effects)

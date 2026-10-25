@@ -166,7 +166,7 @@ namespace AnimeStudio.Unity
                 Team? team = s.Teams.Find(t => t.IsDepartment && t.DepartmentTypeId == def?.Id);
                 if (team == null)
                 {
-                    panel.Add(Label($"{pkg.Name} · {pkg.Cost} 万 —— 要先建「{def?.Name}」", "dim", "small"));
+                    panel.Add(Label($"{pkg.Name} · {DepartmentSystem.UnitCost(s, pkg)} 万 —— 要先建「{def?.Name}」", "dim", "small"));
                     continue;
                 }
 

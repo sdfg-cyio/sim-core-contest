@@ -31,7 +31,7 @@ public static class HeatSystem
         {
             foreach (CastMember member in work.Cast)
             {
-                VoiceActorDef? va = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+                VoiceActorDef? va = member.VoiceActorId is null ? null : state.GetVoiceActor(member.VoiceActorId);
                 if (va is null)
                 {
                     continue;

@@ -261,16 +261,29 @@ public static class ScenarioSetup
     }
 
     /// <summary>
+    /// 测试场景直接送一个部门（v0.29：专业部门有建造费了，场景里送的不收钱，批量对照数值不变）。返回团队 Id。
+    /// 玩家 / 生涯 bot 走 CreateDepartmentCommand 照常付钱。
+    /// </summary>
+    public static int AddFreeDepartment(GameState state, string type, string name, int capacity)
+    {
+        Data.DepartmentDef def = state.Data.GetDepartment(type) ?? throw new ArgumentException($"部门类型不存在：{type}");
+        Team team = state.AddTeam(name, capacity);
+        team.DepartmentTypeId = def.Id;
+        if (def.Training)
+        {
+            team.Course = def.SkillDimension;
+        }
+
+        return team.Id;
+    }
+
+    /// <summary>
     /// 三个专业部门（v0.14）：作画部 3 人（原画）、画面部 2 人（美术 + CG）、音响部 2 人。成员技能 60。
     /// 员工 Id 从 200 起，避免与团队场景冲突。返回（作画部, 画面部, 音响部）的团队 Id。
     /// </summary>
     public static (int Animation, int Visual, int Sound) AddStandardDepartments(GameState state)
     {
-        int Create(string type, string name, int capacity)
-        {
-            new CreateDepartmentCommand { DepartmentTypeId = type, TeamName = name, RoomCapacity = capacity }.Apply(state);
-            return state.Teams[state.Teams.Count - 1].Id;
-        }
+        int Create(string type, string name, int capacity) => AddFreeDepartment(state, type, name, capacity);
 
         int animation = Create("animation-dept", "作画部", 6);
         int visual = Create("visual-dept", "画面部", 4);
@@ -306,8 +319,7 @@ public static class ScenarioSetup
             return 0;
         }
 
-        new CreateDepartmentCommand { DepartmentTypeId = "promo-dept", TeamName = "宣传部", RoomCapacity = 4 }.Apply(state);
-        int teamId = state.Teams[state.Teams.Count - 1].Id;
+        int teamId = AddFreeDepartment(state, "promo-dept", "宣传部", 4);
         string[] names = { "宣传·森", "宣传·早川" };
         for (int i = 0; i < names.Length; i++)
         {
@@ -457,7 +469,7 @@ public static class ScenarioSetup
     private static bool CastMember(GameState state, AnimeWork work, CastMember member, string tier, int offerPermille, int attempts)
     {
         var candidates = new List<VoiceActorDef>();
-        foreach (VoiceActorDef def in state.Data.VoiceActors)
+        foreach (VoiceActorDef def in VoicePoolSystem.Active(state)) // v0.29：声优池会变
         {
             int fame = VoiceSystem.Fame(state, def);
             bool inTier = tier switch

@@ -299,6 +299,9 @@ public sealed class CareerRun
     /// <summary>本社第一次霸权评出的周（0 = 没有）。</summary>
     public int FirstHegemonWeek { get; set; }
 
+    /// <summary>v0.29：破产的周（0 = 没破产）。</summary>
+    public int BankruptWeek { get; set; }
+
     [Newtonsoft.Json.JsonIgnore]
     public int LastHegemonSeason { get; set; } = -1;
 
@@ -360,7 +363,8 @@ public static class CareerSimulation
     [ThreadStatic]
     public static int StopWeek;
 
-    private static bool Stopped(GameState state) => StopWeek > 0 && state.WeekIndex >= StopWeek;
+    /// <summary>到 StopWeek，或者 v0.29 破产了（破产后 AdvanceWeek 会拒绝推进）。</summary>
+    private static bool Stopped(GameState state) => state.Bankrupt || (StopWeek > 0 && state.WeekIndex >= StopWeek);
 
     public static IReadOnlyList<CareerStrategy> Strategies { get; } = new[]
     {
@@ -639,6 +643,18 @@ public static class CareerSimulation
                 plan = SelfPlan(state, strategy, index);
             }
 
+            // v0.29：欠款超出银行额度时立不了项——等回款（工资照发，等太久会破产）。
+            for (int w = 0; w < MaxWeeksPerWork && BankSystem.OverLimit(state) && !Stopped(state); w++)
+            {
+                Advance(state, sim, run, strategy);
+                plan!.AirStartWeekIndex++;
+            }
+
+            if (Stopped(state))
+            {
+                break;
+            }
+
             sim.ApplyCommand(plan!);
             AnimeWork work = state.Works[state.Works.Count - 1];
             int greenlit = state.WeekIndex;
@@ -887,6 +903,11 @@ public static class CareerSimulation
         }
 
         state.PendingEvents.Clear();
+        if (state.Bankrupt && run.BankruptWeek == 0)
+        {
+            run.BankruptWeek = state.WeekIndex;
+        }
+
         if (state.Market is not null && state.Market.Hegemons.Count > 0 && state.Market.Hegemons[state.Market.Hegemons.Count - 1] is { } h
             && h.Season > run.LastHegemonSeason)
         {
@@ -1220,7 +1241,7 @@ public static class CareerSimulation
         foreach (CommissionClause clause in c.Clauses)
         {
             ConditionDef? cond = clause.Conditions.Find(x => x.Type == BuiltInAtoms.CastVoice);
-            VoiceActorDef? def = cond is null ? null : state.Data.VoiceActors.Find(v => v.Id == cond.Id);
+            VoiceActorDef? def = cond is null ? null : state.GetVoiceActor(cond.Id);
             if (lead is null || def is null)
             {
                 continue;

@@ -193,7 +193,9 @@ namespace AnimeStudio.Unity
             List<int> draft = PackageDraft(team.Id, pkg.Id);
             draft.RemoveAll(id => !work.Episodes.Exists(e => e.EpisodeId == id));
             string pickInfo = pkg.Target == PackageTargets.Episodes ? $" · 选 1～{pkg.MaxTargets} 话（已选 {draft.Count}）" : " · 整部作品";
-            box.Add(Label($"{pkg.Name} · {pkg.Cost - discount} 万" + (discount > 0 ? $"（资产减 {discount}）" : "") +
+            // v0.29：单价随年代成本涨；资产折扣是 ‰。
+            long unit = DepartmentSystem.UnitCost(s, pkg);
+            box.Add(Label($"{pkg.Name} · {unit * (1000 - discount) / 1000} 万" + (discount > 0 ? $"（资产减 {discount / 10}%）" : "") +
                 $" · {pkg.Weeks} 周 · {pkg.Staff} 人 · {phase}{pickInfo}", "package-title"));
 
             var episodes = new List<int>();

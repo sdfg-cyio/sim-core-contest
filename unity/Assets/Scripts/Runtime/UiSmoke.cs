@@ -42,13 +42,15 @@ namespace AnimeStudio.Unity
             Check(_newStart == StartType.Mid, "开局：默认中等工作室（v0.24）");
             Find<DropdownField>(d => d.label == "开局").index = 2; // 老牌工作室（点击流程沿用 19 人）
             Click("开始！");
-            Check(_session.Started && _session.State.Employees.Count == 21, "开局：老牌工作室 19 人 + 宣传部 2 人");
+            Check(_session.Started && _session.State.Employees.Count == 19 && !_session.State.Teams.Exists(t => t.DepartmentTypeId == "core:promo-dept"),
+                "开局：老牌工作室 19 人，不送宣传部（v0.29）");
+            Check(Find<Label>(l => l.text.StartsWith("银行额度 ")) != null, "顶栏：显示银行额度（v0.29）");
 
             // v0.24 人才市场：开局就有候选人；招一个人进一号团队。
             Click("人才市场");
             Check(_page == Page.Talent && _session.State.Candidates.Count > 0 && Find<Label>(l => l.text.StartsWith("业界名气：")) != null, "人才市场：开局就有候选人与名气");
             Click("招聘", enabledOnly: true);
-            Check(_session.State.Employees.Count == 22, "人才市场：招聘一名候选人");
+            Check(_session.State.Employees.Count == 20, "人才市场：招聘一名候选人");
 
             // v0.24.1 培养室：在专业部门页建，带课程选择。
             Click("专业部门");
@@ -100,7 +102,7 @@ namespace AnimeStudio.Unity
 
             Click("声优");
             Click("选角");
-            string rookie = _session.Data.VoiceActors.OrderBy(v => v.Fame).First().Id;
+            string rookie = VoicePoolSystem.Active(_session.State).OrderBy(v => VoiceSystem.Fame(_session.State, v)).ThenBy(v => v.Id).First().Id;
             _voiceActorId = rookie;
             _offerFee = 0;
             Refresh();
@@ -113,10 +115,11 @@ namespace AnimeStudio.Unity
             Check(_session.Log.Skip(logBefore).Any(l => l.Text.Contains("【声优】")), "声优：谈判有结果消息");
 
             Click("专业部门");
-            Click("+ 作画部");
+            long fundsBeforeDept = _session.State.Funds;
+            Click("+ 作画部", prefix: true); // v0.29：按钮带建造费「+ 作画部（200 万）」
             Team dept = _session.State.Teams.Last();
-            Check(dept.IsDepartment && dept.Name == "作画部 1", "部门：新建作画部，默认名「作画部 1」");
-            Click("+ 作画部");
+            Check(dept.IsDepartment && dept.Name == "作画部 1" && _session.State.Funds < fundsBeforeDept, "部门：新建作画部（花建造费），默认名「作画部 1」");
+            Click("+ 作画部", prefix: true);
             Check(_session.State.Teams.Last().Name == "作画部 2", "部门：再建一个叫「作画部 2」");
             Click("团队");
             foreach (Employee e in _session.State.Employees.Where(e => e.JobId == "key-animator").Take(2).ToList())
@@ -132,6 +135,20 @@ namespace AnimeStudio.Unity
             Check(_root.Query<Button>(className: "chip-on").ToList().Count == 1, "部门：话号按钮选中后高亮，且不串到其他工程包");
             Click("下单", enabledOnly: true);
             Check(_session.State.DepartmentJobs.Count == 1, "部门：下单一个工程包");
+
+            // v0.29：宣传部要自己建、自己招宣传（建在专业部门页；招人走同一条 HireCommand，人才市场页的点击流程上面测过了）。
+            Click("宣传");
+            Check(Find<Label>(l => l.text.Contains("要先建「宣传部」")) != null, "宣传：没有宣传部时提示要先建（v0.29）");
+            Click("专业部门");
+            Click("+ 宣传部", prefix: true);
+            Team promo = _session.State.Teams.Last();
+            Check(promo.DepartmentTypeId == "core:promo-dept", "部门：建宣传部（v0.29）");
+            foreach (TalentCandidate c in _session.State.Candidates.Where(c => c.Employee.JobId == "promoter").OrderBy(c => c.Id).Take(2).ToList())
+            {
+                _session.Apply(new HireCommand { CandidateId = c.Id, TeamId = promo.Id, Premium = TalentSystem.ReputationGap(_session.State, c) == 1 });
+            }
+
+            Check(_session.State.Employees.Any(e => e.TeamId == promo.Id), "部门：宣传部招到宣传");
 
             // v0.23 宣传：设宣传定位、下制作公告。
             Click("宣传");

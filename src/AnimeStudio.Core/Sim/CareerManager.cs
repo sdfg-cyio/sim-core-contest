@@ -258,6 +258,42 @@ public static class CareerManager
         new SetOutsourcingCommand { WorkId = work.Id, ProcessId = "visual", OutsourcerId = "core:overseas", SharePermille = visual }.Apply(state);
     }
 
+    /// <summary>
+    /// v0.29：开局不送宣传部了。要宣传的生涯 bot 在资金 ≥ PromoDeptFunds 时自己建（4 座），
+    /// 并从人才市场招宣传（2 人，请得起的最好的；名气不够的不开高价）。已有宣传部就只补人。
+    /// </summary>
+    public static void EnsurePromotionDepartment(GameState state, Simulation sim)
+    {
+        Team? dept = state.Teams.Find(t => t.DepartmentTypeId == "core:promo-dept");
+        if (dept is null)
+        {
+            if (state.Funds < PromoDeptFunds
+                || sim.TryApplyCommand(new CreateDepartmentCommand { DepartmentTypeId = "promo-dept", TeamName = "宣传部", RoomCapacity = 4 }) is not null)
+            {
+                return;
+            }
+
+            dept = state.Teams[state.Teams.Count - 1];
+        }
+
+        while (state.CountMembers(dept.Id) < PromoStaff)
+        {
+            TalentCandidate? pick = state.Candidates.Where(c => c.Employee.JobId == "promoter"
+                    && TalentSystem.ValidateHire(state, c.Id, dept.Id, false) is null
+                    && state.Funds - TalentSystem.SigningFee(state, c, false) >= Reserve(state))
+                .OrderByDescending(c => c.Employee.Skills.Get(Data.Dimensions.Promotion)).ThenBy(c => c.Id).FirstOrDefault();
+            if (pick is null || sim.TryApplyCommand(new HireCommand { CandidateId = pick.Id, TeamId = dept.Id }) is not null)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>建宣传部至少要有的资金（建造费 + 两人签约 + 留够工资）。</summary>
+    public const long PromoDeptFunds = 2500;
+
+    public const int PromoStaff = 2;
+
     /// <summary>宣传档随钱：8000 以上顶格，3000 以上中档，其余低档。</summary>
     public static BatchSimulation.PromoTier PromoTier(GameState state) =>
         state.Funds >= 8000 ? BatchSimulation.PromoTier.Top : state.Funds >= 3000 ? BatchSimulation.PromoTier.Mid : BatchSimulation.PromoTier.Low;

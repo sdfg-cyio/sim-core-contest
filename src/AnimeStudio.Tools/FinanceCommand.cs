@@ -134,6 +134,15 @@ internal static partial class Program
         Console.WriteLine($"- 前 2 年最低资金（每周末）：中位 {W(FinanceReport.Med(early))}，P10 {W(FinanceReport.Pct(early, 100))}，最低 {W(early.Min())}；" +
             $"前 2 年平均每周支出 {W(FinanceReport.Med(earlyWeekly))}，最低点约够 {FinanceReport.Med(early.Zip(earlyWeekly, (a, b) => a / Math.Max(1, b)))} 周");
         Console.WriteLine($"- 资金跌破 0 的局：{negative}/{results.Count}");
+
+        // v0.29 银行：透支多深、付了多少利息、有没有破产。
+        var interest = results.Select(r => r.Quarters.Sum(q => q.Expense.GetValueOrDefault("银行利息"))).ToList();
+        var bankrupt = results.Where(r => r.Quarters.Any(q => q.Bankrupt))
+            .Select(r => r.Quarters.FindIndex(q => q.Bankrupt) / 4 + 1).ToList();
+        var mid = results.Select(r => r.Quarters.Count == 0 ? 0 : r.Quarters[r.Quarters.Count - 1].MidVoices).ToList();
+        Console.WriteLine($"- 银行：全程利息中位 {W(FinanceReport.Med(interest))}；破产 {bankrupt.Count}/{results.Count} 局" +
+            (bankrupt.Count > 0 ? $"（第 {string.Join("、", bankrupt)} 年）" : string.Empty) +
+            $"；最后一季中坚声优（名气 200～599）中位 {FinanceReport.Med(mid.Select(x => (long)x))} 人");
     }
 
     /// <summary>附录：每季明细（合并成 21 列，各种子中位数）。</summary>

@@ -52,6 +52,9 @@ public static class DepartmentSystem
         return weeks > 0 && (week - 1) % QuarterWeeks >= QuarterWeeks - weeks;
     }
 
+    /// <summary>v0.29：包的单价 = packages.json 的 cost（2003 年物价）× 年代成本（和工资、外包、房租同口径）。</summary>
+    public static long UnitCost(GameState state, PackageDef package) => EraSystem.Cost(state, package.Cost);
+
     /// <summary>一季 = 12 周（GameClock：1 月 4 周，一季 3 个月）。</summary>
     public const int QuarterWeeks = 12;
 
@@ -88,7 +91,7 @@ public static class DepartmentSystem
 
             PackageDef package = menu[state.EventRng.Next(menu.Count)];
             int units = package.Target == PackageTargets.Episodes ? state.EventRng.Next(1, package.MaxTargets + 1) : 1;
-            long payout = (long)package.Cost * units * balance.ExternalMarkup / 1000
+            long payout = UnitCost(state, package) * units * balance.ExternalMarkup / 1000
                 * (1000 + (long)team.Reputation * balance.ExternalReputationPermille / 1000) / 1000;
             if (busy)
             {
@@ -258,7 +261,20 @@ public static class DepartmentSystem
         }
 
         int free = FreeMembers(state, team).Count;
-        return free < package.Staff ? $"{team.Name} 空闲成员 {free} 人，{package.Name} 需要 {package.Staff} 人。" : null;
+        if (free < package.Staff)
+        {
+            return $"{team.Name} 空闲成员 {free} 人，{package.Name} 需要 {package.Staff} 人。";
+        }
+
+        // v0.29：超出银行额度时不能下单（钱不够可以透支，在额度内）。银行没启用时同 v0.28：不查资金。
+        return BankSystem.Enabled(state) ? BankSystem.CanSpend(state, Cost(state, team, package, work, episodeIds.Count), $"下{package.Name}") : null;
+    }
+
+    /// <summary>下单实付（万）：单价 × 份数 × (1 − 资产折扣)。</summary>
+    public static long Cost(GameState state, Team team, PackageDef package, AnimeWork work, int episodeCount)
+    {
+        int units = package.Target == PackageTargets.Episodes ? episodeCount : 1;
+        return UnitCost(state, package) * units * (1000 - AssetDiscount(state, team.Id, package, work)) / 1000;
     }
 
     /// <summary>下单（校验失败抛 ArgumentException）：付预算、锁定成员、发 PackageStartedEvent。</summary>
@@ -275,8 +291,7 @@ public static class DepartmentSystem
         AnimeWork work = state.Works.Find(w => w.Id == workId)!;
         List<Employee> staff = FreeMembers(state, team).GetRange(0, package.Staff);
 
-        int units = package.Target == PackageTargets.Episodes ? episodeIds.Count : 1;
-        int cost = (int)((long)package.Cost * units * (1000 - AssetDiscount(state, team.Id, package, work)) / 1000);
+        int cost = (int)Cost(state, team, package, work, episodeIds.Count);
         int nextId = 1;
         foreach (DepartmentJob existing in state.DepartmentJobs)
         {

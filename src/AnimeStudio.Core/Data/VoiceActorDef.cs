@@ -83,7 +83,7 @@ public sealed class VoiceBalanceDef
     /// <summary>开播热度：开播那周，每名有声优的演员关注度 += 声优名气 × firstAirBuzz‰。</summary>
     public int FirstAirBuzz { get; set; } = 100;
 
-    /// <summary>演技 → 人气呈现倍率‰（60 = 1000）。</summary>
+    /// <summary>演技 → 人气呈现倍率‰（v0.29：35 = 无名声优 = 1000，市场上的声优都 ≥ 1000）。</summary>
     public List<CurvePoint> ActingCurve { get; set; } = new();
 
     /// <summary>声优擅长原型与角色原型一致：设定魅力 × archetypeMatch‰。</summary>
@@ -114,4 +114,7 @@ public sealed class VoiceBalanceDef
 
     /// <summary>声优星级门槛（按演技，升序）。</summary>
     public List<int> StarThresholds { get; set; } = new();
+
+    /// <summary>声优池（v0.29：新人出道、名气回归、引退；一线常忙）。</summary>
+    public VoicePoolDef Pool { get; set; } = new();
 }

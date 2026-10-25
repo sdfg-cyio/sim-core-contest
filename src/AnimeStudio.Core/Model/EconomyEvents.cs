@@ -257,7 +257,58 @@ public sealed class PackageCompletedEvent : GameEvent
     }
 }
 
-/// <summary>资金从 ≥ 0 跌到 &lt; 0（v0.9）。允许继续经营，破产结局待定。</summary>
+/// <summary>v0.29 银行：本周欠款利息（有欠款的每周一条）。</summary>
+public sealed class BankInterestEvent : GameEvent
+{
+    public long Debt { get; }
+
+    public long Interest { get; }
+
+    public long Limit { get; }
+
+    public BankInterestEvent(int weekIndex, long debt, long interest, long limit)
+        : base(weekIndex)
+    {
+        Debt = debt;
+        Interest = interest;
+        Limit = limit;
+    }
+}
+
+/// <summary>v0.29 银行：欠款超出额度（每周一条）。WeeksLeft = 再超几周就破产（0 = 不会破产）。</summary>
+public sealed class OverLimitEvent : GameEvent
+{
+    public long Debt { get; }
+
+    public long Limit { get; }
+
+    public int WeeksLeft { get; }
+
+    public OverLimitEvent(int weekIndex, long debt, long limit, int weeksLeft)
+        : base(weekIndex)
+    {
+        Debt = debt;
+        Limit = limit;
+        WeeksLeft = weeksLeft;
+    }
+}
+
+/// <summary>v0.29 银行：连续超额到期，破产（游戏结束）。</summary>
+public sealed class BankruptEvent : GameEvent
+{
+    public long Debt { get; }
+
+    public long Limit { get; }
+
+    public BankruptEvent(int weekIndex, long debt, long limit)
+        : base(weekIndex)
+    {
+        Debt = debt;
+        Limit = limit;
+    }
+}
+
+/// <summary>资金从 ≥ 0 跌到 &lt; 0（v0.9）。v0.29 起 = 开始透支（银行启用时按额度判定，见 BankSystem）。</summary>
 public sealed class FundsNegativeEvent : GameEvent
 {
     public long Funds { get; }

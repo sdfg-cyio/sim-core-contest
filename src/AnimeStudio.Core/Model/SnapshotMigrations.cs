@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 28;
+    public const int CurrentVersion = 29;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -117,6 +117,9 @@ public static class SnapshotMigrations
                     break;
                 case 27:
                     MigrateV27ToV28(snapshot);
+                    break;
+                case 28:
+                    MigrateV28ToV29(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -665,6 +668,16 @@ public static class SnapshotMigrations
         }
 
         snapshot.SchemaVersion = 28;
+    }
+
+    /// <summary>
+    /// v28 → v29（v0.29 资金与破产）：只改版本号。新增银行（超额周数、破产，旧档 = 0 / 未破产；资金为负的旧档从读档那周起按额度判定）、
+    /// 声优池（出道新人、年度更新年份；旧档为空 = 读档后第一次推进时按当时年份初始化）、声优引退年份（旧档 0 = 都在接戏）。
+    /// 旧档已有的宣传部保留（新开局才不送）。
+    /// </summary>
+    private static void MigrateV28ToV29(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 29;
     }
 
     private static string V19MainDimension(string jobId) => jobId switch

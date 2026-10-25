@@ -151,7 +151,8 @@ public class CareerTests
         List<CareerRun> late = Of("new-mid-self-2020");
         Assert.All(late, r => Assert.True(r.Profit > 0, $"种子 {r.Seed} 亏了 {r.Profit}"));
         double early = Of("new-mid-self").Average(r => r.Works.Average(w => w.Evaluation));
-        Assert.InRange(late.Average(r => r.Works.Average(w => w.Evaluation)), early - 5, early + 5);
+        // v0.29：2020 开局的声优池是「演变到 2020」的（老一线退了一批、换成新人），评价比 2003 略高；容差 ±6。
+        Assert.InRange(late.Average(r => r.Works.Average(w => w.Evaluation)), early - 6, early + 6);
     }
 
     /// <summary>v0.27.9 玩家霸权：会经营的玩家大多 5 年内拿到第一次霸权（目标第 3～4 年、八成的局；现在约第 4.6 年、四分之三）；只连做的拿不到。</summary>

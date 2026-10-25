@@ -228,7 +228,7 @@ public static class EconomySystem
             long voiceFame = 0;
             foreach (CastMember member in work.Cast)
             {
-                VoiceActorDef? voice = member.VoiceActorId is null ? null : state.Data.GetVoiceActor(member.VoiceActorId);
+                VoiceActorDef? voice = member.VoiceActorId is null ? null : state.GetVoiceActor(member.VoiceActorId);
                 voiceFame += voice is null ? 0 : VoiceSystem.Fame(state, voice);
             }
 

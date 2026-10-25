@@ -47,11 +47,11 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(RoleNames[(int)m.Role], 80));
                 row.Add(Cell(s.Data.GetArchetype(c.ArchetypeId)?.Name ?? "", 80));
                 row.Add(Cell(Stars(StarRatings.Character(s.Data.Balance, c)), 90));
-                string va = m.VoiceActorId == null ? "未签" : $"{s.Data.GetVoiceActor(m.VoiceActorId)?.Name}（{m.ContractFee}万/话）";
+                string va = m.VoiceActorId == null ? "未签" : $"{s.GetVoiceActor(m.VoiceActorId)?.Name}（{m.ContractFee}万/话）";
                 row.Add(Cell(va, 220, "left", m.VoiceActorId == null ? "dim" : "good"));
                 if (c.LastVoiceActorId != null && c.LastVoiceActorId != m.VoiceActorId)
                 {
-                    row.Add(Label($"前作：{s.Data.GetVoiceActor(c.LastVoiceActorId)?.Name}（换人粉丝会不满）", "warn", "small"));
+                    row.Add(Label($"前作：{s.GetVoiceActor(c.LastVoiceActorId)?.Name}（换人粉丝会不满）", "warn", "small"));
                 }
 
                 if (!aired && m.VoiceActorId == null)
@@ -118,7 +118,7 @@ namespace AnimeStudio.Unity
         {
             Character c = s.GetCharacter(_voiceCharacterId)!;
             VisualElement panel = Panel($"给 {c.Name} 谈声优");
-            var def = s.Data.GetVoiceActor(_voiceActorId);
+            var def = s.GetVoiceActor(_voiceActorId);
             if (def == null)
             {
                 panel.Add(Label("在下面的名册里点一位声优。", "dim"));

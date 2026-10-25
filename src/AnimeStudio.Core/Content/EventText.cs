@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.Core.Common;
@@ -47,6 +48,31 @@ public static class EventText
 {
     public static string Pct(int permille) => $"{permille / 10}%";
 
+    /// <summary>
+    /// v0.29 银行一行（顶栏 / 报表）：没开银行返回空串。
+    /// 例：「银行 2★ · 额度 1,600万（资产 3,200万 × 50%）· 欠款 300万 · 年利率 6.5%」；超额时加「超额第 3 周，再 9 周破产」。
+    /// </summary>
+    public static string Bank(GameState state)
+    {
+        if (!BankSystem.Enabled(state))
+        {
+            return string.Empty;
+        }
+
+        long limit = BankSystem.Limit(state);
+        string text = $"银行 {StudioRatingSystem.Stars(state)}★ · 额度 {limit:N0}万（资产 {BankSystem.Assets(state):N0}万 × {Pct(BankSystem.LimitPermille(state))}）" +
+            $" · 欠款 {BankSystem.Debt(state):N0}万 · 年利率 {BankSystem.InterestPermille(state) / 10}.{BankSystem.InterestPermille(state) % 10}%";
+        if (state.Bankrupt)
+        {
+            return text + " · 已破产";
+        }
+
+        int weeks = state.Data.Balance.Bank.BankruptWeeks;
+        return BankSystem.OverLimit(state)
+            ? text + $" · 超额第 {state.OverLimitWeeks} 周" + (weeks > 0 ? $"，再 {Math.Max(0, weeks - state.OverLimitWeeks)} 周破产" : string.Empty)
+            : text;
+    }
+
     public static MessageLine? Describe(GameState state, GameEvent e)
     {
         switch (e)
@@ -94,8 +120,18 @@ public static class EventText
                     (income.OutsourceCost > 0 ? $"（配音外包 −{income.OutsourceCost}万）" : string.Empty));
             case WeeklyFinanceEvent:
                 return null; // 顶栏直接显示资金，不刷屏
+            case BankInterestEvent interest: // v0.29
+                return Line(MessageLevel.Detail, $"【银行】利息 −{interest.Interest}万（欠款 {interest.Debt}万 / 额度 {interest.Limit}万）");
+            case OverLimitEvent over:
+                return Line(MessageLevel.Alert, over.WeeksLeft > 0
+                    ? $"【银行】欠款 {over.Debt}万超出额度 {over.Limit}万：不能立项、招人、下单；再超 {over.WeeksLeft} 周就破产"
+                    : $"【银行】欠款 {over.Debt}万超出额度 {over.Limit}万：不能立项、招人、下单");
+            case BankruptEvent bankrupt:
+                return Line(MessageLevel.Alert, $"【破产】欠款 {bankrupt.Debt}万，连续超出银行额度 {bankrupt.Limit}万。工作室倒闭了，游戏结束");
             case FundsNegativeEvent negative:
-                return Line(MessageLevel.Warning, $"【资金】资金跌破 0（{negative.Funds}万）");
+                return Line(MessageLevel.Warning, state.BankEnabled
+                    ? $"【资金】资金跌破 0（{negative.Funds}万），开始向银行透支（额度 {BankSystem.Limit(state)}万）"
+                    : $"【资金】资金跌破 0（{negative.Funds}万）");
             case VoiceNegotiationEvent voice:
                 return Line(voice.Success ? MessageLevel.Good : MessageLevel.Info, voice.Success
                     ? $"【声优】{voice.VoiceActorName} 接下了角色（{voice.Fee}万/话）"

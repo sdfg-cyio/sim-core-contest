@@ -123,13 +123,15 @@ public static class TalentSystem
         }
 
         // 每道制作工序至少有一名中坚可招（不至于整季招不到编剧 / 演出，一个职种卡死整部作品）。
+        // v0.29：宣传部要自己建了，宣传（没有制作工序、只进宣传部）也保证有人——否则建了宣传部可能整季招不到人。
         TalentTierDef? regular = talent.Tiers.Find(t => t.Id == talent.GuaranteeTier);
         if (regular is not null)
         {
             foreach (JobDef job in state.Data.Jobs)
             {
                 // 「有人」= 名气 0 也招得到（骨干以上要名气，不算）。
-                if (job.Processes.Count > 0 && talent.JobWeights.ContainsKey(job.Id)
+                bool needed = job.Processes.Count > 0 || job.Id == PromoterJob;
+                if (needed && talent.JobWeights.ContainsKey(job.Id)
                     && !state.Candidates.Exists(c => c.Employee.JobId == job.Id && c.MinReputation <= regular.MinReputation))
                 {
                     state.Candidates.Add(Generate(state, rng, regular, nextRefresh, job.Id));
@@ -154,6 +156,9 @@ public static class TalentSystem
 
         return state.WeekIndex + GameClock.WeeksPerYear;
     }
+
+    /// <summary>宣传（只进宣传部的职种）。</summary>
+    public const string PromoterJob = "promoter";
 
     private static TalentCandidate Generate(GameState state, Rng rng, TalentTierDef tier, int nextRefresh, string? fixedJob = null)
     {
@@ -505,13 +510,8 @@ public static class TalentSystem
             return gap == 1 ? "对你们没兴趣（名气差一档：可以开 2 倍价钱试试）。" : "对你们没兴趣（工作室名气不够）。";
         }
 
-        int fee = SigningFee(state, c, premium);
-        if (fee > 0 && state.Funds < fee)
-        {
-            return $"签约金 / 入职费 {fee} 万，资金不够。";
-        }
-
-        return null;
+        // v0.29：签约金可以用银行额度；超额时不能招人。
+        return BankSystem.CanSpend(state, SigningFee(state, c, premium), "付签约金 / 入职费");
     }
 
     /// <summary>签约金预估（界面用）。</summary>
@@ -620,9 +620,10 @@ public static class TalentSystem
     {
         Team team = state.GetTeam(teamId) ?? throw new ArgumentException("没有这个团队。");
         int cost = ExpandCost(state);
-        if (state.Funds < cost)
+        string? error = BankSystem.CanSpend(state, cost, "扩建");
+        if (error is not null)
         {
-            throw new ArgumentException($"扩建要 {cost} 万，资金不够。");
+            throw new ArgumentException(error);
         }
 
         state.Funds -= cost;

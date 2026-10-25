@@ -62,6 +62,7 @@ public static class ForecastSystem
         }
 
         GameState copy = Clone(state);
+        copy.NoBankruptcy = true; // v0.29：试跑不破产（预估只看排期和钱）
         AnimeWork work = copy.Works.Find(w => w.Id == workId)
             ?? throw new ArgumentException($"作品不存在：{workId}");
         var sim = new Simulation(copy);

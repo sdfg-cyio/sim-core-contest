@@ -334,6 +334,7 @@ public class FashionTests
     public void Industry_HasHegemonsOverYears()
     {
         GameState s = Mid(3);
+        s.BankEnabled = false; // v0.29：空转 6 年没收入会破产；这里只看业界
         var sim = new Simulation(s);
         for (int i = 0; i < 6 * GameClock.WeeksPerYear; i++)
         {

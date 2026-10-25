@@ -85,6 +85,7 @@ public class CompetitionTests
     public void Rivals_SnipeCommissions_OverTime()
     {
         GameState s = NewGame.Create(TestEnv.LoadRealData(), 5UL, 2003, StartType.Mid);
+        s.BankEnabled = false; // v0.29：空转 4 年没收入会破产；这里只看对手抢单
         var sim = new Simulation(s);
         for (int i = 0; i < 4 * GameClock.WeeksPerYear; i++)
         {

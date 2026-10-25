@@ -268,7 +268,7 @@ public static class PromotionSystem
                 int fame = 0;
                 foreach (CastMember m in work.Cast)
                 {
-                    VoiceActorDef? va = m.VoiceActorId is null ? null : state.Data.GetVoiceActor(m.VoiceActorId);
+                    VoiceActorDef? va = m.VoiceActorId is null ? null : state.GetVoiceActor(m.VoiceActorId);
                     fame = va is null ? fame : Math.Max(fame, VoiceSystem.Fame(state, va));
                 }
 

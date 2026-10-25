@@ -76,7 +76,10 @@ public class GoldenFingerprintTests
     // v0.28（事件第一批）：事件按默认结算进快照（事件日志、冷却、员工士气 / 周薪 / 疲劳、工序暂停等）→ snapshot 变；
     //       事件实例多了时间刻 / 标题 / 正文，完美主义特质进人才市场（候选人多抽一次本地 Rng）。schema 不升（新字段默认值不写或旧档为空）。
     // v0.28.1（事件时间刻去掉周几 / 时段窗口，改为种子哈希 mod 28）：快照里事件实例的 Tick 变 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "d299c687994d666d25837175a18f32eb4636af36daa78e79df996b04ad5c4560";
+    // v0.29（资金与破产）：SchemaVersion 28 → 29、声优池记下年度更新年份（VoicePoolYear）→ 只有 snapshot 变；rng、curves 不变。
+    //       此场景是 new GameState（不开银行）、不签声优（无名声优演技 45 → 35 与曲线零点同步，表演分不变）、不建部门；
+    //       人才市场保证每次刷新都有宣传可招（候选人多一个，本地 Rng）→ 快照里的候选人变。
+    private const string ExpectedSnapshot = "62fb4c84d504e1d4d874e12bb5498b7e96c2a68f84ad199ecd57318e59661a29";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

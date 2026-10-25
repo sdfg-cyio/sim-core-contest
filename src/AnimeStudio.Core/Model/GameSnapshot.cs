@@ -156,6 +156,28 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeRooms() => Rooms.Count > 0;
 
+    /// <summary>v0.29 银行：这一局开了银行、连续超额周数、破产。旧存档没有 = 没开银行（资金为负没有后果）。</summary>
+    public bool BankEnabled { get; set; }
+
+    public bool ShouldSerializeBankEnabled() => BankEnabled;
+
+    public int OverLimitWeeks { get; set; }
+
+    public bool ShouldSerializeOverLimitWeeks() => OverLimitWeeks != 0;
+
+    public bool Bankrupt { get; set; }
+
+    public bool ShouldSerializeBankrupt() => Bankrupt;
+
+    /// <summary>v0.29 声优池：出道的新声优、上次年度更新的年份。旧存档没有 = 读档后第一次推进时初始化。</summary>
+    public List<Data.VoiceActorDef> DebutVoiceActors { get; set; } = new();
+
+    public bool ShouldSerializeDebutVoiceActors() => DebutVoiceActors.Count > 0;
+
+    public int VoicePoolYear { get; set; }
+
+    public bool ShouldSerializeVoicePoolYear() => VoicePoolYear != 0;
+
     /// <summary>题材熟练度（v0.27.2）。v27 及以前由迁移按已有作品回算。</summary>
     public List<GenreMastery> GenreMastery { get; set; } = new();
 

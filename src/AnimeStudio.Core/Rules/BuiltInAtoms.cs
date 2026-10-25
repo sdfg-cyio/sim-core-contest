@@ -87,7 +87,7 @@ public static class BuiltInAtoms
     private static VoiceActorDef? VoiceOf(RuleContext ctx, Character? c)
     {
         string? id = c is null ? null : ctx.Work?.Cast.Find(m => m.CharacterId == c.Id)?.VoiceActorId;
-        return id is null ? null : ctx.State.Data.GetVoiceActor(id);
+        return id is null ? null : ctx.State.GetVoiceActor(id);
     }
 
     public static readonly IReadOnlyList<IConditionAtom> All = new IConditionAtom[]
@@ -275,7 +275,7 @@ public static class BuiltInAtoms
         }
 
         CastMember? lead = w.Cast.Find(m => m.Role == CastRole.Lead);
-        VoiceActorDef? va = lead?.VoiceActorId is null ? null : ctx.State.Data.GetVoiceActor(lead.VoiceActorId);
+        VoiceActorDef? va = lead?.VoiceActorId is null ? null : ctx.State.GetVoiceActor(lead.VoiceActorId);
         return va is null ? 0 : VoiceSystem.Fame(ctx.State, va);
     }
 

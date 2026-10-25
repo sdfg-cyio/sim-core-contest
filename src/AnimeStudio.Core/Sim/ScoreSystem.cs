@@ -110,7 +110,7 @@ public static class ScoreSystem
         foreach (CastMember m in actors)
         {
             Character? c = state.GetCharacter(m.CharacterId);
-            VoiceActorDef? va = m.VoiceActorId is null ? null : state.Data.GetVoiceActor(m.VoiceActorId);
+            VoiceActorDef? va = m.VoiceActorId is null ? null : state.GetVoiceActor(m.VoiceActorId);
             int acting = va is null ? score.NamelessActing : VoiceSystem.Acting(state, va);
             if (va is not null && c is not null && va.Archetypes.Contains(c.ArchetypeId))
             {
