@@ -62,6 +62,9 @@ internal static partial class Program
             case "incidents":
                 return RunIncidentCatalog(args);
 
+            case "finance":
+                return RunFinance(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -1109,6 +1112,7 @@ internal static partial class Program
         Console.WriteLine("  review    弹幕审阅页：review --data <目录> --base data --out <html> --works 8（浏览器打开审阅）");
         Console.WriteLine("  playlog   试玩日志汇总：playlog [文件] [--cmds] [--list]（不给文件 = Unity 最新一局）");
         Console.WriteLine("  market    业界模拟：market [--years 30] [--seed N] | market --seeds 20（对手工作室跑 N 年，玩家不做事）");
+        Console.WriteLine("  finance   收支测试：finance --only a,b [--seeds 8] [--years 10] [--out 每季明细.md]（生涯模拟按季分项记账，只读）");
         Console.WriteLine("  incidents 事件清单：按 data/incidents.json 重写 docs/事件/事件清单.md（改完事件必跑；测试检查两边一致）");
     }
 }

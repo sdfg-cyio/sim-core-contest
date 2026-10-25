@@ -349,6 +349,19 @@ public static class CareerSimulation
 {
     public const int MaxWeeksPerWork = 150;
 
+    /// <summary>
+    /// v0.28.1 收支测试（测试工具专用，只读）：每周推进后、清掉本周事件之前调一次，可以看到这段时间里的全部事件和状态。
+    /// 不改任何结算；为 null 时与原来完全一样。
+    /// </summary>
+    [ThreadStatic]
+    public static Action<GameState>? WeekObserver;
+
+    /// <summary>v0.28.1 收支测试：&gt; 0 时推进到这一周就停（不再立新作、不等在做的作品）。0 = 原来的行为。</summary>
+    [ThreadStatic]
+    public static int StopWeek;
+
+    private static bool Stopped(GameState state) => StopWeek > 0 && state.WeekIndex >= StopWeek;
+
     public static IReadOnlyList<CareerStrategy> Strategies { get; } = new[]
     {
         new CareerStrategy("self-std", "标准团队连做 6 部，全部自主出资", ScenarioSetup.AddStandardTeam, FundingPolicy.Self),
@@ -576,6 +589,7 @@ public static class CareerSimulation
             CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
         }
 
+        WeekObserver?.Invoke(state); // 收支测试：开局基线（第 0 周，只记资金 / 房间 / 团队，不记账）
         long startFunds = state.Funds;
         strategy.Opening?.Invoke(state); // 开局投资算进利润
         var sim = new Simulation(state);
@@ -593,7 +607,7 @@ public static class CareerSimulation
             return run;
         }
 
-        for (int index = 0; index < Math.Max(1, works > 0 ? works : strategy.Works); index++)
+        for (int index = 0; index < Math.Max(1, works > 0 ? works : strategy.Works) && !Stopped(state); index++)
         {
             long before = state.Funds + BatchSimulation.UnpaidCompletion(state);
             int standingBefore = state.ContractStanding;
@@ -605,13 +619,18 @@ public static class CareerSimulation
             while (wantBoard)
             {
                 signed = Choose(state, strategy, index, seen, run, out plan);
-                if (signed is not null || waited >= strategy.MaxWaitWeeks)
+                if (signed is not null || waited >= strategy.MaxWaitWeeks || Stopped(state))
                 {
                     break;
                 }
 
                 Advance(state, sim, run, strategy); // 等一周公告板换单（工资照发）
                 waited++;
+            }
+
+            if (Stopped(state))
+            {
+                break;
             }
 
             if (signed is null)
@@ -631,7 +650,7 @@ public static class CareerSimulation
             }
 
             ScenarioSetup.CastVoices(state, work, strategy.VoiceTier, strategy.VoiceOffer);
-            for (int i = 0; i < MaxWeeksPerWork && !work.Evaluated; i++)
+            for (int i = 0; i < MaxWeeksPerWork && !work.Evaluated && !Stopped(state); i++)
             {
                 strategy.Weekly?.Invoke(state, sim, work);
                 Advance(state, sim, run, strategy);
@@ -723,7 +742,7 @@ public static class CareerSimulation
         var busy = new Dictionary<int, AnimeWork>();
         int started = 0;
         int done = 0;
-        for (int week = 0; week < MaxWeeksPerWork * total && done < total; week++)
+        for (int week = 0; week < MaxWeeksPerWork * total && done < total && !Stopped(state); week++)
         {
             Staff();
             foreach (Team team in teams)
@@ -857,6 +876,7 @@ public static class CareerSimulation
         }
 
         sim.AdvanceWeek();
+        WeekObserver?.Invoke(state);
         CountStarSources(state, run);
         foreach (Common.GameEvent e in state.PendingEvents)
         {
