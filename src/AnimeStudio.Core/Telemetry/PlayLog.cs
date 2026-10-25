@@ -174,7 +174,8 @@ public sealed class PlayLog
                 Data.IncidentDef? def = state.Data.GetIncident(i.IncidentId);
                 if (def != null)
                 {
-                    line["name"] = def.Name;
+                    line["name"] = i.Title.Length > 0 ? i.Title : def.Title;
+                    line["flavor"] = def.OncePerGame;
                     line["choices"] = def.Choices;
                     line["default"] = def.Default;
                 }

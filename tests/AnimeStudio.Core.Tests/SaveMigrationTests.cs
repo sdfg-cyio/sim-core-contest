@@ -446,7 +446,7 @@ public class SaveMigrationTests
         {
         }
 
-        Assert.DoesNotContain(state.PendingIncidents, p => p.IncidentId == "example:growth_raise");
+        Assert.DoesNotContain(state.PendingIncidents, p => p.IncidentId == "test:growth_raise");
     }
 
     /// <summary>v18 → v19：旧员工天赋上限 = 当前 + 5（不会凭空冒出天才）、明星 = 知名；读档后推进一周人才市场就刷新。</summary>

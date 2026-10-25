@@ -247,6 +247,11 @@ public static partial class DataLoader
 
         foreach (JToken c in choices)
         {
+            if (c is JObject withRequires)
+            {
+                QualifyConditions(withRequires["requires"], ns); // v0.28 选项条件
+            }
+
             if (c is not JObject choice || choice["effects"] is not JArray effects)
             {
                 continue;

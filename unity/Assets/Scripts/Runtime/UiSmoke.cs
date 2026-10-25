@@ -255,7 +255,9 @@ namespace AnimeStudio.Unity
 
         private void ClickIn(VisualElement scope, string text) => Invoke(scope.Query<Button>().ToList().FirstOrDefault(x => x.text == text), text);
 
-        private void ClickFirst(string cls) => Invoke(_root.Query<Button>(className: cls).ToList().FirstOrDefault(), "." + cls);
+        /// <summary>点第一个能点的（v0.28：条件不满足的选项是灰的，玩家点不了，测试也不点）。</summary>
+        private void ClickFirst(string cls) =>
+            Invoke(_root.Query<Button>(className: cls).ToList().FirstOrDefault(b => b.enabledSelf), "." + cls);
 
         private void Invoke(Button? b, string text)
         {

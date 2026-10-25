@@ -209,7 +209,7 @@ public class EconomyTests
     public void SalaryDemand_Accept_RaisesPay_Refuse_LeadsToTraceablePoaching()
     {
         (GameState accepted, AnimeWork _) = RunStandardSeason(null, "accept");
-        PendingIncident accept = accepted.IncidentLog.Find(i => i.IncidentId == "example:salary_demand")!;
+        PendingIncident accept = accepted.IncidentLog.Find(i => i.IncidentId == "test:salary_demand")!;
         Assert.NotNull(accept);
         Assert.Equal("staffing", accept.Cause);
         Employee star = accepted.Employees.Find(e => e.Id == accept.EmployeeId)!;
@@ -217,7 +217,7 @@ public class EconomyTests
         Assert.Equal(600, star.Loyalty);
 
         (GameState refused, AnimeWork _) = RunStandardSeason(null, "refuse");
-        PendingIncident refuse = refused.IncidentLog.Find(i => i.IncidentId == "example:salary_demand")!;
+        PendingIncident refuse = refused.IncidentLog.Find(i => i.IncidentId == "test:salary_demand")!;
         Employee angry = refused.Employees.Find(e => e.Id == refuse.EmployeeId)!;
         Assert.Equal(6, angry.WeeklySalary);
         Assert.Equal(500 - 150, angry.Loyalty);
@@ -229,7 +229,7 @@ public class EconomyTests
         for (int i = 0; i < 60 && poaching is null; i++)
         {
             incidents.RunWeek();
-            poaching = refused.PendingIncidents.Find(p => p.IncidentId == "example:poaching_offer" && p.EmployeeId == angry.Id);
+            poaching = refused.PendingIncidents.Find(p => p.IncidentId == "test:poaching_offer" && p.EmployeeId == angry.Id);
         }
 
         Assert.NotNull(poaching);
@@ -250,7 +250,7 @@ public class EconomyTests
 
     // ---- 工具 ----
 
-    private static GameState NewState(GameData? data = null) => new(2003, Seed, data ?? TestEnv.LoadWithExampleIncidents());
+    private static GameState NewState(GameData? data = null) => new(2003, Seed, data ?? TestEnv.LoadWithTestIncidents());
 
     private static WeeklyFinanceEvent Finance(GameState state) =>
         (WeeklyFinanceEvent)state.PendingEvents.Find(e => e is WeeklyFinanceEvent)!;
@@ -284,7 +284,7 @@ public class EconomyTests
         }
 
         Assert.True(work.Evaluated);
-        PendingIncident? demand = state.PendingIncidents.Find(p => p.IncidentId == "example:salary_demand");
+        PendingIncident? demand = state.PendingIncidents.Find(p => p.IncidentId == "test:salary_demand");
         if (salaryChoice is not null && demand is not null)
         {
             sim.ApplyCommand(new ResolveIncidentCommand { IncidentId = demand.Id, ChoiceId = salaryChoice });

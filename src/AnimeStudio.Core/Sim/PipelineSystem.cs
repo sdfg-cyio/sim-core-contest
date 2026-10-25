@@ -83,6 +83,21 @@ public sealed class PipelineSystem
         }
 
         SettleFatigue(worked);
+
+        // v0.28 事件 process.hold：本周跳过的工序暂停计数减 1。
+        foreach (AnimeWork work in _state.Works)
+        {
+            foreach (Episode episode in work.Episodes)
+            {
+                foreach (ProcessState process in episode.Processes)
+                {
+                    if (process.HoldWeeks > 0)
+                    {
+                        process.HoldWeeks--;
+                    }
+                }
+            }
+        }
     }
 
     private void RunProcess(
@@ -102,7 +117,7 @@ public sealed class PipelineSystem
                 }
 
                 ProcessState? process = FindProcess(episode, def.Id);
-                if (process is null || process.IsCompleted)
+                if (process is null || process.IsCompleted || process.HoldWeeks > 0) // v0.28：事件暂停的工序这周不做
                 {
                     continue;
                 }
@@ -402,8 +417,8 @@ public sealed class PipelineSystem
         process.Contributions.Insert(insertAt, new Contribution { EmployeeId = employeeId, Points = points });
     }
 
-    /// <summary>外包贡献：排在员工之前，外包之间按 ID 序数排序。</summary>
-    private static void AddOutsourcedContribution(ProcessState process, string outsourcerId, int points)
+    /// <summary>外包贡献：排在员工之前，外包之间按 ID 序数排序。v0.28 事件 process.assist 也用它。</summary>
+    internal static void AddOutsourcedContribution(ProcessState process, string outsourcerId, int points)
     {
         foreach (Contribution contribution in process.Contributions)
         {

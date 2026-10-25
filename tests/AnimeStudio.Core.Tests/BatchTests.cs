@@ -115,7 +115,9 @@ public class BatchTests
         {
             Assert.True(Spread(id) > Spread(CmOf(id)) * 5 + 1, $"{id}：自主出资方差远大于承包");
             Assert.True(Of(CmOf(id)).All(r => r.Profit > 0), $"{CmOf(id)}：按时交片的承包稳赚");
-            Assert.Equal(Eval(id), Eval(CmOf(id))); // 出资方式不改作品本身
+            // 出资方式不改作品本身。v0.28：承包作品会多出「委托方临时加需求」这类事件（默认婉拒，但事件名额和随机流跟着变），
+            // 评价允许差 1 分以内。
+            Assert.True(Math.Abs(Eval(id) - Eval(CmOf(id))) <= 1, $"{id} 评价 {Eval(id)} vs 承包 {Eval(CmOf(id))}");
         }
 
         // v0.27 第 6 批：委托按成本 + 薄利报价后，承包的好处主要是稳（不亏），不是暴利：小作坊承包仍比自己出资多赚 200 以上。
@@ -131,7 +133,16 @@ public class BatchTests
         double Eval(string id) => Of(id).Average(r => r.Evaluation);
     }
 
-    private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() => BatchSimulation.RunAll(TestEnv.LoadRealData(), 20, BatchSimulation.GrowthStrategies));
+    /// <summary>
+    /// v0.28：成长锚点只验「边干边学 / 培养室 / 买人」本身，关掉事件跑——外包拖稿（outsource_late 默认等一周）
+    /// 这类事件会压低外包多的做法的评价，那是事件的代价，不是成长机制的问题（带事件的数看 `batch --growth`）。
+    /// </summary>
+    private static readonly Lazy<List<BatchRun>> GrowthRuns = new(() =>
+    {
+        GameData data = TestEnv.LoadRealData();
+        data.Incidents.Clear();
+        return BatchSimulation.RunAll(data, 20, BatchSimulation.GrowthStrategies);
+    });
 
     private static List<BatchRun> Grow(string id) => GrowthRuns.Value.FindAll(r => r.StrategyId == id);
 

@@ -288,6 +288,9 @@ public sealed class BalanceDef
     /// <summary>题材熟练度（v0.27.2，玩家与对手同一套；thresholds 为空 = 不启用）。</summary>
     public GenreMasteryDef GenreMastery { get; set; } = new();
 
+    /// <summary>事件节奏（v0.28）。</summary>
+    public IncidentBalanceDef Incidents { get; set; } = new();
+
     /// <summary>
     /// 角色人气星级门槛（升序）：人气 ≥ 第 i 项 → (i + 2) 星；低于第一项为 1 星。
     /// 星级只是给门槛起的名字，机制读的是人气本身。为空时所有角色 1 星。

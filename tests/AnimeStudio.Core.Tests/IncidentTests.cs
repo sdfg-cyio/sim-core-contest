@@ -80,7 +80,7 @@ public class IncidentTests
 
         Assert.NotEmpty(state.IncidentLog);
         Assert.All(state.IncidentLog, AssertTraceable);
-        Assert.Contains(state.IncidentLog, i => i.IncidentId == "example:collapse_from_overwork" && i.Cause == "overtime:employee");
+        Assert.Contains(state.IncidentLog, i => i.IncidentId == "test:collapse_from_overwork" && i.Cause == "overtime:employee");
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class IncidentTests
         AnimeWork work = ScenarioSetup.CreateSeason(state, "冲刺", 12);
 
         // 交片告急一律选「全组加班冲刺」，其余默认。
-        RunToEnd(state, work, incident => incident.IncidentId == "example:deadline_crunch" ? "crunch" : null);
+        RunToEnd(state, work, incident => incident.IncidentId == "test:deadline_crunch" ? "crunch" : null);
 
         PendingIncident crunch = state.IncidentLog.Find(i => i.ChoiceId == "crunch")!;
         Assert.NotNull(crunch);
@@ -102,7 +102,7 @@ public class IncidentTests
         traced.AddRange(state.PendingIncidents);
         Assert.All(traced, AssertTraceable);
         Assert.Contains(traced, i =>
-            i.IncidentId == "example:collapse_from_overwork" && i.Cause.StartsWith("incident:", StringComparison.Ordinal));
+            i.IncidentId == "test:collapse_from_overwork" && i.Cause.StartsWith("incident:", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class IncidentTests
         {
             Id = 9000,
             WeekIndex = state.WeekIndex,
-            IncidentId = "example:director_retake",
+            IncidentId = "test:director_retake",
             TeamId = work.TeamId,
             WorkId = work.Id,
             EpisodeId = episode!.EpisodeId,
@@ -236,31 +236,26 @@ public class IncidentTests
     }
 
     [Fact]
-    public void ExampleIncidents_AreLoadedAndValid_RealDataHasNoneYet()
+    public void TestPack_IsLoadedAndValid_WithoutRealIncidents()
     {
-        // v0.27：正式数据里的事件全部移除（等之后重写），示例包保留原来的 12 个，验证系统本身。
-        Assert.Empty(TestEnv.LoadRealData().Incidents);
-        GameData data = TestEnv.LoadWithExampleIncidents();
+        // v0.28：正式事件（core:*）在 IncidentPaceTests 里测；这里只留测试包的 12 个，验证系统本身。
+        GameData data = TestEnv.LoadWithTestIncidents();
 
         Assert.Equal(12, data.Incidents.Count);
         foreach (IncidentDef def in data.Incidents)
         {
-            Assert.StartsWith("example:", def.Id, StringComparison.Ordinal);
+            Assert.StartsWith("test:", def.Id, StringComparison.Ordinal);
             Assert.Contains(def.Choices, c => c.Id == def.Default);
-        }
-
-        // 示例包覆盖全部触发类型（每种触发至少一个事件），以后照着写。
-        foreach (string type in IncidentTriggers.All)
-        {
-            Assert.Contains(data.Incidents, d => d.Trigger.Type == type);
         }
     }
 
     [Fact]
     public void NoIncidents_SeasonRunsCleanly_AndUsesNoEventRng()
     {
-        // 空事件表：整季照常推进，事件随机流一次都不抽。
-        var state = new GameState(2003, Seed, TestEnv.LoadRealData());
+        // 空事件表（Mod 可以把事件全关掉）：整季照常推进，事件随机流一次都不抽。
+        GameData empty = TestEnv.LoadRealData();
+        empty.Incidents.Clear();
+        var state = new GameState(2003, Seed, empty);
         ScenarioSetup.AddMinimumTeam(state);
         AnimeWork work = ScenarioSetup.CreateSeason(state, "无事件", 12);
         var before = state.EventRng.Capture();
@@ -286,7 +281,7 @@ public class IncidentTests
 
             // 正式数据没有事件了：拿示例包的事件放进基础包再改坏（不带命名空间的引用会补成 core:，这里只测校验）。
             string path = Path.Combine(temp, "incidents.json");
-            File.Copy(Path.Combine(TestEnv.FixturePath("incidents-example"), "incidents.json"), path, overwrite: true);
+            File.Copy(Path.Combine(TestEnv.FixturePath("incidents-test"), "incidents.json"), path, overwrite: true);
             var root = JObject.Parse(File.ReadAllText(path));
             var incidents = (JArray)root["incidents"]!;
             incidents[0]!["trigger"]!["type"] = "moonPhase";
@@ -351,7 +346,7 @@ public class IncidentTests
         Assert.Equal(state.IncidentLog[0].Cause, copy.IncidentLog[0].Cause);
     }
 
-    private static GameState NewState() => new(2003, Seed, TestEnv.LoadWithExampleIncidents());
+    private static GameState NewState() => new(2003, Seed, TestEnv.LoadWithTestIncidents());
 
     /// <summary>
     /// 与 Console 主循环一致：每周推进，落下一律 Delay。chooser 返回非 null 时立即以该选项处理事件，

@@ -101,6 +101,7 @@ namespace AnimeStudio.Unity
             SyncWeek();
             _clock += dt;
             if (TvRemaining > 0) TvRemaining = Math.Max(0, TvRemaining - dt);
+            UpdateIncidentGate();
 
             bool blocked = Blocked;
             if (blocked && !_wasBlocked && Speed > 0)
@@ -112,6 +113,11 @@ namespace AnimeStudio.Unity
             if (Speed > 0 && !blocked)
             {
                 Progress += dt * Speed / Config.WeekSeconds;
+                UpdateIncidentGate();
+                if (_s.NeedsAttention)
+                {
+                    NeedRefresh = true; // v0.28：走到某个事件的时间刻 → 弹窗，下一帧 Blocked 自动暂停
+                }
             }
 
             if (!_aired && Progress >= Config.AirAtProgress)
@@ -189,6 +195,9 @@ namespace AnimeStudio.Unity
             // 暂停时（手动下一周、读档）直接演完：冒一次合计、电视亮一下
             Progress = Speed == 0 ? 1f : 0f;
         }
+
+        /// <summary>v0.28：播放中按本周进度放行事件（到了自己的时间刻才弹）；暂停时全部放行（暂停下来看，什么都该看得到）。</summary>
+        private void UpdateIncidentGate() => _s.IncidentGate = Speed > 0 ? Mathf.Clamp01(Progress) : 1f;
 
         private void StartTv()
         {

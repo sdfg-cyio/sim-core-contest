@@ -1,0 +1,542 @@
+{
+  "incidents": [
+    {
+      "id": "collapse_from_overwork",
+      "title": "过劳倒下",
+      "art": {
+        "scene": "collapse-from-overwork",
+        "prompt": "测试插图：过劳倒下",
+        "people": []
+      },
+      "body": [
+        "过劳倒下（测试）"
+      ],
+      "trigger": {
+        "type": "fatigueStreak",
+        "weeks": 2
+      },
+      "chance": 250,
+      "cooldownWeeks": 4,
+      "time": {},
+      "choices": [
+        {
+          "id": "rest",
+          "text": "强制休假两周",
+          "effects": [
+            "employee.leave:2",
+            "employee.overtime:off"
+          ]
+        },
+        {
+          "id": "push",
+          "text": "咬牙坚持",
+          "effects": [
+            "employee.morale:-15",
+            "employee.loyalty:-100"
+          ]
+        }
+      ],
+      "default": "rest",
+      "commentTags": [
+        "overwork",
+        "staff"
+      ]
+    },
+    {
+      "id": "deadline_crunch",
+      "title": "交片告急",
+      "art": {
+        "scene": "deadline-crunch",
+        "prompt": "测试插图：交片告急",
+        "people": []
+      },
+      "body": [
+        "交片告急（测试）"
+      ],
+      "trigger": {
+        "type": "deadlineRisk",
+        "weeks": 3,
+        "threshold": 600
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "crunch",
+          "text": "全组加班冲刺",
+          "effects": [
+            "team.overtime:on",
+            "team.morale:-5"
+          ]
+        },
+        {
+          "id": "hold",
+          "text": "维持现状",
+          "effects": []
+        }
+      ],
+      "default": "hold",
+      "commentTags": [
+        "deadline"
+      ]
+    },
+    {
+      "id": "solo_key_animation",
+      "title": "一人原画",
+      "art": {
+        "scene": "solo-key-animation",
+        "prompt": "测试插图：一人原画",
+        "people": []
+      },
+      "body": [
+        "一人原画（测试）"
+      ],
+      "trigger": {
+        "type": "soloProcess",
+        "processId": "animation",
+        "threshold": 800
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "praise",
+          "text": "公开表扬",
+          "effects": [
+            "employee.morale:10",
+            "employee.loyalty:50"
+          ]
+        },
+        {
+          "id": "rest",
+          "text": "放一周假",
+          "effects": [
+            "employee.leave:1",
+            "employee.fatigue:-300"
+          ]
+        }
+      ],
+      "default": "praise",
+      "commentTags": [
+        "solo",
+        "ace"
+      ]
+    },
+    {
+      "id": "director_retake",
+      "title": "监督要求返修",
+      "art": {
+        "scene": "director-retake",
+        "prompt": "测试插图：监督要求返修",
+        "people": []
+      },
+      "body": [
+        "监督要求返修（测试）"
+      ],
+      "trigger": {
+        "type": "lowProcessQuality",
+        "processId": "animation",
+        "threshold": 40,
+        "weeks": 2
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "retake",
+          "text": "返修四成",
+          "effects": [
+            "process.retake:400",
+            "process.bonus:15",
+            "team.morale:-3"
+          ]
+        },
+        {
+          "id": "accept",
+          "text": "就这样交",
+          "effects": []
+        }
+      ],
+      "default": "accept",
+      "commentTags": [
+        "retake",
+        "quality"
+      ]
+    },
+    {
+      "id": "poaching_offer",
+      "title": "被挖角",
+      "art": {
+        "scene": "poaching-offer",
+        "prompt": "测试插图：被挖角",
+        "people": []
+      },
+      "body": [
+        "被挖角（测试）"
+      ],
+      "trigger": {
+        "type": "lowLoyalty",
+        "threshold": 300
+      },
+      "chance": 300,
+      "cooldownWeeks": 8,
+      "time": {},
+      "choices": [
+        {
+          "id": "persuade",
+          "text": "谈心挽留",
+          "effects": [
+            "employee.loyalty:200",
+            "employee.morale:5"
+          ]
+        },
+        {
+          "id": "ignore",
+          "text": "不闻不问",
+          "effects": [
+            "employee.leave:2",
+            "employee.morale:-10"
+          ]
+        }
+      ],
+      "default": "ignore",
+      "commentTags": [
+        "poaching",
+        "staff"
+      ]
+    },
+    {
+      "id": "personality_clash",
+      "title": "组内冲突",
+      "art": {
+        "scene": "personality-clash",
+        "prompt": "测试插图：组内冲突",
+        "people": []
+      },
+      "body": [
+        "组内冲突（测试）"
+      ],
+      "trigger": {
+        "type": "lowMoralePair",
+        "threshold": 30
+      },
+      "chance": 400,
+      "cooldownWeeks": 6,
+      "time": {},
+      "choices": [
+        {
+          "id": "mediate",
+          "text": "出面调解",
+          "effects": [
+            "pair.morale:10"
+          ]
+        },
+        {
+          "id": "ignore",
+          "text": "让他们自己解决",
+          "effects": [
+            "pair.morale:-5",
+            "pair.loyalty:-50"
+          ]
+        }
+      ],
+      "default": "ignore",
+      "commentTags": [
+        "clash",
+        "staff"
+      ]
+    },
+    {
+      "id": "fan_demand",
+      "title": "粉丝呼声",
+      "art": {
+        "scene": "fan-demand",
+        "prompt": "测试插图：粉丝呼声",
+        "people": []
+      },
+      "body": [
+        "粉丝呼声（测试）"
+      ],
+      "trigger": {
+        "type": "fanDemand",
+        "threshold": 60,
+        "protectTags": [
+          "series-structure",
+          "pre-climax",
+          "god-episode-candidate"
+        ]
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "swap",
+          "text": "改成人气角色的角色回",
+          "effects": [
+            "episode.swap:core:character"
+          ]
+        },
+        {
+          "id": "keep",
+          "text": "保持原计划",
+          "effects": [
+            "character.attention:-10"
+          ]
+        }
+      ],
+      "default": "keep",
+      "commentTags": [
+        "fan-demand",
+        "character"
+      ]
+    },
+    {
+      "id": "salary_demand",
+      "title": "涨薪要求",
+      "art": {
+        "scene": "salary-demand",
+        "prompt": "测试插图：涨薪要求",
+        "people": []
+      },
+      "body": [
+        "涨薪要求（测试）"
+      ],
+      "trigger": {
+        "type": "workAcclaim",
+        "threshold": 40
+      },
+      "chance": 700,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "accept",
+          "text": "涨 20%",
+          "effects": [
+            "employee.salary:200",
+            "employee.morale:10",
+            "employee.loyalty:100"
+          ]
+        },
+        {
+          "id": "partial",
+          "text": "涨 10%",
+          "effects": [
+            "employee.salary:100",
+            "employee.loyalty:20"
+          ]
+        },
+        {
+          "id": "refuse",
+          "text": "现在不行",
+          "effects": [
+            "employee.morale:-10",
+            "employee.loyalty:-150"
+          ]
+        }
+      ],
+      "default": "partial",
+      "commentTags": [
+        "salary",
+        "staff"
+      ]
+    },
+    {
+      "id": "growth_raise",
+      "title": "练出来了，要加薪",
+      "art": {
+        "scene": "growth-raise",
+        "prompt": "测试插图：练出来了，要加薪",
+        "people": []
+      },
+      "body": [
+        "练出来了，要加薪（测试）"
+      ],
+      "trigger": {
+        "type": "skillGrowth"
+      },
+      "chance": 1000,
+      "cooldownWeeks": 8,
+      "time": {},
+      "choices": [
+        {
+          "id": "accept",
+          "text": "按现在的水平定薪",
+          "effects": [
+            "employee.salary:150",
+            "employee.loyalty:80"
+          ]
+        },
+        {
+          "id": "partial",
+          "text": "先涨一点",
+          "effects": [
+            "employee.salary:70",
+            "employee.loyalty:-30"
+          ]
+        },
+        {
+          "id": "refuse",
+          "text": "再等等",
+          "effects": [
+            "employee.morale:-8",
+            "employee.loyalty:-200"
+          ]
+        }
+      ],
+      "default": "partial",
+      "commentTags": [
+        "salary",
+        "staff"
+      ]
+    },
+    {
+      "id": "breakdown_backlash",
+      "title": "作画崩坏上热搜",
+      "art": {
+        "scene": "breakdown-backlash",
+        "prompt": "测试插图：作画崩坏上热搜",
+        "people": []
+      },
+      "body": [
+        "作画崩坏上热搜（测试）"
+      ],
+      "trigger": {
+        "type": "airedBreakdown"
+      },
+      "chance": 1000,
+      "cooldownWeeks": 1,
+      "time": {},
+      "choices": [
+        {
+          "id": "apologize",
+          "text": "官方道歉，BD 版修正",
+          "effects": [
+            "work.funds:-120",
+            "work.castAttention:-50"
+          ]
+        },
+        {
+          "id": "ignore",
+          "text": "装作没看见",
+          "effects": [
+            "work.castAttention:-200",
+            "team.morale:-3"
+          ]
+        }
+      ],
+      "default": "ignore",
+      "commentTags": [
+        "breakdown",
+        "backlash"
+      ]
+    },
+    {
+      "id": "platform_push",
+      "title": "平台加推广",
+      "art": {
+        "scene": "platform-push",
+        "prompt": "测试插图：平台加推广",
+        "people": []
+      },
+      "body": [
+        "平台加推广（测试）"
+      ],
+      "trigger": {
+        "type": "airedStreak",
+        "weeks": 2,
+        "threshold": 45
+      },
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "accept",
+          "text": "接受，赶制特典",
+          "effects": [
+            "work.funds:300",
+            "team.fatigue:120"
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "婉拒，专心正片",
+          "effects": []
+        }
+      ],
+      "default": "decline",
+      "commentTags": [
+        "promotion",
+        "hype"
+      ]
+    },
+    {
+      "id": "perfectionist_redo",
+      "title": "完美主义者要重画",
+      "art": {
+        "scene": "perfectionist-redo",
+        "prompt": "测试插图：完美主义者要重画",
+        "people": []
+      },
+      "body": [
+        "完美主义者要重画（测试）"
+      ],
+      "trigger": {
+        "type": "soloProcess",
+        "processId": "animation",
+        "threshold": 500
+      },
+      "conditions": [
+        {
+          "type": "employeeTrait",
+          "id": "perfectionist"
+        },
+        {
+          "any": [
+            {
+              "type": "episodeTag",
+              "tag": "god-episode-candidate"
+            },
+            {
+              "type": "compare",
+              "field": "episode.load",
+              "op": ">=",
+              "value": 3
+            }
+          ]
+        }
+      ],
+      "chance": 1000,
+      "cooldownWeeks": 52,
+      "time": {},
+      "choices": [
+        {
+          "id": "redo",
+          "text": "让 Ta 再画一周",
+          "effects": [
+            "process.retake:200",
+            "process.bonus:12",
+            "employee.morale:8"
+          ]
+        },
+        {
+          "id": "ship",
+          "text": "按时交",
+          "effects": [
+            "employee.morale:-8"
+          ]
+        }
+      ],
+      "default": "ship",
+      "commentTags": [
+        "perfectionist",
+        "retake"
+      ]
+    }
+  ]
+}

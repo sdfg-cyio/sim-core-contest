@@ -61,6 +61,14 @@ public sealed class PendingIncident
 
     /// <summary>是否由推进时自动走 default。</summary>
     public bool AutoResolved { get; set; }
+
+    /// <summary>v0.28：这周的第几刻发生（0～27，见 IncidentTime），UI 时间线走到这一刻才弹出。</summary>
+    public int Tick { get; set; }
+
+    /// <summary>v0.28：触发时套好占位的标题与正文（存档里留着，改了数据也能看到当时说了什么）。</summary>
+    public string Title { get; set; } = string.Empty;
+
+    public string Body { get; set; } = string.Empty;
 }
 
 /// <summary>事件冷却：同一事件对同一对象在 ReadyWeek 之前不再触发。</summary>

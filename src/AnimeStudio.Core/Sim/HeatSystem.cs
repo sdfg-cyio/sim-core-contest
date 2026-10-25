@@ -65,6 +65,9 @@ public static class HeatSystem
 
         // v0.27.7 工作室名气：星数越高，观众越愿意来看「那家的新番」。
         Add(factors, ScoreFactorIds.StudioFame, (StudioRatingSystem.Stars(state) - 1) * heat.StudioFamePerStar);
+
+        // v0.28：开播前的事件选择（原作方意见、委托方、追加宣传……）。
+        Add(factors, ScoreFactorIds.Incident, work.IncidentHype);
         return factors;
     }
 

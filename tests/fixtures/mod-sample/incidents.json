@@ -1,26 +1,75 @@
 {
   "incidents": [
     {
-      "id": "example:deadline_crunch",
-      "name": "交片告急（Mod 改）",
-      "trigger": { "type": "deadlineRisk", "weeks": 3, "threshold": 600 },
+      "id": "test:deadline_crunch",
+      "title": "交片告急（Mod 改）",
+      "art": {
+        "scene": "deadline-crunch",
+        "prompt": "测试插图：交片告急（Mod 改）",
+        "people": []
+      },
+      "body": [
+        "交片告急（Mod 改）（测试）"
+      ],
+      "trigger": {
+        "type": "deadlineRisk",
+        "weeks": 3,
+        "threshold": 600
+      },
       "chance": 500,
       "cooldownWeeks": 52,
+      "time": {},
       "choices": [
-        { "id": "crunch", "name": "全组加班冲刺", "effects": [ "team.overtime:on", "team.morale:-5" ] },
-        { "id": "hold", "name": "维持现状", "effects": [] }
+        {
+          "id": "crunch",
+          "text": "全组加班冲刺",
+          "effects": [
+            "team.overtime:on",
+            "team.morale:-5"
+          ]
+        },
+        {
+          "id": "hold",
+          "text": "维持现状",
+          "effects": []
+        }
       ],
       "default": "hold"
     },
     {
       "id": "dino_fans",
-      "name": "恐龙粉呼声",
-      "trigger": { "type": "fanDemand", "threshold": 60, "protectTags": [ "series-structure" ] },
+      "title": "恐龙粉呼声",
+      "art": {
+        "scene": "dino-fans",
+        "prompt": "测试插图：恐龙粉呼声",
+        "people": []
+      },
+      "body": [
+        "恐龙粉呼声（测试）"
+      ],
+      "trigger": {
+        "type": "fanDemand",
+        "threshold": 60,
+        "protectTags": [
+          "series-structure"
+        ]
+      },
       "chance": 1000,
       "cooldownWeeks": 52,
+      "time": {},
       "choices": [
-        { "id": "swap", "name": "改成恐龙回", "effects": [ "episode.swap:dinosaur" ] },
-        { "id": "keep", "name": "不改", "effects": [] }
+        {
+          "id": "swap",
+          "text": "改成恐龙回",
+          "effects": [
+            "episode.swap:dinosaur"
+          ]
+        },
+        {
+          "id": "keep",
+          "text": "不改",
+          "effects": []
+        }
       ],
       "default": "keep"
     }

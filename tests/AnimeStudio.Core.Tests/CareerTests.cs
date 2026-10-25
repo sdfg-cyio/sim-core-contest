@@ -17,6 +17,14 @@ public class CareerTests
 
     private static readonly Lazy<List<CareerRun>> Runs = new(() => CareerSimulation.RunAll(TestEnv.LoadRealData(), Seeds));
 
+    /// <summary>关掉事件的同一批生涯（只给信誉结算测试用，见 Standing_MovesOnlyWithCommissions）。</summary>
+    private static readonly Lazy<List<CareerRun>> NoIncidentRuns = new(() =>
+    {
+        GameData data = TestEnv.LoadRealData();
+        data.Incidents.Clear();
+        return CareerSimulation.RunAll(data, Seeds, CareerSimulation.Strategies.Where(s => s.Policy != FundingPolicy.Self).ToList());
+    });
+
     private static List<CareerRun> Of(string id) => Runs.Value.FindAll(r => r.StrategyId == id);
 
     private static CareerStrategy Strategy(string id) => CareerSimulation.Strategies.First(s => s.Id == id);
@@ -62,12 +70,15 @@ public class CareerTests
         Assert.All(works.Where(w => w.Commissioned), w => Assert.True(w.Fee > 0));
     }
 
-    /// <summary>外单信誉只随承包变：对赌全达成且没落下 +repGain，否则 −repLoss（不低于 0）；自制不变。</summary>
+    /// <summary>
+    /// 外单信誉只随承包变：对赌全达成且没落下 +repGain，否则 −repLoss（不低于 0）；自制不变。
+    /// v0.28：「委托方临时加需求」这类事件也会改信誉（studio.standing），所以这里用关掉事件的数据跑，只验承包结算本身。
+    /// </summary>
     [Fact]
     public void Standing_MovesOnlyWithCommissions()
     {
         CommissionBalanceDef def = TestEnv.LoadRealData().Balance.Commission;
-        foreach (CareerRun r in Runs.Value)
+        foreach (CareerRun r in NoIncidentRuns.Value)
         {
             int standing = 0;
             foreach (CareerWork w in r.Works)

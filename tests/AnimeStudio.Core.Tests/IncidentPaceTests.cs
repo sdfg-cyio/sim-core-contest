@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.Core.Common;
+using AnimeStudio.Core.Data;
+using AnimeStudio.Core.Model;
+using AnimeStudio.Core.Sim;
+using Xunit;
+
+namespace AnimeStudio.Core.Tests;
+
+/// <summary>
+/// v0.28 事件第一批：正式事件的格式（标题 / 插图 / 正文 / 时间刻 / 选项条件）、节奏（每周名额、风味一局一次、perWork）、
+/// 时间刻不消耗随机数、新效果（hold / assist / delay / hype / pay / payAll / star / standing）。
+/// </summary>
+public class IncidentPaceTests
+{
+    private const ulong Seed = 20260926UL;
+
+    [Fact]
+    public void RealIncidents_HaveTitleArtBodyTimeAndSafeDefaults()
+    {
+        GameData data = TestEnv.LoadRealData();
+        Assert.Equal(25, data.Incidents.Count);
+        Assert.Equal(9, data.Incidents.Count(i => i.OncePerGame)); // 风味事件（开发者 2026-10-23：一局一次）
+        foreach (IncidentDef def in data.Incidents)
+        {
+            Assert.StartsWith("core:", def.Id, StringComparison.Ordinal);
+            Assert.False(string.IsNullOrWhiteSpace(def.Title));
+            Assert.False(string.IsNullOrWhiteSpace(def.Art.Scene), def.Id);
+            Assert.False(string.IsNullOrWhiteSpace(def.Art.Prompt), def.Id);
+            Assert.NotEmpty(def.Body);
+            Assert.InRange(def.Choices.Count, 2, 3);
+            IncidentChoiceDef fallback = def.Choices.Single(c => c.Id == def.Default);
+            Assert.Empty(fallback.Requires); // 不处理时总能走
+            Assert.All(def.Choices, c => Assert.False(string.IsNullOrWhiteSpace(c.Cost), $"{def.Id}.{c.Id} 缺代价说明"));
+        }
+
+        // 场景图 id 各不相同（每个事件一张插图）。
+        Assert.Equal(data.Incidents.Count, data.Incidents.Select(i => i.Art.Scene).Distinct().Count());
+    }
+
+    [Fact]
+    public void FlavorIncident_FiresOncePerGame_EvenWhenConditionsHoldAgain()
+    {
+        GameData data = TestEnv.LoadRealData();
+        data.Incidents.RemoveAll(i => i.Id != "core:year_end_party");
+        data.Incidents[0].Chance = 1000;
+        GameState state = Studio(data);
+        var sim = new Simulation(state);
+
+        // 跑 3 年：12 月每周条件都成立，但只出一次。
+        for (int i = 0; i < GameClock.WeeksPerYear * 3; i++)
+        {
+            sim.AdvanceWeek();
+        }
+
+        PendingIncident party = Assert.Single(state.IncidentLog.Concat(state.PendingIncidents));
+        Assert.Equal(12, GameClock.GetDate(party.WeekIndex, state.StartYear).Month);
+        Assert.Equal(GameClock.GetDate(party.WeekIndex, state.StartYear).Year + " 年要结束了。有人在群里问：今年办不办忘年会？", party.Body);
+        Assert.Equal("忘年会", party.Title);
+        Assert.Equal(4 * IncidentTime.PeriodsPerDay + 2, party.Tick); // 周五晚上（窗口只有这一刻）
+        Assert.Equal("周五 晚上", IncidentTime.Label(party.Tick));
+    }
+
+    [Fact]
+    public void WeeklyCap_LimitsHowManyFire_AndFlavorTakesAtMostOne()
+    {
+        GameData data = TestEnv.LoadRealData();
+        data.Incidents.RemoveAll(i => i.Id != "core:raise_talk");
+        data.Incidents[0].Chance = 1000;
+        GameState state = Studio(data);
+        foreach (Employee e in state.Employees)
+        {
+            e.SalarySkill = 1; // 人人都「练出来了」
+        }
+
+        new IncidentSystem(state).RunWeek();
+        Assert.Equal(data.Balance.Incidents.PerWeek, state.PendingIncidents.Count);
+        Assert.True(state.Employees.Count(e => e.JobId != "president") > data.Balance.Incidents.PerWeek);
+    }
+
+    [Fact]
+    public void Tick_DoesNotConsumeEventRng()
+    {
+        // 同一周同样的候选：有没有时间刻窗口，抽完概率后的随机流状态一样（时间刻用稳定哈希）。
+        RngState Run(bool narrow)
+        {
+            GameData data = TestEnv.LoadRealData();
+            data.Incidents.RemoveAll(i => i.Id != "core:raise_talk");
+            data.Incidents[0].Time = narrow ? new IncidentTimeDef { Days = { 1 }, Periods = { "morning" } } : new IncidentTimeDef();
+            GameState state = Studio(data);
+            state.Employees.ForEach(e => e.SalarySkill = 1);
+            new IncidentSystem(state).RunWeek();
+            Assert.All(state.PendingIncidents, p => Assert.InRange(p.Tick, 0, IncidentTime.TicksPerWeek - 1));
+            if (narrow)
+            {
+                Assert.All(state.PendingIncidents, p => Assert.Equal(0, p.Tick));
+            }
+
+            return state.EventRng.Capture();
+        }
+
+        Assert.Equal(Run(true), Run(false));
+    }
+
+    [Fact]
+    public void ChoiceRequires_BlockPlayerButNotDefault()
+    {
+        GameData data = TestEnv.LoadRealData();
+        GameState state = Studio(data);
+        Employee worker = state.Employees.First(e => e.JobId != "president");
+        var incident = new PendingIncident
+        {
+            Id = 1, IncidentId = "core:collapse", EmployeeId = worker.Id, TeamId = worker.TeamId, TargetKey = $"e:{worker.Id}",
+        };
+        state.PendingIncidents.Add(incident);
+        IncidentChoiceDef push = data.GetIncident("core:collapse")!.Choices.Single(c => c.Id == "push");
+
+        worker.Loyalty = 500;
+        Assert.Equal(push.RequiresText, IncidentSystem.Unavailable(state, incident, push));
+        var sim = new Simulation(state);
+        var error = Assert.Throws<ArgumentException>(() => sim.ApplyCommand(new ResolveIncidentCommand { IncidentId = 1, ChoiceId = "push" }));
+        Assert.Contains(push.RequiresText, error.Message);
+
+        worker.Loyalty = 700;
+        Assert.Null(IncidentSystem.Unavailable(state, incident, push));
+        sim.ApplyCommand(new ResolveIncidentCommand { IncidentId = 1, ChoiceId = "push" });
+        Assert.Equal(700 - 80, worker.Loyalty);
+    }
+
+    [Fact]
+    public void NewEffects_HoldAssistDelayHypePay()
+    {
+        GameData data = TestEnv.LoadRealData();
+        var state = new GameState(2003, Seed, data);
+        ScenarioSetup.AddStandardTeam(state);
+        AnimeWork work = ScenarioSetup.CreateSeason(state, "效果", ScenarioSetup.StandardPreweeks);
+        Episode ep = work.Episodes.First(e => e.EpisodeNo == 1);
+        ProcessState animation = ep.Processes.Single(p => p.ProcessId == "animation");
+        long funds = state.Funds;
+        int broadcast = ep.BroadcastWeekIndex;
+
+        Apply(state, work, ep, "animation", "process.hold:2", "process.assist:500", "work.delay:1", "work.hype:30", "studio.payAll:2");
+
+        Assert.Equal(2, animation.HoldWeeks);
+        Assert.True(animation.WorkloadDone > 0 && !animation.IsCompleted);
+        OutsourcerDef freelance = data.GetOutsourcer(data.Balance.Incidents.AssistOutsourcer)!;
+        Assert.Equal(animation.WorkloadDone, animation.Contributions.Single(c => c.OutsourcerId == freelance.Id).Points);
+        Assert.Equal(broadcast + 1, ep.BroadcastWeekIndex);
+        Assert.Equal(30, work.IncidentHype);
+        Assert.Contains(HeatSystem.HypeFactors(state, work), f => f.Id == ScoreFactorIds.Incident && f.Value == 30);
+        long assistCost = EraSystem.Cost(state, (long)animation.WorkloadDone * freelance.PricePer100Points / 100);
+        Assert.Equal(funds - assistCost - 2L * state.Employees.Count, state.Funds);
+
+        // 暂停的工序流水线不做，每周减 1。
+        var pipeline = new PipelineSystem(state);
+        int done = animation.WorkloadDone;
+        pipeline.RunWeek();
+        Assert.Equal(done, animation.WorkloadDone);
+        Assert.Equal(1, animation.HoldWeeks);
+    }
+
+    [Fact]
+    public void RealIncidents_FireAcrossACareer_WithReadableTextAndTicks()
+    {
+        CareerStrategy strategy = CareerSimulation.Strategies.First(s => s.Id == "new-mid-self");
+        CareerRun run = CareerSimulation.Run(TestEnv.LoadRealData(), strategy, 1, works: 3);
+
+        Assert.True(run.IncidentCounts.Count >= 5, string.Join(" ", run.IncidentCounts.Keys));
+        Assert.All(run.IncidentCounts, p => Assert.True(
+            p.Value == 1 || TestEnv.LoadRealData().GetIncident(p.Key)!.OncePerGame == false, $"风味事件 {p.Key} 出了 {p.Value} 次"));
+        Assert.InRange(run.FinalMorale, 40, 70); // 默认项不会让士气只降不升
+    }
+
+    /// <summary>中等开局（社长 + 一个团队），第 0 周。</summary>
+    private static GameState Studio(GameData data) => NewGame.Create(data, Seed, 2003, StartType.Mid);
+
+    /// <summary>借一个正式事件的定义（只在这份内存数据里改它的选项），对指定的话 / 工序结算给定效果。</summary>
+    private static void Apply(GameState state, AnimeWork work, Episode ep, string processId, params string[] effects)
+    {
+        IncidentDef def = state.Data.GetIncident("core:location_hunt")!;
+        def.Choices.Clear();
+        def.Choices.Add(new IncidentChoiceDef { Id = "go", Text = "go" });
+        def.Choices[0].Effects.AddRange(effects);
+        def.Default = "go";
+        var incident = new PendingIncident
+        {
+            Id = 1, IncidentId = def.Id, WorkId = work.Id, TeamId = work.TeamId, EpisodeId = ep.EpisodeId, ProcessId = processId,
+        };
+        state.PendingIncidents.Add(incident);
+        IncidentSystem.Resolve(state, incident, "go", autoResolved: false);
+    }
+}

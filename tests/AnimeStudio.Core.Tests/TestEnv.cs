@@ -16,13 +16,15 @@ public static class TestEnv
     }
 
     /// <summary>
-    /// 真实数据 + 事件示例包（tests/fixtures/incidents-example，命名空间 example）。
-    /// v0.27 起正式 data/ 里没有事件（等之后重写），验证事件系统本身的测试用这个。
+    /// 真实数据 + 事件机制测试包（tests/fixtures/incidents-test，命名空间 test），并去掉正式事件（core:*）。
+    /// 验证事件系统本身的测试用这个：只有测试包里那几个确定的事件，正式事件调数值不会牵动这些测试。
     /// </summary>
-    public static GameData LoadWithExampleIncidents()
+    public static GameData LoadWithTestIncidents()
     {
-        DataLoadResult result = DataLoader.Load(Path.Combine(FindRepoRoot(), "data"), FixturePath("incidents-example"));
+        DataLoadResult result = DataLoader.Load(Path.Combine(FindRepoRoot(), "data"), FixturePath("incidents-test"));
         Assert.True(result.Ok, string.Join("\n", result.Errors));
+        result.Data!.Incidents.RemoveAll(i => !i.Id.StartsWith("test:", StringComparison.Ordinal));
+        result.Data.Balance.Incidents.PerWeek = 99; // 机制测试不受每周名额限制（名额本身在 IncidentPaceTests 里测）
         return result.Data!;
     }
 

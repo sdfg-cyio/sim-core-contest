@@ -41,6 +41,10 @@ public sealed class ProcessState
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int Retakes { get; set; }
 
+    /// <summary>v0.28 事件 process.hold：还要暂停几周（流水线跳过这道工序，每跳过一周减 1）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int HoldWeeks { get; set; }
+
     public bool IsCompleted => WorkloadDone >= WorkloadTotal;
 
     /// <summary>完成度 0～1000（千分比，向下取整），UI 进度条用。交片判定走 ScheduleSystem 的整数加权公式。</summary>

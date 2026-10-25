@@ -198,6 +198,24 @@ namespace AnimeStudio.Unity
 
             s.AiredQueue.Clear();
             s.State.PendingIncidents.ForEach(p => s.DeferredIncidents.Add(p.Id));
+
+            // v0.28 事件弹窗（插图占位、时间刻、灰掉的选项）：截图用的事件实例，拍完就移除，不进模拟。
+            var shown = new AnimeStudio.Core.Model.PendingIncident
+            {
+                Id = 99999, WeekIndex = s.State.WeekIndex, IncidentId = "core:night_before_deadline", Tick = 19,
+                WorkId = s.State.Works[0].Id, Title = "交片前夜",
+                Body = $"《{s.State.Works[0].Title}》第 7 话离交片只剩 2 周，加权完成度才 41%。办公室的灯到深夜都没关。",
+                Reason = $"《{s.State.Works[0].Title}》第 7 话距交片 2 周，完成度 41%（定档）",
+            };
+            var evaluated = new System.Collections.Generic.List<int>(s.EvaluatedQueue);
+            s.EvaluatedQueue.Clear();
+            s.State.PendingIncidents.Add(shown);
+            s.IncidentGate = 1f;
+            ui.Go(Page.Dashboard);
+            yield return Shot("incident");
+            s.State.PendingIncidents.Remove(shown);
+            s.EvaluatedQueue.AddRange(evaluated);
+            ui.Go(Page.Dashboard);
             yield return Shot("evaluation");
             s.EvaluatedQueue.Clear();
             ui.Go(Page.Cilicili);

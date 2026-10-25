@@ -68,30 +68,74 @@ namespace AnimeStudio.Unity
             return m;
         }
 
+        /// <summary>
+        /// v0.28 事件弹窗：标题 + 时间刻 → 插图（Resources/IncidentArt/&lt;scene&gt;，没出图时占位框写画面描述）→ 正文 → 起因 →
+        /// 选项（代价写在按钮上；条件不满足的灰掉并写原因）→ 稍后处理。
+        /// </summary>
         private VisualElement BuildIncident(GameState s, PendingIncident p)
         {
             VisualElement m = El("modal");
             IncidentDef? def = s.Data.GetIncident(p.IncidentId);
-            m.Add(Label($"【事件】{def?.Name ?? p.IncidentId}", "modal-title"));
-            m.Add(Label(p.Reason, "wrap-text"));
-            if (p.Cause.Length > 0)
+            string title = p.Title.Length > 0 ? p.Title : def?.Title ?? p.IncidentId;
+            VisualElement head = Row();
+            head.Add(Label(title, "modal-title", "grow"));
+            head.Add(Label(IncidentTime.Label(p.Tick), "dim", "incident-tick"));
+            m.Add(head);
+            if (def != null)
             {
-                m.Add(Label($"起因：{p.Cause}", "dim", "small"));
+                m.Add(IncidentArt(def.Art));
+            }
+
+            if (p.Body.Length > 0)
+            {
+                m.Add(Label(p.Body, "wrap-text"));
+            }
+
+            if (p.Reason.Length > 0)
+            {
+                m.Add(Label($"起因：{p.Reason}", "dim", "small", "wrap-text"));
             }
 
             foreach (IncidentChoiceDef choice in def?.Choices ?? new System.Collections.Generic.List<IncidentChoiceDef>())
             {
                 string cid = choice.Id;
                 string tag = cid == def!.Default ? "（默认）" : "";
-                m.Add(Button($"{choice.Name}{tag}：{EffectText.DescribeAll(choice.Effects)}", () =>
+                string cost = choice.Cost.Length > 0 ? choice.Cost : EffectText.DescribeAll(choice.Effects);
+                string? blocked = IncidentSystem.Unavailable(s, p, choice);
+                Button button = Button($"{choice.Text}{tag}：{cost}", () =>
                 {
                     _session.Apply(new ResolveIncidentCommand { IncidentId = p.Id, ChoiceId = cid });
                     Refresh();
-                }, "choice"));
+                }, "choice");
+                if (blocked != null)
+                {
+                    button.SetEnabled(false);
+                    button.text = $"{choice.Text}（{blocked}）";
+                }
+
+                m.Add(button);
             }
 
             m.Add(Button("稍后处理（下周自动按默认选项）", () => { _session.DeferredIncidents.Add(p.Id); Refresh(); }));
             return m;
+        }
+
+        /// <summary>事件插图：有 Resources/IncidentArt/&lt;scene&gt; 就显示图，没有就是占位框（画面描述），人物位以后叠捏人立绘。</summary>
+        private static VisualElement IncidentArt(IncidentArtDef art)
+        {
+            VisualElement box = El("incident-art");
+            UnityEngine.Texture2D? image = UnityEngine.Resources.Load<UnityEngine.Texture2D>("IncidentArt/" + art.Scene);
+            if (image != null)
+            {
+                box.style.backgroundImage = new StyleBackground(image);
+                box.AddToClassList("has-image");
+            }
+            else
+            {
+                box.Add(Label("［插图待绘］" + art.Prompt, "dim", "small", "wrap-text"));
+            }
+
+            return box;
         }
 
         private VisualElement BuildEvaluation(GameState s, int workId)

@@ -134,6 +134,11 @@ public sealed class TalentBalanceDef
     /// <summary>骨干以上候选人带「带新人」特质的概率‰。</summary>
     public int MentorTraitPermille { get; set; } = 150;
 
+    /// <summary>v0.28：候选人带「完美主义」特质的概率‰（各档都可能；0 = 不发，事件「完美主义者的执念」就不会出现）。</summary>
+    public int PerfectionistTraitPermille { get; set; }
+
+    public string PerfectionistTrait { get; set; } = "perfectionist";
+
     /// <summary>
     /// （v0.27.4）培养档次：花钱买时间。每名学员每周交 fee 万（随年代涨），经验 × exp‰，weeks 周结业；
     /// 一直练到天赋上限（不受 growthCap 限制），没有讲师。第一档是默认。为空 = 旧口径（12 周、×2500‰、不收费）。

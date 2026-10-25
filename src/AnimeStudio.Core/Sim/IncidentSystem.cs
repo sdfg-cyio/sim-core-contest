@@ -14,6 +14,11 @@ namespace AnimeStudio.Core.Sim;
 /// 事件不阻塞推进：Simulation.AdvanceWeek 在 WeekIndex++ 之前调用 ResolvePendingWithDefaults 按 default 结算。
 /// 只消耗 EventRng，不碰 PipelineRng。
 /// v0.8：fanDemand（粉丝呼声，播出期）+ episode.swap / character.* 效果，换卡走 CardSystem。
+/// v0.28 重写格式：
+///   节奏：每周最多 balance.incidents.perWeek 个，风味事件（oncePerGame，一局一次）最多 flavorPerWeek 个；
+///     名额满了直接跳过（在抽随机数之前判定，不排队）。perWork 限制同一部作品最多几次。
+///   命中后再抽一次 EventRng 定时间刻（IncidentTime），套占位生成标题 / 正文（Body 按第几次发生轮换）。
+///   选项 requires 不成立时玩家不能选（Unavailable 给原因）；默认项校验保证没有条件。
 /// </summary>
 public sealed class IncidentSystem
 {
@@ -33,13 +38,68 @@ public sealed class IncidentSystem
         UpdateEmployees();
         _state.IncidentCooldowns.RemoveAll(c => c.ReadyWeek <= _state.WeekIndex);
 
+        IncidentBalanceDef pace = _state.Data.Balance.Incidents;
+        int fired = 0, flavor = 0;
         foreach (IncidentDef def in _state.Data.Incidents)
         {
+            if (fired >= pace.PerWeek)
+            {
+                break;
+            }
+
+            if (def.OncePerGame && (flavor >= pace.FlavorPerWeek || Occurrences(_state, def.Id) > 0))
+            {
+                continue;
+            }
+
             foreach (PendingIncident candidate in Candidates(def))
             {
-                TryTrigger(def, candidate);
+                if (!TryTrigger(def, candidate))
+                {
+                    continue;
+                }
+
+                fired++;
+                if (def.OncePerGame)
+                {
+                    flavor++;
+                    break; // 一局一次：同一周也只出一个对象
+                }
+
+                if (fired >= pace.PerWeek)
+                {
+                    break;
+                }
             }
         }
+    }
+
+    /// <summary>这个事件一共发生过几次（已处理 + 待处理）。</summary>
+    public static int Occurrences(GameState state, string incidentId)
+    {
+        int n = 0;
+        foreach (PendingIncident p in state.IncidentLog)
+        {
+            n += p.IncidentId == incidentId ? 1 : 0;
+        }
+
+        foreach (PendingIncident p in state.PendingIncidents)
+        {
+            n += p.IncidentId == incidentId ? 1 : 0;
+        }
+
+        return n;
+    }
+
+    /// <summary>选项不能选的原因（null = 能选）。条件按触发对象的上下文判定（团队、作品、话、工序、员工）。</summary>
+    public static string? Unavailable(GameState state, PendingIncident incident, IncidentChoiceDef choice)
+    {
+        if (choice.Requires.Count == 0 || Rules.RuleEngine.Evaluate(ContextFor(state, incident), choice.Requires))
+        {
+            return null;
+        }
+
+        return choice.RequiresText.Length > 0 ? choice.RequiresText : "条件不满足";
     }
 
     /// <summary>推进前把未处理事件全部按 default 结算（按实例 Id 顺序）。</summary>
@@ -81,6 +141,12 @@ public sealed class IncidentSystem
             {
                 throw new ArgumentException($"事件 {def.Id} 没有选项 {choiceId}。");
             }
+
+            // v0.28：选项条件（默认项没有条件，自动结算总能走）。
+            if (!autoResolved && Unavailable(state, incident, choice) is string why)
+            {
+                throw new ArgumentException($"现在不能选「{choice.Text}」：{why}");
+            }
         }
 
         var affected = new SortedSet<int>();
@@ -103,7 +169,7 @@ public sealed class IncidentSystem
         state.PendingIncidents.Remove(incident);
         state.IncidentLog.Add(incident);
         state.PendingEvents.Add(new IncidentResolvedEvent(
-            state.WeekIndex, incident.Id, incident.IncidentId, incident.ChoiceId, choice?.Name ?? string.Empty, autoResolved));
+            state.WeekIndex, incident.Id, incident.IncidentId, incident.ChoiceId, choice?.Text ?? string.Empty, autoResolved));
     }
 
     private void UpdateEmployees()
@@ -119,30 +185,54 @@ public sealed class IncidentSystem
         }
     }
 
-    private void TryTrigger(IncidentDef def, PendingIncident candidate)
+    private bool TryTrigger(IncidentDef def, PendingIncident candidate)
     {
         foreach (IncidentCooldown cooldown in _state.IncidentCooldowns)
         {
             if (cooldown.IncidentId == def.Id && cooldown.TargetKey == candidate.TargetKey)
             {
-                return;
+                return false;
+            }
+        }
+
+        // v0.28：同一部作品最多 perWork 次（返修这类机制事件不会一季全是它）。
+        if (def.PerWork > 0 && candidate.WorkId > 0)
+        {
+            int count = 0;
+            foreach (PendingIncident p in _state.IncidentLog)
+            {
+                count += p.IncidentId == def.Id && p.WorkId == candidate.WorkId ? 1 : 0;
+            }
+
+            foreach (PendingIncident p in _state.PendingIncidents)
+            {
+                count += p.IncidentId == def.Id && p.WorkId == candidate.WorkId ? 1 : 0;
+            }
+
+            if (count >= def.PerWork)
+            {
+                return false;
             }
         }
 
         // v0.11 规则引擎：附加条件在抽随机数之前判定，不成立时不消耗 EventRng。
-        if (def.Conditions.Count > 0 && !Rules.RuleEngine.Evaluate(ContextFor(candidate), def.Conditions))
+        if (def.Conditions.Count > 0 && !Rules.RuleEngine.Evaluate(ContextFor(_state, candidate), def.Conditions))
         {
-            return;
+            return false;
         }
 
         if (!_state.EventRng.ChancePermille(def.Chance))
         {
-            return;
+            return false;
         }
 
+        int occurrence = Occurrences(_state, def.Id);
         candidate.Id = NextId();
         candidate.WeekIndex = _state.WeekIndex;
         candidate.IncidentId = def.Id;
+        candidate.Tick = RollTick(def, candidate);
+        candidate.Title = Render(def.Title, candidate);
+        candidate.Body = def.Body.Count == 0 ? string.Empty : Render(def.Body[Math.Min(occurrence, def.Body.Count - 1)], candidate);
         _state.PendingIncidents.Add(candidate);
         _state.IncidentCooldowns.Add(new IncidentCooldown
         {
@@ -150,27 +240,151 @@ public sealed class IncidentSystem
             TargetKey = candidate.TargetKey,
             ReadyWeek = _state.WeekIndex + Math.Max(1, def.CooldownWeeks),
         });
-        _state.PendingEvents.Add(new IncidentTriggeredEvent(_state.WeekIndex, candidate.Id, def.Id, def.Name, candidate.Reason));
+        _state.PendingEvents.Add(new IncidentTriggeredEvent(_state.WeekIndex, candidate.Id, def.Id, candidate.Title, candidate.Reason));
+        return true;
     }
 
-    /// <summary>候选对象 → 规则上下文（作品、话、员工、角色）。</summary>
-    private Rules.RuleContext ContextFor(PendingIncident candidate)
+    /// <summary>候选对象 → 规则上下文（作品、话、员工、角色、团队、工序）。</summary>
+    private static Rules.RuleContext ContextFor(GameState state, PendingIncident candidate)
     {
-        AnimeWork? work = _state.Works.Find(w => w.Id == candidate.WorkId);
+        AnimeWork? work = state.Works.Find(w => w.Id == candidate.WorkId);
         Episode? episode = null;
-        if (candidate.EpisodeId > 0 && TryFindEpisode(candidate.EpisodeId, out AnimeWork owner, out Episode found))
+        if (candidate.EpisodeId > 0 && CardSystem.TryFind(state, candidate.EpisodeId, out AnimeWork owner, out Episode found))
         {
             episode = found;
             work ??= owner;
         }
 
-        return new Rules.RuleContext(_state)
+        return new Rules.RuleContext(state)
         {
             Work = work,
             Episode = episode,
-            Employee = FindEmployee(_state, candidate.EmployeeId),
-            Character = _state.GetCharacter(candidate.CharacterId),
+            Employee = FindEmployee(state, candidate.EmployeeId),
+            Character = state.GetCharacter(candidate.CharacterId),
+            TeamId = candidate.TeamId != Team.NoTeam ? candidate.TeamId : work?.TeamId ?? Team.NoTeam,
+            ProcessId = candidate.ProcessId,
         };
+    }
+
+    /// <summary>
+    /// 时间刻（v0.28）：在 time 窗口允许的刻里用 EventRng 抽一个。anchor = air 时以作品播出日为准（AirDay）。
+    /// 窗口为空（数据校验挡住了，这里兜底）→ 周五晚上。
+    /// </summary>
+    private int RollTick(IncidentDef def, PendingIncident candidate)
+    {
+        IncidentTimeDef time = def.Time;
+        var periods = new List<int>();
+        foreach (string p in time.Periods)
+        {
+            int index = IncidentTime.PeriodIndex(p);
+            if (index >= 0 && !periods.Contains(index))
+            {
+                periods.Add(index);
+            }
+        }
+
+        if (periods.Count == 0)
+        {
+            for (int i = 0; i < IncidentTime.PeriodsPerDay; i++)
+            {
+                periods.Add(i);
+            }
+        }
+
+        var days = new List<int>();
+        AnimeWork? work = _state.Works.Find(w => w.Id == candidate.WorkId);
+        if (time.Anchor == IncidentTime.Air && work is not null)
+        {
+            days.Add((AirDay(_state, work) - 1 + time.DayOffset) % 7 + 1);
+        }
+        else
+        {
+            foreach (int d in time.Days)
+            {
+                if (d is >= 1 and <= 7 && !days.Contains(d))
+                {
+                    days.Add(d);
+                }
+            }
+
+            if (days.Count == 0)
+            {
+                for (int d = 1; d <= 7; d++)
+                {
+                    days.Add(d);
+                }
+            }
+        }
+
+        days.Sort();
+        periods.Sort();
+        // 时间刻只决定这周哪一刻弹出（表现），不该改变模拟结果：用稳定哈希（周 × 实例 × 事件 id × 种子）代替 EventRng，
+        // 加不加时间刻、窗口怎么改，后面的随机数都不受影响。
+        uint h = 2166136261u;
+        foreach (char ch in def.Id + "|" + candidate.TargetKey)
+        {
+            h = (h ^ ch) * 16777619u;
+        }
+
+        h = (h ^ (uint)_state.WeekIndex) * 16777619u;
+        h = (h ^ (uint)candidate.Id) * 16777619u;
+        h = (h ^ (uint)_state.WorldSeed) * 16777619u;
+        int pick = (int)(h % (uint)(days.Count * periods.Count));
+        return (days[pick / periods.Count] - 1) * IncidentTime.PeriodsPerDay + periods[pick % periods.Count];
+    }
+
+    /// <summary>
+    /// 作品的播出日（1 = 周一…7 = 周日，v0.28 只用于事件时间刻）：按时段 + 作品 Id 定下，不进存档、不抽随机数。
+    /// 深夜档周四～周日、全日档周六日、网络配信周一～周五。
+    /// </summary>
+    public static int AirDay(GameState state, AnimeWork work)
+    {
+        string slot = DemographicSystem.SlotOf(state, work)?.Id ?? string.Empty;
+        return slot switch
+        {
+            "daytime" => 6 + work.Id % 2,
+            "web" => 1 + work.Id % 5,
+            _ => 4 + work.Id % 4,
+        };
+    }
+
+    /// <summary>
+    /// 套占位：{employee} {other} {president} {work} {episode}（话号）{process} {character} {voice}（主角声优）
+    /// {value} {pct}（value 当千分比）{weeksLeft} {year}。找不到对象的占位留空。
+    /// </summary>
+    private string Render(string template, PendingIncident c)
+    {
+        if (template.IndexOf('{') < 0)
+        {
+            return template;
+        }
+
+        AnimeWork? work = _state.Works.Find(w => w.Id == c.WorkId);
+        Episode? episode = null;
+        if (c.EpisodeId > 0 && TryFindEpisode(c.EpisodeId, out AnimeWork owner, out Episode found))
+        {
+            episode = found;
+            work ??= owner;
+        }
+
+        CastMember? lead = work?.Cast.Find(m => m.Role == CastRole.Lead);
+        string voice = lead?.VoiceActorId is null ? string.Empty : _state.Data.GetVoiceActor(lead.VoiceActorId)?.Name ?? string.Empty;
+        int? weeksLeft = episode is null || episode.BroadcastWeekIndex <= 0
+            ? null
+            : episode.BroadcastWeekIndex - _state.Data.Balance.DeliveryLeadWeeks - _state.WeekIndex;
+        return template
+            .Replace("{employee}", FindEmployee(_state, c.EmployeeId)?.Name ?? string.Empty)
+            .Replace("{other}", FindEmployee(_state, c.OtherEmployeeId)?.Name ?? string.Empty)
+            .Replace("{president}", _state.Employees.Find(e => e.JobId == "president")?.Name ?? "社长")
+            .Replace("{work}", work?.Title ?? string.Empty)
+            .Replace("{episode}", episode is null ? string.Empty : episode.EpisodeNo.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Replace("{process}", c.ProcessId.Length == 0 ? string.Empty : ProcessName(c.ProcessId))
+            .Replace("{character}", _state.GetCharacter(c.CharacterId)?.Name ?? string.Empty)
+            .Replace("{voice}", voice)
+            .Replace("{value}", c.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Replace("{pct}", (c.Value / 10).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%")
+            .Replace("{weeksLeft}", weeksLeft?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty)
+            .Replace("{year}", EraSystem.Year(_state).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private int NextId()
@@ -205,8 +419,180 @@ public sealed class IncidentSystem
             IncidentTriggers.AiredBreakdown => AiredCandidates(t, streak: false),
             IncidentTriggers.AiredStreak => AiredCandidates(t, streak: true),
             IncidentTriggers.SkillGrowth => SkillGrowthCandidates(),
+            IncidentTriggers.ProcessActive => ProcessActiveCandidates(t),
+            IncidentTriggers.ProcessCompleted => ProcessCompletedCandidates(t),
+            IncidentTriggers.EpisodeAired => EpisodeAiredCandidates(),
+            IncidentTriggers.Employee => EmployeeCandidates(),
+            IncidentTriggers.Calendar => CalendarCandidates(),
             _ => new List<PendingIncident>(),
         };
+    }
+
+    /// <summary>
+    /// processActive（v0.28）：processId 已开工、未完工、未交片的正片（作品指派了团队），按作品 → 话列表顺序。
+    /// 对象员工 = 目前贡献最多的本社员工（没有 = 0）。冷却键 ep:&lt;话&gt;:&lt;工序&gt;。追溯码 staffing。
+    /// </summary>
+    private List<PendingIncident> ProcessActiveCandidates(IncidentTriggerDef t)
+    {
+        var result = new List<PendingIncident>();
+        foreach (AnimeWork work in _state.Works)
+        {
+            if (_state.GetTeam(work.TeamId) is null)
+            {
+                continue;
+            }
+
+            foreach (Episode episode in work.Episodes)
+            {
+                ProcessState? process = episode.EpisodeNo > 0 && episode.DeliveryStatus == DeliveryStatus.InProduction
+                    ? FindProcess(episode, t.ProcessId)
+                    : null;
+                if (process is null || process.IsCompleted || process.WorkloadDone <= 0)
+                {
+                    continue;
+                }
+
+                result.Add(ProcessCandidate(work, episode, process, $"《{work.Title}》第 {episode.EpisodeNo} 话 {ProcessName(process.ProcessId)} 进行中（{process.Completion / 10}%）"));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>processCompleted（v0.28）：本周刚完工的 processId（本周 ProcessCompletedEvent，按事件顺序）。</summary>
+    private List<PendingIncident> ProcessCompletedCandidates(IncidentTriggerDef t)
+    {
+        var result = new List<PendingIncident>();
+        foreach (Common.GameEvent gameEvent in _state.PendingEvents)
+        {
+            if (gameEvent is not ProcessCompletedEvent completed
+                || completed.WeekIndex != _state.WeekIndex
+                || completed.ProcessId != t.ProcessId
+                || !TryFindEpisode(completed.EpisodeId, out AnimeWork work, out Episode episode)
+                || episode.EpisodeNo <= 0)
+            {
+                continue;
+            }
+
+            ProcessState? process = FindProcess(episode, t.ProcessId);
+            if (process is not null && process.IsCompleted)
+            {
+                result.Add(ProcessCandidate(work, episode, process, $"《{work.Title}》第 {episode.EpisodeNo} 话 {ProcessName(process.ProcessId)} 完工，质量 {process.Quality}"));
+            }
+        }
+
+        return result;
+    }
+
+    private PendingIncident ProcessCandidate(AnimeWork work, Episode episode, ProcessState process, string reason)
+    {
+        Contribution? top = null;
+        foreach (Contribution c in process.Contributions)
+        {
+            if (!c.IsOutsourced && (top is null || c.Points > top.Points))
+            {
+                top = c;
+            }
+        }
+
+        Employee? employee = top is null ? null : FindEmployee(_state, top.EmployeeId);
+        return new PendingIncident
+        {
+            EmployeeId = employee?.Id ?? 0,
+            TeamId = work.TeamId,
+            WorkId = work.Id,
+            EpisodeId = episode.EpisodeId,
+            ProcessId = process.ProcessId,
+            TargetKey = $"ep:{episode.EpisodeId}:{process.ProcessId}",
+            Value = process.Completion,
+            Cause = "staffing",
+            Reason = reason + $"（团队 {_state.GetTeam(work.TeamId)?.Name ?? work.TeamId.ToString(System.Globalization.CultureInfo.InvariantCulture)} 人员配置）",
+        };
+    }
+
+    /// <summary>episodeAired（v0.28）：本周播出的正片（本周 EpisodeAiredEvent，按事件顺序）。冷却键 ep:&lt;话&gt;。值 = 本话观众（万人）。</summary>
+    private List<PendingIncident> EpisodeAiredCandidates()
+    {
+        var result = new List<PendingIncident>();
+        foreach (Common.GameEvent gameEvent in _state.PendingEvents)
+        {
+            if (gameEvent is not EpisodeAiredEvent aired
+                || aired.WeekIndex != _state.WeekIndex
+                || !TryFindEpisode(aired.EpisodeId, out AnimeWork work, out Episode episode)
+                || episode.EpisodeNo <= 0)
+            {
+                continue;
+            }
+
+            result.Add(new PendingIncident
+            {
+                TeamId = work.TeamId,
+                WorkId = work.Id,
+                EpisodeId = episode.EpisodeId,
+                TargetKey = $"ep:{episode.EpisodeId}",
+                Value = (int)Math.Min(int.MaxValue, episode.Viewers / 10000),
+                Cause = work.Promotion is null ? "staffing" : "promotion",
+                Reason = $"《{work.Title}》第 {episode.EpisodeNo} 话播出：{episode.Viewers / 10000} 万人看，质量 {episode.OverallQuality}" +
+                    (episode.ViewerChange != 0 ? $"，口碑 {episode.ViewerChange / 10:+0;-0}%" : string.Empty),
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>employee（v0.28）：在队、未休假的员工（社长除外），Id 升序；带上 Ta 团队正在做的第一部作品（情境条件用）。追溯码 staffing。</summary>
+    private List<PendingIncident> EmployeeCandidates()
+    {
+        var result = new List<PendingIncident>();
+        foreach (Employee e in ActiveEmployees())
+        {
+            if (e.JobId == "president")
+            {
+                continue;
+            }
+
+            AnimeWork? work = _state.Works.Find(w => w.TeamId == e.TeamId && !w.Evaluated);
+            result.Add(new PendingIncident
+            {
+                EmployeeId = e.Id,
+                TeamId = e.TeamId,
+                WorkId = work?.Id ?? 0,
+                TargetKey = $"e:{e.Id}",
+                Value = TopSkillOf(e),
+                Cause = "staffing",
+                Reason = $"{e.Name}（{_state.Data.GetJob(e.JobId)?.Name ?? e.JobId}，技能 {TopSkillOf(e)}）" +
+                    (work is null ? string.Empty : $"在做《{work.Title}》"),
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>calendar（v0.28）：工作室本身，每周一个候选（冷却键 studio）。追溯码 calendar。</summary>
+    private List<PendingIncident> CalendarCandidates()
+    {
+        GameDate date = GameClock.GetDate(Math.Max(0, _state.WeekIndex), _state.StartYear);
+        return new List<PendingIncident>
+        {
+            new()
+            {
+                TargetKey = "studio",
+                Value = date.Month,
+                Cause = "calendar",
+                Reason = $"{date.Year} 年 {date.Month} 月",
+            },
+        };
+    }
+
+    private static int TopSkillOf(Employee e)
+    {
+        int top = 0;
+        foreach (string dim in Dimensions.All)
+        {
+            top = Math.Max(top, e.Skills.Get(dim));
+        }
+
+        return top;
     }
 
     /// <summary>skillGrowth（v0.24.1）：主技能比上次定薪时高 raiseGap 以上的在队员工（不在培养室），Id 升序。</summary>
@@ -556,11 +942,14 @@ public sealed class IncidentSystem
                     continue;
                 }
 
+                // v0.28：对象工序 = 最上游没完工的那道（卡住整话的就是它；process.assist / hold 作用在它上面）。
+                ProcessState? stuck = episode.Processes.Find(p => !p.IsCompleted);
                 result.Add(new PendingIncident
                 {
                     TeamId = work.TeamId,
                     WorkId = work.Id,
                     EpisodeId = episode.EpisodeId,
+                    ProcessId = stuck?.ProcessId ?? string.Empty,
                     TargetKey = $"ep:{episode.EpisodeId}",
                     Value = completion,
                     Cause = "schedule",
@@ -828,9 +1217,10 @@ public sealed class IncidentSystem
         return null;
     }
 
-    private string IncidentName(PendingIncident entry) => _state.Data.GetIncident(entry.IncidentId)?.Name ?? entry.IncidentId;
+    private string IncidentName(PendingIncident entry) =>
+        entry.Title.Length > 0 ? entry.Title : _state.Data.GetIncident(entry.IncidentId)?.Title ?? entry.IncidentId;
 
-    private string ChoiceName(PendingIncident entry) => FindChoice(entry)?.Name ?? entry.ChoiceId;
+    private string ChoiceName(PendingIncident entry) => FindChoice(entry)?.Text ?? entry.ChoiceId;
 
     private string ProcessName(string processId) => _state.Data.GetProcess(processId)?.Name ?? processId;
 
@@ -899,6 +1289,12 @@ public sealed class IncidentSystem
             return;
         }
 
+        if (effect.Target == "studio")
+        {
+            ApplyStudioEffect(state, incident, effect);
+            return;
+        }
+
         if (effect.Target == "work")
         {
             AnimeWork? target = state.Works.Find(w => w.Id == incident.WorkId);
@@ -907,7 +1303,30 @@ public sealed class IncidentSystem
                 return;
             }
 
-            if (effect.Verb == "funds")
+            if (effect.Verb == "hype")
+            {
+                // 开播前：进期待因子「制作期间的事」；开播后：直接改当前观众（下一话从这里起算）。
+                if (target.Hype <= 0)
+                {
+                    target.IncidentHype += effect.Value;
+                }
+                else
+                {
+                    target.Viewers = Math.Max(1, target.Viewers + target.Viewers * effect.Value / 1000);
+                }
+            }
+            else if (effect.Verb == "delay")
+            {
+                // 未播出的话整体后延（体育转播挤掉、特番……），不是跳票，不扣宣传。
+                foreach (Episode ep in target.Episodes)
+                {
+                    if (ep.DeliveryStatus != DeliveryStatus.Aired && ep.BroadcastWeekIndex > 0)
+                    {
+                        ep.BroadcastWeekIndex += effect.Value;
+                    }
+                }
+            }
+            else if (effect.Verb == "funds")
             {
                 // 收入记入作品收入，支出记入作品成本（每部作品的账都能看到事件的代价）。
                 state.Funds += effect.Value;
@@ -958,6 +1377,20 @@ public sealed class IncidentSystem
         {
             case "employee":
                 AddIfFound(state, incident.EmployeeId, targets);
+                break;
+            case "president":
+                foreach (Employee e in state.Employees)
+                {
+                    if (e.JobId == "president")
+                    {
+                        targets.Add(e);
+                    }
+                }
+
+                break;
+            case "all":
+                targets.AddRange(state.Employees);
+                targets.Sort((x, y) => x.Id.CompareTo(y.Id));
                 break;
             case "other":
                 AddIfFound(state, incident.OtherEmployeeId, targets);
@@ -1019,6 +1452,10 @@ public sealed class IncidentSystem
                     e.WeeklySalary = Math.Max(1, e.WeeklySalary + delta);
                     e.SalarySkill = e.Skills.Get(TalentSystem.MainDimension(state, e.JobId)); // v0.24.1：这次谈过了
                     break;
+                case "pay":
+                    // v0.28：一次性奖金 / 红包 = N 周周薪（不改周薪），从资金里扣。
+                    state.Funds -= (long)Math.Max(1, e.WeeklySalary) * effect.Value;
+                    break;
             }
         }
     }
@@ -1075,6 +1512,55 @@ public sealed class IncidentSystem
             {
                 process.PendingQualityBonus += effect.Value;
             }
+        }
+        else if (effect.Verb == "hold")
+        {
+            // v0.28：暂停 N 周（外包没回来、声优档期……），流水线跳过，每周减 1。已完工的不受影响。
+            if (!process.IsCompleted)
+            {
+                process.HoldWeeks += effect.Value;
+            }
+        }
+        else if (effect.Verb == "assist")
+        {
+            // v0.28：外包公司接手剩余量的 N‰（马上算进完成量，按它的单价收费）。至少留 1 点给流水线收尾，
+            // 让完工 / 质量结算照常在流水线里发生（质量按点数加权，外包那部分按外包公司的质量算）。
+            OutsourcerDef? outsourcer = state.Data.GetOutsourcer(state.Data.Balance.Incidents.AssistOutsourcer);
+            int remaining = process.WorkloadTotal - process.WorkloadDone;
+            int points = (int)Math.Min(remaining - 1L, (long)remaining * effect.Value / 1000);
+            if (outsourcer is null || process.IsCompleted || points <= 0)
+            {
+                return;
+            }
+
+            process.WorkloadDone += points;
+            PipelineSystem.AddOutsourcedContribution(process, outsourcer.Id, points);
+            if (process.Phase == ProcessPhase.NotStarted)
+            {
+                process.Phase = ProcessPhase.InProgress;
+            }
+
+            EconomySystem.ChargeOutsourcing(state, work, EraSystem.Cost(state, (long)points * outsourcer.PricePer100Points / 100));
+        }
+    }
+
+    /// <summary>工作室目标（v0.28）：资金、星级进度、外单信誉、按人头花钱（忘年会、红包）。</summary>
+    private static void ApplyStudioEffect(GameState state, PendingIncident incident, IncidentEffects.Parsed effect)
+    {
+        switch (effect.Verb)
+        {
+            case "funds":
+                state.Funds += effect.Value;
+                break;
+            case "star":
+                StudioRatingSystem.Gain(state, effect.Value, $"事件「{(incident.Title.Length > 0 ? incident.Title : incident.IncidentId)}」");
+                break;
+            case "standing":
+                state.ContractStanding = Math.Max(0, state.ContractStanding + effect.Value);
+                break;
+            case "payAll":
+                state.Funds -= (long)effect.Value * state.Employees.Count;
+                break;
         }
     }
 

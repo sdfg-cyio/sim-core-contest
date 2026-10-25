@@ -322,6 +322,15 @@ public sealed class CareerRun
     /// <summary>v0.27.14 诊断：星级进度点按来源累计（评价 / 榜单 / 霸权 / 承包 / IP / 外单），看升星靠什么。</summary>
     public Dictionary<string, int> StarSources { get; set; } = new();
 
+    /// <summary>v0.28 事件诊断：每 13 周的事件数、各事件次数、风味事件数、最后全员平均士气。</summary>
+    public List<int> IncidentsPerSeason { get; set; } = new();
+
+    public Dictionary<string, int> IncidentCounts { get; set; } = new();
+
+    public int FlavorIncidents { get; set; }
+
+    public int FinalMorale { get; set; }
+
     [Newtonsoft.Json.JsonIgnore]
     public StarGain? LastStarGain { get; set; }
 
@@ -580,6 +589,7 @@ public static class CareerSimulation
             run.FinalReputation = TalentSystem.Reputation(state);
             run.FinalStanding = state.ContractStanding;
             run.FinalStars = StudioRatingSystem.Stars(state);
+            CountIncidents(state, run);
             return run;
         }
 
@@ -639,7 +649,25 @@ public static class CareerSimulation
         run.FinalReputation = TalentSystem.Reputation(state);
         run.FinalStanding = state.ContractStanding;
         run.FinalStars = StudioRatingSystem.Stars(state);
+        CountIncidents(state, run);
         return run;
+    }
+
+    /// <summary>v0.28 诊断：每季（13 周）事件数、各事件次数、风味事件数、最后的全员平均士气。</summary>
+    private static void CountIncidents(GameState state, CareerRun run)
+    {
+        var all = new List<PendingIncident>(state.IncidentLog);
+        all.AddRange(state.PendingIncidents);
+        run.IncidentsPerSeason = new List<int>(new int[Math.Max(1, (state.WeekIndex + 12) / 13)]);
+        foreach (PendingIncident p in all)
+        {
+            int season = Math.Min(run.IncidentsPerSeason.Count - 1, Math.Max(0, p.WeekIndex - 1) / 13);
+            run.IncidentsPerSeason[season]++;
+            run.IncidentCounts[p.IncidentId] = run.IncidentCounts.TryGetValue(p.IncidentId, out int n) ? n + 1 : 1;
+            run.FlavorIncidents += state.Data.GetIncident(p.IncidentId)?.OncePerGame == true ? 1 : 0;
+        }
+
+        run.FinalMorale = state.Employees.Count == 0 ? 0 : (int)state.Employees.Average(e => e.Morale);
     }
 
     /// <summary>
@@ -905,7 +933,7 @@ public static class CareerSimulation
             int bestValue = PeopleValue(best);
             foreach (IncidentChoiceDef choice in def.Choices)
             {
-                if (PeopleValue(choice) > bestValue)
+                if (IncidentSystem.Unavailable(state, incident, choice) is null && PeopleValue(choice) > bestValue)
                 {
                     best = choice;
                     bestValue = PeopleValue(choice);

@@ -255,6 +255,10 @@ public static partial class DataLoader
         for (int i = 0; i < data.Incidents.Count; i++)
         {
             Rules.RuleEngine.Validate(data.Incidents[i].Conditions, data, $"[incidents[{i}]]({data.Incidents[i].Id})", errors);
+            foreach (IncidentChoiceDef choice in data.Incidents[i].Choices)
+            {
+                Rules.RuleEngine.Validate(choice.Requires, data, $"[incidents[{i}]]({data.Incidents[i].Id}) 选项 {choice.Id} requires", errors);
+            }
         }
 
         for (int i = 0; i < data.AudienceNotes.Count; i++)

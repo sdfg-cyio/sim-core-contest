@@ -141,6 +141,17 @@ public static partial class DataLoader
 
         ValidateRivals(data, errors);
         ValidateGenreMastery(data, errors);
+        IncidentBalanceDef pace = data.Balance.Incidents; // v0.28 事件节奏
+        if (pace.PerWeek < 1 || pace.FlavorPerWeek < 0 || pace.FlavorPerWeek > pace.PerWeek)
+        {
+            errors.Add($"[balance.incidents] perWeek 至少 1、flavorPerWeek 在 0～perWeek（当前 {pace.PerWeek} / {pace.FlavorPerWeek}）。");
+        }
+
+        if (data.Incidents.Exists(i => i.Choices.Exists(c => c.Effects.Exists(e => e.StartsWith("process.assist", StringComparison.Ordinal))))
+            && data.GetOutsourcer(pace.AssistOutsourcer) is null)
+        {
+            errors.Add($"[balance.incidents] assistOutsourcer 外包公司不存在：{pace.AssistOutsourcer}。");
+        }
 
         // v0.27：特殊房间（可选）。
         RoomsFile? roomsFile = LoadMerged<RoomsFile>(packs, "rooms", "rooms", required: false, QualifyIdOnly, errors);
@@ -653,9 +664,36 @@ public static partial class DataLoader
                 errors.Add($"{where} id 格式不合法（应为 namespace:key，小写字母 / 数字 / - / _）。");
             }
 
-            if (string.IsNullOrWhiteSpace(def.Name))
+            // v0.28：标题、插图（必填）、正文、时间刻。
+            if (string.IsNullOrWhiteSpace(def.Title))
             {
-                errors.Add($"{where} 缺少 name。");
+                errors.Add($"{where} 缺少 title。");
+            }
+
+            if (def.Art is null || !ContentIds.IsValidPart(def.Art.Scene ?? string.Empty) || string.IsNullOrWhiteSpace(def.Art.Prompt))
+            {
+                errors.Add($"{where} 插图必填：art.scene（小写字母 / 数字 / - / _）和 art.prompt（画面描述）。");
+            }
+            else
+            {
+                foreach (string person in def.Art.People)
+                {
+                    if (person is not ("employee" or "other" or "president" or "character" or "voice"))
+                    {
+                        errors.Add($"{where} art.people 只能是 employee / other / president / character / voice，当前 \"{person}\"。");
+                    }
+                }
+            }
+
+            if (def.Body.Count == 0 || def.Body.Exists(string.IsNullOrWhiteSpace))
+            {
+                errors.Add($"{where} 至少需要一条 body（正文），且不能有空的。");
+            }
+
+            ValidateIncidentTime(def, where, errors);
+            if (def.PerWork < 0)
+            {
+                errors.Add($"{where} perWork 不能为负。");
             }
 
             string type = def.Trigger?.Type ?? string.Empty;
@@ -675,8 +713,7 @@ public static partial class DataLoader
 
             if (def.Trigger is not null)
             {
-                if (type is IncidentTriggers.SoloProcess or IncidentTriggers.LowProcessQuality
-                    && !processIds.Contains(def.Trigger.ProcessId))
+                if (IncidentTriggers.NeedsProcess(type) && !processIds.Contains(def.Trigger.ProcessId))
                 {
                     errors.Add($"{where} trigger.processId 引用了不存在的工序：\"{def.Trigger.ProcessId}\"。");
                 }
@@ -709,6 +746,21 @@ public static partial class DataLoader
                 if (string.IsNullOrWhiteSpace(choice.Id) || !choiceIds.Add(choice.Id))
                 {
                     errors.Add($"{where} 选项 id 为空或重复：\"{choice.Id}\"。");
+                }
+
+                if (string.IsNullOrWhiteSpace(choice.Text))
+                {
+                    errors.Add($"{where} 选项 {choice.Id} 缺少 text。");
+                }
+
+                if (choice.Requires.Count > 0 && string.IsNullOrWhiteSpace(choice.RequiresText))
+                {
+                    errors.Add($"{where} 选项 {choice.Id} 有 requires 就要写 requiresText（灰掉时给玩家看的原因）。");
+                }
+
+                if (choice.Id == def.Default && choice.Requires.Count > 0)
+                {
+                    errors.Add($"{where} 默认选项 {choice.Id} 不能带 requires（不处理时必须总能走）。");
                 }
 
                 foreach (string effect in choice.Effects)
@@ -751,6 +803,45 @@ public static partial class DataLoader
             if (!choiceIds.Contains(def.Default))
             {
                 errors.Add($"{where} default \"{def.Default}\" 不是已有选项。");
+            }
+        }
+    }
+
+    /// <summary>v0.28 时间刻窗口：anchor week / air，days 1～7，periods 合法；air 只能用在有作品对象的触发上。</summary>
+    private static void ValidateIncidentTime(IncidentDef def, string where, List<string> errors)
+    {
+        IncidentTimeDef? time = def.Time;
+        if (time is null)
+        {
+            errors.Add($"{where} 缺少 time（随机时间刻窗口）。");
+            return;
+        }
+
+        if (time.Anchor is not (IncidentTime.Week or IncidentTime.Air))
+        {
+            errors.Add($"{where} time.anchor 只能是 week / air，当前 \"{time.Anchor}\"。");
+        }
+
+        if (time.Anchor == IncidentTime.Air && def.Trigger?.Type is IncidentTriggers.Calendar or IncidentTriggers.Employee)
+        {
+            errors.Add($"{where} time.anchor = air 要有作品对象，{def.Trigger.Type} 触发不能用。");
+        }
+
+        if (time.Days.Exists(d => d is < 1 or > 7))
+        {
+            errors.Add($"{where} time.days 只能是 1～7（周一～周日）。");
+        }
+
+        if (time.DayOffset is < 0 or > 6)
+        {
+            errors.Add($"{where} time.dayOffset 只能是 0～6。");
+        }
+
+        foreach (string p in time.Periods)
+        {
+            if (IncidentTime.PeriodIndex(p) < 0)
+            {
+                errors.Add($"{where} time.periods 只能是 {string.Join(" / ", IncidentTime.Periods)}，当前 \"{p}\"。");
             }
         }
     }

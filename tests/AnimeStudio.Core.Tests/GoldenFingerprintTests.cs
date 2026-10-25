@@ -22,7 +22,8 @@ public class GoldenFingerprintTests
     // v0.27 5.3（竞争轻度接入）：同季竞品改读对手、题材新鲜度读风向 → 基准 / 期待变 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
     // v0.27.2（潮流与题材熟练度）：熟练度让有效技能 + 加成、个人波动收窄；潮流 / 季初导视改期待；饱和放大评价偏离
     //       → 质量 → 崩坏判定 → rng、snapshot 变；SchemaVersion 27 → 28；curves 不变。
-    private const string ExpectedRng = "f67b9c2ccded10b138db7ee2c91fa3d2fb50192f56c4acccd7ff6918e419d8d3";
+    // v0.28（事件第一批）：正式数据有了 25 个事件 → 每周按候选抽事件随机流（时间刻用稳定哈希，不抽）→ rng 变更；curves 不变。
+    private const string ExpectedRng = "755498c55fd5c00cb58713e1ec7a94f1e262471e3fda0755565fec33f9a89bee";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -72,7 +73,9 @@ public class GoldenFingerprintTests
     // v0.27.13（对手收入按评价折、榜单点数按评价打折）：对手收入观众 RevenueViewers 基准年也写（按 revenueReachCurve 折）→ 业界资金 / 倒闭变
     //       → 只有 snapshot 变；rng、curves 不变。schema 不升。
     // v0.27.14（榜单点数曲线放宽中段、对手收入曲线放宽 40 分附近）：业界资金变 → 只有 snapshot 变；rng、curves 不变。
-    private const string ExpectedSnapshot = "9de6a02504fd85be2c2222631a89bc12ded238e7f99507d5471ac02cf3dd4658";
+    // v0.28（事件第一批）：事件按默认结算进快照（事件日志、冷却、员工士气 / 周薪 / 疲劳、工序暂停等）→ snapshot 变；
+    //       事件实例多了时间刻 / 标题 / 正文，完美主义特质进人才市场（候选人多抽一次本地 Rng）。schema 不升（新字段默认值不写或旧档为空）。
+    private const string ExpectedSnapshot = "9291202981d9bc4005dd6f3a5f3c4f3c3d324ef5f89658ff80b3540b5277623c";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

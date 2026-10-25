@@ -53,6 +53,7 @@ public static class ScoreText
         [ScoreFactorIds.WomShrink] = "预算缩水",
         // v0.27.2 潮流
         [ScoreFactorIds.Fashion] = "本年潮流",
+        [ScoreFactorIds.Incident] = "制作期间的事",
         [ScoreFactorIds.FashionRelation] = "潮流片类型",
         [ScoreFactorIds.SeasonStart] = "季初新番导视",
         [ScoreFactorIds.WomFashion] = "正中潮流片类型",

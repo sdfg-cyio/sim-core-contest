@@ -195,6 +195,13 @@ public static class TalentSystem
         {
             e.Traits.Add(talent.MentorTrait);
         }
+
+        // v0.28：完美主义（事件「完美主义者的执念」的当事人）。概率为 0 时不抽随机数，旧数据结果不变。
+        if (talent.PerfectionistTraitPermille > 0 && state.Data.GetTrait(talent.PerfectionistTrait) is not null
+            && rng.ChancePermille(talent.PerfectionistTraitPermille))
+        {
+            e.Traits.Add(talent.PerfectionistTrait);
+        }
         if (e.Famous && talent.CreditTitles.Count > 0)
         {
             e.Credits.Add($"《{rng.Pick(talent.CreditTitles)}》{CreditRole(jobId)}");

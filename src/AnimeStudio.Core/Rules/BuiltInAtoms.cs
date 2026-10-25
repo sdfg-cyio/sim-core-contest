@@ -64,7 +64,24 @@ public static class BuiltInAtoms
         "employee.fatigue", "employee.morale", "employee.loyalty", "employee.salary", "employee.skill", "employee.stability",
         "character.popularity", "character.attention", "character.affection", "character.featuredEpisodes",
         "character.stars", "character.voiceFame", "character.voiceActing",
+        // v0.28 事件：工序质量 / 完成度‰ / 单人最大占比‰ / 外包占比‰；本话距交片周数、口碑变化‰；
+        // 作品是否改编（1 / 0）、主角声优名气；月份、团队数、社长在不在（1 / 0）、外单信誉；员工入行年数
+        "process.quality", "process.completion", "process.topShare", "process.outsourcedShare",
+        "episode.weeksLeft", "episode.viewerChange",
+        "work.adaptation", "work.leadVoiceFame",
+        "studio.month", "studio.teams", "studio.presidentFree", "studio.standing", "studio.headcount",
+        "employee.careerYears",
     };
+
+    /// <summary>
+    /// v0.28：compare 的团队动态字段（ctx.TeamId 的团队，在岗 = 在队、未休假）：
+    /// team.best.&lt;维度&gt; = 在岗成员该维度最高技能；team.free.&lt;职种&gt; = 该职种疲劳 &lt; 70% 的在岗人数；team.trait.&lt;特质&gt; = 带该特质的在岗人数。
+    /// </summary>
+    public const string TeamBestPrefix = "team.best.";
+
+    public const string TeamFreePrefix = "team.free.";
+
+    public const string TeamTraitPrefix = "team.trait.";
 
     /// <summary>当前角色在当前作品里的声优（v0.16）。</summary>
     private static VoiceActorDef? VoiceOf(RuleContext ctx, Character? c)
@@ -122,8 +139,9 @@ public static class BuiltInAtoms
             (d, data) => data.GetVoiceActor(d.Id) is null ? $"声优不存在：{d.Id}" : RoleError(d)),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
-            (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data)
-                    ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>）"
+            (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data) && !IsTeamField(d.Field, data)
+                    ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>、" +
+                      $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>）"
                 : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
     };
 
@@ -173,6 +191,97 @@ public static class BuiltInAtoms
     private static bool IsAudienceField(string field, GameData data) =>
         field.StartsWith(AudiencePrefix, StringComparison.Ordinal)
         && data.Balance.Audience.Groups.Exists(g => g.Id == field.Substring(AudiencePrefix.Length));
+
+    private static bool IsTeamField(string field, GameData data) =>
+        field.StartsWith(TeamBestPrefix, StringComparison.Ordinal) ? Dimensions.IsValid(field.Substring(TeamBestPrefix.Length))
+        : field.StartsWith(TeamFreePrefix, StringComparison.Ordinal) ? data.GetJob(field.Substring(TeamFreePrefix.Length)) is not null
+        // 特质表在条件校验之后才加载（DataLoader 顺序），这里只查格式，和 employeeTrait 原子一样。
+        : field.StartsWith(TeamTraitPrefix, StringComparison.Ordinal) && field.Length > TeamTraitPrefix.Length;
+
+    /// <summary>v0.28 team.* 字段：ctx.TeamId 团队的在岗成员（在队、未休假）。没有团队 = null（条件不成立）。</summary>
+    private static int? TeamField(RuleContext ctx, string field)
+    {
+        if (ctx.TeamId == Team.NoTeam || ctx.State.GetTeam(ctx.TeamId) is null)
+        {
+            return null;
+        }
+
+        int maxFatigue = ctx.State.Data.Balance.MaxFatigue;
+        int result = 0;
+        foreach (Employee e in ctx.State.Employees)
+        {
+            if (e.TeamId != ctx.TeamId || e.LeaveWeeks > 0)
+            {
+                continue;
+            }
+
+            if (field.StartsWith(TeamBestPrefix, StringComparison.Ordinal))
+            {
+                result = Math.Max(result, e.Skills.Get(field.Substring(TeamBestPrefix.Length)));
+            }
+            else if (field.StartsWith(TeamFreePrefix, StringComparison.Ordinal))
+            {
+                result += e.JobId == field.Substring(TeamFreePrefix.Length) && e.Fatigue * 10 < maxFatigue * 7 ? 1 : 0;
+            }
+            else if (e.Traits.Contains(field.Substring(TeamTraitPrefix.Length)))
+            {
+                result++;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>v0.28 process.* 字段：ctx.Episode 里的 ctx.ProcessId 工序。</summary>
+    private static int? ProcessField(RuleContext ctx, string field)
+    {
+        ProcessState? process = ctx.Episode?.Processes.Find(p => p.ProcessId == ctx.ProcessId);
+        if (process is null)
+        {
+            return null;
+        }
+
+        if (field == "process.quality")
+        {
+            return process.Quality;
+        }
+
+        if (field == "process.completion")
+        {
+            return process.Completion;
+        }
+
+        long total = 0, top = 0, outsourced = 0;
+        foreach (Contribution c in process.Contributions)
+        {
+            total += c.Points;
+            outsourced += c.IsOutsourced ? c.Points : 0;
+            top = c.IsOutsourced ? top : Math.Max(top, c.Points);
+        }
+
+        return total <= 0 ? 0 : (int)((field == "process.topShare" ? top : outsourced) * 1000 / total);
+    }
+
+    /// <summary>本话距交片周数（交片 = 播出周 − deliveryLeadWeeks；没定档 = null）。</summary>
+    private static int? WeeksLeft(RuleContext ctx, Episode? e) =>
+        e is null || e.BroadcastWeekIndex <= 0 ? null : e.BroadcastWeekIndex - ctx.State.Data.Balance.DeliveryLeadWeeks - ctx.State.WeekIndex;
+
+    /// <summary>主角声优名气（没有主角 / 没请声优 = 0）。</summary>
+    private static int? LeadVoiceFame(RuleContext ctx, AnimeWork? w)
+    {
+        if (w is null)
+        {
+            return null;
+        }
+
+        CastMember? lead = w.Cast.Find(m => m.Role == CastRole.Lead);
+        VoiceActorDef? va = lead?.VoiceActorId is null ? null : ctx.State.Data.GetVoiceActor(lead.VoiceActorId);
+        return va is null ? 0 : VoiceSystem.Fame(ctx.State, va);
+    }
+
+    /// <summary>社长在岗（有社长、未休假）= 1。</summary>
+    private static int PresidentFree(GameState state) =>
+        state.Employees.Exists(e => e.JobId == "president" && e.LeaveWeeks == 0) ? 1 : 0;
 
     /// <summary>总话数 = 最大正片话号（总集篇话号为 0，不算）。</summary>
     private static int TotalEpisodes(AnimeWork w)
@@ -291,6 +400,18 @@ public static class BuiltInAtoms
                 : Content.CommentGenerator.PreviousRegular(w, e) is Episode prev ? e.OverallQuality - prev.OverallQuality : null,
             "episode.viewers" => e is null ? null : ClampToInt(e.Viewers / 10000),
             _ when field.StartsWith(AudiencePrefix, StringComparison.Ordinal) => AudienceShare(ctx, field.Substring(AudiencePrefix.Length)),
+            _ when field.StartsWith("team.", StringComparison.Ordinal) => TeamField(ctx, field),
+            _ when field.StartsWith("process.", StringComparison.Ordinal) => ProcessField(ctx, field),
+            "episode.weeksLeft" => WeeksLeft(ctx, e),
+            "episode.viewerChange" => e?.ViewerChange,
+            "work.adaptation" => w is null ? null : ctx.State.GetIp(w.IpId)?.IsExternal == true ? 1 : 0,
+            "work.leadVoiceFame" => LeadVoiceFame(ctx, w),
+            "studio.month" => GameClock.GetDate(Math.Max(0, ctx.State.WeekIndex), ctx.State.StartYear).Month,
+            "studio.teams" => ctx.State.Teams.Count,
+            "studio.presidentFree" => PresidentFree(ctx.State),
+            "studio.standing" => ctx.State.ContractStanding,
+            "studio.headcount" => ctx.State.Employees.Count,
+            "employee.careerYears" => p is null || p.CareerStartYear <= 0 ? null : EraSystem.Year(ctx.State) - p.CareerStartYear,
             "employee.fatigue" => p?.Fatigue,
             "employee.morale" => p?.Morale,
             "employee.loyalty" => p?.Loyalty,

@@ -25,4 +25,10 @@ public sealed class RuleContext
     public Employee? Employee { get; set; }
 
     public Character? Character { get; set; }
+
+    /// <summary>v0.28 事件：对象所在团队（team.* 字段用；没有 = 0）。</summary>
+    public int TeamId { get; set; }
+
+    /// <summary>v0.28 事件：对象工序（process.* 字段用，配合 Episode）。</summary>
+    public string ProcessId { get; set; } = string.Empty;
 }

@@ -648,7 +648,7 @@ internal static partial class Program
             int works = options.TryGetValue("works", out string? wv) && int.TryParse(wv, out int wn) ? Math.Max(1, wn) : 0;
             string[]? onlyCareer = options.TryGetValue("only", out string? oc) && !string.IsNullOrWhiteSpace(oc)
                 ? oc.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : null;
-            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"), works, onlyCareer);
+            return RunCareerBatch(loadResult.Data!, seeds, options.ContainsKey("detail"), works, onlyCareer, options.ContainsKey("incidents"));
         }
 
         List<BatchStrategy> strategies = BatchSimulation.Strategies.ToList();
@@ -749,7 +749,7 @@ internal static partial class Program
     /// batch --career [--detail]（v0.27 大测试）：连做 6 部、按策略在自主出资和真公告板委托之间选。
     /// 打印全程利润 / 最低资金 / 名气 / 外单信誉、承包占比与条款达成率、接不了的原因；--detail 打印种子 1 每一部。
     /// </summary>
-    private static int RunCareerBatch(GameData data, int seeds, bool detail, int workCount, string[]? only = null)
+    private static int RunCareerBatch(GameData data, int seeds, bool detail, int workCount, string[]? only = null, bool showIncidents = false)
     {
         IReadOnlyList<CareerStrategy> strategies = only is null
             ? CareerSimulation.Strategies
@@ -910,6 +910,22 @@ internal static partial class Program
                 Console.WriteLine($"  {strategy.Id,-15} 星级进度来源（每局均）：共{total:F0}  " + string.Join(" ", keys
                     .Select(k => (k, v: r.Average(x => x.StarSources.TryGetValue(k, out int n) ? n : 0))).Where(t => t.v > 0)
                     .Select(t => $"{t.k}{t.v:F0}（{t.v * 100 / total:F0}%）")));
+            }
+
+            // v0.28 事件节奏：每季（13 周）均值 / 中位 / 最高、零事件季占比、最常见事件占比、风味事件数、最后士气。
+            List<int> perSeason = r.SelectMany(x => x.IncidentsPerSeason).OrderBy(x => x).ToList();
+            int incidentTotal = r.Sum(x => x.IncidentCounts.Values.Sum());
+            if (perSeason.Count > 0 && incidentTotal > 0)
+            {
+                var byId = r.SelectMany(x => x.IncidentCounts).GroupBy(p => p.Key).Select(g => (id: g.Key, n: g.Sum(p => p.Value)))
+                    .OrderByDescending(t => t.n).ToList();
+                Console.WriteLine($"  {strategy.Id,-15} 事件：每季均{perSeason.Average():F1} 中位{perSeason[perSeason.Count / 2]} 最高{perSeason[^1]} " +
+                    $"零事件季{perSeason.Count(x => x == 0) * 100 / perSeason.Count}%  最常见 {byId[0].id.Replace("core:", "")} {byId[0].n * 100 / incidentTotal}%  " +
+                    $"出现过 {byId.Count} 种  风味每局{r.Average(x => x.FlavorIncidents):F1}  最后士气{r.Average(x => x.FinalMorale):F0}");
+                if (showIncidents)
+                {
+                    Console.WriteLine("    " + string.Join(" ", byId.Select(t => $"{t.id.Replace("core:", "")}={t.n}")));
+                }
             }
 
             // v0.27.11 口径：本社平均观众 ÷ 同条件对手（同题材 / 时段 / 评价 / 季）的观众，按中位数看（1.0 = 两边一个口径）。

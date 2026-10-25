@@ -97,6 +97,9 @@ public static class ScoreFactorIds
     /// <summary>本年潮流 / 冷淡题材（v0.27.2，hype 层）。</summary>
     public const string Fashion = "fashion";
 
+    /// <summary>开播前事件选择带来的期待（v0.28，hype 层）。</summary>
+    public const string Incident = "incident";
+
     /// <summary>宣传标的关系类型正是潮流片类型（v0.27.2，hype 层）。</summary>
     public const string FashionRelation = "fashion-relation";
 

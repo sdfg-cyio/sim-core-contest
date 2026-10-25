@@ -220,6 +220,7 @@ namespace AnimeStudio.Unity
         /// <summary>连续推进直到需要玩家注意（最多 maxWeeks 周）。返回推进的周数。</summary>
         public int PlayUntilEvent(int maxWeeks = 52)
         {
+            IncidentGate = 1f; // 跳着推进时不演一周，事件一出来就停
             int weeks = 0;
             while (weeks < maxWeeks && AdvanceWeek())
             {
@@ -238,17 +239,34 @@ namespace AnimeStudio.Unity
             State.PendingDecisions.Count > 0 || NextIncident() != null ||
             (ShowAiringCards && AiredQueue.Count > 0) || EvaluatedQueue.Count > 0;
 
+        /// <summary>
+        /// v0.28：本周演出走到哪一刻了（0～1）。时间线播放时每帧更新，事件到了自己的时间刻才弹出；
+        /// 没有时间线推进（手动「下一周」、读档、「推进到下个事件」）时为 1，全部立即可见。
+        /// </summary>
+        public float IncidentGate = 1f;
+
+        /// <summary>事件的时间刻在一周演出里的位置（取该刻中点）。</summary>
+        public static float TickProgress(int tick) => (tick + 0.5f) / IncidentTime.TicksPerWeek;
+
         public PendingIncident? NextIncident()
         {
+            PendingIncident? next = null;
             foreach (PendingIncident incident in State.PendingIncidents)
             {
-                if (!DeferredIncidents.Contains(incident.Id))
+                // 同一周按时间刻先后弹（同刻按实例 Id）；上一周没处理的（周数更早）总是可见。
+                bool reached = incident.WeekIndex < State.WeekIndex || TickProgress(incident.Tick) <= IncidentGate;
+                if (DeferredIncidents.Contains(incident.Id) || !reached)
                 {
-                    return incident;
+                    continue;
+                }
+
+                if (next == null || incident.Tick < next.Tick || (incident.Tick == next.Tick && incident.Id < next.Id))
+                {
+                    next = incident;
                 }
             }
 
-            return null;
+            return next;
         }
 
         /// <summary>应用命令；被拒绝时把原因写进消息栏并返回它（null = 成功）。</summary>

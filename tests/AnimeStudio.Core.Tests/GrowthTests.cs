@@ -13,7 +13,7 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class GrowthTests
 {
-    private static GameState Mid(ulong seed = 1) => NewGame.Create(TestEnv.LoadWithExampleIncidents(), seed, 2003, StartType.Mid);
+    private static GameState Mid(ulong seed = 1) => NewGame.Create(TestEnv.LoadWithTestIncidents(), seed, 2003, StartType.Mid);
 
     private static void Run(GameState s, Simulation sim, int weeks)
     {
@@ -265,7 +265,7 @@ public class GrowthTests
         for (int i = 0; i < 4 && !asked; i++)
         {
             sim.AdvanceWeek();
-            asked = s.PendingIncidents.Exists(p => p.IncidentId == "example:growth_raise" && p.EmployeeId == e.Id);
+            asked = s.PendingIncidents.Exists(p => p.IncidentId == "test:growth_raise" && p.EmployeeId == e.Id);
             s.PendingEvents.Clear();
         }
 

@@ -159,6 +159,10 @@ public sealed class AnimeWork
     /// <summary>开播前期待‰（1000 = 普通新番），第 1 话播出时定下；0 = 还没开播。</summary>
     public int Hype { get; set; }
 
+    /// <summary>v0.28：开播前事件带来的期待 ±‰（work.hype，开播时作为期待因子「事件」计入）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int IncidentHype { get; set; }
+
     /// <summary>期待因子（Layer = "hype"，结算界面列出）。</summary>
     public List<ScoreFactor> HypeFactors { get; } = new();
 

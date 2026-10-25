@@ -22,11 +22,24 @@ public static class EffectText
             "episode" => "本话",
             "character" => "角色",
             "work" => "本作",
+            "other" => "另一人",
+            "all" => "全员",
+            "president" => "社长",
+            "studio" => "工作室",
             _ => p.Target,
         };
         string sign = p.Value > 0 ? "+" : string.Empty;
         return p.Verb switch
         {
+            // v0.28 新效果
+            "pay" => $"{who}发 {p.Value} 周周薪的奖金",
+            "hold" => $"本工序停 {p.Value} 周",
+            "assist" => $"剩下的 {p.Value / 10}% 交给外包（按外包价付钱）",
+            "hype" => $"期待 / 观众 {sign}{p.Value / 10}%",
+            "delay" => $"之后各话晚 {p.Value} 周播出",
+            "star" => $"星级进度 +{p.Value}",
+            "standing" => $"外单信誉 {sign}{p.Value}",
+            "payAll" => $"每人 {p.Value} 万",
             "leave" => $"{who}休假 {p.Value} 周",
             "overtime" => p.Value != 0 ? $"{who}开始加班" : $"{who}停止加班",
             "morale" => $"{who}士气 {sign}{p.Value}",
