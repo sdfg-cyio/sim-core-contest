@@ -93,6 +93,15 @@ public sealed class SequelAudienceDef
     /// <summary>平稳落地（评价不低于前作 − 容差）：核心粉丝 +steadyCoreFanPermille‰（老粉更铁，BD 周边、下一季回流都更多）。</summary>
     public int SteadyCoreFanPermille { get; set; }
 
+    /// <summary>
+    /// v0.29：回流老观众乘本作期待时，期待超出 1000‰ 的部分只算本项‰（老观众本来就是前作的期待和口碑带来的，
+    /// 每季再乘满期待会复利滚雪球）。低于 1000‰ 照全额扣（竞品强、跳票照样流失老观众）。1000 = v0.28 口径。
+    /// </summary>
+    public int ReturnHypePermille { get; set; } = 1000;
+
+    /// <summary>回流老观众用的期待‰。</summary>
+    public int ReturnHype(int hype) => hype <= 1000 ? hype : 1000 + (int)((long)(hype - 1000) * ReturnHypePermille / 1000);
+
     /// <summary>第 sequelIndex 部续作（1 = 第二季）的新观众比例‰。</summary>
     public int Newcomer(int sequelIndex) => NewcomerBySeason.Count == 0
         ? 1000

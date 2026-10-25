@@ -9,7 +9,7 @@ namespace AnimeStudio.Core.Sim;
 ///
 /// 资金为负 = 欠银行的钱（自动透支，不弹窗）。钱进账时自然先抵掉欠款。
 /// 资产 = 正的资金 + 待回款（完结收益没到账的部分）+ 在制作品已投入成本 × wipPermille + 座位 / 部门 / 房间估值（年代成本）。
-/// 额度 = max(minLimit × 年代成本, 资产 × 星级比例)。信用评级 = 工作室星级。
+/// 额度 = max(minLimit × 年代成本, 最近 peakWeeks 周资产最高值 × 星级比例)。信用评级 = 工作室星级。
 /// 每周（Simulation 最后）：有欠款 → 扣利息（欠款 × 年利率 ÷ 48，至少 1 万）；欠款 &gt; 额度 → 超额周数 +1，到 bankruptWeeks → 破产；
 ///   回到额度内清零。超额时不能立项、招人、下工程包、建部门 / 房间、扩建（CanSpend）。
 /// 不抽任何随机数。
@@ -88,8 +88,37 @@ public static class BankSystem
             return long.MaxValue;
         }
 
-        long byAssets = Assets(state) * LimitPermille(state) / 1000;
+        long byAssets = CreditAssets(state) * LimitPermille(state) / 1000;
         return Math.Max(EraSystem.Cost(state, state.Data.Balance.Bank.MinLimit), byAssets);
+    }
+
+    /// <summary>算额度用的资产 = max(当前资产, 最近 peakWeeks 周周末资产)。</summary>
+    public static long CreditAssets(GameState state)
+    {
+        long best = Assets(state);
+        foreach (long a in state.RecentAssets)
+        {
+            best = Math.Max(best, a);
+        }
+
+        return best;
+    }
+
+    /// <summary>记下本周周末资产，只留最近 peakWeeks 条。</summary>
+    private static void RecordAssets(GameState state)
+    {
+        int keep = state.Data.Balance.Bank.PeakWeeks;
+        if (keep <= 0)
+        {
+            state.RecentAssets.Clear();
+            return;
+        }
+
+        state.RecentAssets.Add(Assets(state));
+        if (state.RecentAssets.Count > keep)
+        {
+            state.RecentAssets.RemoveRange(0, state.RecentAssets.Count - keep);
+        }
     }
 
     /// <summary>还能花多少（资金 + 剩余额度）。</summary>
@@ -132,6 +161,7 @@ public static class BankSystem
         }
 
         BankDef bank = state.Data.Balance.Bank;
+        RecordAssets(state);
         long debt = Debt(state);
         if (debt > 0)
         {

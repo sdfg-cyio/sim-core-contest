@@ -135,7 +135,8 @@ public static class HeatSystem
         // v0.27 第 6 批：回流的底数 = 前作的首话观众和最终观众取平均（前作追到最后的人 + 中途弃了、但还记得这部的人），
         // 不再只按上一季的最终观众——否则每季复利打折，C 档 IP 一季掉 20%，第 13 季开始亏（现实里续作大约保留八九成）。
         long audience = (prequel.PremiereViewers + prequel.Viewers) / 2;
-        returning = audience * Capacity.Interpolate(sequel.ReturnCurve, prequel.Evaluation) / 1000 * hype / 1000;
+        // v0.29：老观众只吃期待超出部分的 returnHypePermille‰（新观众照乘满期待：宣传、声优主要拉新人）。
+        returning = audience * Capacity.Interpolate(sequel.ReturnCurve, prequel.Evaluation) / 1000 * sequel.ReturnHype(hype) / 1000;
         return Math.Max(1, newcomers + returning);
     }
 

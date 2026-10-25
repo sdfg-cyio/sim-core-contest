@@ -117,6 +117,26 @@ public class BankTests
     }
 
     [Fact]
+    public void Limit_UsesRecentPeakAssets_SoItDoesNotCollapseTheWeekAWorkEnds()
+    {
+        GameState s = Mid();
+        int keep = s.Data.Balance.Bank.PeakWeeks;
+        Assert.True(keep > 0);
+        s.RecentAssets.Add(50_000); // 上周还有一部在制的大作
+        Assert.Equal(50_000, BankSystem.CreditAssets(s));
+        Assert.Equal(50_000L * BankSystem.LimitPermille(s) / 1000, BankSystem.Limit(s));
+
+        for (int i = 0; i < keep; i++)
+        {
+            BankSystem.RunWeek(s); // 每周记一次当前资产，旧的高点 keep 周后滚出去
+        }
+
+        Assert.Equal(keep, s.RecentAssets.Count);
+        Assert.Equal(BankSystem.Assets(s), BankSystem.CreditAssets(s));
+        Assert.Equal(s.RecentAssets, ForecastSystem.Clone(s).RecentAssets); // 进存档
+    }
+
+    [Fact]
     public void BackWithinLimit_ResetsTheCount()
     {
         GameState s = WithFunds(Mid(), -100_000);

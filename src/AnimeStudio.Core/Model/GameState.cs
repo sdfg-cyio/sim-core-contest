@@ -179,6 +179,9 @@ public sealed class GameState
     /// <summary>连续超出透支额度的周数（回到额度内清零）。</summary>
     public int OverLimitWeeks { get; set; }
 
+    /// <summary>最近几周周末的资产（新的在后，最多 bank.peakWeeks 条）：额度按其中最高值算。</summary>
+    public List<long> RecentAssets { get; } = new();
+
     /// <summary>破产（游戏结束）：AdvanceWeek 拒绝推进。</summary>
     public bool Bankrupt { get; set; }
 
@@ -488,6 +491,7 @@ public sealed class GameState
             SpecialtyGenre = SpecialtyGenre,
             BankEnabled = BankEnabled,
             OverLimitWeeks = OverLimitWeeks,
+            RecentAssets = RecentAssets,
             Bankrupt = Bankrupt,
             DebutVoiceActors = DebutVoiceActors,
             VoicePoolYear = VoicePoolYear,
@@ -552,6 +556,7 @@ public sealed class GameState
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
         state.BankEnabled = snapshot.BankEnabled;
         state.OverLimitWeeks = snapshot.OverLimitWeeks;
+        state.RecentAssets.AddRange(snapshot.RecentAssets);
         state.Bankrupt = snapshot.Bankrupt;
         state.DebutVoiceActors.AddRange(snapshot.DebutVoiceActors);
         state.VoicePoolYear = snapshot.VoicePoolYear;

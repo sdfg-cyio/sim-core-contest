@@ -24,6 +24,12 @@ public sealed class BankDef
     /// <summary>不管资产多少，额度至少这么多（万，2003 年物价）。</summary>
     public int MinLimit { get; set; }
 
+    /// <summary>
+    /// 额度按最近 peakWeeks 周（含本周）资产的最高值算（v0.29）：作品完结那周在制投入移出资产、额度不至于一下塌掉，
+    /// 之后几周慢慢回到实际资产。0 = 只看当前资产。
+    /// </summary>
+    public int PeakWeeks { get; set; }
+
     /// <summary>连续超额这么多周 → 破产（0 = 不破产，只限制花钱）。</summary>
     public int BankruptWeeks { get; set; }
 

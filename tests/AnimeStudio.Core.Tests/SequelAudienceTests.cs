@@ -39,7 +39,7 @@ public class SequelAudienceTests
 
         Assert.Same(first, HeatSystem.Prequel(s, second, out int index));
         Assert.Equal(1, index);
-        Assert.Equal(200_000L * Capacity.Interpolate(def.ReturnCurve, 50) / 1000 * hype / 1000, returning);
+        Assert.Equal(200_000L * Capacity.Interpolate(def.ReturnCurve, 50) / 1000 * def.ReturnHype(hype) / 1000, returning); // v0.29：老观众只吃部分期待
         long newcomers = DemographicSystem.ReferenceViewers(s, second) * hype / 1000 * def.Newcomer(1) / 1000;
         Assert.Equal(newcomers + returning, premiere);
 
@@ -90,9 +90,8 @@ public class SequelAudienceTests
 
         // v0.27.2：新鲜度不再统一扣分（同题材一直做不再被罚）+ 熟练度让同一班底越做越好 → 续作首话大致持平；
         // 只要求不暴涨（第 6 季不超过第一季 1.3 倍）。用户定：不加重复 / 续作惩罚（现实里续作不吃亏，有的第二季才出名）。
-        // v0.29：声优加成变强、中坚不再被涨空（续作能一直请到同一班声优）→ 首话每季约 +8～12%，第 6 季约 1.4～1.75 倍。
-        // 放宽到 1.8 倍（仍挡住复利失控）；数值写进 v0.29 版本文档，开发者决定要不要再压。
-        Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 18, "续作首话不该一路暴涨");
+        // v0.29：回流老观众只吃期待超出 1 的三成（returnHypePermille），不再每季复利。上限回到 1.3 倍。
+        Assert.True(a.Works[5].PremiereViewers * 10 <= a.Works[0].PremiereViewers * 13, "续作首话不该一路暴涨");
         for (int i = 1; i < a.Works.Count; i++)
         {
             Assert.True(a.Works[i].PremiereViewers * 100 >= a.Works[i - 1].PremiereViewers * 70,
@@ -101,6 +100,16 @@ public class SequelAudienceTests
 
         Assert.True(a.Works[5].PremiereViewers * 100 >= a.Works[0].PremiereViewers * 60, "第 6 季还留着六成以上");
         Assert.Equal(a.Works[0].Evaluation, b.Works[0].Evaluation); // 第一部完全一样
+    }
+
+    [Fact]
+    public void ReturningViewers_TakeOnlyPartOfHypeAboveOne_ButAllOfTheDrop()
+    {
+        SequelAudienceDef def = TestEnv.LoadRealData().Balance.Ip.Sequel;
+        Assert.Equal(800, def.ReturnHype(800)); // 期待低于 1：照全额扣
+        Assert.Equal(1000, def.ReturnHype(1000));
+        Assert.Equal(1000 + 600 * def.ReturnHypePermille / 1000, def.ReturnHype(1600));
+        Assert.True(def.ReturnHype(1600) < 1600);
     }
 
     // ---- v0.27.3 续作落差：只罚比上一季差，不罚是续作 ----

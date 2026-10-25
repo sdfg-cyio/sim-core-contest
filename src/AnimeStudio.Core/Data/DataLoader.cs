@@ -1493,6 +1493,7 @@ public static partial class DataLoader
         CheckRange("ip.sequel.premiereLetdownPerPoint", sq.PremiereLetdownPerPoint, 0, 1000);
         CheckRange("ip.sequel.premiereLetdownMax", sq.PremiereLetdownMax, 0, 1000);
         CheckRange("ip.sequel.steadyCoreFanPermille", sq.SteadyCoreFanPermille, 0, 1000);
+        CheckRange("ip.sequel.returnHypePermille", sq.ReturnHypePermille, 0, 1000);
 
         // 完成度权重：每道工序都必须出现且为正。
         foreach (ProcessDef process in processes)

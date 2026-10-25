@@ -165,6 +165,11 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeOverLimitWeeks() => OverLimitWeeks != 0;
 
+    /// <summary>v0.29 银行：最近几周周末资产（额度取最高值）。没有 = 只看当前资产（v29 早期存档、旧档）。</summary>
+    public List<long> RecentAssets { get; set; } = new();
+
+    public bool ShouldSerializeRecentAssets() => RecentAssets.Count > 0;
+
     public bool Bankrupt { get; set; }
 
     public bool ShouldSerializeBankrupt() => Bankrupt;
