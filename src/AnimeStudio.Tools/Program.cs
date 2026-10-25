@@ -59,6 +59,9 @@ internal static partial class Program
             case "market":
                 return RunMarket(args);
 
+            case "incidents":
+                return RunIncidentCatalog(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
@@ -627,6 +630,24 @@ internal static partial class Program
         return 0;
     }
 
+    /// <summary>incidents [--data 目录] [--out 文件]：按 incidents.json 重写事件清单（默认 docs/事件/事件清单.md）。</summary>
+    private static int RunIncidentCatalog(string[] args)
+    {
+        Dictionary<string, string> options = ParseArgs(args);
+        DataLoadResult loadResult = DataLoader.Load(options.TryGetValue("data", out string? dataPath) ? dataPath : "data");
+        if (!loadResult.Ok)
+        {
+            Console.WriteLine($"数据加载失败：{string.Join("\n", loadResult.Errors)}");
+            return 1;
+        }
+
+        string path = options.TryGetValue("out", out string? o) ? o : IncidentCatalog.DefaultPath;
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
+        System.IO.File.WriteAllText(path, IncidentCatalog.Render(loadResult.Data!), new System.Text.UTF8Encoding(false));
+        Console.WriteLine($"事件清单已写到 {path}（{loadResult.Data!.Incidents.Count} 个事件）");
+        return 0;
+    }
+
     private static int RunBatch(string[] args)
     {
         Dictionary<string, string> options = ParseArgs(args);
@@ -1088,5 +1109,6 @@ internal static partial class Program
         Console.WriteLine("  review    弹幕审阅页：review --data <目录> --base data --out <html> --works 8（浏览器打开审阅）");
         Console.WriteLine("  playlog   试玩日志汇总：playlog [文件] [--cmds] [--list]（不给文件 = Unity 最新一局）");
         Console.WriteLine("  market    业界模拟：market [--years 30] [--seed N] | market --seeds 20（对手工作室跑 N 年，玩家不做事）");
+        Console.WriteLine("  incidents 事件清单：按 data/incidents.json 重写 docs/事件/事件清单.md（改完事件必跑；测试检查两边一致）");
     }
 }

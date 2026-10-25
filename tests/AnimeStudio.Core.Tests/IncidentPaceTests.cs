@@ -173,6 +173,76 @@ public class IncidentPaceTests
         Assert.InRange(run.FinalMorale, 40, 70); // 默认项不会让士气只降不升
     }
 
+    /// <summary>
+    /// 事件清单 docs/事件/事件清单.md 是从数据生成的：改了 incidents.json 没重写清单就失败
+    /// （`dotnet run --project src/AnimeStudio.Tools -- incidents`）。条件字段都有中文名，清单里不会漏出英文字段。
+    /// </summary>
+    [Fact]
+    public void Catalog_MatchesData_AndEveryFieldHasAChineseName()
+    {
+        GameData data = TestEnv.LoadRealData();
+        string path = System.IO.Path.Combine(TestEnv.FindRepoRoot(), Content.IncidentCatalog.DefaultPath);
+        string onDisk = System.IO.File.ReadAllText(path).Replace("\r\n", "\n");
+        Assert.True(Content.IncidentCatalog.Render(data) == onDisk, "事件清单和 data/incidents.json 不一致：跑 `dotnet run --project src/AnimeStudio.Tools -- incidents` 重写");
+
+        foreach (IncidentDef def in data.Incidents)
+        {
+            var all = new List<Rules.ConditionDef>(def.Conditions);
+            def.Choices.ForEach(c => all.AddRange(c.Requires));
+            foreach (Rules.ConditionDef c in Flatten(all))
+            {
+                if (c.Type == "compare")
+                {
+                    Assert.NotEqual(c.Field, Content.IncidentCatalog.FieldName(data, c.Field));
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<Rules.ConditionDef> Flatten(IEnumerable<Rules.ConditionDef> list)
+    {
+        foreach (Rules.ConditionDef c in list)
+        {
+            yield return c;
+            foreach (Rules.ConditionDef sub in Flatten((c.All ?? new()).Concat(c.Any ?? new()).Concat(c.Not is null ? new() : new List<Rules.ConditionDef> { c.Not })))
+            {
+                yield return sub;
+            }
+        }
+    }
+
+    [Fact]
+    public void Loader_RejectsUnknownPlaceholders_AndPlaceholdersInChoiceText()
+    {
+        string temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "anime-placeholders-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(temp);
+        try
+        {
+            foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(TestEnv.FindRepoRoot(), "data"), "*.json"))
+            {
+                System.IO.File.Copy(file, System.IO.Path.Combine(temp, System.IO.Path.GetFileName(file)));
+            }
+
+            string path = System.IO.Path.Combine(temp, "incidents.json");
+            var root = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(path));
+            var incidents = (Newtonsoft.Json.Linq.JArray)root["incidents"]!;
+            incidents[0]!["body"] = new Newtonsoft.Json.Linq.JArray("《{work}》被 {boss} 骂了");
+            incidents[1]!["choices"]![0]!["cost"] = "{employee} 士气 −3";
+            incidents[2]!["art"] = new Newtonsoft.Json.Linq.JObject();
+            System.IO.File.WriteAllText(path, root.ToString());
+
+            DataLoadResult result = DataLoader.Load(temp);
+            Assert.False(result.Ok);
+            Assert.Contains(result.Errors, e => e.Contains("{boss}"));
+            Assert.Contains(result.Errors, e => e.Contains("不能用占位"));
+            Assert.Contains(result.Errors, e => e.Contains("插图必填"));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(temp, recursive: true);
+        }
+    }
+
     /// <summary>中等开局（社长 + 一个团队），第 0 周。</summary>
     private static GameState Studio(GameData data) => NewGame.Create(data, Seed, 2003, StartType.Mid);
 

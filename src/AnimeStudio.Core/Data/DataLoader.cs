@@ -690,6 +690,23 @@ public static partial class DataLoader
                 errors.Add($"{where} 至少需要一条 body（正文），且不能有空的。");
             }
 
+            // 占位只认 IncidentPlaceholders；选项文字 / 代价 / 原因不套占位（界面原样显示）。
+            foreach (string text in new List<string>(def.Body) { def.Title ?? string.Empty })
+            {
+                if (IncidentPlaceholders.Unknown(text) is string bad)
+                {
+                    errors.Add($"{where} 标题 / 正文里有不认识的占位 {bad}（可用：{string.Join(" ", IncidentPlaceholders.All)}）。");
+                }
+            }
+
+            foreach (IncidentChoiceDef choice in def.Choices)
+            {
+                if ($"{choice.Text}{choice.Cost}{choice.RequiresText}".IndexOf('{') >= 0)
+                {
+                    errors.Add($"{where} 选项 {choice.Id} 的 text / cost / requiresText 不能用占位（写「Ta」「本话」）。");
+                }
+            }
+
             ValidateIncidentTime(def, where, errors);
             if (def.PerWork < 0)
             {

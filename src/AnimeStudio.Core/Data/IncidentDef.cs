@@ -122,6 +122,47 @@ public static class IncidentTime
     }
 }
 
+/// <summary>
+/// 标题 / 正文可用的占位（IncidentSystem.Render 实现，DataLoader 校验）。选项文字 / 代价 / 条件原因不套占位，写「Ta」「本话」。
+/// </summary>
+public static class IncidentPlaceholders
+{
+    public static readonly IReadOnlyList<string> All = new[]
+    {
+        "employee", "other", "president", "work", "episode", "process", "character", "voice", "value", "pct", "weeksLeft", "year",
+    };
+
+    /// <summary>文本里第一个不认识的占位（null = 都认识）。</summary>
+    public static string? Unknown(string text)
+    {
+        int start = text.IndexOf('{');
+        while (start >= 0)
+        {
+            int end = text.IndexOf('}', start + 1);
+            if (end < 0)
+            {
+                return text.Substring(start);
+            }
+
+            string name = text.Substring(start + 1, end - start - 1);
+            bool known = false;
+            foreach (string p in All)
+            {
+                known |= p == name;
+            }
+
+            if (!known)
+            {
+                return "{" + name + "}";
+            }
+
+            start = text.IndexOf('{', end + 1);
+        }
+
+        return null;
+    }
+}
+
 /// <summary>触发条件。各参数含义随 type 变化（见 IncidentTriggers）。</summary>
 public sealed class IncidentTriggerDef
 {
