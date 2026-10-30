@@ -54,21 +54,28 @@ public class OutsourcingTests
     [Fact]
     public void OutsourcedQuality_ConvergesToTheOutsourcer_AndLeaderPullIsHalved()
     {
-        var state = new GameState(2003, Seed, TestEnv.LoadLegacyScoreData()); // 验证 v0.13 旧口径公式
+        GameState state = NewState();
         AnimeWork work = ProductionSetup.CreateWork(state, "质量", 0, EpisodeTypeIds.Climax);
         ScenarioSetup.AddStandardTeam(state);
         Employee leader = state.Employees.Find(e => e.JobId == "key-animator")!;
         leader.Skills.Set(Dimensions.Animation, 90);
         state.Teams[0].LeaderId = leader.Id;
         ProcessState animation = work.Episodes[0].Processes.Find(p => p.ProcessId == "animation")!;
-        ProcessDef def = state.Data.GetProcess("animation")!;
         OutsourcerDef veteran = state.Data.GetOutsourcer("veteran")!;
 
-        // 全部外包（稳定性 800，波动 ±4）：质量 ≈ 70，班长 90 只拉一半（15% 而不是 30%）→ 约 73。
-        animation.Contributions.Add(new Contribution { OutsourcerId = veteran.Id, Points = 1000 });
-        int q = QualitySystem.ProcessQuality(state, work, animation, def);
-        Assert.InRange(q, 70 - 4 + (90 - 74) * 150 / 1000, 74 + (90 - 66) * 150 / 1000);
-        Assert.True(q < 70 + (90 - 70) * 300 / 1000, "班长对外包的拉动应该减半");
+        // v0.31 累加制：外包每点的分 = 技能分值(外包水平 + 波动，班长 90 只拉一半) ÷ 100。
+        for (int i = 0; i < 10; i++)
+        {
+            QualitySystem.ContributeOutsourced(state, work, animation, veteran, 100);
+        }
+
+        BalanceDef b = state.Data.Balance;
+        int amp = (1000 - veteran.Stability) * b.QualityVariance / 1000;
+        int Pull(int skill, int pull) => skill + (90 - skill) * pull / 1000;
+        Assert.InRange(animation.Score,
+            1000 * QualitySystem.SkillValue(b, Pull(veteran.Quality - amp, b.LeaderPull / 2)) / 100,
+            1000 * QualitySystem.SkillValue(b, Pull(veteran.Quality + amp, b.LeaderPull / 2)) / 100);
+        Assert.True(animation.Score < 1000 * QualitySystem.SkillValue(b, Pull(veteran.Quality, b.LeaderPull)) / 100, "班长对外包的拉动应该减半");
     }
 
     [Fact]

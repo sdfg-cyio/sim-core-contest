@@ -158,7 +158,7 @@ public static class CommissionSystem
         }
 
         bool premium = rng.Next(1000) < Math.Max(client.PremiumChance, grade.MinPremiumChance);
-        c.MinTierRank = premium ? state.Data.Balance.Budget.PremiumRank : 1;
+        c.MinTierRank = premium ? state.Data.Balance.Budget.PremiumRank : PlainMinTierRank; // v0.31：泡面 0、节约 1、标准 2、精良 3
         // v0.27 第 6 批：按这家工作室的成本报价（制作费 = 每话成本 × 话数 × 精良倍率 × (1 + 档次利润率) × 实绩）。
         // 原来按固定「每话 feePerEpisode」报价，人工便宜的工作室差价全是利润（毛利 22～76%），后期接单比自制赚得多。
         // 现实：委员会给承包方的是「成本 + 薄利」，大头收益归委员会；档次高 = 单子大、给信誉，利润率只高一点。
@@ -166,7 +166,9 @@ public static class CommissionSystem
         long fee = (long)c.Episodes * perEpisode * grade.FeePermille / 1000;
         if (premium)
         {
-            fee = fee * def.PremiumFeePermille / 1000;
+            // v0.31：精良单按精良档的基本收入倍率加价（和自制同一套价位）。
+            BudgetTierDef? tierDef = state.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank);
+            fee = fee * (tierDef?.RevenuePermille ?? def.PremiumFeePermille) / 1000;
         }
 
         int jitter = def.FeeJitter <= 0 ? 0 : rng.Next(def.FeeJitter * 2 + 1) - def.FeeJitter;
@@ -339,7 +341,7 @@ public static class CommissionSystem
 
     /// <summary>按委托书的硬性要求检查立项计划。通过返回 null。elements = 解析后的题材（改编 = 原作题材）。</summary>
     public static string? CheckPlan(GameState state, Commission c, IReadOnlyList<string> elements, IReadOnlyList<string> episodeTypeIds,
-        string? slotId, int airStartWeek, IReadOnlyList<string>? budgetTiers)
+        string? slotId, int airStartWeek, string? budgetTier)
     {
         if (c.ExpiresWeek <= state.WeekIndex)
         {
@@ -377,23 +379,11 @@ public static class CommissionSystem
             return $"委托要求最晚 {GameClock.GetDate(c.AirByWeek, state.StartYear)}（W{c.AirByWeek}）开播。";
         }
 
-        if (c.MinTierRank > 1)
+        // v0.31：整部一档。普通委托至少节约档（TV 委托不能做成泡面番），精良委托至少精良档。
+        BudgetTierDef? tier = BudgetSystem.TierDef(state.Data.Balance, budgetTier);
+        if (tier is not null && tier.Rank < c.MinTierRank)
         {
-            BudgetBalanceDef budget = state.Data.Balance.Budget;
-            for (int i = 0; i < episodeTypeIds.Count; i++)
-            {
-                if (episodeTypeIds[i] == EpisodeTypeIds.Recap)
-                {
-                    continue;
-                }
-
-                string tierId = budgetTiers is not null && i < budgetTiers.Count && !string.IsNullOrEmpty(budgetTiers[i]) ? budgetTiers[i] : budget.DefaultTier;
-                BudgetTierDef? tier = budget.Tiers.Find(t => t.Id == tierId);
-                if (tier is null || tier.Rank < c.MinTierRank)
-                {
-                    return $"委托要求每话预算档至少「{TierName(state, c.MinTierRank)}」（第 {i + 1} 话不够）。";
-                }
-            }
+            return $"委托要求预算档至少「{TierName(state, c.MinTierRank)}」。";
         }
 
         return null;
@@ -535,6 +525,9 @@ public static class CommissionSystem
         return reputation >= 0 && reputation < names.Count ? names[reputation] : reputation.ToString();
     }
 
+    /// <summary>v0.31：普通委托的最低预算档 rank（节约）——TV 委托不能做成泡面番。</summary>
+    public const int PlainMinTierRank = 1;
+
     public static string TierName(GameState state, int rank) =>
         state.Data.Balance.Budget.Tiers.Find(t => t.Rank == rank)?.Name ?? rank.ToString();
 
@@ -570,7 +563,7 @@ public static class CommissionSystem
 
         string slot = c.SlotId.Length > 0 ? DemographicSystem.GetSlot(state.Data, c.SlotId)?.Name ?? c.SlotId : "时段不限";
         lines.Add($"{slot} · {c.Episodes} 话 · 最晚 {GameClock.GetDate(c.AirByWeek, state.StartYear)} 开播" +
-            (c.MinTierRank > 1 ? $" · 每话至少「{TierName(state, c.MinTierRank)}」档" : string.Empty) +
+            (c.MinTierRank > PlainMinTierRank ? $" · 至少「{TierName(state, c.MinTierRank)}」档" : string.Empty) +
             (c.MinReputation > 0 ? $" · 只找名气「{ReputationName(state, c.MinReputation)}」以上的工作室" : string.Empty));
         int prep = c.AirByWeek - state.WeekIndex - 1;
         if (def.TightPreweeks > 0 && c.Paid == 0 && prep < def.TightPreweeks)

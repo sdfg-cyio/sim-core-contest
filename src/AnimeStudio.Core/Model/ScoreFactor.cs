@@ -29,7 +29,7 @@ public static class ScoreLayers
     /// <summary>表演：声优演技 × 原型匹配 × 话型表演权重。</summary>
     public const string Performance = "performance";
 
-    /// <summary>完成度：强行交片、未完成版（−），打磨 / 修正（+）。</summary>
+    /// <summary>完成度：崩坏（−，v0.31 整话修正）；旧档里的强行交片、未完成版、打磨因子只读显示。</summary>
     public const string Finish = "finish";
 
     /// <summary>作品企划：系列构成、题材新鲜度与调性、角色阵容。</summary>
@@ -68,6 +68,9 @@ public static class ScoreFactorIds
     public const string Forced = "forced";
     public const string Unfinished = "unfinished";
     public const string Polish = "polish";
+
+    /// <summary>崩坏（v0.31，完成度层）：全话崩坏比例查曲线扣‰。</summary>
+    public const string Breakdown = "breakdown";
     public const string SoftRule = "soft-rule";
     public const string CleanStructure = "clean-structure";
     public const string Novelty = "novelty";

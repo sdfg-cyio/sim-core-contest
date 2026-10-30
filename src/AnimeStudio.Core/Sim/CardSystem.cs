@@ -166,7 +166,8 @@ public static class CardSystem
             ProcessDef? def = state.Data.GetProcess(process.ProcessId);
             if (def is not null)
             {
-                process.WorkloadTotal = ProductionSetup.Workload(state, def, type, episode, work.EraWorkloadPermille); // v0.25：保留这一话的预算档；v0.27.8 立项那年的工作量
+                process.WorkloadTotal = ProductionSetup.Workload(state, def, type, work); // v0.25：保留作品的预算档；v0.27.8 立项那年的工作量
+                process.BenchmarkLoad = ProductionSetup.BenchmarkLoad(state, def, type, work); // v0.31：换卡 = 重新立这一话，基准跟新卡走
             }
 
             // 锁卡工序之前的进度（脚本）作废重写；Phase 回到 NotStarted，下周由流水线重新判定并发事件。
@@ -176,7 +177,6 @@ public static class CardSystem
                 process.WorkloadDone = 0;
                 process.Contributions.Clear();
                 QualitySystem.ResetProcess(process);
-                process.PendingQualityBonus = 0;
                 process.Phase = ProcessPhase.NotStarted;
                 process.BlockReason = BlockReason.None;
             }

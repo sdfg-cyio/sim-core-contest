@@ -35,7 +35,7 @@ public static class SequelSystem
 
     /// <summary>作品因子作用前的评价（续作对比用的口径；旧口径 = 评价）。</summary>
     public static int RawRating(BalanceDef balance, AnimeWork work) =>
-        balance.Score.Enabled && work.Benchmark > 0 ? QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark) : work.Evaluation;
+        work.Benchmark > 0 && work.AggregateScore > 0 ? QualitySystem.Rating(balance, work.AggregateScore, work.Benchmark) : work.Evaluation;
 
     /// <summary>整季落差（作品整体修正‰，≤ 0）：rating = 这部作品因子作用前的评价。没有前作 / 没启用 = 0。</summary>
     public static int Letdown(GameState state, AnimeWork work, int rating)

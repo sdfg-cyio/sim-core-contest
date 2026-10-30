@@ -39,7 +39,7 @@ public sealed class Commission
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public string ElementId { get; set; } = string.Empty;
 
-    /// <summary>每话预算档至少多高（rank；1 = 标准，2 = 精良）。</summary>
+    /// <summary>作品预算档至少多高（rank，v0.31：泡面 0、节约 1、标准 2、精良 3、剧场级 4；普通委托 1，精良委托 3）。</summary>
     public int MinTierRank { get; set; } = 1;
 
     /// <summary>最晚开播周（含）。</summary>

@@ -134,28 +134,6 @@ public sealed class SwapEpisodeCardCommand : Command
 }
 
 /// <summary>
-/// 改一话的预算档（v0.25）：分镜开工前可以改，和换卡同一时点锁定。工作量按新档等比重算。见 BudgetSystem。
-/// </summary>
-public sealed class SetEpisodeBudgetCommand : Command
-{
-    public int EpisodeId { get; set; }
-
-    public string TierId { get; set; } = string.Empty;
-
-    public override string Name => "set-budget";
-
-    public override void Apply(GameState state)
-    {
-        if (!CardSystem.TryFind(state, EpisodeId, out _, out Episode episode))
-        {
-            throw new ArgumentException($"话不存在：EpisodeId = {EpisodeId}");
-        }
-
-        BudgetSystem.SetTier(state, episode, TierId);
-    }
-}
-
-/// <summary>
 /// 设置外包（v0.13）：把作品某道工序的 SharePermille‰ 交给外包公司。OutsourcerId 为空 = 取消该工序的外包。
 /// 每道工序最多一张订单（再设就是改）。外包公司必须能做这道工序；比例 1～1000。已做完的进度不受影响。
 /// </summary>
@@ -594,9 +572,9 @@ public sealed class CreateWorkCommand : Command
     public string SlotId { get; set; } = string.Empty;
 
     /// <summary>
-    /// 每话预算档（v0.25，balance.budget.tiers）。空数组 = 全部默认档；否则长度 = 话数，每项为空 = 默认档。
+    /// 预算档（v0.31 整部作品一档，balance.budget.tiers）。空 = 默认档。立项后不能改。
     /// </summary>
-    public string[] BudgetTiers { get; set; } = new string[0];
+    public string BudgetTier { get; set; } = string.Empty;
 
     /// <summary>
     /// 承包（v0.26）：接下公告板上的这张委托书（0 = 自主出资）。必须满足委托书的硬性要求（CommissionSystem.CheckPlan）；
@@ -795,20 +773,9 @@ public sealed class CreateWorkCommand : Command
             }
         }
 
-        if (c.BudgetTiers is not null && c.BudgetTiers.Length > 0)
+        if (!string.IsNullOrEmpty(c.BudgetTier) && state.Data.Balance.Budget.Tiers.Find(t => t.Id == c.BudgetTier) is null)
         {
-            if (c.BudgetTiers.Length != c.EpisodeTypeIds.Length)
-            {
-                return $"预算档有 {c.BudgetTiers.Length} 项，话数是 {c.EpisodeTypeIds.Length}。";
-            }
-
-            foreach (string tier in c.BudgetTiers)
-            {
-                if (!string.IsNullOrEmpty(tier) && state.Data.Balance.Budget.Tiers.Find(t => t.Id == tier) is null)
-                {
-                    return $"预算档不存在：{tier}";
-                }
-            }
+            return $"预算档不存在：{c.BudgetTier}";
         }
 
         if (c.AirStartWeekIndex <= state.WeekIndex)
@@ -830,7 +797,7 @@ public sealed class CreateWorkCommand : Command
         Commission? commission = c.CommissionId > 0 ? state.Commissions.FirstOrDefault(x => x.Id == c.CommissionId) : null;
         if (commission is not null)
         {
-            string? planError = CommissionSystem.CheckPlan(state, commission, resolvedElements, c.EpisodeTypeIds, c.SlotId, c.AirStartWeekIndex, c.BudgetTiers);
+            string? planError = CommissionSystem.CheckPlan(state, commission, resolvedElements, c.EpisodeTypeIds, c.SlotId, c.AirStartWeekIndex, c.BudgetTier);
             if (planError is not null)
             {
                 return planError;
@@ -883,16 +850,9 @@ public sealed class CreateWorkCommand : Command
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
         work.SlotId = SlotId ?? string.Empty;
-        if (BudgetTiers is not null && BudgetTiers.Length > 0)
+        if (!string.IsNullOrEmpty(BudgetTier))
         {
-            // v0.25：EpisodeTypeIds 与 work.Episodes 一一对应（CreateWork 按顺序建）。
-            for (int i = 0; i < BudgetTiers.Length; i++)
-            {
-                if (!string.IsNullOrEmpty(BudgetTiers[i]))
-                {
-                    BudgetSystem.ApplyTier(state, work.Episodes[i], BudgetTiers[i]);
-                }
-            }
+            BudgetSystem.ApplyTier(state, work, BudgetTier); // v0.31：整部一档，工作量和基准一起按档位缩放
         }
 
         if (commission is not null)
@@ -933,85 +893,7 @@ public sealed class CreateWorkCommand : Command
     }
 }
 
-/// <summary>
-/// 返工（v0.20.1，retake）：已完工、还没交片的一道员工工序，已完成量回退 balance.retakePermille‰，重开。
-/// 只花工时（正常工资，不额外花钱），代价是占档期。各贡献者的点数按同比例缩减（保留部分），
-/// 重做的点数之后由当前人手补上；完工时按全部贡献（保留 + 重做）的点数加权重算分数，所以原样返工期望不变，
-/// 换了更强的人、休息过不疲劳才会更好。下游还没完工的工序回到等待；分镜返工不解锁话型卡。
-/// 不能返工：纯外包工序（配音）、整话外包的话、已交片 / 播出的话。
-/// </summary>
-public sealed class RetakeCommand : Command
-{
-    public int EpisodeId { get; set; }
-
-    public string ProcessId { get; set; } = string.Empty;
-
-    public override string Name => "retake";
-
-    /// <summary>不能返工的原因；可以返工返回 null（界面用来置灰按钮）。</summary>
-    public static string? Validate(GameState state, int episodeId, string processId)
-    {
-        if (!CardSystem.TryFind(state, episodeId, out _, out Episode episode))
-        {
-            return $"话不存在：{episodeId}";
-        }
-
-        if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction)
-        {
-            return "已经交片的话不能返工。";
-        }
-
-        if (episode.GrossOutsourcerId is not null)
-        {
-            return "整话外包的话不能返工。";
-        }
-
-        Data.ProcessDef? def = state.Data.GetProcess(processId);
-        ProcessState? process = episode.Processes.FirstOrDefault(p => p.ProcessId == processId);
-        if (def is null || process is null)
-        {
-            return $"工序不存在：{processId}";
-        }
-
-        if (def.AllowedJobs.Count == 0)
-        {
-            return $"{def.Name}是纯外包工序，不能返工。";
-        }
-
-        return process.IsCompleted ? null : $"{def.Name}还没做完，不用返工。";
-    }
-
-    public override void Apply(GameState state)
-    {
-        string? error = Validate(state, EpisodeId, ProcessId);
-        if (error is not null)
-        {
-            throw new ArgumentException(error);
-        }
-
-        CardSystem.TryFind(state, EpisodeId, out _, out Episode episode);
-        ProcessState process = episode.Processes.First(p => p.ProcessId == ProcessId);
-        int keep = process.WorkloadTotal - (int)((long)process.WorkloadTotal * state.Data.Balance.RetakePermille / 1000);
-        long before = 0;
-        foreach (Contribution c in process.Contributions)
-        {
-            before += c.Points;
-        }
-
-        // 保留部分：每人点数按同比例缩减（整数，向下取整），之后重做的点数由当前人手补。
-        foreach (Contribution c in process.Contributions)
-        {
-            c.Points = before <= 0 ? 0 : (int)((long)c.Points * keep / before);
-        }
-
-        process.Contributions.RemoveAll(c => c.Points <= 0);
-        process.WorkloadDone = Math.Min(process.WorkloadDone, keep);
-        process.Retakes++;
-        QualitySystem.ResetProcess(process);
-        process.Phase = ProcessPhase.InProgress;
-        episode.CompletedNotified = false;
-    }
-}
+// v0.31：返工（RetakeCommand）取消——崩坏改由自动精修和质量部的修崩坏包处理（崩坏设计.md §四）。
 
 /// <summary>做续作（v0.17，结算界面「做第二季」）：包装 ScenarioSetup.CreateSequel。声优合同不继承。</summary>
 public sealed class CreateSequelCommand : Command

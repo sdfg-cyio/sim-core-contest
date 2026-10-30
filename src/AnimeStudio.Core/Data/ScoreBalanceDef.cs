@@ -3,10 +3,10 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 分数体系（v0.19，balance.json 的 score 段）。
-/// 分数（Score）不封顶：工序分 = Σ(贡献点数 × 技能分值(有效技能)) ÷ max(Σ点数, 工作量)；
-/// 质量（Quality，0～100）= ratingCurve(分数 × 1000 ÷ 市场基准)，所有读「质量 / 评价」的系统（人气、授权费、评论、事件、观众印象）都读这个相对值。
-/// skillValueCurve 为空 = 旧口径（质量 = 技能加权平均 0～100），只给不带 score 段的测试 fixture 用。
+/// 分数体系（v0.19；v0.31 累加制，balance.json 的 score 段，必填）。
+/// 贡献分 = 点数 × 技能分值(当时的有效技能) ÷ contributionDivisor，每周干活时当场记下；工序分 = Σ贡献分（不封顶，人多只是做得快）。
+/// 维度基准 = 立项时的标准工作量 × 基准技能值(benchmarkBase × 年增长 × 同季竞品) ÷ contributionDivisor；
+/// 质量（Quality，0～100）= ratingCurve(分 × 1000 ÷ 基准)，所有读「质量 / 评价」的系统都读这个相对值。
 /// </summary>
 public sealed class ScoreBalanceDef
 {
@@ -16,7 +16,10 @@ public sealed class ScoreBalanceDef
     /// <summary>评价比（分数 ÷ 基准，‰）→ 质量 0～100。</summary>
     public List<CurvePoint> RatingCurve { get; set; } = new();
 
-    /// <summary>基准年（含）以前的 TV 动画市场基准分。</summary>
+    /// <summary>v0.31：贡献分 = 点数 × 技能分值 ÷ 这个（只为让头上冒的数字落在「前期几百、后期上万」）。基准用同一个除数，质量不受影响。</summary>
+    public int ContributionDivisor { get; set; } = 100;
+
+    /// <summary>基准技能分值（v0.31 起的含义）：基准年（含）以前「普通 TV 动画」每点工作量值多少分值。</summary>
     public int BenchmarkBase { get; set; } = 650;
 
     public int BenchmarkAnchorYear { get; set; } = 2003;
@@ -31,6 +34,47 @@ public sealed class ScoreBalanceDef
     public int BonusRatioPerPoint { get; set; } = 16;
 
     public bool Enabled => SkillValueCurve.Count >= 2 && RatingCurve.Count >= 2;
+
+    /// <summary>没配曲线时补默认曲线（与 data/balance.json 相同）。</summary>
+    public void FillDefaultCurves()
+    {
+        if (SkillValueCurve.Count < 2)
+        {
+            SkillValueCurve = new List<CurvePoint>
+            {
+                new() { X = 0, Y = 1 }, new() { X = 40, Y = 300 }, new() { X = 60, Y = 600 },
+                new() { X = 80, Y = 1000 }, new() { X = 100, Y = 1500 }, new() { X = 150, Y = 3000 },
+            };
+        }
+
+        if (BreakdownSkillCurve.Count < 2)
+        {
+            BreakdownSkillCurve = new List<CurvePoint>
+            {
+                new() { X = 30, Y = 3000 }, new() { X = 40, Y = 1800 }, new() { X = 50, Y = 1000 },
+                new() { X = 60, Y = 600 }, new() { X = 75, Y = 300 },
+            };
+        }
+
+        if (BreakdownPenaltyCurve.Count < 2)
+        {
+            BreakdownPenaltyCurve = new List<CurvePoint>
+            {
+                new() { X = 0, Y = 0 }, new() { X = 20, Y = 30 }, new() { X = 50, Y = 80 }, new() { X = 100, Y = 150 },
+                new() { X = 200, Y = 250 }, new() { X = 400, Y = 400 },
+            };
+        }
+
+        if (RatingCurve.Count < 2)
+        {
+            RatingCurve = new List<CurvePoint>
+            {
+                new() { X = 0, Y = 1 }, new() { X = 400, Y = 10 }, new() { X = 600, Y = 25 }, new() { X = 800, Y = 38 },
+                new() { X = 1000, Y = 50 }, new() { X = 1250, Y = 62 }, new() { X = 1500, Y = 75 }, new() { X = 2000, Y = 90 },
+                new() { X = 3000, Y = 100 },
+            };
+        }
+    }
 
     // ---- 因子层（v0.19）：同层因子相加后钳制在 [min, max]‰，层与层相乘。新系统往层里加因子，不改公式。----
 
@@ -102,14 +146,70 @@ public sealed class ScoreBalanceDef
     /// <summary>每多一个重复的人设原型 −N‰。</summary>
     public int DuplicateArchetypePenalty { get; set; } = 30;
 
-    // 完成度层。
+    // 完成度层：v0.31 起强行交片 / 未完成版改为「少攒的分 + 缺工作量折算的崩坏」，余裕打磨改为自动精修，这一层暂时没有因子（槽位保留）。
 
-    public int ForcedPenalty { get; set; } = 150;
+    // ---- v0.31 崩坏（按处数，见 QualitySystem）----
 
-    public int UnfinishedPenalty { get; set; } = 300;
+    /// <summary>每做完这么多点工作量判定一次崩坏。</summary>
+    public int BreakdownCheckPoints { get; set; } = 10;
 
-    /// <summary>余裕打磨每点 +N‰（修正上线后由修正取代）。</summary>
-    public int PolishPerPoint { get; set; } = 8;
+    /// <summary>
+    /// 每次判定的基础崩坏概率（百万分之一，15000 = 1.5%）。实际概率 = 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担（崩坏设计.md §二）。
+    /// 0 = 只有缺工作量会崩，不抽随机数。
+    /// </summary>
+    public int BreakdownBaseChance { get; set; }
+
+    /// <summary>技能系数‰：x = 做这份活时的有效技能（和行业平均 50 比）。</summary>
+    public List<CurvePoint> BreakdownSkillCurve { get; set; } = new();
+
+    /// <summary>稳定性系数‰ = breakdownStabilityBase − 稳定性（0～1000）。1500 → 稳定性 500 时 ×1.0、900 时 ×0.6。</summary>
+    public int BreakdownStabilityBase { get; set; } = 1500;
+
+    /// <summary>疲劳系数‰ = 1000 + 疲劳 / 疲劳上限 × 它。2000 → 累到顶 ×3。</summary>
+    public int BreakdownFatigueScale { get; set; } = 2000;
+
+    /// <summary>加班系数‰。</summary>
+    public int BreakdownOvertimeFactor { get; set; } = 1500;
+
+    /// <summary>负担系数‰ = 它 + 话型负担 × breakdownLoadPerLevel。600 + 2×200 = 日常 ×1.0。</summary>
+    public int BreakdownLoadBase { get; set; } = 600;
+
+    public int BreakdownLoadPerLevel { get; set; } = 200;
+
+    /// <summary>
+    /// 维度合成的实际权重（v0.31）= dimensionBaseWeight + 话型卡权重 × dimensionFocusWeight。
+    /// 话型卡只表示「这种话偏看哪几维」，每一维都至少有底权重：上色、配音做烂了哪种话都看得出来。
+    /// </summary>
+    public int DimensionBaseWeight { get; set; } = 1;
+
+    public int DimensionFocusWeight { get; set; } = 2;
+
+    /// <summary>崩坏扣分曲线（整话修正，完成度层）：x = 全话崩坏处数 ÷ 全话判定次数（‰），y = 单话分扣分‰。</summary>
+    public List<CurvePoint> BreakdownPenaltyCurve { get; set; } = new();
+
+    /// <summary>大崩坏（标签）：全话崩坏 ≥ max(majorBreakdownMin, 判定次数 × majorBreakdownPermille‰)。</summary>
+    public int MajorBreakdownMin { get; set; } = 5;
+
+    public int MajorBreakdownPermille { get; set; } = 50;
+
+    /// <summary>交片时缺的工作量：缺的判定次数 × 它‰ 记为崩坏（直接算，不抽随机数），落在缺工作量的那道工序。</summary>
+    public int ShortfallBreakdownPermille { get; set; } = 400;
+
+    /// <summary>神作画要求作画崩坏比例低于它‰。</summary>
+    public int GodAnimationMaxBreakdownPermille { get; set; } = 10;
+
+    // ---- v0.31 自动精修（完工到交片之间，闲着的人自动打磨）----
+
+    /// <summary>精修效率‰：闲人周产能 × 它 = 精修点数（不能高于新做一份活）。0 = 不精修。</summary>
+    public int AutoPolishEfficiency { get; set; } = 300;
+
+    /// <summary>精修加分上限：该工序基准 × 它‰。
+    /// （待改：对齐决议写的是「本话该维度基准」。现在一维一道工序，两者相等；一维挂多道工序时要改按维度算）</summary>
+    public int AutoPolishCap { get; set; } = 50;
+
+    /// <summary>修 1 处崩坏要多少精修点数。锚点：开局作画组（约 10 人）整周精修修 3～5 处 → 一人一周 30 点 ≈ 0.4 处。
+    /// （待定：对齐决议第 4 条写整周修 1 处，按它约 300；修 1 处折原始产能约 267 点，是缺工作量折算 25 点 / 处的约 10 倍，倍数没定）</summary>
+    public int AutoPolishRepairPoints { get; set; } = 80;
 
     // 作品整体修正层。
 

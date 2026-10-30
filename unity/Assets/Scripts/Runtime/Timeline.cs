@@ -5,19 +5,26 @@ using UnityEngine;
 
 namespace AnimeStudio.Unity
 {
-    /// <summary>一次冒字：某人这次冒出的普通点数与加班点数。</summary>
+    /// <summary>一次冒字：某人这次冒出的普通分与加班分（v0.31 起冒的是贡献分，不是点数）；Polish = 自动精修的「修」字。</summary>
     public readonly struct PopEvent
     {
         public readonly int EmployeeId;
         public readonly int Normal;
         public readonly int Overtime;
+        public readonly bool Polish;
+        public readonly int Repaired;
 
-        public PopEvent(int employeeId, int normal, int overtime)
+        public PopEvent(int employeeId, int normal, int overtime, bool polish = false, int repaired = 0)
         {
             EmployeeId = employeeId;
             Normal = normal;
             Overtime = overtime;
+            Polish = polish;
+            Repaired = repaired;
         }
+
+        /// <summary>冒字数字：≥10000 写成「1.2万」。</summary>
+        public static string Format(int value) => value >= 10000 ? $"{value / 10000.0:0.#}万" : value.ToString();
     }
 
     /// <summary>
@@ -29,6 +36,8 @@ namespace AnimeStudio.Unity
         private sealed class Ledger
         {
             public int Normal, Overtime, EmittedNormal, EmittedOvertime;
+            public int PolishScore, PolishRepaired; // v0.31 自动精修：本周过半时冒一次「修」字，不计入守恒
+            public bool PolishEmitted;
             public float NextEmitClock;
         }
 
@@ -167,6 +176,10 @@ namespace AnimeStudio.Unity
             {
                 int normal = kv.Value.Normal - kv.Value.EmittedNormal, overtime = kv.Value.Overtime - kv.Value.EmittedOvertime;
                 if (normal + overtime > 0) Pops.Add(new PopEvent(kv.Key, normal, overtime));
+                if (!kv.Value.PolishEmitted && kv.Value.PolishScore + kv.Value.PolishRepaired > 0)
+                {
+                    Pops.Add(new PopEvent(kv.Key, kv.Value.PolishScore, 0, polish: true, repaired: kv.Value.PolishRepaired));
+                }
             }
 
             _serial = _s.AdvanceSerial;
@@ -181,11 +194,19 @@ namespace AnimeStudio.Unity
                     var ledger = new Ledger { NextEmitClock = _clock + (float)_visual.NextDouble() * Config.PopIntervalSeconds };
                     foreach (ProcessPoints p in staff.Points)
                     {
-                        ledger.Overtime += p.OvertimePoints;
-                        ledger.Normal += p.Points - p.OvertimePoints;
+                        // v0.31：冒贡献分；加班那部分按点数比例从分里拆出来（向下取整，合计仍等于 Score）。
+                        int overtime = p.Points <= 0 ? 0 : (int)((long)p.Score * p.OvertimePoints / p.Points);
+                        ledger.Overtime += overtime;
+                        ledger.Normal += p.Score - overtime;
                     }
 
-                    if (ledger.Normal + ledger.Overtime > 0)
+                    foreach (PolishPoints pp in staff.Polish)
+                    {
+                        ledger.PolishScore += pp.Score;
+                        ledger.PolishRepaired += pp.Repaired;
+                    }
+
+                    if (ledger.Normal + ledger.Overtime > 0 || ledger.PolishScore + ledger.PolishRepaired > 0)
                     {
                         _ledgers[staff.EmployeeId] = ledger;
                     }
@@ -219,6 +240,12 @@ namespace AnimeStudio.Unity
             foreach (KeyValuePair<int, Ledger> kv in _ledgers)
             {
                 Ledger l = kv.Value;
+                if (!l.PolishEmitted && (p >= 0.5f || final) && l.PolishScore + l.PolishRepaired > 0)
+                {
+                    l.PolishEmitted = true;
+                    Pops.Add(new PopEvent(kv.Key, l.PolishScore, 0, polish: true, repaired: l.PolishRepaired));
+                }
+
                 if (!final && p < 1f && _clock < l.NextEmitClock)
                 {
                     continue;
@@ -256,7 +283,7 @@ namespace AnimeStudio.Unity
             foreach (StaffWeek staff in report.Staff)
             {
                 int want = 0;
-                foreach (ProcessPoints pp in staff.Points) want += pp.Points;
+                foreach (ProcessPoints pp in staff.Points) want += pp.Score;
                 int got = _ledgers.TryGetValue(staff.EmployeeId, out Ledger l) ? l.EmittedNormal + l.EmittedOvertime : 0;
                 if (want != got) ConservationErrors++;
                 CheckedPoints += got;

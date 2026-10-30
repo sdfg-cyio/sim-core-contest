@@ -39,9 +39,12 @@ public class EraWorkloadTests
         int loadB = b.Episodes[0].Processes.First(p => p.ProcessId == "animation").WorkloadTotal;
         Assert.InRange(loadB, loadA * factor / 1000 - 1, loadA * factor / 1000 + 1);
 
-        // 基准同比例涨（同季竞品浮动另算，这里只看比例）。
-        long benchA = QualitySystem.Benchmark(early, a);
-        long benchB = QualitySystem.Benchmark(late, b);
+        // v0.31：基准工作量同比例涨（工序基准分 = 基准工作量 × 基准技能分值），同样的人做满，相对质量不变。
+        ProcessState pa = a.Episodes[0].Processes.First(p => p.ProcessId == "animation");
+        ProcessState pb = b.Episodes[0].Processes.First(p => p.ProcessId == "animation");
+        Assert.InRange(pb.BenchmarkLoad, pa.BenchmarkLoad * factor / 1000 - 1, pa.BenchmarkLoad * factor / 1000 + 1);
+        long benchA = (long)QualitySystem.ProcessBenchmark(early, a, pa) * 1000 / QualitySystem.BenchmarkSkillValue(early, a);
+        long benchB = (long)QualitySystem.ProcessBenchmark(late, b, pb) * 1000 / QualitySystem.BenchmarkSkillValue(late, b);
         Assert.True(benchB > benchA, $"{benchA} → {benchB}");
     }
 

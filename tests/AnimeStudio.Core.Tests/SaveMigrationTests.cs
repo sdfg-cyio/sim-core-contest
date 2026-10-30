@@ -16,6 +16,42 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v30（v0.31 累加制）：整部预算档、工序分数 / 基准工作量读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV30_Loads_WithWorkTierAndScores_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v30.json");
+        Assert.Equal(30, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Assert.Equal("premium", work.BudgetTier);
+        Assert.All(work.Episodes.Where(e => e.EpisodeNo > 0).SelectMany(e => e.Processes), p => Assert.True(p.BenchmarkLoad > 0));
+        Assert.Contains(work.Episodes.SelectMany(e => e.Processes), p => p.WorkloadDone > 0 && p.Score > 0);
+        ContinueRunning(LoadFixture("v30.json"), 4);
+    }
+
+    /// <summary>v29 → v30：作品档取各话档位的众数；没交片的工序按旧贡献补算分数和基准工作量；已结算的单话分改成比值‰。</summary>
+    [Fact]
+    public void V29Fixture_MigratesToAccumulatedScores()
+    {
+        GameSnapshot snapshot = LoadFixture("v29.json");
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Assert.Null(work.BudgetTier); // v29 fixture 只有 3 话改了档，其余标准 → 众数 = 标准
+        foreach (Episode e in work.Episodes.Where(e => e.EpisodeNo > 0))
+        {
+            foreach (ProcessState p in e.Processes)
+            {
+                Assert.True(p.BenchmarkLoad > 0);
+                if (p.WorkloadDone > 0) Assert.True(p.Score > 0, $"第 {e.EpisodeNo} 话 {p.ProcessId} 做了 {p.WorkloadDone} 点却没有分");
+            }
+
+            if (e.QualitySettled) Assert.InRange(e.Score, 1, 5 * QualitySystem.RatioScale);
+        }
+
+        ContinueRunning(LoadFixture("v29.json"), 4);
+    }
+
     /// <summary>v29（v0.29）：银行（透支、超额周数）、出道新人、引退声优读回来不变；引退的不进名册、谈不了；能继续跑。</summary>
     [Fact]
     public void FixtureV29_Loads_WithBankAndVoicePool_AndContinuesRunning()
@@ -400,11 +436,8 @@ public class SaveMigrationTests
         GameSnapshot snapshot = LoadFixture("v21.json");
         Assert.Equal(21, snapshot.SchemaVersion);
         SnapshotMigrations.Migrate(snapshot);
-        List<Episode> eps = snapshot.Works[0].Episodes;
-        Assert.Equal("premium", eps[0].BudgetTier);
-        Assert.Equal("frugal", eps[1].BudgetTier);
-        Assert.Equal("theater", eps[9].BudgetTier);
-        Assert.Null(eps[2].BudgetTier);
+        // v0.31：每话档位（第 1 话精良、第 2 话节约、第 10 话剧场级，其余标准）→ 整部取众数 = 标准。
+        Assert.Null(snapshot.Works[0].BudgetTier);
         ContinueRunning(snapshot, 4);
     }
 
@@ -457,7 +490,7 @@ public class SaveMigrationTests
         SnapshotMigrations.Migrate(snapshot);
         Assert.Equal(SnapshotMigrations.CurrentVersion, snapshot.SchemaVersion);
         Assert.All(snapshot.Works, w => Assert.False(w.BigProduction || w.Shrunk));
-        Assert.All(snapshot.Works.SelectMany(w => w.Episodes), e => Assert.Null(e.BudgetTier));
+        Assert.All(snapshot.Works, w => Assert.Null(w.BudgetTier));
     }
 
     /// <summary>v19 → v20：定薪技能 = 当前主技能（读档不会立刻全员要求加薪），经验从 0 攒。</summary>
@@ -672,10 +705,8 @@ public class SaveMigrationTests
         ScenarioSetup.AddMinimumTeam(state);
         AnimeWork fixtureWork = ScenarioSetup.CreateSeason(state, $"v{SnapshotMigrations.CurrentVersion} 存档", preweeks: 12);
 
-        // v21 起：fixture 带预算档（第 1 话精良、第 2 话节约、第 10 话剧场级，其余标准）。
-        BudgetSystem.SetTier(state, fixtureWork.Episodes[0], "premium");
-        BudgetSystem.SetTier(state, fixtureWork.Episodes[1], "frugal");
-        BudgetSystem.SetTier(state, fixtureWork.Episodes[9], "theater");
+        // v21 起：fixture 带预算档（v30 起整部一档：精良）。
+        BudgetSystem.SetTier(state, fixtureWork, "premium");
 
         // v22 起：fixture 是承包作品（档次 1，一条首话观众对赌 + 一条完结评价对赌），公告板带委托书。
         CommissionSystem.AttachSynthetic(state, fixtureWork, 1,

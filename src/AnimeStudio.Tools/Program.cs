@@ -610,6 +610,11 @@ internal static partial class Program
             {
                 string factors = string.Join(" ", e.ScoreFactors.Select(f => $"{f.Id}{(f.Arg == null ? "" : "(" + f.Arg + ")")}{f.Value:+0;-0}"));
                 Console.WriteLine($"  {e.EpisodeNo,2} {e.EpisodeTypeId,-18} 制作 {e.CraftScore,5} → {e.Score,5} 质量 {e.OverallQuality,3}  观众 {e.Viewers / 10000.0,5:F1}万 {e.ViewerChange,4:+0;-0}‰  {factors}");
+                // v0.31：交片方式、崩坏处数、各工序完成度 / 崩坏（处/判定次数）
+                string how = e.Unfinished ? "未完成版" : e.ForcedDelivery ? "强行交片" : "做完";
+                string procs = string.Join(" ", e.Processes.Select(p =>
+                    $"{p.ProcessId}:{(p.WorkloadTotal == 0 ? 0 : (long)p.WorkloadDone * 100 / p.WorkloadTotal)}%/{p.Breakdowns}崩/{QualitySystem.CheckCount(loadResult.Data!.Balance, p)}判"));
+                Console.WriteLine($"       {how} 崩坏 {e.BreakdownCount} 处{(e.MajorBreakdown ? "（大崩坏）" : "")} 五维 [{string.Join(",", e.Quality)}]  {procs}");
             }
 
             if (work.Hype > 0)
@@ -684,7 +689,7 @@ internal static partial class Program
 
         List<BatchRun> runs = BatchSimulation.RunAll(loadResult.Data!, seeds, strategies);
         Console.WriteLine($"=== 批量模拟：{strategies.Count} 种做法 × {seeds} 个种子（落下一律延期，事件一律默认）===");
-        Console.WriteLine($"{"做法",-9}{"人数",4}{"评价 均/低/高",14}{"利润(万) 均/低/高",22}{"盈利率",7}{"赶工",6}{"落下",6}{"崩坏",6}{"周数",6}{"事件",6}");
+        Console.WriteLine($"{"做法",-9}{"人数",4}{"评价 均/低/高",14}{"利润(万) 均/低/高",22}{"盈利率",7}{"赶工",6}{"落下",6}{"大崩",6}{"处/话",6}{"周数",6}{"事件",6}");
         foreach (BatchStrategy strategy in strategies)
         {
             List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
@@ -694,6 +699,7 @@ internal static partial class Program
                 $"{$"{r.Average(x => x.Profit):F0}/{r.Min(x => x.Profit)}/{r.Max(x => x.Profit)}",22}" +
                 $"{r.Count(x => x.Profit > 0) * 100 / r.Count,6}%" +
                 $"{r.Average(x => x.Forced + x.Unfinished),6:F1}{r.Average(x => x.Drops),6:F1}{r.Average(x => x.Breakdowns),6:F1}" +
+                $"{r.Average(x => x.RegularEpisodes == 0 ? 0 : x.BreakdownSpots / (double)x.RegularEpisodes),6:F1}" +
                 $"{r.Average(x => x.Weeks),6:F0}{r.Average(x => x.Incidents),6:F1}" +
                 (r.All(x => x.Completed) ? string.Empty : "  ⚠ 有未完结"));
         }

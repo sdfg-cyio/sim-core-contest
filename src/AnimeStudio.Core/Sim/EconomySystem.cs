@@ -23,7 +23,7 @@ namespace AnimeStudio.Core.Sim;
 ///   分渠道金额记在 AnimeWork.LicenseRevenue / StreamingRevenue / AftermarketRevenue。
 /// 资金允许为负：从 ≥ 0 跌到 &lt; 0 时发 FundsNegativeEvent。
 ///
-/// 余裕打磨（AccruePolish，AdvanceWeek 开头）：周初已全部完成、仍在制作中（未交片）的正片，PolishBonus += polishPerWeek，封顶 polishCap。
+/// v0.31：授权费、BD 再乘预算档基本收入倍率（BudgetSystem.RevenuePermille）。余裕打磨已删除，改为自动精修（QualitySystem.AutoPolish）。
 /// </summary>
 public static class EconomySystem
 {
@@ -52,28 +52,6 @@ public static class EconomySystem
     /// <summary>职种的基础周薪 × 年代成本（签约金按「高出基础的部分」算，v0.24 起基础也随年代涨）。</summary>
     public static int BaseSalary(GameState state, string jobId) =>
         state.Data.Balance.BaseWeeklySalary.TryGetValue(jobId, out int b) ? (int)Math.Max(1, EraSystem.Cost(state, b)) : 0;
-
-    public static void AccruePolish(GameState state)
-    {
-        BalanceDef balance = state.Data.Balance;
-        if (balance.PolishPerWeek <= 0 || balance.PolishCap <= 0)
-        {
-            return;
-        }
-
-        foreach (AnimeWork work in state.Works)
-        {
-            foreach (Episode episode in work.Episodes)
-            {
-                if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction || !AllCompleted(episode))
-                {
-                    continue;
-                }
-
-                episode.PolishBonus = Math.Min(balance.PolishCap, episode.PolishBonus + balance.PolishPerWeek);
-            }
-        }
-    }
 
     public static void RunWeek(GameState state)
     {
@@ -206,6 +184,7 @@ public static class EconomySystem
         multiplier = 1000 + (int)((long)(multiplier - 1000) * weight / 1000);
         // v0.27.8：授权费跟着行情涨（委员会按当年的制作费给）：× 年代成本 × 这部作品立项时的年代工作量。基准年不变。
         long license = EraSystem.Cost(state, (long)balance.LicenseFeeBase * multiplier / 1000 * work.EraWorkloadPermille / 1000);
+        license = license * BudgetSystem.RevenuePermille(state, work) / 1000; // v0.31：预算档基本收入（大制作卖得贵，泡面番只有三成）
         long streaming = 0;
         HeatBalanceDef heat = balance.Heat;
         if (heat.Enabled)
@@ -290,6 +269,7 @@ public static class EconomySystem
             // v0.22：BD / 周边按付费意愿（宅群一个人顶几个大众），长尾另乘时段的配信倍率。
             int spend = DemographicSystem.SpendPermille(state, work);
             total = total * spend / 1000;
+            total = total * BudgetSystem.RevenuePermille(state, work) / 1000; // v0.31：预算档基本收入（BD 每卷卖多贵）
             tail = tail * spend / 1000 * DemographicSystem.StreamingMultiplier(state, work) / 1000;
             tail = tail * PromotionSystem.TailMultiplier(state, work) / 1000; // v0.23：完结时社交运营还开着
         }

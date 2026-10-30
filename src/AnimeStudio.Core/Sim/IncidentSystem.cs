@@ -1399,8 +1399,8 @@ public sealed class IncidentSystem
     }
 
     /// <summary>
-    /// retake：已完成量回退 N‰ 并清空质量，重做完工时重新结算（消耗 PipelineRng）；下游未完工的工序会回到等待。
-    /// bonus：已完工且未返修则直接 +N（上限 100）；返修中暂存到 PendingQualityBonus，完工时叠加。已交片的话不受影响。
+    /// retake（重做 N%）：已完成量回退 N‰，贡献点数和贡献分按保留比例一起缩，清空质量；下游未完工的工序会回到等待。
+    /// bonus：加到 BonusPoints（固定加点）；已完工的立刻重算质量，没完工的交片时一起算。已交片的话不受影响。
     /// </summary>
     private static void ApplyProcessEffect(GameState state, PendingIncident incident, IncidentEffects.Parsed effect)
     {
@@ -1431,25 +1431,29 @@ public sealed class IncidentSystem
 
         if (effect.Verb == "retake")
         {
+            // v0.31「重做 N%」：退回 总量 × N‰ 的完成量，贡献点数和贡献分按保留比例一起缩（累加制下不缩就等于白送分）。
             int back = (int)((long)process.WorkloadTotal * effect.Value / 1000);
-            process.WorkloadDone = Math.Max(0, process.WorkloadDone - back);
-            if (!process.IsCompleted)
+            int before = process.WorkloadDone;
+            process.WorkloadDone = Math.Max(0, before - back);
+            if (before > 0 && process.WorkloadDone < before)
             {
-                QualitySystem.ResetProcess(process);
+                long keep = process.WorkloadDone;
+                foreach (Contribution c in process.Contributions)
+                {
+                    c.Points = (int)(c.Points * keep / before);
+                    c.Score = (int)(c.Score * keep / before);
+                }
+
+                process.Contributions.RemoveAll(c => c.Points <= 0);
+                process.Score = (int)(process.Score * keep / before);
+                process.Quality = 0;
                 process.Phase = ProcessPhase.InProgress;
                 episode.CompletedNotified = false;
             }
         }
         else if (effect.Verb == "bonus")
         {
-            if (process.IsCompleted)
-            {
-                QualitySystem.AddBonus(state, work, process, effect.Value);
-            }
-            else
-            {
-                process.PendingQualityBonus += effect.Value;
-            }
+            QualitySystem.AddBonus(state, work, process, effect.Value); // v0.31：固定加点，没完工的交片时一起算
         }
         else if (effect.Verb == "hold")
         {
@@ -1472,7 +1476,9 @@ public sealed class IncidentSystem
             }
 
             process.WorkloadDone += points;
-            PipelineSystem.AddOutsourcedContribution(process, outsourcer.Id, points);
+            Episode? assisted = work.Episodes.Find(e => e.Processes.Contains(process));
+            QualitySystem.ContributeOutsourced(state, work, process, outsourcer, points,
+                assisted is null ? QualitySystem.DefaultLoad : QualitySystem.EpisodeLoad(state, assisted));
             if (process.Phase == ProcessPhase.NotStarted)
             {
                 process.Phase = ProcessPhase.InProgress;

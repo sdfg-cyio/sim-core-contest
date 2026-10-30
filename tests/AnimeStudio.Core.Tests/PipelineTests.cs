@@ -213,29 +213,29 @@ public class PipelineTests
     [Fact]
     public void ContentStream_DoesNotAdvanceSimulationStreams()
     {
-        var state = new GameState(2003, 42, LoadRealData());
-        AddMinimumTeam(state);
-        (Simulation sim, _) = StartSingleEpisode(state);
-
-        sim.AdvanceWeek();
-        sim.AdvanceWeek();
-
-        RngState pipelineBefore = state.PipelineRng.Capture();
-        RngState eventsBefore = state.EventRng.Capture();
-
-        // 内容生成大量消耗随机数
-        for (int i = 0; i < 100; i++)
+        // v0.31 起流水线每周都抽波动（贡献分当场算），所以比较「消耗内容流」和「不消耗」两局：模拟流必须完全一样。
+        (RngState Pipeline, RngState Events) Run(bool consumeContent)
         {
-            _ = state.ContentRng.NextUInt32();
+            var s = new GameState(2003, 42, LoadRealData());
+            AddMinimumTeam(s);
+            (Simulation run, _) = StartSingleEpisode(s);
+            run.AdvanceWeek();
+            run.AdvanceWeek();
+            for (int i = 0; consumeContent && i < 100; i++)
+            {
+                _ = s.ContentRng.NextUInt32(); // 内容生成大量消耗随机数
+            }
+
+            run.AdvanceWeek();
+            run.AdvanceWeek();
+            run.AdvanceWeek();
+            return (s.PipelineRng.Capture(), s.EventRng.Capture());
         }
 
-        sim.AdvanceWeek();
-        sim.AdvanceWeek();
-        sim.AdvanceWeek();
-
-        // 模拟流只被模拟推进，内容流的消耗不影响它们
-        Assert.Equal(pipelineBefore, state.PipelineRng.Capture());
-        Assert.Equal(eventsBefore, state.EventRng.Capture());
+        var plain = Run(consumeContent: false);
+        var consumed = Run(consumeContent: true);
+        Assert.Equal(plain.Pipeline, consumed.Pipeline);
+        Assert.Equal(plain.Events, consumed.Events);
     }
 
     [Fact]

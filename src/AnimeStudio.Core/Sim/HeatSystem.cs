@@ -244,7 +244,7 @@ public static class HeatSystem
             }
 
             // v0.25：大制作播出中缩水（计划里的精良话跌破门槛）。
-            int shrink = BudgetSystem.ShrinkWom(state, work);
+            int shrink = BudgetSystem.ShrinkWom(state, work, episode);
             wom += shrink;
             AddWom(factors, ScoreFactorIds.WomShrink, shrink);
 

@@ -1093,7 +1093,8 @@ public static class CareerSimulation
         }
 
         string[] episodes = c.Episodes > 12 ? ScenarioSetup.LongSeason : ScenarioSetup.DefaultSeason;
-        string? tier = c.MinTierRank > 1 ? state.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id : null;
+        // v0.31：普通委托按标准档做，精良委托按委托书的档。
+        string? tier = c.MinTierRank > CommissionSystem.PlainMinTierRank ? state.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id : null;
         return new CreateWorkCommand
         {
             Title = c.Source?.Name ?? $"{c.ClientName}委托{index + 1}",
@@ -1102,7 +1103,7 @@ public static class CareerSimulation
             EpisodeTypeIds = episodes,
             AirStartWeekIndex = Math.Min(state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1, c.AirByWeek),
             SlotId = c.SlotId,
-            BudgetTiers = tier is null ? new string[0] : Enumerable.Repeat(tier, episodes.Length).ToArray(),
+            BudgetTier = tier ?? string.Empty,
             CommissionId = c.Id,
         };
     }
@@ -1200,26 +1201,22 @@ public static class CareerSimulation
             Cast = specs,
             EpisodeTypeIds = season,
             SlotId = slot ?? string.Empty,
-            BudgetTiers = budget is null ? new string[0]
-                : season.Select(t => keepSellingPoints && SellingPoints.Contains(t) ? "standard" : budget).ToArray(),
+            // v0.31：整部一档（keepSellingPoints 原来是「卖点话保留标准档」，整部一档后不再区分，省钱就是整部节约）。
+            BudgetTier = budget ?? string.Empty,
         };
     }
 
-    /// <summary>v0.27.6 会经营的企划：JK × 恐龙、懂行企划；资金 6000 以上时高潮 / 最终话用精良档。</summary>
+    /// <summary>v0.27.6 会经营的企划：JK × 恐龙、懂行企划；v0.31 资金 6000 万日元以上时整部用精良档。</summary>
     private static CreateWorkCommand ManagerPlan(GameState state, int index)
     {
         CreateWorkCommand plan = Plan(state, index, new[] { "jk", "dinosaur" }, ScenarioSetup.ThoughtfulSeason, null, null, null);
         if (state.Funds >= 6000)
         {
-            plan.BudgetTiers = plan.EpisodeTypeIds
-                .Select(t => t == EpisodeTypeIds.Climax || t == EpisodeTypeIds.Finale ? "premium" : "standard").ToArray();
+            plan.BudgetTier = "premium";
         }
 
         return plan;
     }
-
-    /// <summary>省钱也不省的话：福利回、高潮、最终话（卖点）。</summary>
-    private static readonly HashSet<string> SellingPoints = new() { EpisodeTypeIds.Swimsuit, EpisodeTypeIds.Climax, EpisodeTypeIds.Finale };
 
     private static CastSpec[] DefaultCast()
     {

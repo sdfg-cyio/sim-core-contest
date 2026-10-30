@@ -57,7 +57,7 @@ public class PlaytestFeedbackTests
     public void Focus_ListsWeightedDimensions()
     {
         GameState s = NewState();
-        Assert.Equal("本话看：作画×2 画面×1", ScoreText.Focus(s.Data.GetEpisodeType(EpisodeTypeIds.Swimsuit)));
+        Assert.Equal("本话偏重：作画×2 画面×1", ScoreText.Focus(s.Data.GetEpisodeType(EpisodeTypeIds.Swimsuit)));
         Assert.Equal(string.Empty, ScoreText.Focus(s.Data.GetEpisodeType(EpisodeTypeIds.Recap)));
     }
 

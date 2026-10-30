@@ -9,8 +9,8 @@ using Xunit;
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// v0.25 制作规格：预算档改工作量（等比、可来回改）、分镜开工锁定、作画 / 画面维度分加减、节约档没有神作画、
-/// 单话预估含因子层、立项带每话档位、大制作判定 / 期待 / 缩水、24 话占两季声优档期、完结收入折算、条件原子。
+/// 制作规格（v0.25；v0.31 整部一档）：预算档改工作量和基准（等比、开工前可来回改）、开工后锁定、档位越高质量和收入越高、
+/// 泡面 / 节约没有神作画、单话预估、立项带档位、大制作判定 / 期待 / 缩水、24 话占两季声优档期、条件原子。
 /// </summary>
 public class BudgetTests
 {
@@ -21,10 +21,12 @@ public class BudgetTests
         return state;
     }
 
-    private static int Load(Episode e, string process) => e.Processes.First(p => p.ProcessId == process).WorkloadTotal;
+    private static ProcessState P(Episode e, string process) => e.Processes.First(p => p.ProcessId == process);
+
+    private static int Load(Episode e, string process) => P(e, process).WorkloadTotal;
 
     [Fact]
-    public void Tier_ScalesWorkload_AndRoundTrips()
+    public void Tier_ScalesWorkloadAndBenchmark_AndRoundTrips()
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "预算", 10);
@@ -32,19 +34,24 @@ public class BudgetTests
         int anim = Load(ep, "animation");
         int board = Load(ep, "storyboard");
         int script = Load(ep, "script");
+        Assert.Equal(anim, P(ep, "animation").BenchmarkLoad); // 标准档：基准工作量 = 工作量
 
-        BudgetSystem.SetTier(s, ep, "premium");
-        Assert.Equal("premium", ep.BudgetTier);
+        BudgetSystem.SetTier(s, work, "premium");
+        Assert.Equal("premium", work.BudgetTier);
         Assert.Equal(anim * 1400 / 1000, Load(ep, "animation"));
+        Assert.Equal(anim * 1120 / 1000, P(ep, "animation").BenchmarkLoad);
         Assert.Equal(board * 1150 / 1000, Load(ep, "storyboard"));
         Assert.Equal(script, Load(ep, "script"));
 
-        BudgetSystem.SetTier(s, ep, "theater");
-        BudgetSystem.SetTier(s, ep, "frugal");
-        BudgetSystem.SetTier(s, ep, "standard");
-        Assert.Null(ep.BudgetTier); // 默认档不写进快照
-        Assert.InRange(Load(ep, "animation"), anim - 2, anim + 2);
-        Assert.InRange(Load(ep, "storyboard"), board - 2, board + 2);
+        BudgetSystem.SetTier(s, work, "instant");
+        Assert.Equal(script * 300 / 1000, Load(ep, "script")); // 泡面番：各工序都只有三成
+        BudgetSystem.SetTier(s, work, "theater");
+        BudgetSystem.SetTier(s, work, "frugal");
+        BudgetSystem.SetTier(s, work, "standard");
+        Assert.Null(work.BudgetTier); // 默认档不写进快照
+        Assert.InRange(Load(ep, "animation"), anim - 3, anim + 3);
+        Assert.InRange(P(ep, "animation").BenchmarkLoad, anim - 3, anim + 3);
+        Assert.InRange(Load(ep, "storyboard"), board - 3, board + 3);
     }
 
     [Fact]
@@ -53,74 +60,83 @@ public class BudgetTests
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "换卡", 10);
         Episode ep = work.Episodes[1];
-        BudgetSystem.SetTier(s, ep, "premium");
+        BudgetSystem.SetTier(s, work, "premium");
         CardSystem.Swap(s, work, ep, EpisodeTypeIds.Climax, Array.Empty<int>());
         EpisodeTypeDef climax = s.Data.GetEpisodeType(EpisodeTypeIds.Climax)!;
-        int expected = ProductionSetup.Workload(s, s.Data.GetProcess("animation")!, climax) * 1400 / 1000;
-        Assert.Equal("premium", ep.BudgetTier);
-        Assert.Equal(expected, Load(ep, "animation"));
+        int baseLoad = ProductionSetup.Workload(s, s.Data.GetProcess("animation")!, climax);
+        Assert.Equal(baseLoad * 1400 / 1000, Load(ep, "animation"));
+        Assert.Equal(baseLoad * 1120 / 1000, P(ep, "animation").BenchmarkLoad);
     }
 
     [Fact]
-    public void Tier_LocksWhenStoryboardStarts()
+    public void Tier_LocksOnceProductionStarts()
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "锁定", 10);
+        Assert.NotNull(BudgetSystem.Validate(s, work, "nope"));
+        Assert.Null(BudgetSystem.Validate(s, work, "premium"));
         var sim = new Simulation(s);
-        Episode ep = work.Episodes[0];
-        while (!CardSystem.IsLocked(s, ep))
+        while (!CardSystem.IsLocked(s, work.Episodes[0]))
         {
             sim.AdvanceWeek();
             s.PendingEvents.Clear();
         }
 
-        Assert.NotNull(BudgetSystem.Validate(s, ep, "premium"));
-        Assert.Throws<ArgumentException>(() => sim.ApplyCommand(new SetEpisodeBudgetCommand { EpisodeId = ep.EpisodeId, TierId = "premium" }));
-        Assert.NotNull(BudgetSystem.Validate(s, work.Episodes[11], "nope"));
-        Assert.Null(BudgetSystem.Validate(s, work.Episodes[11], "premium"));
+        Assert.NotNull(BudgetSystem.Validate(s, work, "premium"));
+        Assert.Throws<ArgumentException>(() => BudgetSystem.SetTier(s, work, "premium"));
     }
 
     [Fact]
-    public void DimensionBonus_AppliesToSettledScores_AndIsExplained()
+    public void HigherTier_HigherAnimationQuality_SameTeam_WhenFinished()
     {
-        // 同一个种子、同一支团队：只把第 9 话（泳装，吃作画）改成剧场级，前置给足避免赶工。
-        int Settle(string? tier, out Episode episode)
+        // 同一个种子、同一支团队、前置给足：做满时作画质量 = 评分曲线(工作量‰ ÷ 基准‰)，档位越高越好；泡面番按自己的标准评。
+        int Settle(string tier, out AnimeWork work)
         {
             GameState s = Std();
-            AnimeWork work = ScenarioSetup.CreateSeason(s, "加成", 20);
-            if (tier is not null)
-            {
-                BudgetSystem.SetTier(s, work.Episodes[8], tier);
-            }
-
+            work = ScenarioSetup.CreateSeason(s, "档位", 40);
+            BudgetSystem.SetTier(s, work, tier);
             RunToEnd(s, work);
-            episode = work.Episodes.First(e => e.EpisodeNo == 9);
-            return episode.Quality[2];
+            return (int)work.Episodes.Where(e => e.EpisodeNo > 0 && !e.ForcedDelivery && !e.Unfinished).Average(e => e.Quality[2]);
         }
 
-        int plain = Settle(null, out Episode a);
-        int theater = Settle("theater", out Episode b);
-        Assert.False(a.ForcedDelivery || b.ForcedDelivery);
-        Assert.True(theater > plain + 8, $"剧场级作画质量应明显更高：{plain} → {theater}");
-        ScoreFactor budget = Assert.Single(b.ScoreFactors, f => f.Id == ScoreFactorIds.Budget);
-        Assert.Equal(ScoreLayers.Craft, budget.Layer);
-        Assert.True(budget.Value > 0);
-        Assert.DoesNotContain(a.ScoreFactors, f => f.Id == ScoreFactorIds.Budget);
+        int frugal = Settle("frugal", out _);
+        int standard = Settle("standard", out _);
+        int premium = Settle("premium", out AnimeWork p);
+        int instant = Settle("instant", out _);
+        Assert.Contains(p.Episodes, e => e.EpisodeNo > 0 && !e.ForcedDelivery);
+        Assert.True(frugal < standard && standard < premium, $"节约 {frugal} < 标准 {standard} < 精良 {premium}");
+        Assert.InRange(instant, standard - 6, standard + 6); // 泡面番不等于做崩
+        Assert.DoesNotContain(p.Episodes.SelectMany(e => e.ScoreFactors), f => f.Id == ScoreFactorIds.Budget); // 不再有档位 % 加成
     }
 
     [Fact]
-    public void Frugal_NeverGodAnimation()
+    public void Revenue_ScalesWithTier()
     {
-        var s = new GameState(2003, 3UL, TestEnv.LoadRealData());
-        BatchSimulation.Strategies.First(x => x.Id == "allstar").Team(s);
-        AnimeWork work = ScenarioSetup.CreateSeason(s, "节约", 16);
-        foreach (Episode e in work.Episodes)
+        GameState s = Std();
+        AnimeWork work = ScenarioSetup.CreateSeason(s, "价位", 10);
+        Assert.Equal(1000, BudgetSystem.RevenuePermille(s, work));
+        int last = 0;
+        foreach (string tier in new[] { "instant", "frugal", "standard", "premium", "theater" })
         {
-            BudgetSystem.SetTier(s, e, "frugal");
+            BudgetSystem.ApplyTier(s, work, tier);
+            int r = BudgetSystem.RevenuePermille(s, work);
+            Assert.True(r > last, $"{tier} 收入倍率 {r} 应高于上一档 {last}");
+            last = r;
         }
+    }
 
-        RunToEnd(s, work);
-        Assert.DoesNotContain(work.Episodes, e => e.GodAnimation);
+    [Fact]
+    public void LowTiers_NeverGodAnimation()
+    {
+        foreach (string tier in new[] { "frugal", "instant" })
+        {
+            var s = new GameState(2003, 3UL, TestEnv.LoadRealData());
+            BatchSimulation.Strategies.First(x => x.Id == "allstar").Team(s);
+            AnimeWork work = ScenarioSetup.CreateSeason(s, "低档", 16);
+            BudgetSystem.SetTier(s, work, tier);
+            RunToEnd(s, work);
+            Assert.DoesNotContain(work.Episodes, e => e.GodAnimation);
+        }
     }
 
     [Fact]
@@ -128,7 +144,7 @@ public class BudgetTests
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "预估", 20);
-        BudgetSystem.SetTier(s, work.Episodes[0], "premium");
+        BudgetSystem.SetTier(s, work, "premium");
         var sim = new Simulation(s);
         var estimates = new System.Collections.Generic.Dictionary<int, int>();
         for (int i = 0; i < 200 && !work.Evaluated; i++)
@@ -146,47 +162,41 @@ public class BudgetTests
         Assert.NotEmpty(estimates);
         foreach (Episode e in work.Episodes.Where(e => estimates.ContainsKey(e.EpisodeId) && !e.ForcedDelivery && !e.Unfinished && !e.Breakdown))
         {
-            Assert.InRange(estimates[e.EpisodeId], e.OverallQuality - 3, e.OverallQuality + 3);
+            // 只差交片前那几周的自动精修（v0.31 精修先修崩坏，成片可能比做完时的预估高几分，不会低）
+            Assert.InRange(estimates[e.EpisodeId], e.OverallQuality - 6, e.OverallQuality + 1);
         }
 
         Assert.Equal(work.Episodes[0].OverallQuality, QualitySystem.EstimateEpisode(s, work, work.Episodes[0]));
     }
 
     [Fact]
-    public void CreateWork_TakesPerEpisodeTiers_AndValidates()
+    public void CreateWork_TakesOneTier_AndValidates()
     {
         GameState s = Std();
-        CreateWorkCommand Cmd(params string[] tiers) => new()
+        CreateWorkCommand Cmd(string tier) => new()
         {
-            Title = "立项" + tiers.Length,
+            Title = "立项" + tier,
             ElementIds = ScenarioSetup.DefaultElements.ToArray(),
             Cast = ScenarioSetup.DefaultCast.Select(c => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role }).ToArray(),
             EpisodeTypeIds = ScenarioSetup.ShortFilm,
             AirStartWeekIndex = 12,
-            BudgetTiers = tiers,
+            BudgetTier = tier,
         };
 
-        Assert.NotNull(CreateWorkCommand.Validate(s, Cmd("premium")));
-        Assert.NotNull(CreateWorkCommand.Validate(s, Cmd("premium", "x", "")));
-        new Simulation(s).ApplyCommand(Cmd("theater", "", "frugal"));
+        Assert.NotNull(CreateWorkCommand.Validate(s, Cmd("x")));
+        new Simulation(s).ApplyCommand(Cmd("theater"));
         AnimeWork work = s.Works[s.Works.Count - 1];
-        Assert.Equal("theater", work.Episodes[0].BudgetTier);
-        Assert.Null(work.Episodes[1].BudgetTier);
-        Assert.Equal("frugal", work.Episodes[2].BudgetTier);
+        Assert.Equal("theater", work.BudgetTier);
         int baseAnim = ProductionSetup.Workload(s, s.Data.GetProcess("animation")!, s.Data.GetEpisodeType(work.Episodes[0].EpisodeTypeId)!);
         Assert.Equal(baseAnim * 2, Load(work.Episodes[0], "animation"));
     }
 
     [Fact]
-    public void BigProduction_JudgedAtPremiere_FromPlanAndPromotion()
+    public void BigProduction_JudgedAtPremiere_FromTierAndPromotion()
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "大作", 10);
-        foreach (Episode e in work.Episodes)
-        {
-            BudgetSystem.SetTier(s, e, "premium");
-        }
-
+        BudgetSystem.SetTier(s, work, "premium");
         Assert.False(BudgetSystem.Qualifies(s, work), "没花宣传费，观众不知道是大作");
         work.Promotion = new PromotionPlan();
         work.Promotion.Records.Add(new PromoRecord { Kind = "tv-ad", PackageId = "core:promo-tv-ad" });
@@ -194,37 +204,23 @@ public class BudgetTests
         Assert.True(BudgetSystem.Qualifies(s, work));
         Assert.Contains(HeatSystem.HypeFactors(s, work), f => f.Id == ScoreFactorIds.BigProduction && f.Value == s.Data.Balance.Budget.BigProductionHype);
 
-        // 一半改回标准：开播前跌破 2/3 就不算。
-        for (int i = 0; i < 6; i++)
-        {
-            BudgetSystem.SetTier(s, work.Episodes[i], "standard");
-        }
-
+        BudgetSystem.SetTier(s, work, "standard"); // 标准档不算大作
         Assert.False(BudgetSystem.Qualifies(s, work));
     }
 
     [Fact]
-    public void Shrink_TriggersOnce_AndHurtsWom()
+    public void Shrink_TriggersOnMajorBreakdownOrForced_Once()
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "缩水", 10);
         work.BigProduction = true;
         work.Hype = 1100;
-        foreach (Episode e in work.Episodes)
-        {
-            BudgetSystem.ApplyTier(s, e, "premium");
-        }
-
-        Assert.Equal(0, BudgetSystem.ShrinkWom(s, work));
-        for (int i = 4; i < 12; i++)
-        {
-            BudgetSystem.ApplyTier(s, work.Episodes[i], "frugal");
-        }
-
-        Assert.Equal(s.Data.Balance.Budget.ShrinkWom, BudgetSystem.ShrinkWom(s, work));
+        Assert.Equal(0, BudgetSystem.ShrinkWom(s, work, work.Episodes[0]));
+        work.Episodes[1].MajorBreakdown = true;
+        Assert.Equal(s.Data.Balance.Budget.ShrinkWom, BudgetSystem.ShrinkWom(s, work, work.Episodes[1]));
         Assert.True(work.Shrunk);
-        Assert.Single(s.PendingEvents.OfType<BigProductionEvent>(), e => e.Shrunk);
-        Assert.Equal(s.Data.Balance.Budget.ShrinkWom, BudgetSystem.ShrinkWom(s, work));
+        work.Episodes[2].ForcedDelivery = true;
+        Assert.Equal(s.Data.Balance.Budget.ShrinkWom, BudgetSystem.ShrinkWom(s, work, work.Episodes[2]));
         Assert.Single(s.PendingEvents.OfType<BigProductionEvent>(), e => e.Shrunk);
         int k = s.Data.Balance.Budget.BigProductionDisappoint;
         Assert.Equal(-100 * (1000 + k) / 1000, BudgetSystem.Disappoint(s, work, -100)); // 做砸了骂得更狠
@@ -250,12 +246,13 @@ public class BudgetTests
     {
         GameState s = Std();
         AnimeWork work = ScenarioSetup.CreateSeason(s, "原子", 10);
-        BudgetSystem.SetTier(s, work.Episodes[0], "theater");
+        Assert.Equal(2, BudgetSystem.TierOf(s, work)!.Rank); // 标准 = 2（泡面 0、节约 1）
+        BudgetSystem.SetTier(s, work, "theater");
         Assert.Contains("episode.budget", BuiltInAtoms.CompareFields);
+        Assert.Contains("episode.breakdowns", BuiltInAtoms.CompareFields);
         Assert.Contains("work.bigProduction", BuiltInAtoms.CompareFields);
         Assert.Contains("work.shrunk", BuiltInAtoms.CompareFields);
-        Assert.Equal(3, BudgetSystem.TierOf(s, work.Episodes[0])!.Rank);
-        Assert.Equal(1, BudgetSystem.TierOf(s, work.Episodes[1])!.Rank);
+        Assert.Equal(4, BudgetSystem.TierOf(s, work)!.Rank);
     }
 
     [Fact]
@@ -266,10 +263,11 @@ public class BudgetTests
         var s = new GameState(2003, 7UL, data);
         ScenarioSetup.AddStandardTeam(s);
         AnimeWork work = ScenarioSetup.CreateSeason(s, "关", 10);
-        Assert.NotNull(BudgetSystem.Validate(s, work.Episodes[0], "premium"));
-        Assert.Null(BudgetSystem.TierOf(s, work.Episodes[0]));
+        Assert.NotNull(BudgetSystem.Validate(s, work, "premium"));
+        Assert.Null(BudgetSystem.TierOf(s, work));
         Assert.Equal(0, BudgetSystem.HypeFactor(s, work));
-        Assert.True(BudgetSystem.AllowsGodAnimation(s, work.Episodes[0]));
+        Assert.Equal(1000, BudgetSystem.RevenuePermille(s, work));
+        Assert.True(BudgetSystem.AllowsGodAnimation(s, work));
     }
 
     private static void RunToEnd(GameState s, AnimeWork work)

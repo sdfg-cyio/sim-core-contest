@@ -8,8 +8,9 @@ namespace AnimeStudio.Core.Sim;
 /// <summary>
 /// 评分因子（v0.19，全程整数，不抽随机数）。
 ///
-/// 单话分 = 制作分 × (1 + 单话企划) × (1 + 表演) × (1 + 完成度)
-/// 作品分 = 汇总分 × (1 + 作品企划) × (1 + 整体修正)
+/// v0.31 起全部在「比值‰」上算（1000 = 刚好达到市场基准），最后才过评分曲线：
+/// 单话比值 = 制作比值 × (1 + 单话企划) × (1 + 表演) × (1 + 完成度)
+/// 作品比值 = 汇总比值 × (1 + 作品企划) × (1 + 整体修正)
 /// 每层 = 层内因子之和（‰），钳制到 balance.score.layers 的上下限。新系统往层里加因子，不改公式；
 /// 新因子应该「平均为 0」（普通做法给 0，特别好 / 特别差才给正负），这样加进来不会拉动整体平衡。
 ///
@@ -122,10 +123,10 @@ public static class ScoreSystem
             Add(into, ScoreFactorIds.Voice, ScoreLayers.Performance, (int)value, va?.Name ?? (c?.Name + "（无名声优）"));
         }
 
-        // 完成度。
-        if (episode.ForcedDelivery) Add(into, ScoreFactorIds.Forced, ScoreLayers.Finish, -score.ForcedPenalty);
-        if (episode.Unfinished) Add(into, ScoreFactorIds.Unfinished, ScoreLayers.Finish, -score.UnfinishedPenalty);
-        Add(into, ScoreFactorIds.Polish, ScoreLayers.Finish, episode.PolishBonus * score.PolishPerPoint);
+        // 完成度层（v0.31）：强行交片 / 未完成版不再固定扣‰，代价是少攒的分 + 缺工作量折算的崩坏；余裕打磨改为自动精修（直接进工序分）。
+        // 崩坏是整话修正：全话崩坏处数 ÷ 判定次数查曲线扣‰（不按维度权重摊，哪一维崩了观众都看得见）。
+        // 预估时（未结算）只含已经判出来的崩坏，不含交片时缺工作量折算的部分。
+        Add(into, ScoreFactorIds.Breakdown, ScoreLayers.Finish, -QualitySystem.EpisodeBreakdownPenalty(state.Data.Balance, episode));
     }
 
     /// <summary>

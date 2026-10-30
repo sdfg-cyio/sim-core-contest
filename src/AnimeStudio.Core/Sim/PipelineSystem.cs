@@ -27,7 +27,9 @@ namespace AnimeStudio.Core.Sim;
 /// （封顶 normalFatigueCap，可长期维持；高于封顶时每周 −normalFatigueDeclinePerWeek 逐步回落）；
 /// 空闲 −fatigueRecoveryPerIdleWeek。
 ///
-/// 质量（v0.6）：工序迁移到 Completed 时由 QualitySystem.ProcessQuality 写入 ProcessState.Quality（一次，消耗 PipelineRng）。
+/// 质量（v0.31 累加制）：每次分配产能时由 QualitySystem.Contribute 按当时技能记贡献分（每次消耗一个 PipelineRng 波动），
+/// 推进后按完成量补判崩坏；工序迁移到 Completed 时写入 ProcessState.Quality。
+/// 自动精修（v0.31）：所有工序推进完之后，本周没排上活的制作组员工打磨「做完、没交片」的话（QualitySystem.AutoPolish）。
 /// </summary>
 public sealed class PipelineSystem
 {
@@ -55,6 +57,7 @@ public sealed class PipelineSystem
     public void RunWeek()
     {
         _state.WeekWork.Clear();
+        _state.WeekPolish.Clear();
         var worked = new Dictionary<int, bool>(); // employeeId → 本周是否加班工作
 
         // 周初完成集：本周开工资格以此判定（取消同周串联的关键）。
@@ -82,6 +85,7 @@ public sealed class PipelineSystem
             RunProcess(def, completedAtStart, worked);
         }
 
+        QualitySystem.AutoPolish(_state, worked, TalentSystem.ContractStaff(_state)); // v0.31：闲着的人打磨（不算干活，照常恢复疲劳）
         SettleFatigue(worked);
 
         // v0.28 事件 process.hold：本周跳过的工序暂停计数减 1。
@@ -160,6 +164,7 @@ public sealed class PipelineSystem
                 if (alloc > 0)
                 {
                     d.Process.WorkloadDone += alloc;
+                    QualitySystem.ContributePureOutsourced(_state, d.Work, d.Process, def, alloc); // v0.31：配音也按点数累加
                     allocated[d.Episode] += alloc;
                 }
             }
@@ -215,6 +220,12 @@ public sealed class PipelineSystem
 
                 AllocatePool(def, pool, teamDemand, completedAtStart, allocated, worked);
             }
+        }
+
+        // v0.31：员工 / 外包的崩坏在记贡献时就判了；这里只把纯外包（配音）的判定计数补齐（不判崩坏、不抽随机数）。
+        foreach (Demand d in demand)
+        {
+            QualitySystem.JudgeBreakdowns(_state, d.Process);
         }
 
         // 状态迁移与事件：按作品/话自然序遍历，事件顺序确定。
@@ -280,7 +291,8 @@ public sealed class PipelineSystem
                 }
 
                 d.Process.WorkloadDone += alloc;
-                AddContribution(d.Process, employee.Id, alloc);
+                // v0.31：按当时技能当场记贡献分，同时按这个人当时的状态判崩坏
+                QualitySystem.Contribute(_state, d.Work, d.Process, def, employee, alloc, QualitySystem.EpisodeLoad(_state, d.Episode), overtime);
                 _state.WeekWork.Add((employee.Id, def.SkillDimension)); // v0.24.1：边干边学（GrowthSystem 读）
                 allocated[d.Episode] += alloc;
                 remaining -= alloc;
@@ -395,51 +407,6 @@ public sealed class PipelineSystem
         return employee.IsOvertime || _state.OvertimeProcessIds.Contains(processId);
     }
 
-    /// <summary>员工贡献：外包条目在前，员工按 Id 升序排在后面。</summary>
-    private static void AddContribution(ProcessState process, int employeeId, int points)
-    {
-        foreach (Contribution contribution in process.Contributions)
-        {
-            if (!contribution.IsOutsourced && contribution.EmployeeId == employeeId)
-            {
-                contribution.Points += points;
-                return;
-            }
-        }
-
-        int insertAt = 0;
-        while (insertAt < process.Contributions.Count
-               && (process.Contributions[insertAt].IsOutsourced || process.Contributions[insertAt].EmployeeId < employeeId))
-        {
-            insertAt++;
-        }
-
-        process.Contributions.Insert(insertAt, new Contribution { EmployeeId = employeeId, Points = points });
-    }
-
-    /// <summary>外包贡献：排在员工之前，外包之间按 ID 序数排序。v0.28 事件 process.assist 也用它。</summary>
-    internal static void AddOutsourcedContribution(ProcessState process, string outsourcerId, int points)
-    {
-        foreach (Contribution contribution in process.Contributions)
-        {
-            if (contribution.OutsourcerId == outsourcerId)
-            {
-                contribution.Points += points;
-                return;
-            }
-        }
-
-        int insertAt = 0;
-        while (insertAt < process.Contributions.Count
-               && process.Contributions[insertAt].IsOutsourced
-               && string.CompareOrdinal(process.Contributions[insertAt].OutsourcerId, outsourcerId) < 0)
-        {
-            insertAt++;
-        }
-
-        process.Contributions.Insert(insertAt, new Contribution { OutsourcerId = outsourcerId, Points = points });
-    }
-
     /// <summary>这一话的这道工序是否整话外包（外包公司能做这道工序）。</summary>
     private bool IsGross(Episode episode, string processId)
     {
@@ -518,7 +485,7 @@ public sealed class PipelineSystem
         }
 
         d.Process.WorkloadDone += alloc;
-        AddOutsourcedContribution(d.Process, outsourcer.Id, alloc);
+        QualitySystem.ContributeOutsourced(_state, d.Work, d.Process, outsourcer, alloc, QualitySystem.EpisodeLoad(_state, d.Episode));
         allocated[d.Episode] += alloc;
         EconomySystem.ChargeOutsourcing(_state, d.Work, EraSystem.Cost(_state, (long)alloc * outsourcer.PricePer100Points / 100)); // v0.24：外包价随年代涨
     }

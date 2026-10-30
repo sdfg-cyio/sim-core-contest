@@ -207,6 +207,7 @@ namespace AnimeStudio.Unity
                 Presence.External => "外派",
                 Presence.Training => "培养",
                 Presence.Idle => "待命",
+                Presence.Polishing => "精修",
                 _ => week?.Overtime == true ? "加班" : string.Empty,
             };
             if (away)
@@ -240,19 +241,27 @@ namespace AnimeStudio.Unity
             }
 
             int floating = _pops.Count(p => p.TeamId == a.TeamId);
+            if (floating >= _t.Config.MaxPopsPerRoom && e.Polish)
+            {
+                return; // 「修」字只是提示，房间字太多时不冒（不进门牌合计：合计只算本周贡献分）
+            }
+
             if (floating >= _t.Config.MaxPopsPerRoom)
             {
                 // 同房间字太多：合并到门牌上的房间合计
                 room.TotalPending += e.Normal + e.Overtime;
-                room.Total.text = $"+{room.TotalPending}";
+                room.Total.text = $"+{PopEvent.Format(room.TotalPending)}";
                 room.TotalShowUntil = _clock + _t.Config.PopRiseSeconds;
                 return;
             }
 
             if (room.TotalShowUntil < _clock) room.TotalPending = 0;
             Vector2 at = a.Seat.ChangeCoordinatesTo(Root, new Vector2(a.Seat.layout.width / 2f, 0));
-            string text = e.Overtime > 0 && e.Normal > 0 ? $"+{e.Normal} +{e.Overtime}" : $"+{e.Normal + e.Overtime}";
-            Label label = Label(text, "pop", e.Normal == 0 ? "pop-ot" : e.Overtime > 0 ? "pop-mix" : "pop-normal");
+            // v0.31：冒的是贡献分；自动精修冒「修」字（修了几处崩坏 / 加了多少分）。
+            string text = e.Polish
+                ? "修" + (e.Repaired > 0 ? $" ×{e.Repaired}" : "") + (e.Normal > 0 ? $" +{PopEvent.Format(e.Normal)}" : "")
+                : e.Overtime > 0 && e.Normal > 0 ? $"+{PopEvent.Format(e.Normal)} +{PopEvent.Format(e.Overtime)}" : $"+{PopEvent.Format(e.Normal + e.Overtime)}";
+            Label label = Label(text, "pop", e.Polish ? "pop-normal" : e.Normal == 0 ? "pop-ot" : e.Overtime > 0 ? "pop-mix" : "pop-normal");
             label.style.left = at.x - 20;
             label.style.top = at.y;
             _popLayer.Add(label);

@@ -308,7 +308,7 @@ namespace AnimeStudio.Unity
             float perWeek = runningWeeks == 0 ? 0 : running / runningWeeks, want = TimeTestWeekSeconds / 4f;
             Check(s.State.WeekIndex >= TimeTestWeeks, $"时间线：120 秒内自动推进到第 {s.State.WeekIndex} 周（目标 {TimeTestWeeks}）");
             Check(Math.Abs(perWeek - want) <= want * 0.15f, $"时间线：4x 下每周 {perWeek:F3} 秒（应为 {want:F3}，允许 ±15%，帧长取整）");
-            Check(t.WeeksPlayed > 0 && t.ConservationErrors == 0, $"冒字守恒：{t.WeeksPlayed} 周、{t.CheckedPoints} 点，对不上 {t.ConservationErrors} 人次");
+            Check(t.WeeksPlayed > 0 && t.ConservationErrors == 0, $"冒字守恒：{t.WeeksPlayed} 周、{t.CheckedPoints} 分，对不上 {t.ConservationErrors} 人次");
             string a = JsonConvert.SerializeObject(s.State.Capture()), b = JsonConvert.SerializeObject(shadow.State.Capture());
             Check(a == b, $"画面不影响结果：时间线推进与直接推进的 Core 快照{(a == b ? "相同" : "不同")}（第 {s.State.WeekIndex} / {shadow.State.WeekIndex} 周）");
             lines.Add($"信息  大卡 {bigCards} 张，自动暂停 {t.AutoPauses} 次");

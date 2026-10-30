@@ -1107,13 +1107,6 @@ public static partial class DataLoader
         CheckRange("qualityVariance", balance.QualityVariance, 0, 100);
         CheckRange("leaderPull", balance.LeaderPull, 0, 1000);
         CheckRange("outsourcedQuality", balance.OutsourcedQuality, 0, 100);
-        CheckRange("forcedDeliveryPenalty", balance.ForcedDeliveryPenalty, 0, 100);
-        CheckRange("unfinishedPenalty", balance.UnfinishedPenalty, 0, 100);
-        CheckRange("breakdownThreshold", balance.BreakdownThreshold, 0, 100);
-        CheckRange("breakdownChance", balance.BreakdownChance, 0, 1000);
-        CheckRange("breakdownChanceHighLoad", balance.BreakdownChanceHighLoad, 0, 1000);
-        CheckRange("breakdownHighLoad", balance.BreakdownHighLoad, 0, 4);
-        CheckRange("breakdownAnimationFactor", balance.BreakdownAnimationFactor, 0, 1000);
         CheckRange("godAnimationThreshold", balance.GodAnimationThreshold, 0, 101);
         CheckRange("evaluationKeyWeight", balance.EvaluationKeyWeight, 0, 1000);
         CheckRange("evaluationWorstCount", balance.EvaluationWorstCount, 0, 12);
@@ -1150,8 +1143,6 @@ public static partial class DataLoader
         CheckRange("licenseFeeBase", balance.LicenseFeeBase, 0, 100000);
         CheckRange("completionRevenuePerPopularity", balance.CompletionRevenuePerPopularity, 0, 1000000);
         CheckRange("completionRevenueWeeks", balance.CompletionRevenueWeeks, 1, 52);
-        CheckRange("polishPerWeek", balance.PolishPerWeek, 0, 100);
-        CheckRange("polishCap", balance.PolishCap, 0, 100);
         foreach (KeyValuePair<string, int> pair in balance.BaseWeeklySalary)
         {
             if (pair.Value < 0 || !jobs.Exists(j => j.Id == pair.Key))
@@ -1198,7 +1189,27 @@ public static partial class DataLoader
 
         // v0.19 分数体系。
         ScoreBalanceDef score = balance.Score;
+        // 累加制起没有旧口径：没配的曲线（测试 fixture、小 mod、崩坏曲线）补默认值。
+        score.FillDefaultCurves();
+
+        CheckRange("score.contributionDivisor", score.ContributionDivisor, 1, 10000);
         CheckRange("score.benchmarkBase", score.BenchmarkBase, 1, 1000000);
+        CheckRange("score.breakdownCheckPoints", score.BreakdownCheckPoints, 1, 10000);
+        CheckRange("score.breakdownBaseChance", score.BreakdownBaseChance, 0, 1000000);
+        CheckRange("score.breakdownStabilityBase", score.BreakdownStabilityBase, 1000, 3000);
+        CheckRange("score.breakdownFatigueScale", score.BreakdownFatigueScale, 0, 10000);
+        CheckRange("score.breakdownOvertimeFactor", score.BreakdownOvertimeFactor, 0, 10000);
+        CheckRange("score.breakdownLoadBase", score.BreakdownLoadBase, 0, 10000);
+        CheckRange("score.breakdownLoadPerLevel", score.BreakdownLoadPerLevel, 0, 10000);
+        CheckRange("score.majorBreakdownMin", score.MajorBreakdownMin, 1, 1000);
+        CheckRange("score.majorBreakdownPermille", score.MajorBreakdownPermille, 0, 1000);
+        CheckRange("score.shortfallBreakdownPermille", score.ShortfallBreakdownPermille, 0, 1000);
+        CheckRange("score.dimensionBaseWeight", score.DimensionBaseWeight, 1, 100); // 底权重至少 1：不允许有一维完全不算
+        CheckRange("score.dimensionFocusWeight", score.DimensionFocusWeight, 0, 100);
+        CheckRange("score.godAnimationMaxBreakdownPermille", score.GodAnimationMaxBreakdownPermille, 0, 1000);
+        CheckRange("score.autoPolishEfficiency", score.AutoPolishEfficiency, 0, 1000);
+        CheckRange("score.autoPolishCap", score.AutoPolishCap, 0, 1000);
+        CheckRange("score.autoPolishRepairPoints", score.AutoPolishRepairPoints, 1, 100000);
         CheckRange("score.benchmarkYearGrowth", score.BenchmarkYearGrowth, 0, 500);
         CheckRange("score.rivalSwing", score.RivalSwing, 0, 500);
         CheckRange("score.bonusRatioPerPoint", score.BonusRatioPerPoint, 0, 1000);
@@ -1252,15 +1263,17 @@ public static partial class DataLoader
                     CheckRange($"budget.tiers({tier.Id}).workload.{w.Key}", w.Value, 100, 5000);
                 }
 
-                foreach (KeyValuePair<string, int> d in tier.DimensionBonus)
+                foreach (KeyValuePair<string, int> b in tier.Benchmark)
                 {
-                    if (!Dimensions.IsValid(d.Key))
+                    if (!processes.Exists(p => p.Id == b.Key))
                     {
-                        errors.Add($"[balance] budget.tiers({tier.Id}).dimensionBonus：未知维度 {d.Key}。");
+                        errors.Add($"[balance] budget.tiers({tier.Id}).benchmark：未知工序 {b.Key}。");
                     }
 
-                    CheckRange($"budget.tiers({tier.Id}).dimensionBonus.{d.Key}", d.Value, -900, 5000);
+                    CheckRange($"budget.tiers({tier.Id}).benchmark.{b.Key}", b.Value, 100, 5000);
                 }
+
+                CheckRange($"budget.tiers({tier.Id}).revenuePermille", tier.RevenuePermille, 1, 10000);
             }
 
             if (!tierIds.Contains(budget.DefaultTier))
@@ -1269,7 +1282,6 @@ public static partial class DataLoader
             }
 
             CheckRange("budget.longSeriesRevenuePermille", budget.LongSeriesRevenuePermille, 0, 1000);
-            CheckRange("budget.bigProductionShare", budget.BigProductionShare, 1, 1000);
             CheckRange("budget.shrinkWom", budget.ShrinkWom, -500, 0);
         }
 

@@ -75,31 +75,10 @@ public sealed class BalanceDef
     /// <summary>班长拉动（千分比）：工序质量 += (班长水平 − 工序质量) × leaderPull ÷ 1000。班长水平 = 其五维技能最高值。</summary>
     public int LeaderPull { get; set; } = 300;
 
-    /// <summary>纯外包工序（无员工贡献）的固定质量 0～100。</summary>
+    /// <summary>纯外包工序（无员工贡献）的固定水平 0～100。</summary>
     public int OutsourcedQuality { get; set; } = 50;
 
-    /// <summary>强行交片：总质量扣分（点）。</summary>
-    public int ForcedDeliveryPenalty { get; set; } = 10;
-
-    /// <summary>未完成版：总质量扣分（点）。</summary>
-    public int UnfinishedPenalty { get; set; } = 20;
-
-    /// <summary>总质量低于此值直接判定崩坏。</summary>
-    public int BreakdownThreshold { get; set; } = 25;
-
-    /// <summary>强行交片 / 未完成版的崩坏概率（千分比）。</summary>
-    public int BreakdownChance { get; set; } = 100;
-
-    /// <summary>高负担话型（load ≥ breakdownHighLoad）强行交片 / 未完成版的崩坏概率（千分比）。</summary>
-    public int BreakdownChanceHighLoad { get; set; } = 300;
-
-    /// <summary>高负担话型的负担下限（0～4）。</summary>
-    public int BreakdownHighLoad { get; set; } = 3;
-
-    /// <summary>崩坏时作画维度质量乘数（千分比）。</summary>
-    public int BreakdownAnimationFactor { get; set; } = 500;
-
-    /// <summary>作画维度质量 ≥ 此值且未崩坏 → 神作画标记。</summary>
+    /// <summary>作画维度质量 ≥ 此值且这一话 0 处崩坏 → 神作画标记（v0.31 崩坏规则见 score 段）。</summary>
     public int GodAnimationThreshold { get; set; } = 85;
 
     // ---- v0.7 作品评价（评价为 0～100 整数；比例参数为千分比）。----
@@ -202,15 +181,6 @@ public sealed class BalanceDef
     /// <summary>完结收益分几周到账（≥ 1）。</summary>
     public int CompletionRevenueWeeks { get; set; } = 8;
 
-    /// <summary>余裕打磨：全部工序完成后、交片前每周总质量 +N。</summary>
-    public int PolishPerWeek { get; set; }
-
-    /// <summary>余裕打磨上限。</summary>
-    public int PolishCap { get; set; }
-
-    /// <summary>玩家返工（v0.20.1）回退的工作量‰：已完成量回退这么多，重做后与保留部分按点数加权重算质量。</summary>
-    public int RetakePermille { get; set; } = 500;
-
     /// <summary>士气曲线：士气 0～100 → 产能倍率‰。为空时恒 1000。</summary>
     public List<CurvePoint> MoraleCurve { get; set; } = new();
 
@@ -276,7 +246,7 @@ public sealed class BalanceDef
     /// <summary>评论区条数（v0.24.2，balance.json 的 comments 段；纯内容层，不影响模拟）。</summary>
     public CommentBalanceDef Comments { get; set; } = new();
 
-    /// <summary>制作规格：每话预算档、大制作（v0.25，balance.json 的 budget 段；tiers 为空 = 不启用）。</summary>
+    /// <summary>制作规格：预算档（v0.31 整部一档）、大制作（v0.25，balance.json 的 budget 段；tiers 为空 = 不启用）。</summary>
     public BudgetBalanceDef Budget { get; set; } = new();
 
     /// <summary>v0.26 出资方式 / 委托公告板（clients 为空 = 不启用，全部自主出资）。</summary>

@@ -33,6 +33,9 @@ public sealed class BatchStrategy
     /// <summary>v0.23：每周推进前的操作（自动下宣传包）。</summary>
     public Action<GameState, Simulation, AnimeWork>? Weekly { get; set; }
 
+    /// <summary>v0.31：落下时怎么选（默认延期；赶工测试用「播出未完成版」「总集篇」对照）。</summary>
+    public DropOption Drop { get; set; } = DropOption.Delay;
+
     /// <summary>v0.22：开局年份（人群人数随年份变化）。</summary>
     public int StartYear { get; set; } = 2003;
 
@@ -80,7 +83,13 @@ public sealed class BatchRun
 
     public int Drops { get; set; }
 
+    /// <summary>大崩坏的话数。</summary>
     public int Breakdowns { get; set; }
+
+    /// <summary>v0.31 全部正片的崩坏处数之和（÷ RegularEpisodes = 每话平均处数）。</summary>
+    public int BreakdownSpots { get; set; }
+
+    public int RegularEpisodes { get; set; }
 
     public int Weeks { get; set; }
 
@@ -133,6 +142,16 @@ public static class BatchSimulation
     {
         new BatchStrategy("std", "标准团队 19 人，前置 10 周", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam),
         new BatchStrategy("std-rush", "标准团队，前置 6 周（抢档期）", 6, ScenarioSetup.AddStandardTeam),
+        // v0.31 赶工梯度：前置越短越赶；落下分别选延期 / 播未完成版 / 总集篇，再叠加班。
+        new BatchStrategy("rush8", "标准团队，前置 8 周", 8, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("rush4", "标准团队，前置 4 周", 4, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("rush2", "标准团队，前置 2 周", 2, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("rush6-unf", "前置 6 周，落下就播未完成版", 6, ScenarioSetup.AddStandardTeam) { Drop = DropOption.Unfinished },
+        new BatchStrategy("rush4-unf", "前置 4 周，落下就播未完成版", 4, ScenarioSetup.AddStandardTeam) { Drop = DropOption.Unfinished },
+        new BatchStrategy("rush2-unf", "前置 2 周，落下就播未完成版", 2, ScenarioSetup.AddStandardTeam) { Drop = DropOption.Unfinished },
+        new BatchStrategy("rush4-recap", "前置 4 周，落下就插总集篇", 4, ScenarioSetup.AddStandardTeam) { Drop = DropOption.Recap },
+        new BatchStrategy("rush6-ot", "前置 6 周 + 全程加班", 6, ScenarioSetup.AddStandardTeam, overtime: true),
+        new BatchStrategy("rush4-ot-unf", "前置 4 周 + 全程加班，落下播未完成版", 4, ScenarioSetup.AddStandardTeam, overtime: true) { Drop = DropOption.Unfinished },
         // v0.27.5：懂行企划里两张日常 / 事件换成泳装回（一季三张），看福利多了评分和观众怎么变。
         new BatchStrategy("std-service", "标准团队 + 懂行企划，但一季三张泳装回", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             season: new[]
@@ -264,13 +283,20 @@ public static class BatchSimulation
             setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); Budget(s, w, "frugal"); }, season: ScenarioSetup.ThoughtfulSeason),
         new BatchStrategy("mid-premium-all", "中等工作室 + 外包，懂行企划，全精良（人手不变）", ScenarioSetup.MidPreweeks, MidTeam,
             setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); Budget(s, w, "premium"); }, season: ScenarioSetup.ThoughtfulSeason),
-        new BatchStrategy("mid-budget-smart", "中等工作室 + 外包，懂行企划：吃作画的话精良、文戏话节约，前置多 2 周", ScenarioSetup.MidPreweeks + 2, MidTeam,
-            setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); SmartBudget(s, w, "premium", "frugal"); }, season: ScenarioSetup.ThoughtfulSeason),
+        new BatchStrategy("mid-budget-smart", "中等工作室 + 外包，懂行企划，全精良，前置多 2 周", ScenarioSetup.MidPreweeks + 2, MidTeam,
+            setup: (s, w) => { ScenarioSetup.ApplyMidStudioOutsourcing(s, w); Budget(s, w, "premium"); }, season: ScenarioSetup.ThoughtfulSeason),
         new BatchStrategy("std-premium", "标准团队 19 人，全精良，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => Budget(s, w, "premium")),
-        new BatchStrategy("std-premium-key", "标准团队，吃作画的话剧场级、其余标准，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
-            setup: (s, w) => SmartBudget(s, w, "theater", null)),
+        new BatchStrategy("std-premium-key", "标准团队，全剧场级，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => Budget(s, w, "theater")),
         new BatchStrategy("std-frugal", "标准团队，全节约", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => Budget(s, w, "frugal")),
+        new BatchStrategy("std-instant", "标准团队，泡面番（各工序三成）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => Budget(s, w, "instant")),
+        // v0.31：低档该配小团队——小作坊 6 人不外包，做泡面 / 节约
+        new BatchStrategy("tiny-instant", "小作坊 6 人不外包，泡面番", ScenarioSetup.TinyPreweeks, ScenarioSetup.AddTinyStudio,
+            setup: (s, w) => Budget(s, w, "instant")),
+        new BatchStrategy("tiny-frugal", "小作坊 6 人不外包，全节约", ScenarioSetup.TinyPreweeks, ScenarioSetup.AddTinyStudio,
             setup: (s, w) => Budget(s, w, "frugal")),
         new BatchStrategy("allstar-theater", "全明星 19 人，全剧场级，前置 16 周", 16, AddAllStarTeam,
             setup: (s, w) => Budget(s, w, "theater")),
@@ -278,10 +304,9 @@ public static class BatchSimulation
             season: ScenarioSetup.LongSeason),
         new BatchStrategy("std-24-safe", "标准团队，24 话，前置 16 周", 16, ScenarioSetup.AddStandardTeam,
             season: ScenarioSetup.LongSeason),
-        BigProduction("std-premium-promo", "标准 + 宣传部 + 低档宣传，全精良，前置 16 周（花的宣传费不够，不是大制作）", PromoTier.Low, shrink: false),
-        BigProduction("std-big", "同上 + 中档宣传（挂上大制作）", PromoTier.Mid, shrink: false),
-        BigProduction("std-big-rush", "大制作，前置 10 周（硬撑精良）", PromoTier.Mid, shrink: false, preweeks: 10),
-        BigProduction("std-shrink", "同上，开播后把没开工的话全改节约（缩水）", PromoTier.Mid, shrink: true, preweeks: 10),
+        BigProduction("std-premium-promo", "标准 + 宣传部 + 低档宣传，全精良，前置 16 周（花的宣传费不够，不是大制作）", PromoTier.Low),
+        BigProduction("std-big", "同上 + 中档宣传（挂上大制作）", PromoTier.Mid),
+        BigProduction("std-big-rush", "大制作，前置 10 周（硬撑精良，强行交片会缩水）", PromoTier.Mid, preweeks: 10),
 
         // v0.26 出资方式：同一支团队、同一个企划，改成承包（制作费按市场价，授权 / 配信 / BD 周边归委员会）。
         Commissioned("std-cm", "标准团队承包（档次 0，无对赌），对照 std", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, 0),
@@ -309,55 +334,18 @@ public static class BatchSimulation
         }, season: season);
     }
 
-    /// <summary>v0.25：整部作品改成同一个预算档。</summary>
-    private static void Budget(GameState state, AnimeWork work, string tier)
-    {
-        foreach (Episode e in work.Episodes)
-        {
-            BudgetSystem.SetTier(state, e, tier);
-        }
-    }
+    /// <summary>v0.31：整部作品定一个预算档（立项时，开工前）。</summary>
+    private static void Budget(GameState state, AnimeWork work, string tier) => BudgetSystem.SetTier(state, work, tier);
 
     /// <summary>
-    /// v0.25 懂行的预算分配：作画 + 画面权重占这张卡 ≥ 1/3 的话（引入、角色回、高潮、泳装、演唱会）用 heavy 档，
-    /// 其余（文戏）用 light 档（null = 不动）。
+    /// v0.25 大制作：标准团队 + 宣传部，全精良。v0.31 缩水改由「播出的话大崩坏或强行交片」触发，前置 10 周那档就是硬撑会缩水的对照。
     /// </summary>
-    private static void SmartBudget(GameState state, AnimeWork work, string heavy, string? light)
-    {
-        foreach (Episode e in work.Episodes)
-        {
-            EpisodeTypeDef? type = state.Data.GetEpisodeType(e.EpisodeTypeId);
-            bool sakuga = type is not null && BudgetSystem.SakugaShare(type) >= 333;
-            if (sakuga || light is not null)
-            {
-                BudgetSystem.SetTier(state, e, sakuga ? heavy : light!);
-            }
-        }
-    }
-
-    /// <summary>
-    /// v0.25 大制作：标准团队 + 宣传部，全精良；shrink = 开播后把没锁的话全改节约。
-    /// 前置 16 周时开播前分镜早就全画完了，没东西可缩；缩水对照用前置 10 周（后半季分镜还没开工）。
-    /// </summary>
-    private static BatchStrategy BigProduction(string id, string name, PromoTier promo, bool shrink, int preweeks = 16)
+    private static BatchStrategy BigProduction(string id, string name, PromoTier promo, int preweeks = 16)
     {
         return new BatchStrategy(id, name, preweeks, s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddPromotionDepartment(s); },
             setup: (s, w) => Budget(s, w, "premium"))
         {
-            Weekly = (s, sim, w) =>
-            {
-                AutoPromote(s, sim, w, TierPackages[promo]);
-                if (shrink && w.Hype > 0)
-                {
-                    foreach (Episode e in w.Episodes)
-                    {
-                        if (BudgetSystem.Validate(s, e, "frugal") is null && e.BudgetTier != "frugal")
-                        {
-                            BudgetSystem.SetTier(s, e, "frugal");
-                        }
-                    }
-                }
-            },
+            Weekly = (s, sim, w) => AutoPromote(s, sim, w, TierPackages[promo]),
         };
     }
 
@@ -726,7 +714,7 @@ public static class BatchSimulation
             while (state.PendingDecisions.Count > 0)
             {
                 drops++;
-                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = strategy.Drop });
             }
         }
 
@@ -767,7 +755,9 @@ public static class BatchSimulation
 
             run.Forced += e.ForcedDelivery && !e.Unfinished ? 1 : 0;
             run.Unfinished += e.Unfinished ? 1 : 0;
-            run.Breakdowns += e.Breakdown ? 1 : 0;
+            run.Breakdowns += e.MajorBreakdown ? 1 : 0;
+            run.BreakdownSpots += e.BreakdownCount;
+            run.RegularEpisodes++;
         }
 
         return run;

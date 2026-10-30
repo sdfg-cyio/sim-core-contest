@@ -119,8 +119,8 @@ namespace AnimeStudio.Unity
                 if (ep.EpisodeId == _boardEpisodeId) row.AddToClassList("selected");
                 row.Add(Cell(ep.EpisodeNo == 0 ? "总集" : ep.EpisodeNo.ToString(), 44));
                 bool locked = CardSystem.IsLocked(s, ep);
-                BudgetTierDef? tier = ep.EpisodeNo > 0 ? BudgetSystem.TierOf(s, ep) : null;
-                string tierTag = tier == null || tier.Id == s.Data.Balance.Budget.DefaultTier ? "" : $"［{tier.Name}］";
+                // v0.31：预算档整部一档，在作品标题旁显示，格子里不再逐话标。
+                string tierTag = "";
                 string censorTag = OverSlotLimit(s.Data, work.SlotId, s.Data.GetEpisodeType(ep.EpisodeTypeId)) ? "［打码］" : "";
                 Label type = Cell((locked ? "〔锁〕" : "") + AnimeStudio.Core.Content.EventText.TypeName(s, ep.EpisodeTypeId) + tierTag + censorTag, 150, "left", "clickable");
                 int id = ep.EpisodeId;
@@ -147,7 +147,8 @@ namespace AnimeStudio.Unity
                 int? estimate = ep.QualitySettled ? null : QualitySystem.EstimateEpisode(s, work, ep);
                 Label quality = Cell(ep.QualitySettled ? ep.OverallQuality.ToString() : estimate != null ? $"≈{estimate}" : "", 60,
                     ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ep.QualitySettled ? "" : "dim");
-                if (estimate != null) quality.tooltip = "照现在的做法做完时的成片质量（含预算档、话型位置、主角色、声优表演、打磨）。不含之后的事件、强行交片和崩坏。";
+                if (estimate != null) quality.tooltip = "照现在的做法做完时的成片质量（和本季基准比，含话型位置、主角色、声优表演、精修）。不含之后的事件和崩坏。";
+                if (ep.BreakdownCount > 0) quality.tooltip = $"崩坏 {ep.BreakdownCount} 处" + (ep.MajorBreakdown ? "（大崩坏）" : "");
                 row.Add(quality);
                 grid.Add(row);
             }
@@ -166,8 +167,9 @@ namespace AnimeStudio.Unity
         /// </summary>
         private VisualElement BuildQualitySummary(GameState s, AnimeWork work)
         {
-            int benchmark = QualitySystem.Benchmark(s, work);
-            VisualElement panel = Panel($"五维质量（质量 50 = 本季市场基准 {benchmark:N0} 分）");
+            // v0.31 累加制：每道工序有自己的基准分（标准工作量 × 本季基准技能），质量 50 = 刚好达到基准。
+            BudgetTierDef? workTier = BudgetSystem.TierOf(s, work);
+            VisualElement panel = Panel($"五维质量（质量 50 = 本季市场基准）· 预算 {workTier?.Name ?? "标准"}");
             // v0.20：开播前显示期待与预计首话观众，播出后显示观众走势。v0.23.2：热度块与宣传页 / 报表同源（含口碑原因）。
             panel.Add(HeatBlock(s, work));
             var weights = new int[Dimensions.All.Count];
@@ -210,7 +212,7 @@ namespace AnimeStudio.Unity
             }
 
             panel.Add(Label($"★ = 这部作品的系列构成最看重的两维：{DimensionNames[top[0]]}、{DimensionNames[top[1]]}。" +
-                "质量看「谁在做」：参与者技能按画了多少加权，班长往上拉，外包看公司。工作量只决定做没做完；预算档另外按档位加减作画、画面（和一点演出）。", "dim", "small", "wrap-text"));
+                "质量是累加的：每人每周画的量 × 当时的手艺记成分，加起来和本季基准比。班长往上拉，外包看公司。预算档高，工作量多、基准也高，做满了分更高。", "dim", "small", "wrap-text"));
             return panel;
         }
 
@@ -282,7 +284,7 @@ namespace AnimeStudio.Unity
             type != null && d.Balance.Audience.Enabled && d.Balance.Heat.Enabled
             && DemographicSystem.GetSlot(d, slotId) is BroadcastSlotDef slot && type.Intensity > slot.IntensityLimit;
 
-        /// <summary>当前卡的说明一行：「本话看：作画×2 画面×1 · 位置 −6% · 全日档会打码」。</summary>
+        /// <summary>当前卡的说明一行：「本话偏重：作画×2 画面×1 · 位置 −6% · 全日档会打码」。</summary>
         private static string EpisodeHint(GameState s, AnimeWork work, Episode ep, EpisodeTypeDef? type)
         {
             var parts = new List<string>();
@@ -302,33 +304,13 @@ namespace AnimeStudio.Unity
         private VisualElement BuildEpisodeEditor(GameState s, AnimeWork work, Episode ep)
         {
             VisualElement panel = Panel($"第 {ep.EpisodeNo} 话");
-            BudgetTierDef? tierDef = BudgetSystem.TierOf(s, ep);
             if (CardSystem.IsLocked(s, ep))
             {
-                panel.Add(Label("分镜已经开工（或已交片），这一话的卡和预算档锁定了。" + (tierDef != null ? $"预算：{tierDef.Name}。" : ""), "dim"));
+                panel.Add(Label("分镜已经开工（或已交片），这一话的卡锁定了。", "dim"));
             }
             else
             {
-                // v0.25 预算档：分镜开工前可以改；工作量按新档等比重算。
-                List<BudgetTierDef> tiers = s.Data.Balance.Budget.Tiers;
-                if (tiers.Count > 0 && tierDef != null)
-                {
-                    VisualElement budgetRow = Row();
-                    foreach (BudgetTierDef tier in tiers)
-                    {
-                        BudgetTierDef t = tier;
-                        budgetRow.Add(Button(t.Name, () =>
-                        {
-                            _session.Apply(new SetEpisodeBudgetCommand { EpisodeId = ep.EpisodeId, TierId = t.Id });
-                            Refresh();
-                        }, t.Id == tierDef.Id ? "tier-on" : "tier"));
-                    }
-
-                    panel.Add(Label("预算档", "dim", "small"));
-                    panel.Add(budgetRow);
-                    panel.Add(Label(tierDef.Hint, "dim", "small", "wrap-text"));
-                }
-
+                // v0.31：预算档改为整部一档，立项时定，开工后锁定，这里不再逐话改。
                 List<EpisodeTypeDef> cards = s.Data.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
                 int typeIndex = cards.FindIndex(t => t.Id == ep.EpisodeTypeId);
                 var picks = new List<int>(ep.CharacterIds);
@@ -382,26 +364,12 @@ namespace AnimeStudio.Unity
                     Refresh();
                 }));
                 panel.Add(Label("整话外包：这一话外包公司能做的工序全交出去，按实际做完的量计费（价格为剩余工作量的估算）。", "dim", "small", "wrap-text"));
-
-                // v0.20.1 返工：已完工的员工工序可以返工，只花工时。
-                VisualElement retakes = Row();
-                foreach (ProcessState p in ep.Processes)
+                // v0.31：返工已删除；做完没交片的话由闲着的制作组员工自动精修（先修崩坏，再小幅加分）。
+                if (ep.Processes.All(p => p.IsCompleted))
                 {
-                    string pid = p.ProcessId;
-                    if (RetakeCommand.Validate(s, ep.EpisodeId, pid) != null) continue;
-                    string pname = s.Data.GetProcess(pid)?.Name ?? pid;
-                    retakes.Add(Button($"返工{pname}（质量 {p.Quality}{(p.Retakes > 0 ? $" · 已返工 {p.Retakes} 次" : "")}）", () =>
-                    {
-                        _session.Apply(new RetakeCommand { EpisodeId = ep.EpisodeId, ProcessId = pid });
-                        Refresh();
-                    }));
-                }
-
-                if (retakes.childCount > 0)
-                {
-                    panel.Add(retakes);
-                    panel.Add(Label($"返工：回退 {s.Data.Balance.RetakePermille / 10}% 工作量重做，只付正常工资，但占档期。按当前人手重算——原样再做一遍不会更好，换了更强的人或休息过才值得。",
-                        "dim", "small", "wrap-text"));
+                    int polish = ep.Processes.Sum(p => p.PolishScore);
+                    int repaired = ep.Processes.Sum(p => p.RepairPoints);
+                    panel.Add(Label($"已做完，等交片。闲着的人会自动精修：已修 {repaired} 点崩坏工时，精修加分 {polish}。", "dim", "small", "wrap-text"));
                 }
             }
 

@@ -215,14 +215,20 @@ public class IncidentTests
         };
         state.PendingIncidents.Add(retake);
         int moraleBefore = state.Employees[0].Morale;
+        int scoreBefore = animation!.Score;
+        int totalBefore = animation.WorkloadTotal;
 
         sim.ApplyCommand(new ResolveIncidentCommand { IncidentId = retake.Id, ChoiceId = "retake" });
 
-        Assert.Equal(animation!.WorkloadTotal - animation.WorkloadTotal * 400 / 1000, animation.WorkloadDone);
+        int keep = animation.WorkloadTotal - animation.WorkloadTotal * 400 / 1000;
+        Assert.Equal(keep, animation.WorkloadDone);
         Assert.False(animation.IsCompleted);
         Assert.Equal(0, animation.Quality);
-        Assert.Equal(15, animation.PendingQualityBonus);
+        Assert.Equal(15, animation.BonusPoints);
         Assert.Equal(moraleBefore - 3, state.Employees[0].Morale);
+        // v0.31 累加制：重做退回的部分，贡献分一起退（不然重做就是白送分）。
+        Assert.InRange(animation.Score, (long)scoreBefore * keep / totalBefore - 2, (long)scoreBefore * keep / totalBefore + 2);
+        Assert.InRange(animation.Contributions.Sum(c => c.Points), keep - animation.Contributions.Count, keep);
 
         for (int i = 0; i < 20 && !animation.IsCompleted; i++)
         {
@@ -231,8 +237,9 @@ public class IncidentTests
         }
 
         Assert.True(animation.IsCompleted);
-        Assert.Equal(0, animation.PendingQualityBonus);
+        Assert.Equal(15, animation.BonusPoints); // 固定加点保留（交片时在百分比之后加）
         Assert.True(animation.Quality > 0);
+        Assert.InRange(animation.Score, scoreBefore * 8 / 10, scoreBefore * 12 / 10); // 同一批人重做完，分和原来差不多
     }
 
     [Fact]

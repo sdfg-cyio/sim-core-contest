@@ -19,6 +19,9 @@ internal sealed class WeekReportBuilder
     /// <summary>周初各（话, 工序, 员工）的累计点数。</summary>
     private readonly Dictionary<(int Episode, string Process, int Employee), int> _pointsBefore = new();
 
+    /// <summary>v0.31：周初各人的累计贡献分（周末对差 = 本周冒的分）。</summary>
+    private readonly Dictionary<(int Episode, string Process, int Employee), int> _scoreBefore = new();
+
     /// <summary>周初在制作中的话的加权完成度‰。</summary>
     private readonly Dictionary<int, int> _completionBefore = new();
 
@@ -59,6 +62,7 @@ internal sealed class WeekReportBuilder
                         if (!c.IsOutsourced)
                         {
                             b._pointsBefore[(episode.EpisodeId, process.ProcessId, c.EmployeeId)] = c.Points;
+                            b._scoreBefore[(episode.EpisodeId, process.ProcessId, c.EmployeeId)] = c.Score;
                         }
                     }
                 }
@@ -134,6 +138,7 @@ internal sealed class WeekReportBuilder
                             continue;
                         }
 
+                        _scoreBefore.TryGetValue((episode.EpisodeId, process.ProcessId, c.EmployeeId), out int scoreBefore);
                         if (!byEmployee.TryGetValue(c.EmployeeId, out List<ProcessPoints>? list))
                         {
                             byEmployee[c.EmployeeId] = list = new List<ProcessPoints>();
@@ -142,10 +147,23 @@ internal sealed class WeekReportBuilder
                         list.Add(new ProcessPoints
                         {
                             ProcessId = process.ProcessId, WorkId = work.Id, EpisodeId = episode.EpisodeId, Points = gained,
+                            Score = Math.Max(0, c.Score - scoreBefore),
                         });
                     }
                 }
             }
+        }
+
+        // v0.31 自动精修：没有点数、只有分（冒「修」字）。
+        var polishByEmployee = new Dictionary<int, List<PolishPoints>>();
+        foreach ((int employeeId, int workId, int episodeId, string processId, int repaired, int score) in _state.WeekPolish)
+        {
+            if (!polishByEmployee.TryGetValue(employeeId, out List<PolishPoints>? list))
+            {
+                polishByEmployee[employeeId] = list = new List<PolishPoints>();
+            }
+
+            list.Add(new PolishPoints { ProcessId = processId, WorkId = workId, EpisodeId = episodeId, Repaired = repaired, Score = score });
         }
 
         var employees = new List<Employee>(_state.Employees);
@@ -185,11 +203,13 @@ internal sealed class WeekReportBuilder
                 : onContract.Contains(e.Id) ? Presence.External
                 : GrowthSystem.IsTrainee(_state, e) ? Presence.Training
                 : points.Count > 0 || packageStaff.Contains(e.Id) ? Presence.Working
+                : polishByEmployee.ContainsKey(e.Id) ? Presence.Polishing
                 : Presence.Idle;
 
+            polishByEmployee.TryGetValue(e.Id, out List<PolishPoints>? polish);
             report.Staff.Add(new StaffWeek
             {
-                EmployeeId = e.Id, Presence = presence, Points = points, CapacityPermille = capacity,
+                EmployeeId = e.Id, Presence = presence, Points = points, Polish = polish ?? new List<PolishPoints>(), CapacityPermille = capacity,
                 FatiguePermille = fatigue, MoralePermille = morale, Causes = causes, Overtime = anyOvertime,
             });
         }

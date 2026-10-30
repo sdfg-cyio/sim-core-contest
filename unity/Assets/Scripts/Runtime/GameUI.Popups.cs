@@ -155,8 +155,9 @@ namespace AnimeStudio.Unity
             VisualElement top = Row();
             top.Add(Label(EventText.Grade(work.Evaluation), "grade"));
             VisualElement info = Col();
-            info.Add(Label($"综合评价 {work.Evaluation} · 作品分 {work.Score:N0} / 本季基准 {work.Benchmark:N0}（{(work.Benchmark > 0 ? work.Score * 100 / work.Benchmark : 0)}%）"));
-            info.Add(Label($"各话汇总 {work.AggregateScore:N0}" + (work.ScoreFactors.Count == 0 ? "" : " · " + string.Join(" · ", ScoreText.Top(work.ScoreFactors, 5))), "dim", "wrap-text"));
+            // v0.31：作品分 / 各话汇总都是「和本季基准的比值」（‰），这里按百分比显示。
+            info.Add(Label($"综合评价 {work.Evaluation} · 作品分 = 本季基准的 {(work.Benchmark > 0 ? work.Score * 100 / work.Benchmark : 0)}%"));
+            info.Add(Label($"各话汇总 {work.AggregateScore / 10}%" +(work.ScoreFactors.Count == 0 ? "" : " · " + string.Join(" · ", ScoreText.Top(work.ScoreFactors, 5))), "dim", "wrap-text"));
             info.Add(Label($"作画稳定度 {work.AnimationStability}", "dim"));
             if (work.Hype > 0)
             {
@@ -239,9 +240,9 @@ namespace AnimeStudio.Unity
                     (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
                 if (ep.ScoreFactors.Count > 0)
                 {
-                    // v0.27 试玩反馈 F2：先说本话看哪几维，再列影响最大的因子（位置、表演、打磨……）。
+                    // v0.27 试玩反馈 F2：先说本话偏重哪几维，再列影响最大的因子（位置、表演、崩坏……）。
                     string focus = ScoreText.Focus(s.Data.GetEpisodeType(ep.EpisodeTypeId));
-                    m.Add(Label($"单话分 {ep.Score:N0}（制作 {ep.CraftScore:N0}）· " + string.Join(" · ",
+                    m.Add(Label($"单话 {ep.Score / 10}% 基准（制作 {ep.CraftScore / 10}%）· " + string.Join(" · ",
                         (focus.Length > 0 ? new[] { focus } : new string[0]).Concat(ScoreText.Top(ep.ScoreFactors, 5))), "dim", "wrap-text"));
                 }
             }

@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 29;
+    public const int CurrentVersion = 30;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -120,6 +120,9 @@ public static class SnapshotMigrations
                     break;
                 case 28:
                     MigrateV28ToV29(snapshot);
+                    break;
+                case 29:
+                    MigrateV29ToV30(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -679,6 +682,72 @@ public static class SnapshotMigrations
     {
         snapshot.SchemaVersion = 29;
     }
+
+    /// <summary>
+    /// v29 → v30（v0.31 累加制）：只做不读数据表的部分——
+    ///   预算档改成整部一档：取各正片档位的众数（平局取高档；按 id 写死高低，不读配置），标准档存 null；
+    ///   档位 rank 插入泡面后整体后移：委托书的精良要求 2 → 3（普通要求 1 不变，现在表示「至少节约」）；
+    ///   崩坏 bool → 1 处。
+    /// 分数口径（贡献分、基准、比值）要读数据表，在 GameState.Restore 里做（QualitySystem.MigrateFromAverage）。
+    /// </summary>
+    private static void MigrateV29ToV30(GameSnapshot snapshot)
+    {
+        foreach (AnimeWork work in snapshot.Works)
+        {
+            var counts = new Dictionary<string, int>();
+            foreach (Episode e in work.Episodes)
+            {
+                if (e.EpisodeNo > 0)
+                {
+                    string id = string.IsNullOrEmpty(e.LegacyBudgetTier) ? "standard" : e.LegacyBudgetTier!;
+                    counts[id] = counts.TryGetValue(id, out int n) ? n + 1 : 1;
+                }
+
+                // 旧档的「作画崩坏」是上热搜那种（作画减半）→ 大崩坏；处数按默认大崩坏门槛记 5 处。
+                if (e.Breakdown && e.BreakdownCount == 0)
+                {
+                    e.BreakdownCount = 5;
+                    e.MajorBreakdown = true;
+                }
+            }
+
+            string best = "standard";
+            int bestCount = 0;
+            foreach (KeyValuePair<string, int> kv in counts)
+            {
+                if (kv.Value > bestCount || (kv.Value == bestCount && V29TierOrder(kv.Key) > V29TierOrder(best)))
+                {
+                    best = kv.Key;
+                    bestCount = kv.Value;
+                }
+            }
+
+            work.BudgetTier = best == "standard" ? null : best;
+            if (work.Commission is not null && work.Commission.MinTierRank >= 2)
+            {
+                work.Commission.MinTierRank++;
+            }
+        }
+
+        foreach (Commission c in snapshot.Commissions)
+        {
+            if (c.MinTierRank >= 2)
+            {
+                c.MinTierRank++;
+            }
+        }
+
+        snapshot.SchemaVersion = 30;
+    }
+
+    private static int V29TierOrder(string id) => id switch
+    {
+        "frugal" => 0,
+        "standard" => 1,
+        "premium" => 2,
+        "theater" => 3,
+        _ => -1,
+    };
 
     private static string V19MainDimension(string jobId) => jobId switch
     {

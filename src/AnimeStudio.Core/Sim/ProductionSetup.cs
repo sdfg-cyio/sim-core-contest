@@ -58,10 +58,12 @@ public static class ProductionSetup
 
         foreach (ProcessDef process in state.Data.Processes)
         {
+            int load = Workload(state, process, type, era);
             episode.Processes.Add(new ProcessState
             {
                 ProcessId = process.Id,
-                WorkloadTotal = Workload(state, process, type, era),
+                WorkloadTotal = load,
+                BenchmarkLoad = load, // v0.31：标准档的基准工作量 = 标准工作量；定档时 BudgetSystem.ApplyTier 再按档位缩放
             });
         }
 
@@ -80,11 +82,19 @@ public static class ProductionSetup
         return (int)(load * (era > 0 ? era : EraSystem.WorkloadFactor(state)) / 1000);
     }
 
-    /// <summary>v0.25：再 × 这一话预算档的工作量‰（标准档 = 1000，与上面相同）。换卡按新卡重算时用。</summary>
-    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, Episode episode, int era = 0)
+    /// <summary>v0.25：再 × 作品预算档的工作量‰（标准档 = 1000，与上面相同）。换卡按新卡重算时用。</summary>
+    public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, AnimeWork work)
     {
-        int permille = BudgetSystem.WorkloadPermille(BudgetSystem.TierOf(state, episode), process.Id);
-        int load = Workload(state, process, type, era);
+        int permille = BudgetSystem.WorkloadPermille(BudgetSystem.TierOf(state, work), process.Id);
+        int load = Workload(state, process, type, work.EraWorkloadPermille);
+        return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+    }
+
+    /// <summary>v0.31：基准工作量 = 标准工作量 × 作品预算档的基准‰。换卡按新卡重算时用。</summary>
+    public static int BenchmarkLoad(GameState state, ProcessDef process, EpisodeTypeDef type, AnimeWork work)
+    {
+        int permille = BudgetSystem.BenchmarkPermille(BudgetSystem.TierOf(state, work), process.Id);
+        int load = Workload(state, process, type, work.EraWorkloadPermille);
         return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
     }
 

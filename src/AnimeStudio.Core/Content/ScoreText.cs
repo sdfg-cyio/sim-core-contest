@@ -17,6 +17,7 @@ public static class ScoreText
         [ScoreFactorIds.Forced] = "强行交片",
         [ScoreFactorIds.Unfinished] = "未完成版",
         [ScoreFactorIds.Polish] = "余裕打磨",
+        [ScoreFactorIds.Breakdown] = "崩坏",
         [ScoreFactorIds.SoftRule] = "系列构成",
         [ScoreFactorIds.CleanStructure] = "系列构成完整",
         [ScoreFactorIds.Novelty] = "题材新鲜度",
@@ -200,8 +201,8 @@ public static class ScoreText
     public static string WomReasons(Episode episode, int count = 4) => string.Join(" · ", Top(episode.WomFactors, count));
 
     /// <summary>
-    /// 话型看哪几维（v0.27 试玩反馈 F2）：「本话看：作画×2 美术×1」。权重全 0（总集篇）为空。
-    /// 单话制作分只按这几维算，玩家据此知道「分低是因为本话看作画、而我的作画弱」。
+    /// 话型偏重哪几维（v0.27 试玩反馈 F2）：「本话偏重：作画×2 画面×1」。权重全 0（总集篇）为空。
+    /// v0.31 起每一维都有底权重，这几维只是权重更高；玩家据此知道「分低是因为本话偏重作画、而我的作画弱」。
     /// </summary>
     public static string Focus(Data.EpisodeTypeDef? type)
     {
@@ -219,7 +220,7 @@ public static class ScoreText
             }
         }
 
-        return parts.Count == 0 ? string.Empty : "本话看：" + string.Join(" ", parts);
+        return parts.Count == 0 ? string.Empty : "本话偏重：" + string.Join(" ", parts); // v0.31：其余维度也算（底权重），只是占比小
     }
 
     /// <summary>宣传带来的首话观众一行：「宣传让首话多了 +2.1万人」；没宣传过为空。</summary>

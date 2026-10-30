@@ -16,7 +16,7 @@ namespace AnimeStudio.Core.Rules;
 /// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
-/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown / godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift |
+/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
@@ -34,7 +34,7 @@ public static class BuiltInAtoms
 
     public static readonly IReadOnlyList<string> EpisodeFlags = new[]
     {
-        "forced", "unfinished", "breakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
+        "forced", "unfinished", "breakdown", "minorBreakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
         "outsourced", "gross", "censored", "moodShift",
         // v0.24.2：话位（按正片话号；总集篇都不算）
         "first", "third", "penultimate", "last",
@@ -55,8 +55,10 @@ public static class BuiltInAtoms
         "studio.funds", "studio.week",
         // v0.24.2：年份、总话数、本话比上一话正片的质量差、本话观众（万人）
         "studio.year", "work.totalEpisodes", "episode.qualityDelta", "episode.viewers",
-        // v0.25：本话预算档高低（节约 0、标准 1、精良 2、剧场级 3）、大制作 / 缩水（1 / 0）
+        // v0.25：预算档高低（v0.31 整部一档：泡面 0、节约 1、标准 2、精良 3、剧场级 4）、大制作 / 缩水（1 / 0）
         "episode.budget", "work.bigProduction", "work.shrunk",
+        // v0.31：这一话的崩坏处数（交片时结算）
+        "episode.breakdowns",
         // v0.26：首话观众（万人）、是否承包（1 / 0）
         "work.premiereViewers", "work.commissioned",
         // v0.27：工作室评级星数（1★ 十八线 ～ 5★ 顶级；评论 / 弹幕「某某社出品稳了」「十八线居然……」用）
@@ -348,7 +350,8 @@ public static class BuiltInAtoms
     {
         "forced" => e.ForcedDelivery && !e.Unfinished,
         "unfinished" => e.Unfinished,
-        "breakdown" => e.Breakdown,
+        "breakdown" => e.Breakdown, // v0.31 起 = 大崩坏
+        "minorBreakdown" => e.BreakdownCount > 0 && !e.MajorBreakdown, // v0.31：有小崩坏（只给弹幕评论当素材）
         "godAnimation" => e.GodAnimation,
         "recap" => e.EpisodeNo == 0,
         "aired" => e.DeliveryStatus == DeliveryStatus.Aired,
@@ -375,7 +378,8 @@ public static class BuiltInAtoms
             "episode.quality" => e?.OverallQuality,
             "episode.no" => e?.EpisodeNo,
             "episode.load" => e is null ? null : ctx.State.Data.GetEpisodeType(e.EpisodeTypeId)?.Load,
-            "episode.polish" => e?.PolishBonus,
+            "episode.polish" => e is null ? null : PolishScore(e), // v0.31：自动精修加的分（原余裕打磨点数）
+            "episode.breakdowns" => e?.BreakdownCount, // v0.31：崩坏处数
             "episode.swaps" => e?.CardSwaps,
             "work.evaluation" => w?.Evaluation,
             "work.stability" => w?.AnimationStability,
@@ -384,7 +388,7 @@ public static class BuiltInAtoms
             "work.profit" => w is null ? null : ClampToInt(EconomySystem.ProjectedProfit(w)),
             "work.breakout" => w?.Promotion?.Breakout ?? 0,
             "work.promotions" => w?.Promotion?.Records.Count ?? 0,
-            "episode.budget" => e is null ? null : BudgetSystem.TierOf(ctx.State, e)?.Rank ?? 1,
+            "episode.budget" => w is null ? null : BudgetSystem.TierOf(ctx.State, w)?.Rank ?? 2, // v0.31：作品档（泡面 0 … 剧场级 4）
             "work.bigProduction" => w is null ? null : BudgetSystem.IsBigProduction(ctx.State, w) ? 1 : 0,
             "work.shrunk" => w is null ? null : w.Shrunk ? 1 : 0,
             "work.premiereViewers" => w is null ? null : ClampToInt(w.PremiereViewers / 10000),
@@ -451,6 +455,17 @@ public static class BuiltInAtoms
         }
 
         return top;
+    }
+
+    private static int PolishScore(Episode episode)
+    {
+        int sum = 0;
+        foreach (ProcessState p in episode.Processes)
+        {
+            sum += p.PolishScore;
+        }
+
+        return sum;
     }
 
     private static bool Contains(IReadOnlyList<string> list, string value)

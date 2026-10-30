@@ -40,25 +40,14 @@ namespace AnimeStudio.Unity
         /// <summary>播出时段（v0.22）。空 = 默认（深夜档）。</summary>
         public string SlotId = string.Empty;
 
-        /// <summary>每话预算档（v0.25，和 Episodes 一一对应；空串 = 默认档）。长度不够时按默认档补齐。</summary>
-        public List<string> Budgets = new List<string>();
+        /// <summary>整部预算档（v0.31 起整部一档；空串 = 默认档）。</summary>
+        public string Budget = string.Empty;
 
-        /// <summary>把 Budgets 补齐 / 截到和话数一样长。</summary>
-        public void SyncBudgets()
-        {
-            while (Budgets.Count < Episodes.Count) Budgets.Add(string.Empty);
-            if (Budgets.Count > Episodes.Count) Budgets.RemoveRange(Episodes.Count, Budgets.Count - Episodes.Count);
-        }
-
-        public CreateWorkCommand ToCommand(int currentWeek)
-        {
-            SyncBudgets();
-            return Build(currentWeek);
-        }
+        public CreateWorkCommand ToCommand(int currentWeek) => Build(currentWeek);
 
         private CreateWorkCommand Build(int currentWeek) => new CreateWorkCommand
         {
-            BudgetTiers = Budgets.All(string.IsNullOrEmpty) ? new string[0] : Budgets.ToArray(),
+            BudgetTier = Budget,
             SlotId = SlotId,
             Title = Title.Trim(),
             ElementIds = Elements.ToArray(),
@@ -118,8 +107,9 @@ namespace AnimeStudio.Unity
             }
 
             draft.Episodes = new List<string>(c.Episodes == 24 ? ScenarioSetup.LongSeason : ScenarioSetup.PlayerSeason);
-            string tier = c.MinTierRank > 1 ? s.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id ?? string.Empty : string.Empty;
-            draft.Budgets = draft.Episodes.Select(_ => tier).ToList();
+            // 委托书要求的档位高于默认档时，直接按要求的档位起草。
+            BudgetTierDef? defaultTier = BudgetSystem.TierDef(s.Data.Balance, null);
+            draft.Budget = c.MinTierRank > (defaultTier?.Rank ?? 0) ? s.Data.Balance.Budget.Tiers.Find(t => t.Rank == c.MinTierRank)?.Id ?? string.Empty : string.Empty;
             draft.Preweeks = System.Math.Max(1, System.Math.Min(16, c.AirByWeek - s.WeekIndex - 1));
             return draft;
         }
@@ -412,9 +402,8 @@ namespace AnimeStudio.Unity
         private VisualElement BuildCommissionCheck(PlanDraft p, GameState s, Commission c)
         {
             VisualElement panel = Panel($"承包：{c.ClientName}《{c.Title}》");
-            p.SyncBudgets();
             List<string> elements = c.Source != null ? c.Source.ElementIds : p.Elements;
-            string? error = CommissionSystem.CheckPlan(s, c, elements, p.Episodes, p.SlotId, s.WeekIndex + p.Preweeks + 1, p.Budgets);
+            string? error = CommissionSystem.CheckPlan(s, c, elements, p.Episodes, p.SlotId, s.WeekIndex + p.Preweeks + 1, p.Budget);
             panel.Add(Label(error == null ? "委托要求：都满足了。" : "委托要求：" + error, error == null ? "good" : "warn", "wrap-text"));
             foreach (string line in CommissionSystem.Letter(s, c).Skip(1))
             {
@@ -532,7 +521,6 @@ namespace AnimeStudio.Unity
 
         private VisualElement BuildSeries(PlanDraft p, GameData d)
         {
-            p.SyncBudgets();
             VisualElement series = Panel($"系列构成（{p.Episodes.Count} 话）");
             VisualElement presets = Row();
             presets.Add(Button("套用通用模板（12 话）", () => { p.Episodes = new List<string>(ScenarioSetup.PlayerSeason); p.Forecast = null; Refresh(); }));
@@ -540,41 +528,29 @@ namespace AnimeStudio.Unity
             presets.Add(Button("3 话短片", () => { p.Episodes = new List<string>(ScenarioSetup.ShortFilm); p.Forecast = null; Refresh(); }));
             series.Add(presets);
 
-            // v0.25 预算档：整部一键设置 + 每话单独改。
+            // v0.31 预算档：整部一档（工作量、基准、收入一起按档位走），开工后锁定。
             List<BudgetTierDef> tiers = d.Balance.Budget.Tiers;
             if (tiers.Count > 0)
             {
                 VisualElement all = Row();
                 all.Add(Label("整部预算档：", "dim"));
+                string currentTier = string.IsNullOrEmpty(p.Budget) ? d.Balance.Budget.DefaultTier : p.Budget;
                 foreach (BudgetTierDef tier in tiers)
                 {
                     BudgetTierDef t = tier;
-                    bool on = p.Budgets.All(b => (string.IsNullOrEmpty(b) ? d.Balance.Budget.DefaultTier : b) == t.Id);
                     all.Add(Button(t.Name, () =>
                     {
-                        for (int i = 0; i < p.Budgets.Count; i++) p.Budgets[i] = t.Id == d.Balance.Budget.DefaultTier ? string.Empty : t.Id;
+                        p.Budget = t.Id == d.Balance.Budget.DefaultTier ? string.Empty : t.Id;
                         p.Forecast = null;
                         Refresh();
-                    }, on ? "tier-on" : "tier"));
+                    }, t.Id == currentTier ? "tier-on" : "tier"));
                 }
 
-                all.Add(Button("吃作画的话精良", () =>
-                {
-                    for (int i = 0; i < p.Episodes.Count; i++)
-                    {
-                        EpisodeTypeDef? type = d.GetEpisodeType(p.Episodes[i]);
-                        if (type != null && BudgetSystem.SakugaShare(type) >= 333) p.Budgets[i] = "premium";
-                    }
-
-                    p.Forecast = null;
-                    Refresh();
-                }));
                 series.Add(all);
             }
 
             List<EpisodeTypeDef> cards = d.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
             List<string> cardNames = cards.Select(t => CardName(d, p.SlotId, t, $"（负担{t.Load}）")).ToList();
-            List<string> tierNames = tiers.Select(t => t.Name).ToList();
             VisualElement grid = Row("wrap");
             for (int i = 0; i < p.Episodes.Count; i++)
             {
@@ -587,17 +563,6 @@ namespace AnimeStudio.Unity
                 // v0.27 试玩反馈 F2：放错位置当场就看得到（例：泳装回放后 1/3 −6%）。
                 int fit = ScoreSystem.SlotFitPreview(_session.State, p.Episodes[at], at, p.Episodes.Count);
                 if (fit != 0) slot.Add(Label($"放这里 {ScoreText.Pct(fit)}", "small", fit > 0 ? "good" : "bad"));
-                if (tiers.Count > 0)
-                {
-                    string current = string.IsNullOrEmpty(p.Budgets[at]) ? d.Balance.Budget.DefaultTier : p.Budgets[at];
-                    slot.Add(Dropdown("预算", tierNames, System.Math.Max(0, tiers.FindIndex(t => t.Id == current)), k =>
-                    {
-                        p.Budgets[at] = tiers[k].Id == d.Balance.Budget.DefaultTier ? string.Empty : tiers[k].Id;
-                        p.Forecast = null;
-                        Refresh();
-                    }));
-                }
-
                 grid.Add(slot);
             }
 
@@ -612,17 +577,16 @@ namespace AnimeStudio.Unity
             series.Add(edit);
             if (tiers.Count > 0)
             {
-                p.SyncBudgets();
-                int extra = BudgetSystem.ExtraWorkloadPermille(_session.State, p.Episodes, p.Budgets);
-                series.Add(Label(extra == 0 ? "预算：全部标准档。" : $"按这个预算，总工作量比全标准 {(extra > 0 ? "+" : "")}{extra / 10}%（主要是作画、画面）。人手不变就要多留前置、加班或外包——看下面的试跑。",
+                int extra = BudgetSystem.ExtraWorkloadPermille(_session.State, p.Episodes, p.Budget);
+                series.Add(Label(extra == 0 ? "预算：标准档。" : $"按这个预算，总工作量比标准 {(extra > 0 ? "+" : "")}{extra / 10}%（主要是作画、画面）。人手不变就要多留前置、加班或外包——看下面的试跑。",
                     extra > 200 ? "warn" : "dim", "small", "wrap-text"));
-                series.Add(Label(string.Join("  ", tiers.Select(t => $"{t.Name}：{t.Hint}")), "dim", "small", "wrap-text"));
-                series.Add(Label("预算主要加在作画、画面上：战斗、泳装、演唱会这种吃作画的话加预算最值，文戏话加了也看不太出来。"
-                    + "开播前精良以上占 2/3、宣传也花够了，会被当成「大制作」：期待更高，做砸了也骂得更狠。", "dim", "small", "wrap-text"));
+                series.Add(Label(string.Join("  ", tiers.Select(t => $"{t.Name}：{t.Hint}（收入 ×{t.RevenuePermille / 10}%）")), "dim", "small", "wrap-text"));
+                series.Add(Label("档位越高，工作量和本季基准一起涨，授权费和 BD 收入也按档位放大；做不满就会崩。"
+                    + "精良以上、宣传也花够了，会被当成「大制作」：期待更高，做砸了也骂得更狠。", "dim", "small", "wrap-text"));
             }
 
             series.Add(Label("默认是通用模板：起承转合齐全、不犯错，但不针对题材。按题材擅长的话型改，评价还能再高。", "dim", "small", "wrap-text"));
-            series.Add(Label("负担越高的话越费工。分镜开工后这一话的卡和预算档就锁定了；开工前可以在看板上改。24 话占两季档期（声优也要两季都有空）。", "dim", "small", "wrap-text"));
+            series.Add(Label("负担越高的话越费工。分镜开工后这一话的卡就锁定了，开工前可以在看板上改；预算档立项后不能改。24 话占两季档期（声优也要两季都有空）。", "dim", "small", "wrap-text"));
             return series;
         }
 

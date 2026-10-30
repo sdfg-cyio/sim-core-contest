@@ -40,9 +40,6 @@ public sealed class Episode
     /// <summary>换卡次数（v0.8，CardSystem.Swap）。</summary>
     public int CardSwaps { get; set; }
 
-    /// <summary>余裕打磨加成（v0.9）：全部工序完成后、交片前每过一周 +polishPerWeek，封顶 polishCap；交片时加到总质量。</summary>
-    public int PolishBonus { get; set; }
-
     /// <summary>本话已计入的收支（万日元，v0.9）：授权费 / 外包费在播出时结算一次。</summary>
     public bool EconomySettled { get; set; }
 
@@ -62,25 +59,30 @@ public sealed class Episode
     /// <summary>交片/播出状态（持久化）。</summary>
     public DeliveryStatus DeliveryStatus { get; set; } = DeliveryStatus.InProduction;
 
-    /// <summary>交片周完成度 70～99% 时强行交片的标记（质量扣 ForcedDeliveryPenalty，可能崩坏）。</summary>
+    /// <summary>交片周完成度 70～99% 时强行交片的标记（v0.31：只是标签，代价 = 少攒的分 + 缺工作量折算的崩坏）。</summary>
     public bool ForcedDelivery { get; set; }
 
-    /// <summary>玩家选择「播出未完成版」的标记（质量扣 UnfinishedPenalty，可能崩坏）。</summary>
+    /// <summary>玩家选择「播出未完成版」的标记（同上，只是标签）。</summary>
     public bool Unfinished { get; set; }
 
     /// <summary>五维质量（0～100），按 Dimensions.All 顺序：剧本/演出/作画/美术/声音。交片时结算；未结算或总集篇为空。</summary>
     public List<int> Quality { get; } = new();
 
-    /// <summary>总质量（0～100）= Rating(Score)：相对市场基准的质量（v0.19；之前是维度质量加权平均）。</summary>
+    /// <summary>总质量（0～100）= Rating(Score)：相对市场基准的质量。</summary>
     public int OverallQuality { get; set; }
 
-    /// <summary>五维分数（v0.19，不封顶），顺序同 Quality。交片时结算；未结算或总集篇为空。</summary>
+    /// <summary>五维分（v0.31 累加制：原始大数字，前期几百、后期上万），顺序同 Quality。交片时结算；未结算或总集篇为空。</summary>
     public List<int> DimensionScores { get; } = new();
 
-    /// <summary>单话分（v0.19，不封顶）= 制作分 × Π(1 + 各层因子)。</summary>
+    /// <summary>五维基准分（v0.31，交片时写入，顺序同 Quality）：维度质量 = Rating(维度分 ÷ 它)。旧档迁移时按旧基准回填。</summary>
+    public List<int> DimensionBenchmarks { get; } = new();
+
+    public bool ShouldSerializeDimensionBenchmarks() => DimensionBenchmarks.Count > 0;
+
+    /// <summary>单话比值‰（v0.31：1000 = 刚好达到市场基准）= 制作比值 × Π(1 + 各层因子)。</summary>
     public int Score { get; set; }
 
-    /// <summary>制作分（v0.19）= 五维分按话型权重平均，因子作用之前。</summary>
+    /// <summary>制作比值‰（v0.31）= 五维「分 ÷ 基准」按话型权重平均，因子作用之前。</summary>
     public int CraftScore { get; set; }
 
     /// <summary>单话评分因子（v0.19，见 ScoreFactor）。</summary>
@@ -103,14 +105,28 @@ public sealed class Episode
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool MoodShift { get; set; }
 
-    /// <summary>预算档 ID（v0.25，balance.budget.tiers）。null = 默认档（标准），不写进快照。分镜开工后锁定。</summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-    public string? BudgetTier { get; set; }
+    /// <summary>v29 及以前的每话预算档（v0.31 改成整部作品一档，见 AnimeWork.BudgetTier）：只在读旧档迁移时用，不写进快照。</summary>
+    [JsonIgnore]
+    internal string? LegacyBudgetTier { get; private set; }
 
-    /// <summary>崩坏标记：作画质量打折。</summary>
+    [JsonProperty("BudgetTier")]
+    private string? LegacyBudgetTierJson
+    {
+        set => LegacyBudgetTier = value;
+    }
+
+    /// <summary>崩坏标签：这一话至少有 1 处崩坏（v0.31，= BreakdownCount &gt; 0）。</summary>
     public bool Breakdown { get; set; }
 
-    /// <summary>神作画标记：作画 ≥ GodAnimationThreshold 且未崩坏。</summary>
+    /// <summary>v0.31 这一话的崩坏处数（各工序之和，交片时写入）。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int BreakdownCount { get; set; }
+
+    /// <summary>v0.31 大崩坏标签：崩坏 ≥ max(majorBreakdownMin, 判定次数 × majorBreakdownPermille‰)。只是标签。false 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool MajorBreakdown { get; set; }
+
+    /// <summary>神作画标记：作画 ≥ GodAnimationThreshold 且 0 处崩坏、档位允许。</summary>
     public bool GodAnimation { get; set; }
 
     /// <summary>质量是否已结算（交片时一次；总集篇 NoQuality 也置 true 但 Quality 为空）。</summary>

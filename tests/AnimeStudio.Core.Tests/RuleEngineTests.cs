@@ -188,7 +188,7 @@ public class RuleEngineTests
         ProcessState animation = Process(perfectionist, redo.EpisodeId, "animation");
         IncidentSystem.Resolve(perfectionist, redo, "redo", autoResolved: false);
         Assert.False(animation.IsCompleted);
-        Assert.Equal(12, animation.PendingQualityBonus);
+        Assert.Equal(12, animation.BonusPoints);
     }
 
     [Fact]

@@ -23,7 +23,8 @@ public class GoldenFingerprintTests
     // v0.27.2（潮流与题材熟练度）：熟练度让有效技能 + 加成、个人波动收窄；潮流 / 季初导视改期待；饱和放大评价偏离
     //       → 质量 → 崩坏判定 → rng、snapshot 变；SchemaVersion 27 → 28；curves 不变。
     // v0.28（事件第一批）：正式数据有了 25 个事件 → 每周按候选抽事件随机流（时间刻用稳定哈希，不抽）→ rng 变更；curves 不变。
-    private const string ExpectedRng = "755498c55fd5c00cb58713e1ec7a94f1e262471e3fda0755565fec33f9a89bee";
+    // v0.31（累加制）：波动改为每人每周每次分配抽一次 PipelineRng；崩坏改为记贡献时每 10 点按人的状态判一次（也抽 PipelineRng）→ rng 变更；curves 不变。
+    private const string ExpectedRng = "cbd8917ae04cdc09e9947b1f2cf718426b5cc2ba7c26f1a97bb71a823e05a83a";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -79,7 +80,10 @@ public class GoldenFingerprintTests
     // v0.29（资金与破产）：SchemaVersion 28 → 29、声优池记下年度更新年份（VoicePoolYear）→ 只有 snapshot 变；rng、curves 不变。
     //       此场景是 new GameState（不开银行）、不签声优（无名声优演技 45 → 35 与曲线零点同步，表演分不变）、不建部门；
     //       人才市场保证每次刷新都有宣传可招（候选人多一个，本地 Rng）→ 快照里的候选人变。
-    private const string ExpectedSnapshot = "62fb4c84d504e1d4d874e12bb5498b7e96c2a68f84ad199ecd57318e59661a29";
+    // v0.31（累加制）：SchemaVersion 29 → 30；工序记分数 / 基准工作量 / 崩坏处数，单话分改为比值‰，五档预算、自动精修、
+    //       崩坏按处数（比例扣分、缺工作量 × 40% 折算）→ snapshot 变更。
+    //       之后：崩坏扣分改为整话修正（完成度层）、维度合成加底权重（底 1 + 卡上权重 × 2）、配音外包水平 50 → 66 → 只有 snapshot 变。
+    private const string ExpectedSnapshot = "b4965f854557f6b46c9abac5d4cf1aff053a81279787ba0198ee32bd13fc04c6";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

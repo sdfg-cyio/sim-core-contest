@@ -75,8 +75,8 @@ public class DepartmentTests
         DepartmentJob job = state.DepartmentJobs[0];
         Assert.True(job.Completed);
         ProcessState anim = climax.Processes.Find(p => p.ProcessId == "animation")!;
-        Assert.Equal(10 * job.Power / 1000, anim.PendingQualityBonus); // 作画还没完工：完工时再加
-        Assert.Equal(0, other.Processes.Find(p => p.ProcessId == "animation")!.PendingQualityBonus);
+        Assert.Equal(10 * job.Power / 1000, anim.BonusPoints); // v0.31 固定加点：交片时在百分比之后加
+        Assert.Equal(0, other.Processes.Find(p => p.ProcessId == "animation")!.BonusPoints);
 
         // 已交片的话：效果落空。
         (GameState late, AnimeWork lateWork, var lateDepts) = Setup();
@@ -93,8 +93,9 @@ public class DepartmentTests
     [Fact]
     public void Power_ScalesWithDepartmentSkill_AndSakugaPushIsMoreVolatile()
     {
-        int low = PowerWithSkill(40, "polish");
-        int high = PowerWithSkill(90, "polish");
+        // 取 4 个种子的平均：成功度带波动，单个种子会随随机流（v0.31 崩坏判定也抽 PipelineRng）漂移。
+        int low = (int)Enumerable.Range(1, 4).Average(s => PowerWithSkill(40, "polish", (ulong)s));
+        int high = (int)Enumerable.Range(1, 4).Average(s => PowerWithSkill(90, "polish", (ulong)s));
         Assert.True(high > low * 2, $"{low} vs {high}");
 
         // 同样技能、不同种子：名场面冲刺（波动 ×2）的成功度离散度更大。
@@ -115,6 +116,7 @@ public class DepartmentTests
         Assert.Equal(150 * ost.Power / 1000, work.SoundtrackPermille); // v0.27：原声碟按比例，不是固定额
 
         // BD 修正：只能完结后下单；每个崩坏话 +250 × 成功度。
+        work.Episodes.ForEach(e => e.Breakdown = false); // v0.31：缺工作量也会折算崩坏，这里只留指定的两话
         work.Episodes[2].Breakdown = true;
         work.Episodes[5].Breakdown = true;
         long total = work.CompletionRevenueTotal;

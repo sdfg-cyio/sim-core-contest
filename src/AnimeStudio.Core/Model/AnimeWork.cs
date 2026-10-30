@@ -31,14 +31,18 @@ public sealed class AnimeWork
     /// <summary>综合评价 0～100（见 WorkEvaluationSystem）。</summary>
     public int Evaluation { get; set; }
 
-    /// <summary>作品分（v0.19）= 正片单话分均值；完结时写入。</summary>
+    /// <summary>作品比值‰（v0.31：1000 = 刚好达到市场基准）= 汇总比值 × 作品因子 × 饱和放大；完结时写入。</summary>
     public int Score { get; set; }
 
-    /// <summary>完结时这部作品的市场基准分（v0.19，结算界面「作品分 ÷ 基准」）。</summary>
+    /// <summary>作品比值的分母（v0.31 起恒为 QualitySystem.RatioScale = 1000；旧档迁移后也是 1000）。</summary>
     public int Benchmark { get; set; }
 
-    /// <summary>汇总分（v0.19）= 各话单话分按峰终权重平均，作品因子作用之前。</summary>
+    /// <summary>汇总比值‰（v0.31）= 各话单话比值按峰终权重平均，作品因子作用之前。</summary>
     public int AggregateScore { get; set; }
+
+    /// <summary>预算档 ID（v0.31 起整部作品一档，立项时定下、不能改）。null = 默认档（标准），不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? BudgetTier { get; set; }
 
     /// <summary>作品评分因子（v0.19，见 ScoreFactor）。</summary>
     public List<ScoreFactor> ScoreFactors { get; } = new();
@@ -135,11 +139,11 @@ public sealed class AnimeWork
 
     // ---- v0.25 制作规格（见 BudgetSystem）。false 不写进快照。----
 
-    /// <summary>大制作：开播那一刻按立项计划判定（精良以上占比 + 宣传花费），之后不再变。</summary>
+    /// <summary>大制作：开播那一刻判定（作品档精良以上 + 宣传花费），之后不再变。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public bool BigProduction { get; set; }
 
-    /// <summary>大制作播出中缩水（计划里精良以上的话跌破门槛），一次。</summary>
+    /// <summary>大制作播出中缩水（v0.31：播出的话出现大崩坏或强行交片 / 未完成版），一次。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public bool Shrunk { get; set; }
 

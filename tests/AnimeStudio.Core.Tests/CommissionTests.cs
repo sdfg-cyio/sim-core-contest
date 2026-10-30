@@ -36,7 +36,7 @@ public class CommissionTests
         return c;
     }
 
-    private static CreateWorkCommand Cmd(Commission c, string title = "委托作", int air = 12, string[]? episodes = null, string[]? tiers = null) => new()
+    private static CreateWorkCommand Cmd(Commission c, string title = "委托作", int air = 12, string[]? episodes = null, string? tier = null) => new()
     {
         Title = title,
         ElementIds = ScenarioSetup.DefaultElements.ToArray(),
@@ -44,7 +44,7 @@ public class CommissionTests
         EpisodeTypeIds = episodes ?? ScenarioSetup.DefaultSeason,
         AirStartWeekIndex = air,
         CommissionId = c.Id,
-        BudgetTiers = tiers ?? new string[0],
+        BudgetTier = tier ?? string.Empty,
     };
 
     [Fact]
@@ -110,24 +110,29 @@ public class CommissionTests
     public void Plan_MustMeetRequirements()
     {
         GameState s = Std();
-        Commission c = Offer(s, airBy: 20, minTier: 2);
-        string[] premium = Enumerable.Repeat("premium", 12).ToArray();
-        Assert.Contains("12 话", CreateWorkCommand.Validate(s, Cmd(c, episodes: ScenarioSetup.ShortFilm, tiers: new[] { "premium", "premium", "premium" })));
-        Assert.Contains("开播", CreateWorkCommand.Validate(s, Cmd(c, air: 30, tiers: premium)));
+        Commission c = Offer(s, airBy: 20, minTier: s.Data.Balance.Budget.PremiumRank);
+        const string premium = "premium";
+        Assert.Contains("12 话", CreateWorkCommand.Validate(s, Cmd(c, episodes: ScenarioSetup.ShortFilm, tier: premium)));
+        Assert.Contains("开播", CreateWorkCommand.Validate(s, Cmd(c, air: 30, tier: premium)));
         Assert.Contains("预算档", CreateWorkCommand.Validate(s, Cmd(c)));
-        CreateWorkCommand wrongElement = Cmd(c, tiers: premium);
+        CreateWorkCommand wrongElement = Cmd(c, tier: premium);
         wrongElement.ElementIds = wrongElement.ElementIds.Reverse().ToArray();
         Assert.Contains("主题材", CreateWorkCommand.Validate(s, wrongElement));
-        CreateWorkCommand both = Cmd(c, tiers: premium);
+        CreateWorkCommand both = Cmd(c, tier: premium);
         both.RightsOfferId = 99;
         Assert.NotNull(CreateWorkCommand.Validate(s, both));
-        Assert.Null(CreateWorkCommand.Validate(s, Cmd(c, tiers: premium)));
+        Assert.Null(CreateWorkCommand.Validate(s, Cmd(c, tier: premium)));
 
-        // 签约后预算档也不能降到下限以下
-        new Simulation(s).ApplyCommand(Cmd(c, tiers: premium));
-        Episode ep = s.Works.Last().Episodes.Last();
-        Assert.Contains("委托", BudgetSystem.Validate(s, ep, "standard"));
-        Assert.Null(BudgetSystem.Validate(s, ep, "theater"));
+        // 签约后（开工前）预算档也不能降到下限以下
+        new Simulation(s).ApplyCommand(Cmd(c, tier: premium));
+        AnimeWork work = s.Works.Last();
+        Assert.Contains("委托", BudgetSystem.Validate(s, work, "standard"));
+        Assert.Null(BudgetSystem.Validate(s, work, "theater"));
+
+        // 普通委托：TV 委托不能做成泡面番，节约可以。
+        Commission plain = Offer(s, airBy: 30);
+        Assert.Contains("预算档", CreateWorkCommand.Validate(s, Cmd(plain, "泡面", tier: "instant")));
+        Assert.Null(CreateWorkCommand.Validate(s, Cmd(plain, "节约", tier: "frugal")));
     }
 
     [Fact]
@@ -303,7 +308,7 @@ public class CommissionTests
             AirStartWeekIndex = Math.Min(c.AirByWeek, 20),
             CommissionId = c.Id,
             SlotId = c.SlotId,
-            BudgetTiers = c.MinTierRank > 1 ? Enumerable.Repeat("premium", c.Episodes).ToArray() : new string[0],
+            BudgetTier = c.MinTierRank > CommissionSystem.PlainMinTierRank ? "premium" : string.Empty,
         };
         long funds = s.Funds;
         new Simulation(s).ApplyCommand(cmd);

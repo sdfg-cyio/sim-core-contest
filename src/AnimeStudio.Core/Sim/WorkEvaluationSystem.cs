@@ -81,10 +81,9 @@ public static class WorkEvaluationSystem
         work.SoftRuleIds.Clear();
         work.SoftRuleIds.AddRange(SoftRules(work, regular));
         work.AnimationStability = AnimationStability(state, work, regular);
-        work.Benchmark = QualitySystem.Benchmark(state, work);
+        work.Benchmark = QualitySystem.Benchmark(state, work); // v0.31：恒 1000，各话分已经是相对基准的比值
         work.ScoreFactors.Clear();
         var scored = regular.FindAll(e => e.Quality.Count > 0);
-        if (balance.Score.Enabled)
         {
             work.AggregateScore = ScoreSystem.Aggregate(balance.Score, scored);
             ScoreSystem.WorkFactors(state, work, scored, work.AnimationStability, work.SoftRuleIds, work.ScoreFactors);
@@ -111,12 +110,6 @@ public static class WorkEvaluationSystem
             work.SpreadPermille = FashionSystem.Spread(state, work.ElementIds, excludePlayerWork: work.Id);
             work.Score = FashionSystem.ApplySpread(work.Score, work.Benchmark, work.SpreadPermille);
             work.Evaluation = scored.Count == 0 ? 0 : QualitySystem.Rating(balance, work.Score, work.Benchmark);
-        }
-        else
-        {
-            work.Evaluation = Score(balance, regular, work.AnimationStability, work.SoftRuleIds.Count);
-            work.AggregateScore = work.Evaluation;
-            work.Score = work.Evaluation;
         }
 
         work.Evaluated = true;
@@ -241,17 +234,13 @@ public static class WorkEvaluationSystem
     {
         BalanceDef balance = state.Data.Balance;
         int animationIndex = AnimationIndex();
-        int benchmark = QualitySystem.Benchmark(state, work);
         var values = new List<int>();
         foreach (Episode episode in regular)
         {
             if (episode.Quality.Count > animationIndex)
             {
-                // v0.25：稳定度看「画得稳不稳」，不看预算档——关键话故意加预算不算作画不稳，节约档也不算。
-                int bonus = BudgetSystem.DimensionBonus(BudgetSystem.TierOf(state, episode), Dimensions.Animation);
-                values.Add(bonus == 0 || !balance.Score.Enabled || episode.DimensionScores.Count <= animationIndex
-                    ? episode.Quality[animationIndex]
-                    : QualitySystem.Rating(balance, (int)((long)episode.DimensionScores[animationIndex] * 1000 / (1000 + bonus)), benchmark));
+                // v0.31：预算档整部一档，各话作画质量的波动只来自「画得稳不稳」。
+                values.Add(episode.Quality[animationIndex]);
             }
         }
 
@@ -276,85 +265,6 @@ public static class WorkEvaluationSystem
 
         long madTimesScale = deviation * balance.AnimationStabilityScale / (n * n * 1000);
         return Clamp(100 - (int)Math.Min(madTimesScale, 100), 0, 100);
-    }
-
-    private static int Score(BalanceDef balance, List<Episode> regular, int stability, int softRuleHits)
-    {
-        var scored = new List<Episode>();
-        foreach (Episode episode in regular)
-        {
-            if (episode.Quality.Count > 0)
-            {
-                scored.Add(episode);
-            }
-        }
-
-        if (scored.Count == 0)
-        {
-            return 0;
-        }
-
-        long total = 0;
-        foreach (Episode episode in scored)
-        {
-            total += episode.OverallQuality;
-        }
-
-        int average = (int)(total / scored.Count);
-
-        // 关键话：第 1、3、最终话（去重；缺失则跳过）。
-        var keys = new List<Episode>();
-        AddKey(keys, scored, 1);
-        AddKey(keys, scored, 3);
-        AddKey(keys, scored, scored[scored.Count - 1].EpisodeNo);
-        long keySum = 0;
-        foreach (Episode episode in keys)
-        {
-            keySum += episode.OverallQuality;
-        }
-
-        int keyAverage = keys.Count == 0 ? average : (int)(keySum / keys.Count);
-        int baseScore = (keyAverage * balance.EvaluationKeyWeight + average * (1000 - balance.EvaluationKeyWeight)) / 1000;
-
-        // 最差几话：按总质量升序、EpisodeNo 升序（全序）。
-        var sorted = new List<Episode>(scored);
-        sorted.Sort((a, b) => a.OverallQuality != b.OverallQuality
-            ? a.OverallQuality.CompareTo(b.OverallQuality)
-            : a.EpisodeNo.CompareTo(b.EpisodeNo));
-        int worstCount = Math.Min(balance.EvaluationWorstCount, sorted.Count);
-        int worstPenalty = 0;
-        if (worstCount > 0)
-        {
-            long worstSum = 0;
-            for (int i = 0; i < worstCount; i++)
-            {
-                worstSum += sorted[i].OverallQuality;
-            }
-
-            int worstAverage = (int)(worstSum / worstCount);
-            worstPenalty = (average - worstAverage) * balance.EvaluationWorstPenalty / 1000;
-        }
-
-        int volatilityPenalty = (100 - stability) * balance.AnimationVolatilityPenalty / 1000;
-        int softPenalty = softRuleHits * balance.SoftRulePenalty;
-
-        return Clamp(baseScore - worstPenalty - volatilityPenalty - softPenalty, 0, 100);
-    }
-
-    private static void AddKey(List<Episode> keys, List<Episode> scored, int episodeNo)
-    {
-        foreach (Episode episode in scored)
-        {
-            if (episode.EpisodeNo == episodeNo)
-            {
-                if (!keys.Contains(episode))
-                {
-                    keys.Add(episode);
-                }
-
-                return;
-            }
-        }
     }
 
     private static List<Episode> RegularEpisodes(AnimeWork work)

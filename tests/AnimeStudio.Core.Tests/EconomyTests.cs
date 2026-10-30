@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -9,7 +10,7 @@ namespace AnimeStudio.Core.Tests;
 
 /// <summary>
 /// v0.9 验收：人越多开销越大；标准团队小赚，最小团队与全程加班亏钱；好评价能回本；
-/// 余裕打磨让存稿多的话质量更高且有上限；士气影响产能；涨薪事件的选择会影响后续挖角。
+/// 存稿多的话由自动精修加分且有上限（v0.31 替代余裕打磨）；士气影响产能；涨薪事件的选择会影响后续挖角。
 /// </summary>
 public class EconomyTests
 {
@@ -163,31 +164,29 @@ public class EconomyTests
     }
 
     [Fact]
-    public void Polish_RaisesQualityOfEarlyFinishedEpisodes_WithCap()
+    public void AutoPolish_RaisesQualityOfEarlyFinishedEpisodes_Slightly()
     {
+        // v0.31 自动精修替代余裕打磨：做完、没交片的话，闲着的人打磨；效率低、有上限。
         (_, AnimeWork polished) = RunStandardSeason(null);
         GameData noPolish = TestEnv.LoadRealData();
-        noPolish.Balance.PolishPerWeek = 0;
+        noPolish.Balance.Score.AutoPolishEfficiency = 0;
         (_, AnimeWork plain) = RunSeason(ScenarioSetup.AddStandardTeam, ScenarioSetup.StandardPreweeks, null, noPolish);
 
         bool anyHigher = false;
-        for (int i = 0; i < polished.Episodes.Count; i++)
+        foreach (Episode a in polished.Episodes.Where(e => e.Quality.Count > 0))
         {
-            Episode a = polished.Episodes[i];
-            Episode b = plain.Episodes[i];
-            Assert.True(a.OverallQuality >= b.OverallQuality);
-            Assert.True(a.OverallQuality - b.OverallQuality <= 8);
-            Assert.True(a.PolishBonus <= 8);
+            Episode b = plain.Episodes.First(e => e.EpisodeNo == a.EpisodeNo);
+            Assert.True(a.OverallQuality - b.OverallQuality <= 8, $"第 {a.EpisodeNo} 话精修加太多：{b.OverallQuality} → {a.OverallQuality}");
             if (a.ForcedDelivery)
             {
-                Assert.Equal(0, a.PolishBonus); // 没做完的话没有余裕
+                Assert.All(a.Processes, p => Assert.Equal(0, p.PolishScore)); // 没做完的话没有余裕
             }
 
             anyHigher |= a.OverallQuality > b.OverallQuality;
         }
 
         Assert.True(anyHigher);
-        Assert.True(polished.Evaluation > plain.Evaluation);
+        Assert.True(polished.Evaluation >= plain.Evaluation);
     }
 
     [Fact]

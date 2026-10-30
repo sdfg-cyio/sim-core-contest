@@ -46,7 +46,7 @@ public static class EffectText
             "loyalty" => $"{who}忠诚 {sign}{p.Value / 10}",
             "fatigue" => $"{who}疲劳 {sign}{p.Value / 10}",
             "salary" => $"{who}周薪 {sign}{p.Value / 10}%",
-            "retake" => $"返工 {p.Value / 10}% 工作量",
+            "retake" => $"重做 {p.Value / 10}% 工作量", // v0.31：玩家返工已删除，事件效果改叫「重做」
             "bonus" => $"质量 +{p.Value}",
             "swap" => "改成角色回",
             "attention" => $"关注度 {sign}{p.Value}",

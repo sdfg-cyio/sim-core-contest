@@ -7,54 +7,68 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 5 维质量系统（v0.6 起，v0.19 改为「分数 + 相对质量」，全程整数）。
+/// 5 维质量系统（v0.6 起；v0.19 分数 + 相对质量；v0.31 累加制，全程整数）。
 ///
-/// 分数（Score，不封顶，v0.19）：
-///   有效技能 = 技能[工序维度] + 波动（不封顶，下限 0）；波动 ∈ [−a, a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000；
-///   班长拉动：有效技能 += (班长水平 − 有效技能) × leaderPull ÷ 1000（外包贡献只拉一半），班长水平 = 其五维技能最高值；
-///   工序分 = Σ(贡献点数 × skillValue(有效技能)) ÷ max(Σ点数, 工作量)——做得越多、做的人越强，分越高；
-///   无贡献的纯外包工序（配音）：skillValue(外包质量 / 声优演技，经班长拉动) × 完成度；
-///   事件 / 工程包的「质量 +N」= 分数 + PointsToScore(N)。
-/// 质量（Quality 0～100）= Rating(分数) = ratingCurve(分数 × 1000 ÷ 市场基准)。人气、授权费、评论、事件、评价都读质量。
-/// 市场基准 = benchmarkBase × (1 + 年增长)^(开播年 − 基准年) × (1 ± 同季竞品浮动)，由存档种子派生、不抽随机数。
+/// 贡献（每周干活时当场算，PipelineSystem 调用 Contribute）：
+///   有效技能 = 技能[工序维度] + 题材熟练度加成 + 波动（下限 0），再经班长拉动：+= (班长水平 − 有效技能) × leaderPull ÷ 1000（外包减半）；
+///   波动 ∈ [−a, a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000 × 熟练度波动‰；每人每周每道工序每话抽一次；
+///   贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor。工序分 = Σ贡献分：人多只是做得快，技能决定每点值多少分。
+///   纯外包工序（配音）没有贡献记录：每周推进的点数 × skillValue(音響監督或外包水平) ÷ contributionDivisor 直接记进工序分。
+/// 基准（立项时定死，对齐决议第 26 条）：
+///   工序基准分 = BenchmarkLoad × 基准技能分值 ÷ contributionDivisor；基准技能分值 = benchmarkBase × (1 + 年增长)^年数 × (1 ± 同季竞品)。
+///   BenchmarkLoad = 立项时的标准工作量 × 预算档基准‰（年代工作量已经在工作量里，分和基准都不再另乘）。
+/// 质量（0～100）= ratingCurve(分 × 1000 ÷ 基准)。
 ///
-/// 单话（交片时结算，一次）：
-///   维度分 = 对应工序分（未完工按当前进度现算）；单话分 = Σ(话型权重 × 维度分) ÷ Σ权重 − PointsToScore(惩罚)；
-///   惩罚 = 强行交片 forcedDeliveryPenalty + 未完成版 unfinishedPenalty − 余裕打磨 PolishBonus（单位：质量点）；
-///   崩坏：总质量 &lt; breakdownThreshold 必崩；强行 / 未完成时再按概率判定（负担 ≥ breakdownHighLoad 用高负担概率）；
-///   崩坏后作画分 × breakdownAnimationFactor‰ 并重算；神作画：作画质量 ≥ godAnimationThreshold 且未崩坏。
-///   NoQuality 话型（总集篇）只置 QualitySettled，不算质量、不抽随机数。
-///
-/// score 段为空（旧测试 fixture）时走旧口径：分数 = 质量 = 技能加权平均（钳制 0～100），与 v0.18 逐字节相同。
+/// 单话（交片时结算一次）：
+///   缺工作量折算崩坏：没做的判定次数 × shortfallBreakdownPermille‰ 记为崩坏；
+///   维度分 = 工序分 + 固定加点(BonusPoints × 基准 × bonusRatioPerPoint‰)；维度比值‰ = 维度分 × 1000 ÷ 维度基准；
+///   制作比值 = 维度比值按实际权重平均，实际权重 = dimensionBaseWeight + 话型卡权重 × dimensionFocusWeight（每一维都算）；
+///   单话比值 = 制作比值 × Π(1 + 单话各层因子)；崩坏是整话修正：全话处数 ÷ 全话判定次数查 breakdownPenaltyCurve，进完成度层；
+///   总质量 = ratingCurve(单话比值)。
+///   大崩坏（标签）= 崩坏 ≥ max(majorBreakdownMin, 判定次数 × majorBreakdownPermille‰)；
+///   神作画 = 作画质量 ≥ godAnimationThreshold、作画崩坏比例 < godAnimationMaxBreakdownPermille‰、不是大崩坏、档位允许。
+///   NoQuality 话型（总集篇）只置 QualitySettled，不算质量。
+/// 作品层用比值（RatioScale = 1000 = 刚好达到基准），见 WorkEvaluationSystem。
 /// </summary>
 public static class QualitySystem
 {
+    /// <summary>v0.31：单话 / 作品比值的分母（1000‰ = 刚好达到市场基准）。</summary>
+    public const int RatioScale = 1000;
+
     // ---- 刻度换算 ----
 
-    /// <summary>有效技能 → 分值。旧口径：技能本身（0～100）。</summary>
-    public static int SkillValue(BalanceDef balance, int skill) =>
-        balance.Score.Enabled ? Capacity.Interpolate(balance.Score.SkillValueCurve, Math.Max(0, skill)) : Clamp(skill, 0, 100);
+    /// <summary>有效技能 → 分值。</summary>
+    public static int SkillValue(BalanceDef balance, int skill) => Capacity.Interpolate(balance.Score.SkillValueCurve, Math.Max(0, skill));
 
-    /// <summary>作品的市场基准分（v0.19）。旧口径恒 100。</summary>
-    public static int Benchmark(GameState state, AnimeWork work)
+    /// <summary>作品比值的分母（v0.31 起恒为 RatioScale）。作品分 / 单话分都已经是相对基准的比值。</summary>
+    public static int Benchmark(GameState state, AnimeWork work) => RatioScale;
+
+    /// <summary>基准技能分值（v0.31）：普通 TV 动画每点工作量值多少分值 = benchmarkBase × 年增长 × 同季竞品浮动。</summary>
+    public static int BenchmarkSkillValue(GameState state, AnimeWork work)
     {
         ScoreBalanceDef score = state.Data.Balance.Score;
-        if (!score.Enabled)
-        {
-            return 100;
-        }
-
         int week = work.AirStartWeekIndex > 0 ? work.AirStartWeekIndex : state.WeekIndex;
         int year = GameClock.GetDate(week, state.StartYear).Year;
-        long benchmark = score.BenchmarkBase;
+        long value = score.BenchmarkBase;
         for (int y = score.BenchmarkAnchorYear; y < year && y < score.BenchmarkAnchorYear + 200; y++)
         {
-            benchmark = benchmark * (1000 + score.BenchmarkYearGrowth) / 1000;
+            value = value * (1000 + score.BenchmarkYearGrowth) / 1000;
         }
 
-        benchmark = benchmark * (1000 + CompetitionSystem.Swing(state, work)) / 1000; // v0.27：读同季对手（没有业界时退回种子抖动）
-        benchmark = benchmark * work.EraWorkloadPermille / 1000; // v0.27.8：张数多了，观众胃口同步变大（和工序分同一个倍率，相对质量不变）
-        return (int)Math.Max(1, Math.Min(int.MaxValue, benchmark));
+        value = value * (1000 + CompetitionSystem.Swing(state, work)) / 1000; // v0.27：读同季对手（没有业界时退回种子抖动）
+        return (int)Math.Max(1, Math.Min(int.MaxValue, value));
+    }
+
+    /// <summary>一道工序的基准分（v0.31）= BenchmarkLoad × 基准技能分值 ÷ contributionDivisor。没记基准工作量的按 WorkloadTotal。</summary>
+    public static int ProcessBenchmark(GameState state, AnimeWork work, ProcessState process) =>
+        ProcessBenchmark(state, process, BenchmarkSkillValue(state, work));
+
+    /// <summary>同上，基准技能分值由调用方先算好（同季竞品浮动要扫业界，一话 / 一部里只算一次）。</summary>
+    private static int ProcessBenchmark(GameState state, ProcessState process, int benchmarkSkillValue)
+    {
+        int load = process.BenchmarkLoad > 0 ? process.BenchmarkLoad : process.WorkloadTotal;
+        long value = (long)load * benchmarkSkillValue / Math.Max(1, state.Data.Balance.Score.ContributionDivisor);
+        return (int)Math.Max(1, Math.Min(int.MaxValue, value));
     }
 
     /// <summary>同季竞品强度‰（−rivalSwing～+rivalSwing）：存档种子 × 季序号派生（同一季所有作品同一个值，读档后不变，不抽随机数）。</summary>
@@ -73,67 +87,284 @@ public static class QualitySystem
         return (int)(x % (ulong)(2 * score.RivalSwing + 1)) - score.RivalSwing;
     }
 
-    /// <summary>分数 → 质量 0～100（相对基准）。旧口径：分数本身。</summary>
+    /// <summary>分数 → 质量 0～100（相对基准）。</summary>
     public static int Rating(BalanceDef balance, int score, int benchmark)
     {
-        if (!balance.Score.Enabled)
-        {
-            return Clamp(score, 0, 100);
-        }
-
         if (score <= 0)
         {
             return 0;
         }
 
-        int ratio = (int)Math.Min(1000000, (long)score * 1000 / Math.Max(1, benchmark));
+        // 四舍五入到 ‰：基准 × 1.5 取整后差一点也算 1500‰（累加分 / 基准都是取整过的大数）。
+        long b = Math.Max(1, benchmark);
+        int ratio = (int)Math.Min(1000000, ((long)score * 1000 + b / 2) / b);
         return Clamp(Capacity.Interpolate(balance.Score.RatingCurve, ratio), 0, 100);
     }
 
-    /// <summary>「质量 N 点」换成分数（事件加成、强行交片惩罚等仍按质量点配置）。旧口径：N。</summary>
+    /// <summary>比值‰ → 质量 0～100（单话、作品用）。</summary>
+    public static int RatingOfRatio(BalanceDef balance, int ratio) => Rating(balance, ratio, RatioScale);
+
+    /// <summary>「质量 N 点」换成分数：N × 基准 × bonusRatioPerPoint‰（工程包、事件的固定加点）。</summary>
     public static int PointsToScore(BalanceDef balance, int points, int benchmark) =>
-        balance.Score.Enabled ? (int)((long)points * benchmark * balance.Score.BonusRatioPerPoint / 1000) : points;
+        (int)((long)points * benchmark * balance.Score.BonusRatioPerPoint / 1000);
+
+    // ---- 贡献（每周） ----
+
+    /// <summary>
+    /// 员工本周给这道工序做了 points 点：按当时的有效技能算贡献分，记进贡献与工序分。会消耗 PipelineRng（每次一个波动）。
+    /// </summary>
+    /// 同时按这次跨过的判定点判崩坏（看这个人当时的技能、稳定性、疲劳、加班和本话负担）。调用前 WorkloadDone 已经加上 points。
+    /// </summary>
+    public static void Contribute(GameState state, AnimeWork work, ProcessState process, ProcessDef def, Employee employee, int points,
+        int load = DefaultLoad, bool overtime = false)
+    {
+        BalanceDef balance = state.Data.Balance;
+        int skill = employee.Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
+            + Noise(balance, employee.Stability, state.PipelineRng, GenreMasterySystem.NoisePermille(state, work));
+        int pulled = Pull(state, work, Math.Max(0, skill), outsourced: false);
+        int score = ScoreOf(balance, points, pulled);
+        AddContribution(process, employee.Id, null, points, score);
+        process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
+        JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load));
+    }
+
+    /// <summary>外包公司本周做了 points 点（整话外包、作品订单、事件 assist）。会消耗 PipelineRng。崩坏按公司质量和稳定性判（不算疲劳、加班）。</summary>
+    public static void ContributeOutsourced(GameState state, AnimeWork work, ProcessState process, OutsourcerDef outsourcer, int points,
+        int load = DefaultLoad)
+    {
+        BalanceDef balance = state.Data.Balance;
+        int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng));
+        int pulled = Pull(state, work, skill, outsourced: true);
+        int score = ScoreOf(balance, points, pulled);
+        AddContribution(process, 0, outsourcer.Id, points, score);
+        process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
+        JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
+    }
+
+    /// <summary>没传话型负担时按日常回（负担 2，负担系数 ×1.0）。</summary>
+    public const int DefaultLoad = 2;
+
+    /// <summary>这一话的话型负担（总集篇 / 找不到话型按默认）。</summary>
+    public static int EpisodeLoad(GameState state, Episode episode) =>
+        state.Data.GetEpisodeType(episode.EpisodeTypeId)?.Load ?? DefaultLoad;
+
+    /// <summary>没做完的工序交片时折算的崩坏 = 没做的判定次数 × shortfallBreakdownPermille‰。</summary>
+    public static int ShortfallBreakdowns(BalanceDef balance, ProcessState process)
+    {
+        int missing = CheckCount(balance, process) - process.WorkloadDone / Math.Max(1, balance.Score.BreakdownCheckPoints);
+        return missing <= 0 ? 0 : missing * balance.Score.ShortfallBreakdownPermille / 1000;
+    }
+
+    /// <summary>大崩坏 = 全话崩坏 ≥ max(majorBreakdownMin, 全话判定次数 × majorBreakdownPermille‰)。</summary>
+    public static bool IsMajorBreakdown(ScoreBalanceDef s, int spots, int checks) =>
+        spots > 0 && spots >= Math.Max(s.MajorBreakdownMin, checks * s.MajorBreakdownPermille / 1000);
+
+    private static ProcessState? AnimationProcess(GameState state, Episode episode)
+    {
+        foreach (ProcessDef def in state.Data.Processes)
+        {
+            if (def.SkillDimension == Dimensions.Animation)
+            {
+                return episode.Processes.Find(p => p.ProcessId == def.Id);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>纯外包工序（配音）本周推进了 points 点：按音響監督 / 外包录音的水平记分（没有贡献记录，不抽随机数）。</summary>
+    public static void ContributePureOutsourced(GameState state, AnimeWork work, ProcessState process, ProcessDef def, int points)
+    {
+        int score = ScoreOf(state.Data.Balance, points, PureOutsourcedLevel(state, def));
+        process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
+    }
+
+    /// <summary>贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor。</summary>
+    public static int ScoreOf(BalanceDef balance, int points, int skill) =>
+        (int)Math.Min(int.MaxValue, (long)points * SkillValue(balance, skill) / Math.Max(1, balance.Score.ContributionDivisor));
+
+    /// <summary>班长拉动（外包贡献只按一半拉动：班长管不住外面的人）。</summary>
+    private static int Pull(GameState state, AnimeWork work, int skill, bool outsourced)
+    {
+        int? leader = LeaderLevelFor(state, work);
+        if (leader is null)
+        {
+            return skill;
+        }
+
+        int pull = outsourced ? state.Data.Balance.LeaderPull / 2 : state.Data.Balance.LeaderPull;
+        return Math.Max(0, skill + (leader.Value - skill) * pull / 1000);
+    }
+
+    /// <summary>贡献：外包条目在前（按 ID 序数），员工按 Id 升序排在后面。</summary>
+    private static void AddContribution(ProcessState process, int employeeId, string? outsourcerId, int points, int score)
+    {
+        foreach (Contribution c in process.Contributions)
+        {
+            if (outsourcerId is not null ? c.OutsourcerId == outsourcerId : !c.IsOutsourced && c.EmployeeId == employeeId)
+            {
+                c.Points += points;
+                c.Score = (int)Math.Min(int.MaxValue, (long)c.Score + score);
+                return;
+            }
+        }
+
+        int insertAt = 0;
+        while (insertAt < process.Contributions.Count && Before(process.Contributions[insertAt], employeeId, outsourcerId))
+        {
+            insertAt++;
+        }
+
+        process.Contributions.Insert(insertAt, new Contribution { EmployeeId = employeeId, OutsourcerId = outsourcerId, Points = points, Score = score });
+    }
+
+    private static bool Before(Contribution existing, int employeeId, string? outsourcerId)
+    {
+        if (outsourcerId is not null)
+        {
+            return existing.IsOutsourced && string.CompareOrdinal(existing.OutsourcerId, outsourcerId) < 0;
+        }
+
+        return existing.IsOutsourced || existing.EmployeeId < employeeId;
+    }
+
+    // ---- 崩坏判定（每周） ----
+
+    /// <summary>
+    /// 每次判定的崩坏概率（百万分之一）= 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担（崩坏设计.md §二）。
+    /// 技能 = 做这份活时的有效技能（含熟练度、波动、班长拉动），和行业平均 50 比。
+    /// </summary>
+    public static int BreakdownChance(BalanceDef balance, int skill, int stability, int fatigue, bool overtime, int load)
+    {
+        ScoreBalanceDef s = balance.Score;
+        if (s.BreakdownBaseChance <= 0)
+        {
+            return 0;
+        }
+
+        long chance = s.BreakdownBaseChance;
+        chance = chance * Capacity.Interpolate(s.BreakdownSkillCurve, Math.Max(0, skill)) / 1000;
+        chance = chance * Math.Max(0, s.BreakdownStabilityBase - Clamp(stability, 0, 1000)) / 1000;
+        chance = chance * (1000 + (long)s.BreakdownFatigueScale * Clamp(fatigue, 0, balance.MaxFatigue) / Math.Max(1, balance.MaxFatigue)) / 1000;
+        if (overtime)
+        {
+            chance = chance * s.BreakdownOvertimeFactor / 1000;
+        }
+
+        chance = chance * Math.Max(0, s.BreakdownLoadBase + s.BreakdownLoadPerLevel * load) / 1000;
+        return (int)Math.Min(1_000_000, chance);
+    }
+
+    /// <summary>
+    /// 按完成量补判崩坏：每满 breakdownCheckPoints 点判一次（重做退回的部分不重复判），每次按 chance（百万分之一）抽一次 PipelineRng。
+    /// chance 为 0 时只推进判定计数，不抽随机数。
+    /// </summary>
+    public static void JudgeBreakdowns(GameState state, ProcessState process, int chance = 0)
+    {
+        ScoreBalanceDef score = state.Data.Balance.Score;
+        int target = process.WorkloadDone / Math.Max(1, score.BreakdownCheckPoints);
+        while (process.BreakdownChecks < target)
+        {
+            process.BreakdownChecks++;
+            if (chance > 0 && state.PipelineRng.Next(1_000_000) < chance)
+            {
+                process.Breakdowns++;
+            }
+        }
+    }
 
     // ---- 工序 ----
 
-    /// <summary>工序完工（PipelineSystem 调用一次）：写入分数与质量，叠加并清零待加成。会消耗 PipelineRng。</summary>
-    public static void CompleteProcess(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
-    {
-        BalanceDef balance = state.Data.Balance;
-        int benchmark = Benchmark(state, work);
-        int score = balance.Score.Enabled
-            ? ComputeScore(state, work, process, def, state.PipelineRng, projected: false)
-            : LegacyQuality(state, work, process, def, state.PipelineRng);
-        process.Score = score + PointsToScore(balance, process.PendingQualityBonus, benchmark);
-        process.Quality = Math.Min(100, Rating(balance, process.Score, benchmark));
-        process.PendingQualityBonus = 0;
-    }
+    /// <summary>工序完工（PipelineSystem 调用一次）：写入质量。分数已经在每周贡献里攒好，不抽随机数。</summary>
+    public static void CompleteProcess(GameState state, AnimeWork work, ProcessState process, ProcessDef def) =>
+        RefreshQuality(state, work, process);
 
-    /// <summary>按当前贡献算一道工序「做完时」的质量 0～100（不写状态；会消耗 PipelineRng）。测试与旧接口用。</summary>
+    /// <summary>照现在的做法做完时这道工序的质量 0～100（不写状态、不抽随机数）。测试与旧接口用。</summary>
     public static int ProcessQuality(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
     {
-        BalanceDef balance = state.Data.Balance;
-        return balance.Score.Enabled
-            ? Rating(balance, ComputeScore(state, work, process, def, state.PipelineRng, projected: true), Benchmark(state, work))
-            : LegacyQuality(state, work, process, def, state.PipelineRng);
+        int bench = ProcessBenchmark(state, work, process);
+        int projected = ProjectedScore(state, work, process, def) ?? 0;
+        return Rating(state.Data.Balance, projected + PointsToScore(state.Data.Balance, process.BonusPoints, bench), bench);
     }
 
-    /// <summary>给已完工工序加「质量 +N」（事件 bonus、工程包）：加到分数上再重算质量。</summary>
+    /// <summary>给工序加「质量 +N」固定加点（事件 bonus、工程包）。已完工的立刻重算质量；没完工的交片时一起算。</summary>
     public static void AddBonus(GameState state, AnimeWork work, ProcessState process, int points)
     {
-        BalanceDef balance = state.Data.Balance;
-        int benchmark = Benchmark(state, work);
-        process.Score += PointsToScore(balance, points, benchmark);
-        process.Quality = Math.Min(100, Rating(balance, process.Score, benchmark));
+        process.BonusPoints += points;
+        if (process.IsCompleted)
+        {
+            RefreshQuality(state, work, process);
+        }
     }
 
-    /// <summary>工序重开 / 作废：分数与质量清零。</summary>
+    /// <summary>工序重开 / 作废：分数、质量、固定加点、崩坏、精修都清零（贡献列表由调用方处理）。</summary>
     public static void ResetProcess(ProcessState process)
     {
         process.Score = 0;
         process.Quality = 0;
+        process.BonusPoints = 0;
+        process.Breakdowns = 0;
+        process.BreakdownChecks = 0;
+        process.PolishScore = 0;
+        process.RepairPoints = 0;
     }
-    /// <summary>看板预估（v0.18 / v0.19）：Score = 到目前为止累积的分数（每周往上涨）；Quality = 按现在的做法做完时的质量。</summary>
+
+    /// <summary>工序质量 = Rating(维度分, 基准)（含崩坏扣分和固定加点）。</summary>
+    private static void RefreshQuality(GameState state, AnimeWork work, ProcessState process)
+    {
+        int bench = ProcessBenchmark(state, work, process);
+        process.Quality = Rating(state.Data.Balance, DimensionValue(state.Data.Balance, process, process.Score, bench), bench);
+    }
+
+    /// <summary>
+    /// 维度分 = 工序分 + 固定加点。崩坏不在这里扣（整话修正，见 EpisodeBreakdownPenalty）。
+    /// 部门全作%、看点% 的槽位以后加在这里（v0.31 还没有）。
+    /// </summary>
+    private static int DimensionValue(BalanceDef balance, ProcessState process, int score, int benchmark)
+    {
+        long value = (long)score + PointsToScore(balance, process.BonusPoints, benchmark);
+        return (int)Math.Max(0, Math.Min(int.MaxValue, value));
+    }
+
+    /// <summary>全话崩坏处数与判定次数（判定次数 = 各工序工作量 ÷ breakdownCheckPoints 之和）。</summary>
+    public static (int Spots, int Checks) EpisodeBreakdowns(BalanceDef balance, Episode episode)
+    {
+        int spots = 0;
+        int checks = 0;
+        foreach (ProcessState process in episode.Processes)
+        {
+            spots += process.Breakdowns;
+            checks += process.WorkloadTotal / Math.Max(1, balance.Score.BreakdownCheckPoints);
+        }
+
+        return (spots, checks);
+    }
+
+    /// <summary>
+    /// 整话崩坏扣分‰（完成度层）：全话崩坏处数 ÷ 全话判定次数，查 breakdownPenaltyCurve。
+    /// 崩坏镜头落在哪一维观众都看得见，所以不按维度权重摊。
+    /// </summary>
+    public static int EpisodeBreakdownPenalty(BalanceDef balance, Episode episode)
+    {
+        (int spots, int checks) = EpisodeBreakdowns(balance, episode);
+        if (spots <= 0)
+        {
+            return 0;
+        }
+
+        int ratio = (int)Math.Min(1000, (long)spots * 1000 / Math.Max(1, checks));
+        return Clamp(Capacity.Interpolate(balance.Score.BreakdownPenaltyCurve, ratio), 0, 1000);
+    }
+
+    /// <summary>这道工序的判定次数 = 总工作量 ÷ breakdownCheckPoints（至少 1）。</summary>
+    public static int CheckCount(BalanceDef balance, ProcessState process) =>
+        Math.Max(1, process.WorkloadTotal / Math.Max(1, balance.Score.BreakdownCheckPoints));
+
+    /// <summary>崩坏比例‰ = 处数 ÷ 判定次数。</summary>
+    public static int BreakdownRatio(BalanceDef balance, ProcessState process) =>
+        (int)Math.Min(1000, (long)process.Breakdowns * 1000 / CheckCount(balance, process));
+
+    /// <summary>看板预估：Score = 到目前为止攒下的分（每周往上涨，含固定加点）；Quality = 照现在的做法做完时的质量。</summary>
     public readonly struct ProcessPreview
     {
         public ProcessPreview(int score, int quality)
@@ -147,34 +378,25 @@ public static class QualitySystem
         public int Quality { get; }
     }
 
-    /// <summary>
-    /// 预估（界面用）：已完工返回已写入的值；未完工按当前贡献现算、不加波动，<b>不消耗随机数</b>，打开看板不改变结果。
-    /// 还没有人做的员工工序返回 null。
-    /// </summary>
+    /// <summary>预估（界面用）：不改状态、不抽随机数。还没有人做的员工工序返回 null。</summary>
     public static ProcessPreview? Preview(GameState state, AnimeWork work, ProcessState process)
     {
-        if (process.IsCompleted)
-        {
-            return new ProcessPreview(process.Score, process.Quality);
-        }
-
         ProcessDef? def = state.Data.GetProcess(process.ProcessId);
-        if (def is null || (process.Contributions.Count == 0 && def.AllowedJobs.Count > 0))
+        if (def is null)
         {
             return null;
         }
 
         BalanceDef balance = state.Data.Balance;
-        if (!balance.Score.Enabled)
+        int bench = ProcessBenchmark(state, work, process);
+        int sofar = DimensionValue(balance, process, process.Score, bench);
+        if (process.IsCompleted)
         {
-            int q = LegacyQuality(state, work, process, def, rng: null);
-            return new ProcessPreview(q * process.Completion / 1000, q);
+            return new ProcessPreview(sofar, process.Quality);
         }
 
-        int benchmark = Benchmark(state, work);
-        int sofar = ComputeScore(state, work, process, def, rng: null, projected: false);
-        int final = ComputeScore(state, work, process, def, rng: null, projected: true);
-        return new ProcessPreview(sofar, Rating(balance, final, benchmark));
+        int? projected = ProjectedScore(state, work, process, def);
+        return projected is null ? null : new ProcessPreview(sofar, Rating(balance, DimensionValue(balance, process, projected.Value, bench), bench));
     }
 
     /// <summary>预估质量（v0.18 接口，等于 Preview(...).Quality）。</summary>
@@ -182,68 +404,25 @@ public static class QualitySystem
         Preview(state, work, process)?.Quality;
 
     /// <summary>
-    /// 工序分（v0.19）。projected = false：除以 max(Σ点数, 工作量)，即到目前为止的累积分（完工时就是最终分）；
-    /// projected = true：只除以 Σ点数，即「照这样做完」的分数。rng 为 null 时不加波动。
+    /// 照现在的速度做完时的工序分：已攒的分 ÷ 已做点数 × 总工作量（不含固定加点）。
+    /// 纯外包工序没开工时按现在的音響監督 / 外包水平算；员工工序没人做过 = null。
     /// </summary>
-    private static int ComputeScore(GameState state, AnimeWork work, ProcessState process, ProcessDef def, Rng? rng, bool projected)
+    private static int? ProjectedScore(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
     {
-        BalanceDef balance = state.Data.Balance;
-        int? leader = LeaderLevelFor(state, work);
-        if (process.Contributions.Count == 0)
+        if (process.IsCompleted)
         {
-            if (def.AllowedJobs.Count > 0)
-            {
-                return 0;
-            }
-
-            // v0.27 试玩反馈 F11：纯外包工序（配音）不吃班长拉动——编剧班长的剧本技能不该把配音分拉高。
-            // 自家有音响部时由音响部出音響監督（成员最高声音技能），见 PureOutsourcedLevel。
-            int value = (int)((long)SkillValue(balance, PureOutsourcedLevel(state, work, process, def)) * work.EraWorkloadPermille / 1000);
-            return projected || process.IsCompleted ? value : (int)((long)value * process.Completion / 1000);
+            return process.Score;
         }
 
-        // v0.27.2 题材熟练度：自家员工做熟悉的题材，有效技能 + 加成、个人波动收窄（外包不吃）。
-        int masteryBonus = GenreMasterySystem.SkillBonus(state, work);
-        int masteryNoise = GenreMasterySystem.NoisePermille(state, work);
-        long weighted = 0;
-        long points = 0;
-        foreach (Contribution contribution in process.Contributions)
+        if (process.WorkloadDone > 0)
         {
-            int skill = 0;
-            if (contribution.IsOutsourced)
-            {
-                OutsourcerDef? outsourcer = state.Data.GetOutsourcer(contribution.OutsourcerId!);
-                if (outsourcer is not null)
-                {
-                    skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, rng));
-                }
-            }
-            else
-            {
-                Employee? employee = FindEmployee(state, contribution.EmployeeId);
-                if (employee is not null)
-                {
-                    skill = Math.Max(0, employee.Skills.Get(def.SkillDimension) + masteryBonus + Noise(balance, employee.Stability, rng, masteryNoise));
-                }
-            }
-
-            if (leader is not null)
-            {
-                // 班长管不住外面的人：外包贡献只按一半拉动。
-                int pull = contribution.IsOutsourced ? balance.LeaderPull / 2 : balance.LeaderPull;
-                skill += (leader.Value - skill) * pull / 1000;
-            }
-
-            weighted += (long)contribution.Points * SkillValue(balance, Math.Max(0, skill));
-            points += contribution.Points;
+            return (int)Math.Min(int.MaxValue, (long)process.Score * process.WorkloadTotal / process.WorkloadDone);
         }
 
-        // v0.27.8：工序分 × 年代工作量（张数多了，同样的人做出来的分数更高；基准按同一倍率涨）。
-        long divisor = projected ? points : Math.Max(points, process.WorkloadTotal);
-        return divisor <= 0 ? 0 : (int)Math.Min(int.MaxValue, weighted / divisor * work.EraWorkloadPermille / 1000);
+        return def.AllowedJobs.Count == 0 ? ScoreOf(state.Data.Balance, process.WorkloadTotal, PureOutsourcedLevel(state, def)) : null;
     }
 
-    /// <summary>个人波动（顺序与 v0.6 相同：每名贡献者一次）。rng 为 null 时为 0。</summary>
+    /// <summary>个人波动（每次贡献抽一次）。rng 为 null 时为 0。</summary>
     private static int Noise(BalanceDef balance, int stability, Rng? rng, int permille = 1000)
     {
         int amplitude = (1000 - Clamp(stability, 0, 1000)) * balance.QualityVariance / 1000 * permille / 1000;
@@ -251,30 +430,18 @@ public static class QualitySystem
     }
 
     /// <summary>
-    /// 纯外包工序（没有可参与职种）的水平。
-    /// 评分口径（v0.19 起）：声优演技只进表演层（ScoreSystem），声音维度是音响工程，避免同一个人的演技算两次。
-    ///   v0.27：声音工序 = 自家音响部成员（在岗、未休假）的最高声音技能（音響監督由自家出），没有音响部 = outsourcedQuality（交给音响制作公司）。
-    /// 旧口径（score 段为空）：配音 = 本话声优演技；没签声优或其他工序 = outsourcedQuality。
+    /// 纯外包工序（没有可参与职种）的水平。声优演技只进表演层（ScoreSystem），声音维度是音响工程：
+    ///   自家有音响部 = 成员（在岗、未休假）的最高声音技能 + 录音棚加成（音響監督由自家出）；没有 = outsourcedQuality + 加成的一半。
+    /// 不吃班长拉动（v0.27 试玩反馈 F11：编剧班长的剧本技能不该把配音分拉高）。
     /// </summary>
-    private static int PureOutsourcedLevel(GameState state, AnimeWork work, ProcessState process, ProcessDef def)
+    private static int PureOutsourcedLevel(GameState state, ProcessDef def)
     {
         int level = state.Data.Balance.OutsourcedQuality;
-        if (def.SkillDimension == Dimensions.Sound && state.Data.Balance.Score.Enabled)
+        if (def.SkillDimension == Dimensions.Sound)
         {
-            // v0.27 录音棚：有音响部时音響監督 + 加成；没有音响部（外包录音）时外包水平 + 加成的一半。
             int bonus = RoomSystem.SoundSkillBonus(state);
             int? director = SoundDirectorSkill(state);
             return Math.Min(100, director is int d ? d + bonus : level + bonus / 2);
-        }
-
-        if (def.SkillDimension == Dimensions.Sound && !state.Data.Balance.Score.Enabled)
-        {
-            Episode? owner = work.Episodes.Find(e => e.Processes.Contains(process));
-            int? voice = owner is null ? null : VoiceSystem.DubbingQuality(state, work, owner);
-            if (voice is not null)
-            {
-                level = voice.Value;
-            }
         }
 
         return level;
@@ -319,69 +486,233 @@ public static class QualitySystem
         return leader is not null && leader.TeamId == team.Id ? LeaderLevel(leader) : null;
     }
 
-    /// <summary>旧口径工序质量（v0.6～v0.18，score 段为空时使用）：技能加权平均，钳制 0～100，班长按整体拉动。</summary>
-    private static int LegacyQuality(GameState state, AnimeWork work, ProcessState process, ProcessDef def, Rng? rng)
+    // ---- 自动精修（每周） ----
+
+    /// <summary>
+    /// v0.31 自动精修（替代余裕打磨）：本周没排上工序的制作组员工（不在部门、没请假、没外派），
+    /// 去本队作品里「全部做完、还没交片」的话上打磨，交片越早的话越先修。
+    ///   修哪道：职种能做、自己技能最高、还有崩坏没修或还没加满的那道（分配规则待定，这是占位）；
+    ///   点数 = 周产能 × autoPolishEfficiency‰（效率低于新做一份活）；先修崩坏（每 autoPolishRepairPoints 点修 1 处），
+    ///   剩下的按当时技能记分，加到该工序基准 × autoPolishCap‰ 为止。不抽随机数；不算干活（照常恢复疲劳）。
+    /// </summary>
+    public static void AutoPolish(GameState state, IReadOnlyDictionary<int, bool> worked, HashSet<int> busy)
     {
         BalanceDef balance = state.Data.Balance;
-        int quality;
-        long outsourcedPoints = 0;
-        long totalPoints = 0;
-        if (process.Contributions.Count == 0)
+        ScoreBalanceDef s = balance.Score;
+        if (s.AutoPolishEfficiency <= 0)
         {
-            quality = def.AllowedJobs.Count == 0 ? PureOutsourcedLevel(state, work, process, def) : 0;
+            return;
         }
-        else
+
+        foreach (Employee employee in state.Employees)
         {
-            long weighted = 0;
-            long points = 0;
-            foreach (Contribution contribution in process.Contributions)
+            if (worked.ContainsKey(employee.Id) || busy.Contains(employee.Id) || employee.LeaveWeeks > 0)
             {
-                int personal = 0;
-                if (contribution.IsOutsourced)
-                {
-                    OutsourcerDef? outsourcer = state.Data.GetOutsourcer(contribution.OutsourcerId!);
-                    if (outsourcer is not null)
-                    {
-                        personal = Clamp(outsourcer.Quality + Noise(balance, outsourcer.Stability, rng), 0, 100);
-                    }
-
-                    outsourcedPoints += contribution.Points;
-                }
-                else
-                {
-                    Employee? employee = FindEmployee(state, contribution.EmployeeId);
-                    if (employee is not null)
-                    {
-                        personal = Clamp(employee.Skills.Get(def.SkillDimension) + Noise(balance, employee.Stability, rng), 0, 100);
-                    }
-                }
-
-                weighted += (long)personal * contribution.Points;
-                points += contribution.Points;
+                continue;
             }
 
-            quality = points <= 0 ? 0 : (int)(weighted / points);
-            totalPoints = points;
-        }
-
-        int? leader = LeaderLevelFor(state, work);
-        if (leader is not null)
-        {
-            int pull = balance.LeaderPull;
-            if (outsourcedPoints > 0 && totalPoints > 0)
+            Team? team = state.GetTeam(employee.TeamId);
+            JobDef? job = state.Data.GetJob(employee.JobId);
+            if (team is null || team.IsDepartment || job is null)
             {
-                pull = (int)((long)pull * (totalPoints - outsourcedPoints / 2) / totalPoints);
+                continue;
             }
 
-            quality += (leader.Value - quality) * pull / 1000;
+            if (!FindPolishTarget(state, employee, job, team, out AnimeWork? work, out Episode? episode, out ProcessState? process, out ProcessDef? def))
+            {
+                continue;
+            }
+
+            int points = Capacity.WeeklyOutput(employee, balance) * s.AutoPolishEfficiency / 1000;
+            if (points <= 0)
+            {
+                continue;
+            }
+
+            int repaired = 0;
+            if (process!.Breakdowns > 0)
+            {
+                process.RepairPoints += points;
+                repaired = Math.Min(process.Breakdowns, process.RepairPoints / Math.Max(1, s.AutoPolishRepairPoints));
+                process.Breakdowns -= repaired;
+                process.RepairPoints -= repaired * s.AutoPolishRepairPoints;
+                points = process.Breakdowns > 0 ? 0 : process.RepairPoints;
+                process.RepairPoints = process.Breakdowns > 0 ? process.RepairPoints : 0;
+            }
+
+            int room = PolishRoom(state, work!, process);
+            int skill = Pull(state, work!, employee.Skills.Get(def!.SkillDimension) + GenreMasterySystem.SkillBonus(state, work!), outsourced: false);
+            int score = Math.Min(room, ScoreOf(balance, points, skill));
+            if (score > 0)
+            {
+                process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
+                process.PolishScore += score;
+            }
+
+            if (repaired > 0 || score > 0)
+            {
+                RefreshQuality(state, work!, process);
+                state.WeekPolish.Add((employee.Id, work!.Id, episode!.EpisodeId, process.ProcessId, repaired, score));
+            }
+        }
+    }
+
+    /// <summary>精修还能加多少分 = 基准 × autoPolishCap‰ − 已加。</summary>
+    private static int PolishRoom(GameState state, AnimeWork work, ProcessState process) =>
+        PolishRoom(state, process, BenchmarkSkillValue(state, work));
+
+    private static int PolishRoom(GameState state, ProcessState process, int benchmarkSkillValue) =>
+        Math.Max(0, (int)((long)ProcessBenchmark(state, process, benchmarkSkillValue) * state.Data.Balance.Score.AutoPolishCap / 1000) - process.PolishScore);
+
+    private static bool FindPolishTarget(GameState state, Employee employee, JobDef job, Team team,
+        out AnimeWork? work, out Episode? episode, out ProcessState? process, out ProcessDef? def)
+    {
+        work = null;
+        episode = null;
+        process = null;
+        def = null;
+        int bestDeadline = int.MaxValue;
+        foreach (AnimeWork w in state.Works)
+        {
+            if (w.TeamId != team.Id)
+            {
+                continue;
+            }
+
+            int? skillValue = null;
+            foreach (Episode e in w.Episodes)
+            {
+                if (e.DeliveryStatus != DeliveryStatus.InProduction || e.QualitySettled || e.EpisodeNo <= 0
+                    || e.BroadcastWeekIndex <= 0 || e.BroadcastWeekIndex >= bestDeadline || !e.Processes.TrueForAll(p => p.IsCompleted))
+                {
+                    continue;
+                }
+
+                ProcessState? pick = null;
+                ProcessDef? pickDef = null;
+                int pickSkill = -1;
+                skillValue ??= BenchmarkSkillValue(state, w); // 只有真有做完的话时才算（要扫业界）
+                foreach (ProcessState p in e.Processes)
+                {
+                    ProcessDef? d = state.Data.GetProcess(p.ProcessId);
+                    if (d is null || !job.Processes.Contains(d.Id) || (p.Breakdowns == 0 && PolishRoom(state, p, skillValue.Value) <= 0))
+                    {
+                        continue;
+                    }
+
+                    int skill = employee.Skills.Get(d.SkillDimension);
+                    if (skill > pickSkill)
+                    {
+                        pick = p;
+                        pickDef = d;
+                        pickSkill = skill;
+                    }
+                }
+
+                if (pick is not null)
+                {
+                    work = w;
+                    episode = e;
+                    process = pick;
+                    def = pickDef;
+                    bestDeadline = e.BroadcastWeekIndex;
+                }
+            }
         }
 
-        return Clamp(quality, 0, 100);
+        return process is not null;
+    }
+
+    // ---- 读旧档（v29 及以前，平均制） ----
+
+    /// <summary>
+    /// v0.31 读旧档：把平均制的分数换成累加制（GameState.Restore 在迁移到 v30 后调用一次，只对 v29 及以前的存档）。
+    ///   已结算的话 / 已评价的作品：旧分 ÷ 旧基准 = 比值，原样保留评价（单话分、作品分改存比值‰，作品基准改 1000）；
+    ///     维度分不动，维度基准按旧作品基准回填（维度质量 = 旧值）。
+    ///   没交片的话：基准工作量 = 这一话旧档位下的工作量 × 作品档基准‰ ÷ 作品档工作量‰（近似）；
+    ///     贡献分按员工现在的技能补算（旧档没记当时的技能），工序分 = Σ贡献分（配音 = 完成量 × 现在的音響監督水平）；已完工的重算质量。
+    ///   余裕打磨（PolishBonus）不迁移：还没交片的话改由自动精修接着磨。
+    /// </summary>
+    public static void MigrateFromAverage(GameState state)
+    {
+        BalanceDef balance = state.Data.Balance;
+        foreach (AnimeWork work in state.Works)
+        {
+            // 旧作品基准（v0.27.8 起）= benchmarkBase × 年增长 × 同季竞品 × 年代工作量。
+            int oldBench = work.Evaluated && work.Benchmark > 0
+                ? work.Benchmark
+                : (int)Math.Max(1, (long)BenchmarkSkillValue(state, work) * work.EraWorkloadPermille / 1000);
+            BudgetTierDef? tier = BudgetSystem.TierOf(state, work);
+            foreach (Episode episode in work.Episodes)
+            {
+                if (episode.QualitySettled)
+                {
+                    if (episode.Quality.Count > 0)
+                    {
+                        episode.Score = (int)((long)episode.Score * RatioScale / oldBench);
+                        episode.CraftScore = (int)((long)episode.CraftScore * RatioScale / oldBench);
+                        episode.DimensionBenchmarks.Clear();
+                        foreach (int _ in episode.DimensionScores)
+                        {
+                            episode.DimensionBenchmarks.Add(oldBench);
+                        }
+                    }
+
+                    continue;
+                }
+
+                BudgetTierDef? own = BudgetSystem.TierDef(balance, episode.LegacyBudgetTier);
+                foreach (ProcessState process in episode.Processes)
+                {
+                    ProcessDef? def = state.Data.GetProcess(process.ProcessId);
+                    if (def is null)
+                    {
+                        continue;
+                    }
+
+                    if (process.BenchmarkLoad <= 0)
+                    {
+                        long standard = (long)process.WorkloadTotal * 1000 / Math.Max(1, BudgetSystem.WorkloadPermille(own, def.Id));
+                        process.BenchmarkLoad = (int)Math.Max(1, standard * BudgetSystem.BenchmarkPermille(tier, def.Id) / 1000);
+                    }
+
+                    long sum = 0;
+                    foreach (Contribution c in process.Contributions)
+                    {
+                        if (c.Score <= 0 && c.Points > 0)
+                        {
+                            int skill = c.IsOutsourced
+                                ? state.Data.GetOutsourcer(c.OutsourcerId!)?.Quality ?? balance.OutsourcedQuality
+                                : FindEmployee(state, c.EmployeeId)?.Skills.Get(def.SkillDimension) ?? balance.OutsourcedQuality;
+                            c.Score = ScoreOf(balance, c.Points, Pull(state, work, skill, c.IsOutsourced));
+                        }
+
+                        sum += c.Score;
+                    }
+
+                    process.Score = def.AllowedJobs.Count == 0
+                        ? ScoreOf(balance, process.WorkloadDone, PureOutsourcedLevel(state, def))
+                        : (int)Math.Min(int.MaxValue, sum);
+                    process.BreakdownChecks = process.WorkloadDone / Math.Max(1, balance.Score.BreakdownCheckPoints);
+                    if (process.IsCompleted)
+                    {
+                        RefreshQuality(state, work, process);
+                    }
+                }
+            }
+
+            if (work.Evaluated)
+            {
+                work.AggregateScore = (int)((long)work.AggregateScore * RatioScale / oldBench);
+                work.Score = (int)((long)work.Score * RatioScale / oldBench);
+                work.Benchmark = RatioScale;
+            }
+        }
     }
 
     // ---- 单话 ----
 
-    /// <summary>交片时结算单话质量（一次）。已结算则跳过。</summary>
+    /// <summary>交片时结算单话质量（一次）。已结算则跳过。不抽随机数。</summary>
     public static void SettleEpisode(GameState state, AnimeWork work, Episode episode)
     {
         if (episode.QualitySettled)
@@ -397,44 +728,45 @@ public static class QualitySystem
         }
 
         BalanceDef balance = state.Data.Balance;
-        int benchmark = Benchmark(state, work);
+        ScoreBalanceDef s = balance.Score;
+
+        // 缺工作量折算崩坏：没做的判定次数 × shortfallBreakdownPermille‰ 记为崩坏（没修没补就送播的镜头），落在缺的那道工序（= 那一维）。
+        foreach (ProcessState process in episode.Processes)
+        {
+            if (!process.IsCompleted)
+            {
+                process.Breakdowns += ShortfallBreakdowns(balance, process);
+            }
+        }
+
+        (int spots, int checks) = EpisodeBreakdowns(balance, episode);
+
         episode.Quality.Clear();
         episode.DimensionScores.Clear();
-        // v0.25 预算档：作画、画面维度分 ± 档位加成（乘在维度分上，神作画看的作画分也跟着变）。旧口径不加。
-        BudgetTierDef? tier = balance.Score.Enabled ? BudgetSystem.TierOf(state, episode) : null;
+        episode.DimensionBenchmarks.Clear();
+        int skillValue = BenchmarkSkillValue(state, work);
         foreach (string dimension in Dimensions.All)
         {
-            int score = BudgetSystem.ApplyDimension(tier, dimension, DimensionScore(state, work, episode, dimension));
+            (int score, int bench) = DimensionScore(state, work, episode, dimension, projected: false, skillValue);
             episode.DimensionScores.Add(score);
-            episode.Quality.Add(Rating(balance, score, benchmark));
+            episode.DimensionBenchmarks.Add(bench);
+            episode.Quality.Add(Rating(balance, score, bench));
         }
 
-        // 余裕打磨（v0.9）：只有全部完成的话才会积累 PolishBonus，这里作为负惩罚并入。
-        int penalty = (episode.ForcedDelivery ? balance.ForcedDeliveryPenalty : 0)
-            + (episode.Unfinished ? balance.UnfinishedPenalty : 0)
-            - episode.PolishBonus;
-        SetOverall(state, work, type, episode, penalty, benchmark);
+        episode.CraftScore = WeightedRatio(s, type, episode.DimensionScores, episode.DimensionBenchmarks);
+        episode.ScoreFactors.Clear();
+        ScoreSystem.EpisodeFactors(state, work, episode, type, episode.ScoreFactors);
+        episode.Score = ScoreSystem.Apply(s, episode.CraftScore, episode.ScoreFactors, ScoreLayers.Episode);
+        episode.OverallQuality = RatingOfRatio(balance, episode.Score);
 
-        bool breakdown = episode.OverallQuality < balance.BreakdownThreshold;
-        if (!breakdown && (episode.ForcedDelivery || episode.Unfinished))
-        {
-            int chance = type.Load >= balance.BreakdownHighLoad ? balance.BreakdownChanceHighLoad : balance.BreakdownChance;
-            breakdown = state.PipelineRng.ChancePermille(chance);
-        }
-
+        episode.BreakdownCount = spots;
+        episode.MajorBreakdown = IsMajorBreakdown(s, spots, checks);
+        episode.Breakdown = episode.MajorBreakdown; // 观众印象、评论、事件、BD 修正读的「作画崩坏」= 大崩坏；小崩坏读 BreakdownCount
         int animationIndex = IndexOf(Dimensions.Animation);
-        if (breakdown)
-        {
-            episode.DimensionScores[animationIndex] = episode.DimensionScores[animationIndex] * balance.BreakdownAnimationFactor / 1000;
-            episode.Quality[animationIndex] = balance.Score.Enabled
-                ? Rating(balance, episode.DimensionScores[animationIndex], benchmark)
-                : episode.Quality[animationIndex] * balance.BreakdownAnimationFactor / 1000;
-            SetOverall(state, work, type, episode, penalty, benchmark);
-        }
-
-        episode.Breakdown = breakdown;
-        episode.GodAnimation = !breakdown && episode.Quality[animationIndex] >= balance.GodAnimationThreshold
-            && BudgetSystem.AllowsGodAnimation(state, episode); // v0.25：节约档张数不够，画不出神作画
+        ProcessState? animation = AnimationProcess(state, episode);
+        bool cleanAnimation = animation is null || BreakdownRatio(balance, animation) < s.GodAnimationMaxBreakdownPermille;
+        episode.GodAnimation = cleanAnimation && !episode.MajorBreakdown && episode.Quality[animationIndex] >= balance.GodAnimationThreshold
+            && BudgetSystem.AllowsGodAnimation(state, work); // v0.25：泡面、节约张数不够，画不出神作画
 
         state.PendingEvents.Add(new EpisodeQualitySettledEvent(
             state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo,
@@ -442,59 +774,8 @@ public static class QualitySystem
     }
 
     /// <summary>
-    /// 总分与总质量。旧口径：总质量 = 维度质量按话型权重平均 − 惩罚（v0.6 公式）。
-    /// 新口径：单话分 = 维度分按话型权重平均 − PointsToScore(惩罚)，总质量 = Rating(单话分)。
-    /// </summary>
-    private static void SetOverall(GameState state, AnimeWork work, EpisodeTypeDef type, Episode episode, int penalty, int benchmark)
-    {
-        BalanceDef balance = state.Data.Balance;
-        if (!balance.Score.Enabled)
-        {
-            episode.OverallQuality = Clamp(Weighted(type, episode.Quality) - penalty, 0, 100);
-            episode.Score = episode.OverallQuality;
-            return;
-        }
-
-        // v0.19：单话分 = 制作分 × Π(1 + 单话各层因子)；惩罚与打磨在完成度层（见 ScoreSystem），不再按点数扣。
-        episode.CraftScore = Weighted(type, episode.DimensionScores);
-        episode.ScoreFactors.Clear();
-        ScoreSystem.EpisodeFactors(state, work, episode, type, episode.ScoreFactors);
-        AddBudgetFactor(state, type, episode, episode.DimensionScores, episode.CraftScore, episode.ScoreFactors);
-        episode.Score = ScoreSystem.Apply(balance.Score, episode.CraftScore, episode.ScoreFactors, ScoreLayers.Episode);
-        episode.OverallQuality = Rating(balance, episode.Score, benchmark);
-    }
-
-    /// <summary>
-    /// v0.25：预算档让制作分变了多少‰，记一条 budget 因子（layer = craft，Apply 不读，只给界面看）。
-    /// 不加档位时的维度分 = 加后 × 1000 ÷ (1000 + 加成)。
-    /// </summary>
-    private static void AddBudgetFactor(GameState state, EpisodeTypeDef type, Episode episode, List<int> scores, int craft, List<ScoreFactor> into)
-    {
-        BudgetTierDef? tier = BudgetSystem.TierOf(state, episode);
-        if (tier is null || tier.DimensionBonus.Count == 0)
-        {
-            return;
-        }
-
-        var raw = new List<int>(scores.Count);
-        for (int i = 0; i < scores.Count; i++)
-        {
-            int bonus = BudgetSystem.DimensionBonus(tier, Dimensions.All[i]);
-            raw.Add(bonus == 0 ? scores[i] : (int)((long)scores[i] * 1000 / (1000 + bonus)));
-        }
-
-        int before = Weighted(type, raw);
-        int value = before <= 0 ? 0 : (int)((long)(craft - before) * 1000 / before);
-        if (value != 0)
-        {
-            into.Add(new ScoreFactor { Id = ScoreFactorIds.Budget, Layer = ScoreLayers.Craft, Value = value, Arg = tier.Name });
-        }
-    }
-
-    /// <summary>
-    /// 单话质量预估（v0.25，问题清单 #7）：照现在的做法做完时的成片质量，含预算档、单话因子层；不改状态、不抽随机数。
-    /// 已结算返回结算值；总集篇、或还有员工工序没人做过时返回 null。
-    /// 完全做完的话，预估与结算只差在打磨（交片前还在涨）和事件。
+    /// 单话质量预估（v0.25，问题清单 #7）：照现在的速度做完时的成片质量，含已判的崩坏、固定加点、单话因子层；不改状态、不抽随机数。
+    /// 已结算返回结算值；总集篇、或还有员工工序没人做过时返回 null。不含之后的精修、事件和缺工作量折算的崩坏。
     /// </summary>
     public static int? EstimateEpisode(GameState state, AnimeWork work, Episode episode)
     {
@@ -504,34 +785,37 @@ public static class QualitySystem
         }
 
         EpisodeTypeDef? type = state.Data.GetEpisodeType(episode.EpisodeTypeId);
-        BalanceDef balance = state.Data.Balance;
-        if (type is null || type.NoQuality || !balance.Score.Enabled)
+        if (type is null || type.NoQuality)
         {
             return null;
         }
 
-        int benchmark = Benchmark(state, work);
-        BudgetTierDef? tier = BudgetSystem.TierOf(state, episode);
         var scores = new List<int>();
+        var benches = new List<int>();
+        int skillValue = BenchmarkSkillValue(state, work);
         foreach (string dimension in Dimensions.All)
         {
-            int? score = ProjectedDimensionScore(state, work, episode, dimension, benchmark);
-            if (score is null)
+            (int score, int bench) = DimensionScore(state, work, episode, dimension, projected: true, skillValue);
+            if (score < 0)
             {
                 return null;
             }
 
-            scores.Add(BudgetSystem.ApplyDimension(tier, dimension, score.Value));
+            scores.Add(score);
+            benches.Add(bench);
         }
 
-        int craft = Weighted(type, scores);
+        int craft = WeightedRatio(state.Data.Balance.Score, type, scores, benches);
         var factors = new List<ScoreFactor>();
         ScoreSystem.EpisodeFactors(state, work, episode, type, factors);
-        return Rating(balance, ScoreSystem.Apply(balance.Score, craft, factors, ScoreLayers.Episode), benchmark);
+        return RatingOfRatio(state.Data.Balance, ScoreSystem.Apply(state.Data.Balance.Score, craft, factors, ScoreLayers.Episode));
     }
 
-    /// <summary>维度分预估：完工用已写入的分；未完工按「照这样做完」现算（不加波动）+ 待加成；没人做过的员工工序 = null。</summary>
-    private static int? ProjectedDimensionScore(GameState state, AnimeWork work, Episode episode, string dimension, int benchmark)
+    /// <summary>
+    /// 维度分与基准：取该维度第一道工序（按工序 order）。projected = true 时按「照现在的速度做完」外推，员工工序没人做过返回 (-1, 1)。
+    /// 这一话没有这道工序 = (0, 1)。
+    /// </summary>
+    private static (int Score, int Benchmark) DimensionScore(GameState state, AnimeWork work, Episode episode, string dimension, bool projected, int skillValue)
     {
         foreach (ProcessDef def in state.Data.Processes)
         {
@@ -543,71 +827,41 @@ public static class QualitySystem
             ProcessState? process = episode.Processes.Find(p => p.ProcessId == def.Id);
             if (process is null)
             {
-                return 0;
+                return (0, 1);
             }
 
-            if (process.IsCompleted)
+            int bench = ProcessBenchmark(state, process, skillValue);
+            int raw = process.Score;
+            if (projected)
             {
-                return process.Score;
+                int? p = ProjectedScore(state, work, process, def);
+                if (p is null)
+                {
+                    return (-1, 1);
+                }
+
+                raw = p.Value;
             }
 
-            if (process.Contributions.Count == 0 && def.AllowedJobs.Count > 0)
-            {
-                return null;
-            }
-
-            return ComputeScore(state, work, process, def, rng: null, projected: true)
-                + PointsToScore(state.Data.Balance, process.PendingQualityBonus, benchmark);
+            return (DimensionValue(state.Data.Balance, process, raw, bench), bench);
         }
 
-        return 0;
+        return (0, 1);
     }
 
-    /// <summary>维度分：取该维度第一道工序（按工序 order）。完工的用已写入的分，未完工的按当前进度现算（会消耗 PipelineRng）。</summary>
-    private static int DimensionScore(GameState state, AnimeWork work, Episode episode, string dimension)
-    {
-        BalanceDef balance = state.Data.Balance;
-        foreach (ProcessDef def in state.Data.Processes)
-        {
-            if (def.SkillDimension != dimension)
-            {
-                continue;
-            }
+    /// <summary>制作比值‰ = Σ(话型权重 × 维度分 × 1000 ÷ 维度基准) ÷ Σ权重。</summary>
+    /// <summary>某一维在这种话里的实际权重 = 底权重 + 话型卡权重 × 偏重倍数（每一维至少有底权重）。</summary>
+    public static int DimensionWeight(ScoreBalanceDef s, EpisodeTypeDef type, string dimension) =>
+        s.DimensionBaseWeight + (type.DimensionWeights.TryGetValue(dimension, out int w) ? w : 0) * s.DimensionFocusWeight;
 
-            foreach (ProcessState process in episode.Processes)
-            {
-                if (process.ProcessId != def.Id)
-                {
-                    continue;
-                }
-
-                if (process.IsCompleted)
-                {
-                    return balance.Score.Enabled ? process.Score : process.Quality;
-                }
-
-                if (process.WorkloadDone <= 0)
-                {
-                    return 0;
-                }
-
-                return balance.Score.Enabled
-                    ? ComputeScore(state, work, process, def, state.PipelineRng, projected: false)
-                    : LegacyQuality(state, work, process, def, state.PipelineRng) * process.Completion / 1000;
-            }
-        }
-
-        return 0;
-    }
-
-    private static int Weighted(EpisodeTypeDef type, List<int> values)
+    private static int WeightedRatio(ScoreBalanceDef s, EpisodeTypeDef type, List<int> scores, List<int> benches)
     {
         long weighted = 0;
         long weightSum = 0;
         for (int i = 0; i < Dimensions.All.Count; i++)
         {
-            int weight = type.DimensionWeights.TryGetValue(Dimensions.All[i], out int w) ? w : 0;
-            weighted += (long)weight * values[i];
+            int weight = DimensionWeight(s, type, Dimensions.All[i]);
+            weighted += (long)weight * Math.Min(1000000, (long)scores[i] * 1000 / Math.Max(1, benches[i]));
             weightSum += weight;
         }
 

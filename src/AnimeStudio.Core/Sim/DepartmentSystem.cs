@@ -539,15 +539,7 @@ public static class DepartmentSystem
                         continue;
                     }
 
-                    if (p.IsCompleted)
-                    {
-                        QualitySystem.AddBonus(state, work, p, (int)value);
-                    }
-                    else
-                    {
-                        p.PendingQualityBonus += (int)value;
-                    }
-
+                    QualitySystem.AddBonus(state, work, p, (int)value); // v0.31：固定加点（百分比之后加），没完工的交片时一起算
                     count++;
                 }
 

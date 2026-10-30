@@ -50,10 +50,11 @@ public class ScoreSystemTests
         var late = new GameState(2013, 7UL, TestEnv.LoadRealData());
         var w1 = new AnimeWork { AirStartWeekIndex = 20 };
         var w2 = new AnimeWork { AirStartWeekIndex = 22 }; // 同一季
-        Assert.Equal(QualitySystem.Benchmark(early, w1), QualitySystem.Benchmark(early, w2));
+        Assert.Equal(QualitySystem.BenchmarkSkillValue(early, w1), QualitySystem.BenchmarkSkillValue(early, w2));
         int swing = early.Data.Balance.Score.RivalSwing;
         int b0 = early.Data.Balance.Score.BenchmarkBase;
-        Assert.InRange(QualitySystem.Benchmark(late, w1), b0 * (1000 - swing) / 1000 - 1, b0 * (1000 + swing) / 1000 + 1);
+        Assert.InRange(QualitySystem.BenchmarkSkillValue(late, w1), b0 * (1000 - swing) / 1000 - 1, b0 * (1000 + swing) / 1000 + 1);
+        Assert.Equal(QualitySystem.RatioScale, QualitySystem.Benchmark(early, w1)); // v0.31：作品分已经是比值
     }
 
     [Fact]

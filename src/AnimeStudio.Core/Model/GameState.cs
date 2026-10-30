@@ -238,6 +238,9 @@ public sealed class GameState
     /// <summary>本周谁在哪一维干了活（v0.24.1，流水线写、GrowthSystem 同周读）。不进快照：每周开头清空。</summary>
     public HashSet<(int EmployeeId, string Dimension)> WeekWork { get; } = new();
 
+    /// <summary>v0.31 本周自动精修（流水线写、WeekReportBuilder 同周读）：谁在哪一话哪道工序修了几处、加了多少分。不进快照：每周开头清空。</summary>
+    public List<(int EmployeeId, int WorkId, int EpisodeId, string ProcessId, int Repaired, int Score)> WeekPolish { get; } = new();
+
     /// <summary>命令日志（含周序号），调试回放用。不进快照。</summary>
     public List<CommandLogEntry> CommandLog { get; } = new();
 
@@ -506,6 +509,7 @@ public sealed class GameState
             throw new ArgumentNullException(nameof(snapshot));
         }
 
+        int loadedVersion = snapshot.SchemaVersion;
         SnapshotMigrations.Migrate(snapshot);
 
         var state = new GameState(snapshot.StartYear, data ?? throw new ArgumentNullException(nameof(data)))
@@ -561,6 +565,11 @@ public sealed class GameState
         state.DebutVoiceActors.AddRange(snapshot.DebutVoiceActors);
         state.VoicePoolYear = snapshot.VoicePoolYear;
         Sim.StudioRatingSystem.EnsureInitialized(state); // v0.27：旧存档（v22 及以前）按旧名气换算星数
+        if (loadedVersion < 30)
+        {
+            Sim.QualitySystem.MigrateFromAverage(state); // v0.31：平均制的分数换成累加制（要读数据表和员工技能）
+        }
+
         return state;
     }
 }

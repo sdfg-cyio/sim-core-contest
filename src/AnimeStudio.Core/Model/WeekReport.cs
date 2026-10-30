@@ -32,8 +32,11 @@ public sealed class StaffWeek
 
     public Presence Presence { get; set; }
 
-    /// <summary>本周贡献，按（话, 工序）拆；Σ Points = 本周实际投入的点数。</summary>
+    /// <summary>本周贡献，按（话, 工序）拆；Σ Points = 本周实际投入的点数，Σ Score = 本周攒的分。</summary>
     public List<ProcessPoints> Points { get; set; } = new();
+
+    /// <summary>v0.31 本周自动精修（没排上工序时）。</summary>
+    public List<PolishPoints> Polish { get; set; } = new();
 
     /// <summary>实际产能 / 标称产能‰（标称 = 职种基础 × 速度；含疲劳、士气、加班）。</summary>
     public int CapacityPermille { get; set; }
@@ -62,6 +65,23 @@ public sealed class ProcessPoints
     public int Points { get; set; }
 
     public int OvertimePoints { get; set; }
+
+    /// <summary>v0.31：本周这条贡献攒下的分（头上冒的数字）。Σ Score = 本周贡献分。</summary>
+    public int Score { get; set; }
+}
+
+/// <summary>v0.31 一条自动精修：修了几处崩坏、加了多少分（冒「修」字）。</summary>
+public sealed class PolishPoints
+{
+    public string ProcessId { get; set; } = string.Empty;
+
+    public int WorkId { get; set; }
+
+    public int EpisodeId { get; set; }
+
+    public int Repaired { get; set; }
+
+    public int Score { get; set; }
 }
 
 /// <summary>在岗状态。表现层遇到不认识的值按 Working 处理（以后会加 Sick 等）。</summary>
@@ -81,6 +101,9 @@ public enum Presence
 
     /// <summary>在培养室当学员。</summary>
     Training,
+
+    /// <summary>v0.31：没排上工序，在给做完的话自动精修（StaffWeek.Polish）。</summary>
+    Polishing,
 }
 
 /// <summary>产能被压低 / 抬高的原因。</summary>
