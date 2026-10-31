@@ -94,6 +94,19 @@ namespace AnimeStudio.Unity
             addTechnique.index = 1;
             Check(_plan.Techniques.Count == 1 && Find<Label>(l => l.text.StartsWith("技法 1/8 栏")) != null, "企划：加一个技法，栏位 1/8");
 
+            // v0.37 机制组：第三集反转（创意技法，开局要研究；这里临时记成研究过）→ 第 3 话固定成反转回；去掉后恢复。
+            ResearchState research = _session.State.Research!;
+            const string twistItem = "core:tech-episode3-twist";
+            bool hadTwist = research.Done.Contains(twistItem);
+            if (!hadTwist) research.Done.Add(twistItem);
+            _plan.Techniques.Add("core:episode3-twist");
+            Refresh();
+            Check(Find<Label>(l => l.text == "反转回（技法固定）") != null && Find<Label>(l => l.text.StartsWith("机制") || l.text.Contains("· 机制 ·")) != null,
+                "企划：选第三集反转，第 3 话固定成反转回，技法写明机制（v0.37）");
+            _plan.Techniques.Remove("core:episode3-twist");
+            if (!hadTwist) research.Done.Remove(twistItem);
+            Refresh();
+
             // v0.25 制作规格：24 话预设能试跑；整部 / 单话预算档；回到 12 话、第 1 话精良再开工。
             Click("两季度（24 话）");
             Check(_plan!.Episodes.Count == 24 && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null,

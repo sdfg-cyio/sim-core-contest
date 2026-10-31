@@ -868,6 +868,56 @@ public static class BatchSimulation
         new BatchStrategy("sp-all-pct", "全明星 + 五维中档修正", 16, AddAllStarTeam, setup: (s, w) => MediumBonuses(s, w, flat: false)),
     };
 
+    /// <summary>
+    /// v0.37 机制组对照（`batch --mechanism`，不进主批量）：标准队 × 每个机制技法（摆得对的季 / 摆错的季）。
+    /// 用来看有没有稳赚不赔的机制：摆对了该赚、摆错了该亏。季构成在默认季上改几话。
+    /// </summary>
+    public static IReadOnlyList<BatchStrategy> MechanismStrategies { get; } = new[]
+    {
+        new BatchStrategy("mech-std", "标准队（基线）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam),
+        Mechanism("mech-twist", "第三集反转（前两话平静）", MechanismSeason((3, EpisodeTypeIds.Twist)), "episode3-twist"),
+        Mechanism("mech-twist-bad", "第三集反转（第 1 话就是高潮）", MechanismSeason((1, EpisodeTypeIds.Climax), (3, EpisodeTypeIds.Twist)), "episode3-twist"),
+        Mechanism("mech-stream", "意识流结局（前面有高潮）", MechanismSeason((12, EpisodeTypeIds.StreamFinale)), "stream-ending"),
+        Mechanism("mech-stream-bad", "意识流结局（全片没高潮）", MechanismSeason((10, EpisodeTypeIds.Event), (12, EpisodeTypeIds.StreamFinale)), "stream-ending"),
+        Mechanism("mech-op", "OP 回收", MechanismSeason((12, EpisodeTypeIds.OpFinale)), "op-callback"),
+        // 换掉的都是日常 / 事件 / 泳装回（不动角色回、转折回，免得撞软规则把差距算到机制头上）。
+        Mechanism("mech-loop", "时间循环（第 2、5 话循环 + 第 7 话破局）", MechanismSeason((2, EpisodeTypeIds.Loop), (5, EpisodeTypeIds.Loop), (7, EpisodeTypeIds.LoopBreak)), "time-loop"),
+        Mechanism("mech-loop-unbroken", "时间循环（不破局 = 烂尾）", MechanismSeason((2, EpisodeTypeIds.Loop), (5, EpisodeTypeIds.Loop)), "time-loop"),
+        Mechanism("mech-reveal", "不可靠叙述者（第 9 话揭穿）", MechanismSeason((9, EpisodeTypeIds.Reveal)), "unreliable-narrator"),
+        Mechanism("mech-payoff", "伏笔回收（第 2 话事件 + 第 9 话回收）", MechanismSeason((2, EpisodeTypeIds.Event), (9, EpisodeTypeIds.Payoff)), "foreshadow-payoff"),
+        Mechanism("mech-repeat", "恶意重复（第 5、6 话）", MechanismSeason((5, EpisodeTypeIds.Repeat), (6, EpisodeTypeIds.Repeat)), "malicious-repeat"),
+        Mechanism("mech-homage", "戏仿致敬（挨着高潮）", MechanismSeason((9, EpisodeTypeIds.Homage)), "parody"),
+        Mechanism("mech-meta", "打破第四面墙（挨着日常）", MechanismSeason((3, EpisodeTypeIds.Meta)), "fourth-wall"),
+        Mechanism("mech-solo", "一人原画", MechanismSeason(), "solo-key-animator"),
+        Mechanism("mech-sponsor", "赞助商植入", MechanismSeason(), "sponsor-placement"),
+        Mechanism("mech-trace", "抄袭描摹", MechanismSeason(), "trace-plagiarism"),
+        Mechanism("mech-ed", "ED 舞蹈", MechanismSeason(), "ed-dance"),
+        // 终话的卡负担高（OP 回收 4、意识流 3）：前置放宽到 16 周再比一次，看排期够时机制本身赚不赚。
+        new BatchStrategy("mech-std16", "标准队，前置 16 周（基线 2）", 16, ScenarioSetup.AddStandardTeam),
+        Mechanism("mech-op16", "OP 回收，前置 16 周", MechanismSeason((12, EpisodeTypeIds.OpFinale)), "op-callback", 16),
+        Mechanism("mech-stream16", "意识流结局，前置 16 周", MechanismSeason((12, EpisodeTypeIds.StreamFinale)), "stream-ending", 16),
+    };
+
+    private static BatchStrategy Mechanism(string id, string name, string[] season, string technique, int preweeks = ScenarioSetup.StandardPreweeks) =>
+        new(id, name, preweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) =>
+            {
+                SellingPointSystem.Apply(s, w, Array.Empty<string>(), new[] { technique });
+                MechanismSystem.Apply(s, w);
+            },
+            season: season);
+
+    private static string[] MechanismSeason(params (int No, string Type)[] at)
+    {
+        string[] types = (string[])ScenarioSetup.DefaultSeason.Clone();
+        foreach ((int no, string type) in at)
+        {
+            types[no - 1] = type;
+        }
+
+        return types;
+    }
+
     /// <summary>五维各加一条中档定分（或中档修正），不经技法、不付钱：只看形态本身。</summary>
     private static void MediumBonuses(GameState state, AnimeWork work, bool flat)
     {

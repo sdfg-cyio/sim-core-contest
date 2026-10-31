@@ -41,4 +41,38 @@ public sealed class EpisodeTypeDef
 
     /// <summary>这一话出场角色的人气曝光再 × exposureBonus‰（v0.27.5：福利回让角色更出圈；0 / 1000 = 不变）。</summary>
     public int ExposureBonus { get; set; }
+
+    /// <summary>v0.37 专属卡：所属技法 id（作品选了这个技法才能放；空 = 普通卡）。</summary>
+    public string Technique { get; set; } = string.Empty;
+
+    /// <summary>v0.37 专属卡的摆放（CardPlacements）：嵌第 3 话 / 嵌最终话 / 随意 / 循环回之后 / 后半 / 连着放。</summary>
+    public string Placement { get; set; } = string.Empty;
+
+    /// <summary>技法专属卡（不进普通下拉）。</summary>
+    public bool IsExclusive => Technique.Length > 0;
+}
+
+/// <summary>v0.37 专属卡摆放规则（EpisodeTypeDef.Placement）。</summary>
+public static class CardPlacements
+{
+    /// <summary>嵌第 3 话：选了技法自动放上，不能换走、不能放别处。</summary>
+    public const string Third = "third";
+
+    /// <summary>嵌最终话：同上。</summary>
+    public const string Last = "last";
+
+    public const string Free = "free";
+
+    /// <summary>前面要有循环回。</summary>
+    public const string AfterLoop = "afterLoop";
+
+    /// <summary>只能放后半（第 ⌈n/2⌉+1 话起）。</summary>
+    public const string SecondHalf = "secondHalf";
+
+    /// <summary>必须 2 张以上连着放。</summary>
+    public const string Run = "run";
+
+    public static readonly IReadOnlyList<string> All = new[] { Third, Last, Free, AfterLoop, SecondHalf, Run };
+
+    public static bool IsEmbedded(string placement) => placement is Third or Last;
 }

@@ -62,6 +62,7 @@ public sealed class Simulation
         GenreMasterySystem.RunWeek(State); // v0.27.2：在制作品给题材攒熟练度（流水线之前，本周升档本周生效）
         report.CaptureStaff();
         _pipeline.RunWeek();
+        MechanismSystem.RunWeek(State); // v0.37：一人原画指定者倒下 → 画风断层（下周起生效；没选一人原画时什么都不做）
         _schedule.RunWeek();
         SalarySystem.RunWeek(State); // v0.27：跨年第一周定期涨薪（发工资之前，当周就按新周薪发）
         EconomySystem.RunWeek(State);

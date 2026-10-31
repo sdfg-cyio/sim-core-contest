@@ -892,6 +892,14 @@ public sealed class CreateWorkCommand : Command
             }
         }
 
+        // v0.37 专属卡：嵌入类自动放上，再查整季的摆放。
+        string[] resolvedTypes = MechanismSystem.ResolveEpisodeTypes(state.Data, c.EpisodeTypeIds, c.TechniqueIds);
+        string? placementError = MechanismSystem.PlacementError(state.Data, resolvedTypes, c.TechniqueIds);
+        if (placementError is not null)
+        {
+            return placementError;
+        }
+
         if (!string.IsNullOrEmpty(c.BudgetTier) && state.Data.Balance.Budget.Tiers.Find(t => t.Id == c.BudgetTier) is null)
         {
             return $"预算档不存在：{c.BudgetTier}";
@@ -916,7 +924,7 @@ public sealed class CreateWorkCommand : Command
         Commission? commission = c.CommissionId > 0 ? state.Commissions.FirstOrDefault(x => x.Id == c.CommissionId) : null;
         if (commission is not null)
         {
-            string? planError = CommissionSystem.CheckPlan(state, commission, resolvedElements, c.EpisodeTypeIds, c.SlotId, c.AirStartWeekIndex, c.BudgetTier);
+            string? planError = CommissionSystem.CheckPlan(state, commission, resolvedElements, resolvedTypes, c.SlotId, c.AirStartWeekIndex, c.BudgetTier);
             if (planError is not null)
             {
                 return planError;
@@ -963,7 +971,7 @@ public sealed class CreateWorkCommand : Command
         ip.RightsHeld = false; // 一部作品用掉一次改编权（原创 IP 本来就是 false）
         ip.ClientOwned |= commission is not null; // v0.26：承包作品的 IP 归委托方
 
-        AnimeWork work = ProductionSetup.CreateWork(state, Title, AirStartWeekIndex, EpisodeTypeIds);
+        AnimeWork work = ProductionSetup.CreateWork(state, Title, AirStartWeekIndex, MechanismSystem.ResolveEpisodeTypes(state.Data, EpisodeTypeIds, TechniqueIds));
         work.TeamId = TeamId;
         work.IpId = ip.Id;
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
@@ -977,6 +985,7 @@ public sealed class CreateWorkCommand : Command
 
         // v0.36 看点：定分 / 修正进维度加成层，技法工作量乘进各话（先档位再技法），付使用价。
         SellingPointSystem.Apply(state, work, ThemeIds, TechniqueIds);
+        MechanismSystem.Apply(state, work); // v0.37：抄袭的作画修正、ED 舞蹈的基准、一人原画指定、赞助费
 
         if (commission is not null)
         {

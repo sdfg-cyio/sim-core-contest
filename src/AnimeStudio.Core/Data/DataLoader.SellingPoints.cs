@@ -79,14 +79,7 @@ public static partial class DataLoader
                 errors.Add($"{where} dimension / form 不合法：{sp.Dimension} / {sp.Form}");
             }
 
-            if (sp.Form == TechniqueForms.Mechanism)
-            {
-                if (sp.EffectVersion.Length == 0)
-                {
-                    errors.Add($"{where} 机制组技法要写 effectVersion（这一版还不能选）。");
-                }
-            }
-            else if (sp.Strength is < 1 or > 3 || sp.UseTier is < 1 or > 3)
+            if (sp.Strength is < 1 or > 3 || sp.UseTier is < 1 or > 3)
             {
                 errors.Add($"{where} strength / useTier ∉ [1,3]。");
             }
@@ -131,6 +124,40 @@ public static partial class DataLoader
                 {
                     errors.Add($"[selling_points]({sp.Id}) 互斥 {other} 不存在、不是技法或没有反向登记。");
                 }
+            }
+        }
+
+        // v0.37 专属卡：所属技法存在且是机制组，摆放合法；balance.mechanism.cards 的键都是专属卡。
+        for (int i = 0; i < data.EpisodeTypes.Count; i++)
+        {
+            EpisodeTypeDef t = data.EpisodeTypes[i];
+            if (!t.IsExclusive)
+            {
+                if (t.Placement.Length > 0)
+                {
+                    errors.Add($"[episode_types[{i}]]({t.Id}) 普通卡不能写 placement。");
+                }
+
+                continue;
+            }
+
+            SellingPointDef? owner = data.GetSellingPoint(t.Technique);
+            if (owner is null || owner.Form != TechniqueForms.Mechanism)
+            {
+                errors.Add($"[episode_types[{i}]]({t.Id}) 所属技法 {t.Technique} 不存在或不是机制组。");
+            }
+
+            if (!((IList<string>)CardPlacements.All).Contains(t.Placement))
+            {
+                errors.Add($"[episode_types[{i}]]({t.Id}) placement 不合法：{t.Placement}（可用：{string.Join("/", CardPlacements.All)}）");
+            }
+        }
+
+        foreach (string key in data.Balance.Mechanism.Cards.Keys)
+        {
+            if (data.GetEpisodeType(key)?.IsExclusive != true)
+            {
+                errors.Add($"[balance] mechanism.cards.{key} 不是专属卡。");
             }
         }
 

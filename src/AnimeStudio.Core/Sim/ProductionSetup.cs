@@ -98,7 +98,10 @@ public static class ProductionSetup
     {
         int permille = BudgetSystem.BenchmarkPermille(BudgetSystem.TierOf(state, work), process.Id);
         int load = Workload(state, process, type, work.EraWorkloadPermille);
-        return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+        load = permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+        // v0.37：ED 舞蹈加的作画量也进基准（只花时间、不加正片分；和立项时 MechanismSystem.Apply 同一顺序）。
+        int mechanism = MechanismSystem.BenchmarkPermille(state, work, process.Id);
+        return mechanism == 1000 ? load : Math.Max(1, (int)((long)load * mechanism / 1000));
     }
 
     /// <summary>把角色加入作品演员表（v0.8）。角色必须存在，同一角色不能重复加入。</summary>

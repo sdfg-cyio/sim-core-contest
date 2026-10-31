@@ -92,7 +92,8 @@ public class GoldenFingerprintTests
     // v0.34（研究）：SchemaVersion 32 → 33。此场景 new GameState 不开研究（题材全部可用、工艺不乘），没有业界 → 只有 snapshot 变。
     // v0.35（题材扩充）：竞争平均撞车的分母变成当年已出现的题材数 → 期待 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
     // v0.36（看点）：SchemaVersion 33 → 34。此场景不选看点，校园日常 × 史前不在搭配表里 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "c7b65d8714c1366ac54cfa45ece2dde1479fb5deb4b87873066d6e26d7608f2b";
+    // v0.37（看点·机制）：SchemaVersion 34 → 35。此场景不选技法 → 不判定、不抽 EventRng → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "6b9b8814ce2f4d6172a3d614f6c8d9e4c0fa80c882a18732a7ceb475ef258f71";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -281,6 +281,9 @@ public static class ScoreSystem
                 Add(into, ScoreFactorIds.BadEnding, ScoreLayers.WorkAdjust, -(int)((dropPermille - score.BadEndingThreshold) * score.BadEndingScale / 1000));
             }
         }
+
+        // v0.37：终话的专属卡判败、选了时间循环却没破局（烂尾）。没选机制组技法 = 0。
+        Add(into, ScoreFactorIds.MechanismEnding, ScoreLayers.WorkAdjust, MechanismSystem.EvaluationFactor(state, work));
     }
 
     private static long Average(List<Episode> list, int from, int to)

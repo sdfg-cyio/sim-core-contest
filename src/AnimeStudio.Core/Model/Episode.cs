@@ -123,6 +123,18 @@ public sealed class Episode
         set => LegacyBudgetTier = value;
     }
 
+    /// <summary>v0.37 专属卡判定（播出时一次，MechanismResults）：空 = 不是专属卡 / 不判定（循环回）/ 还没播。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public string MechanismResult { get; set; } = string.Empty;
+
+    /// <summary>判定值‰（≥ 0 成）。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int MechanismValue { get; set; }
+
+    /// <summary>判定的原因（「铺垫 2 张、后面接住了」，界面显示）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public string MechanismNote { get; set; } = string.Empty;
+
     /// <summary>崩坏标签：这一话至少有 1 处崩坏（v0.31，= BreakdownCount &gt; 0）。</summary>
     public bool Breakdown { get; set; }
 

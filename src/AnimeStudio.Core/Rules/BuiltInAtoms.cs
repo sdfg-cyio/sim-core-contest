@@ -21,6 +21,8 @@ namespace AnimeStudio.Core.Rules;
 /// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界） |
 /// | sellingPoint | id | 作品选了内核 / 技法 id（v0.36） |
 /// | sellingPointTag | tag | 作品有技法带标签 tag（v0.36，selling_points.json 的 tag：倒叙、出崎、谜之光……） |
+/// | workTag | tag | 作品隐形标签（v0.37）：style-break / solo-style / plagiarism / loop-unbroken，或专属卡 id + -success / -fail |
+/// | mechanismResult | id | 本话专属卡判定（v0.37）：success / smallFail / bigFail / running |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
@@ -91,6 +93,8 @@ public static class BuiltInAtoms
         "studio.genresKnown", "studio.craftLowest", "studio.craftIndustry", "studio.researchPoints",
         // v0.36：作品的技法数、内核数、搭配合计‰（题材搭配 + 内核 × 题材 + 内核搭配）
         "work.techniqueCount", "work.themeCount", "work.pairingBonus",
+        // v0.37：这一季的循环回张数；本话往前连着几张同一张卡（含本话）
+        "work.loopCount", "episode.mechanismStreak",
     };
 
     /// <summary>v0.34 作品标记（workFlag 原子）：pioneer 先驱题材 / trendFollow 跟风 / behindCraft 立项时工艺落后业界。</summary>
@@ -156,6 +160,13 @@ public static class BuiltInAtoms
         new Atom("sellingPointTag", false,
             (ctx, d) => ctx.Work is not null && SellingPointSystem.HasTag(ctx.State, ctx.Work, d.Tag),
             (d, data) => data.SellingPoints.Exists(sp => sp.Tag == d.Tag) ? null : $"没有技法带标签「{d.Tag}」"),
+        // v0.37：作品隐形标签（画风断层、个人风格、抄袭、循环没破局、各专属卡 -success / -fail）；本话专属卡判定结果
+        new Atom("workTag", false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Tags.Contains(d.Tag),
+            (d, data) => WorkTags.IsValid(data, d.Tag) ? null : $"未知作品标签「{d.Tag}」（可用：{string.Join("/", WorkTags.Fixed)}，或专属卡 id + -success / -fail）"),
+        new Atom("mechanismResult", false,
+            (ctx, d) => ctx.Episode is not null && ctx.Episode.MechanismResult == d.Id,
+            (d, _) => Contains(MechanismResults.All, d.Id) ? null : $"未知判定 {d.Id}（可用：{string.Join("/", MechanismResults.All)}）"),
         new Atom("employeeTrait", false,
             (ctx, d) => ctx.Employee is not null && ctx.Employee.Traits.Contains(d.Id),
             (d, _) => d.Id.Length == 0 ? "缺少特质 id" : null),
@@ -499,6 +510,8 @@ public static class BuiltInAtoms
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),
+            "work.loopCount" => w is null ? null : MechanismSystem.LoopCount(w),
+            "episode.mechanismStreak" => w is null || e is null ? null : MechanismSystem.Streak(w, e),
             "character.stars" => c is null ? null : StarRatings.Character(ctx.State.Data.Balance, c),
             "character.voiceFame" => VoiceOf(ctx, c) is VoiceActorDef v1 ? VoiceSystem.Fame(ctx.State, v1) : null,
             "character.voiceActing" => VoiceOf(ctx, c) is VoiceActorDef v2 ? VoiceSystem.Acting(ctx.State, v2) : null,

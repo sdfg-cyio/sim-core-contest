@@ -184,13 +184,19 @@ public static class QualitySystem
         int load = DefaultLoad, bool overtime = false)
     {
         BalanceDef balance = state.Data.Balance;
-        int skill = employee.Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
-            + Noise(balance, employee.Stability, state.PipelineRng, NoisePermille(state, work, def.SkillDimension));
+        // v0.37 一人原画：原画的贡献按指定者的作画技能折算、波动小（没选 = 按自己）。
+        Employee? solo = MechanismSystem.SkillSource(state, work, employee, def.SkillDimension);
+        int noise = NoisePermille(state, work, def.SkillDimension);
+        noise = solo is null ? noise : (int)((long)noise * MechanismSystem.Balance(state).SoloNoisePermille / 1000);
+        int skill = (solo ?? employee).Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
+            + Noise(balance, employee.Stability, state.PipelineRng, noise);
         int pulled = Pull(state, work, Math.Max(0, skill), outsourced: false);
         int score = Scale(ScoreOf(balance, points, pulled), StaffScorePermille(state, work, employee, process.ProcessId));
         AddContribution(process, employee.Id, null, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
-        JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load));
+        int chance = BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load);
+        int styleBreak = MechanismSystem.BreakdownPermille(state, work, def.SkillDimension); // v0.37：画风断层之后崩坏变多
+        JudgeBreakdowns(state, process, styleBreak == 1000 ? chance : (int)Math.Min(1_000_000, (long)chance * styleBreak / 1000));
     }
 
     /// <summary>外包公司本周做了 points 点（整话外包、作品订单、事件 assist）。会消耗 PipelineRng。崩坏按公司质量和稳定性判（不算疲劳、加班）。</summary>
@@ -1094,11 +1100,11 @@ public static class QualitySystem
         return (int)Math.Max(1, Math.Min(int.MaxValue, bench));
     }
 
-    /// <summary>制作比值‰ = Σ(话型权重 × 维度分 × 1000 ÷ 维度基准) ÷ Σ权重。</summary>
     /// <summary>某一维在这种话里的实际权重 = 底权重 + 话型卡权重 × 偏重倍数（每一维至少有底权重）。</summary>
     public static int DimensionWeight(ScoreBalanceDef s, EpisodeTypeDef type, string dimension) =>
         s.DimensionBaseWeight + (type.DimensionWeights.TryGetValue(dimension, out int w) ? w : 0) * s.DimensionFocusWeight;
 
+    /// <summary>制作比值‰ = Σ(实际权重 × 维度分 × 1000 ÷ 维度基准) ÷ Σ实际权重。</summary>
     private static int WeightedRatio(ScoreBalanceDef s, EpisodeTypeDef type, List<int> scores, List<int> benches)
     {
         long weighted = 0;

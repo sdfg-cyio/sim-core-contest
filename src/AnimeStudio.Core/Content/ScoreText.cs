@@ -73,6 +73,10 @@ public static class ScoreText
         [ScoreFactorIds.Technique] = "技法",
         [ScoreFactorIds.WomTechnique] = "技法对胃口",
         [ScoreFactorIds.WomMysteryLight] = "谜之光",
+        // v0.37 机制组技法
+        [ScoreFactorIds.WomMechanism] = "技法机制",
+        [ScoreFactorIds.WomPlagiarism] = "抄袭被扒",
+        [ScoreFactorIds.MechanismEnding] = "结局没接住",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

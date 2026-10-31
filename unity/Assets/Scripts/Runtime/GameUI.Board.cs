@@ -312,11 +312,19 @@ namespace AnimeStudio.Unity
             if (CardSystem.IsLocked(s, ep))
             {
                 panel.Add(Label("分镜已经开工（或已交片），这一话的卡锁定了。", "dim"));
+                string judged = MechanismText.EpisodeLine(ep); // v0.37：专属卡判定
+                if (judged.Length > 0) panel.Add(Label(judged, "small", "wrap-text"));
+            }
+            else if (MechanismSystem.IsFixed(s.Data, ep.EpisodeTypeId))
+            {
+                // v0.37：嵌入类专属卡（反转回 / 意识流终话 / OP 回收终话）是技法固定的话，不能换。
+                panel.Add(Label($"「{s.Data.GetEpisodeType(ep.EpisodeTypeId)!.Name}」是技法固定的话，不能换。", "dim"));
             }
             else
             {
                 // v0.31：预算档改为整部一档，立项时定，开工后锁定，这里不再逐话改。
-                List<EpisodeTypeDef> cards = s.Data.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
+                // v0.37：下拉只列普通卡 + 作品技法的摆放类专属卡。
+                List<EpisodeTypeDef> cards = MechanismSystem.Choices(s.Data, work.TechniqueIds);
                 int typeIndex = cards.FindIndex(t => t.Id == ep.EpisodeTypeId);
                 var picks = new List<int>(ep.CharacterIds);
                 EpisodeTypeDef chosen = cards[System.Math.Max(0, typeIndex)];

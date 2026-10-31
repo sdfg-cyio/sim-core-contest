@@ -182,6 +182,8 @@ public static class IncidentCatalog
             },
             "sellingPoint" => $"作品用了「{data.GetSellingPoint(c.Id)?.Name ?? c.Id}」",
             "sellingPointTag" => $"作品的技法带「{c.Tag}」",
+            "workTag" => $"作品有隐形标签「{c.Tag}」",
+            "mechanismResult" => $"本话专属卡判定「{MechanismText.ResultName(c.Id)}」",
             "employeeTrait" => $"员工有「{data.GetTrait(c.Id)?.Name ?? c.Id}」特质",
             "employeeJob" => $"员工是{data.GetJob(c.Id)?.Name ?? c.Id}",
             "slot" => $"{DemographicSystem.GetSlot(data, c.Id)?.Name ?? c.Id}",
@@ -298,6 +300,8 @@ public static class IncidentCatalog
             "work.techniqueCount" => "作品用的技法数",
             "work.themeCount" => "作品的内核数",
             "work.pairingBonus" => "作品搭配加成‰",
+            "work.loopCount" => "循环回张数",
+            "episode.mechanismStreak" => "本话往前连着几张同一张卡",
             _ => field,
         };
     }

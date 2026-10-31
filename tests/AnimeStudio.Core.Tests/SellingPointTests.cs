@@ -47,10 +47,10 @@ public class SellingPointTests
     {
         GameData data = Data;
         Assert.Equal(42, data.SellingPoints.Count(x => x.Kind == SellingPointKinds.Theme));
-        Assert.Equal(57, data.SellingPoints.Count(x => x.Kind == SellingPointKinds.Technique));
+        Assert.Equal(56, data.SellingPoints.Count(x => x.Kind == SellingPointKinds.Technique)); // v0.37 去掉「未完成画面播出」
         List<SellingPointDef> numeric = data.SellingPoints.Where(x => x.Kind == SellingPointKinds.Technique && x.Form != TechniqueForms.Mechanism).ToList();
         Assert.Equal(43, numeric.Count);
-        Assert.All(data.SellingPoints.Where(x => x.Form == TechniqueForms.Mechanism), x => Assert.Equal("v0.37", x.EffectVersion));
+        Assert.All(data.SellingPoints.Where(x => x.Form == TechniqueForms.Mechanism), x => Assert.True(SellingPointSystem.Selectable(x), x.Name)); // v0.37 都能选
 
         // 8 种形态都有技法；数值技法要么有效果条目，要么是稳定 / 时点。
         foreach (string form in TechniqueForms.All.Where(f => f != TechniqueForms.Mechanism))
@@ -75,7 +75,8 @@ public class SellingPointTests
     public void SameDimensionAndForm_NoTechniqueStrictlyDominates()
     {
         GameData data = Data;
-        List<SellingPointDef> numeric = data.SellingPoints.Where(x => x.Kind == SellingPointKinds.Technique && SellingPointSystem.Selectable(x)).ToList();
+        // 机制组的效果各不相同（MechanismSystem），不按表上栏目比。
+        List<SellingPointDef> numeric = data.SellingPoints.Where(x => x.Kind == SellingPointKinds.Technique && x.Form != TechniqueForms.Mechanism).ToList();
         int Research(SellingPointDef x) => data.GetTargetResearch(x.Kind, x.Id)!.Cost;
         IEnumerable<string> Good(SellingPointDef x) => x.Audience.Where(p => p.Value > 0).Select(p => p.Key);
         IEnumerable<string> Bad(SellingPointDef x) => x.Audience.Where(p => p.Value < 0).Select(p => p.Key);
@@ -274,7 +275,10 @@ public class SellingPointTests
         Assert.Contains("3 个技法栏", sim.TryApplyCommand(Command(state, Array.Empty<string>(), four, "instant")));
         Assert.Contains("只能选一个", sim.TryApplyCommand(Command(state, Array.Empty<string>(), new[] { "watercolor-bg", "photoreal-bg" }))); // 背景风格组
         Assert.Contains("不能同时用", sim.TryApplyCommand(Command(state, Array.Empty<string>(), new[] { "frame-heavy", "limited-animation" }))); // 成对互斥
-        Assert.Contains("v0.37", sim.TryApplyCommand(Command(state, Array.Empty<string>(), new[] { "time-loop" })));
+        // v0.37：机制组能选了；专属卡要先选它的技法。
+        CreateWorkCommand loopWithout = Command(state, Array.Empty<string>(), Array.Empty<string>());
+        loopWithout.EpisodeTypeIds = ScenarioSetup.DefaultSeason.Select((t, i) => i == 4 ? "loop" : t).ToArray();
+        Assert.Contains("专属卡", sim.TryApplyCommand(loopWithout));
         Assert.Contains("选了两次", sim.TryApplyCommand(Command(state, new[] { "guts", "guts" }, Array.Empty<string>())));
         Assert.Contains("内核最多", sim.TryApplyCommand(Command(state, new[] { "guts", "hot-blood", "growth" }, Array.Empty<string>())));
 

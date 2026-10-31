@@ -55,6 +55,7 @@ public static class WorkEvaluationSystem
         }
 
         Evaluate(state, work);
+        MechanismSystem.OnWorkEvaluated(state, work); // v0.37：循环没破局、个人风格的作品标签（观众印象、评论读）
         state.PendingEvents.Add(new WorkEvaluatedEvent(
             state.WeekIndex, work.Id, work.Title, work.Evaluation, work.AnimationStability, work.SoftRuleIds));
         AudienceSystem.Generate(state, work);

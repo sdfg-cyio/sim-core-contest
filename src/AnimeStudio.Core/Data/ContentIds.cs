@@ -64,4 +64,16 @@ public static class EpisodeTypeIds
     public const string Swimsuit = "core:swimsuit";
     public const string Concert = "core:concert";
     public const string Recap = "core:recap";
+
+    // v0.37 技法专属卡（MechanismSystem）
+    public const string Twist = "core:twist";
+    public const string StreamFinale = "core:stream-finale";
+    public const string OpFinale = "core:op-finale";
+    public const string Loop = "core:loop";
+    public const string LoopBreak = "core:loop-break";
+    public const string Reveal = "core:reveal";
+    public const string Payoff = "core:payoff";
+    public const string Repeat = "core:repeat";
+    public const string Homage = "core:homage";
+    public const string Meta = "core:meta";
 }

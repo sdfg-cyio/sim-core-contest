@@ -534,7 +534,15 @@ public sealed class PipelineSystem
         BalanceDef balance = _state.Data.Balance;
         foreach (Employee employee in _state.Employees)
         {
-            if (worked.TryGetValue(employee.Id, out bool overtime))
+            // v0.37 一人原画的指定者：疲劳累积 × soloFatiguePermille，正常工时也不停在平衡点（一个人扛全片）。
+            bool working = worked.TryGetValue(employee.Id, out bool overtime);
+            int solo = working ? MechanismSystem.FatiguePermille(_state, employee) : 1000;
+            if (solo != 1000)
+            {
+                int gain = overtime ? balance.OvertimeNetFatiguePerWeek : balance.NormalNetFatiguePerWeek;
+                employee.Fatigue = Math.Min(balance.MaxFatigue, employee.Fatigue + gain * solo / 1000);
+            }
+            else if (working)
             {
                 if (overtime)
                 {

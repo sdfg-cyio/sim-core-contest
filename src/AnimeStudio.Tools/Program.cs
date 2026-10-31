@@ -674,7 +674,12 @@ internal static partial class Program
 
         if (options.ContainsKey("selling"))
         {
-            return RunSellingBatch(loadResult.Data!, seeds);
+            return RunSellingBatch(loadResult.Data!, seeds, BatchSimulation.SellingPointStrategies, "看点对照");
+        }
+
+        if (options.ContainsKey("mechanism"))
+        {
+            return RunSellingBatch(loadResult.Data!, seeds, BatchSimulation.MechanismStrategies, "机制组对照");
         }
 
         if (options.ContainsKey("career"))
@@ -761,12 +766,14 @@ internal static partial class Program
         return 0;
     }
 
-    /// <summary>batch --selling（v0.36）：看点对照，打印每种做法比同队基线多几分评价、多赚多少（交叉点：弱队定分 &gt; 修正，全明星反过来）。</summary>
-    private static int RunSellingBatch(GameData data, int seeds)
+    /// <summary>
+    /// batch --selling（v0.36）：看点对照，打印每种做法比同队基线多几分评价、多赚多少（交叉点：弱队定分 &gt; 修正，全明星反过来）。
+    /// batch --mechanism（v0.37）：机制组对照，同一张表（基线 = 标准队不加技法）。
+    /// </summary>
+    private static int RunSellingBatch(GameData data, int seeds, IReadOnlyList<BatchStrategy> strategies, string title)
     {
-        IReadOnlyList<BatchStrategy> strategies = BatchSimulation.SellingPointStrategies;
         List<BatchRun> runs = BatchSimulation.RunAll(data, seeds, strategies);
-        Console.WriteLine($"=== 看点对照：{strategies.Count} 种做法 × {seeds} 个种子（基线 = 同一队不加看点）===");
+        Console.WriteLine($"=== {title}：{strategies.Count} 种做法 × {seeds} 个种子（基线 = 同一队不加看点）===");
         Console.WriteLine($"{"做法",-12}{"评价",8}{"比基线",8}{"利润(万)",10}{"比基线",9}  说明");
         string? baseline = null;
         double baseEval = 0;

@@ -161,6 +161,18 @@ public static class EventText
                 return Line(MessageLevel.Info, $"【研究】开始研究「{rs.Name}」，付 {rs.Cost} 万日元");
             case ResearchCompletedEvent rc:
                 return Line(MessageLevel.Good, rc.Pioneer ? $"【研究】「{rc.Name}」研究完成：业界还没人做过，我们是先驱" : $"【研究】「{rc.Name}」研究完成");
+            // v0.37 机制组技法
+            case MechanismEvent m:
+                return m.Kind switch
+                {
+                    MechanismEvent.Judged => Line(m.Result == MechanismResults.Success ? MessageLevel.Good : MessageLevel.Warning,
+                        $"《{m.WorkTitle}》第 {m.EpisodeNo} 话「{m.Name}」{MechanismText.ResultName(m.Result)}" + (m.Note.Length > 0 ? $"（{m.Note}）" : string.Empty)),
+                    MechanismEvent.StyleBreak => Line(MessageLevel.Warning, $"《{m.WorkTitle}》一人原画的 {m.Name} {m.Note}，剩下的话由别人接手：画风要断层了"),
+                    MechanismEvent.SoloStyle => Line(MessageLevel.Good, $"《{m.WorkTitle}》一人原画扛完全片，{m.Name} 出名了"),
+                    MechanismEvent.Exposed => Line(MessageLevel.Alert, $"《{m.WorkTitle}》第 {m.EpisodeNo} 话播出后，作画被扒出是描别家的：外单信誉、评级进度、口碑一起受损"),
+                    MechanismEvent.Sponsor => Line(MessageLevel.Good, $"《{m.WorkTitle}》拉到赞助商植入，赞助费 +{m.Amount}万"),
+                    _ => null,
+                };
             case TrainingFinishedEvent trained:
                 return Line(MessageLevel.Good, trained.Course == Sim.GrowthSystem.Refresher
                     ? $"【培养室】{trained.Name} 进修结业" + (trained.Unassigned ? "（原团队满了，先待命）" : "")

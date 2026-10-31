@@ -19,6 +19,7 @@ namespace AnimeStudio.Core.Sim;
 ///   稳定 → 作画贡献的波动 × (1000 − stableNoisePermille × 强度)‰；
 ///   时点（谜之光）→ 福利话打码（福利度打折）、首话口碑扣、完结 BD 加。
 /// 附带：人群偏好（每话口碑 ±，按该人群在观众里的占比）、见效（期待 / 口碑 / 长尾）。
+/// 机制组（v0.37）的效果在 MechanismSystem：这里只把它的工作量、口碑、长尾并进来。
 /// 搭配（作品企划层）：题材×题材（主 × 每个副）、内核×题材（主题材全额、副题材减半；第 2 个内核再打折）、内核×内核。
 /// 对手、批量、生涯 bot 不用看点（批量的看点对照做法除外）。
 /// </summary>
@@ -40,7 +41,7 @@ public static class SellingPointSystem
         return item is null || ResearchSystem.IsDone(state, item.Id);
     }
 
-    /// <summary>这一版能不能选（机制组 v0.37 才接）。</summary>
+    /// <summary>这一版能不能选（effectVersion 非空 = 效果以后才接；v0.37 起机制组都能选，见 MechanismSystem）。</summary>
     public static bool Selectable(SellingPointDef sp) => sp.EffectVersion.Length == 0;
 
     /// <summary>技法栏位数（按预算档；没启用预算档按默认档）。</summary>
@@ -311,7 +312,7 @@ public static class SellingPointSystem
             return 1000;
         }
 
-        long sum = 0;
+        long sum = MechanismSystem.WorkloadDelta(state, work, dimension); // v0.37：抄袭描摹、ED 舞蹈
         foreach (SellingPointDef sp in Techniques(state, work))
         {
             int strength = Strength(sp, work.ElementIds);
@@ -504,6 +505,9 @@ public static class SellingPointSystem
                 HeatSystem.AddWom(factors, ScoreFactorIds.WomMysteryLight, -(int)((long)b.TimingPremiereWom * timing / 1000));
             }
         }
+
+        // v0.37 机制组：专属卡判定、赞助商 / ED 舞蹈的每话口碑、抄袭的发现判定。
+        MechanismSystem.OnEpisodeAired(state, work, episode, factors);
     }
 
     private static bool FirstAired(AnimeWork work, Episode episode)
@@ -537,6 +541,7 @@ public static class SellingPointSystem
             }
         }
 
-        return (int)Math.Min(1000, sum);
+        sum += MechanismSystem.TailPermille(state, work); // v0.37：意识流终话、回收回（成败都可能动长尾）
+        return (int)Math.Max(-900, Math.Min(1000, sum));
     }
 }

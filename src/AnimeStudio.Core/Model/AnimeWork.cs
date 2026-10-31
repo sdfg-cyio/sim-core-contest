@@ -103,6 +103,24 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int SellingPointCost { get; set; }
 
+    // ---- v0.37 机制组技法（见 MechanismSystem）。缺省不写进快照。----
+
+    /// <summary>一人原画的指定者（员工 Id；0 = 没选一人原画 / 还没指定）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int SoloAnimatorId { get; set; }
+
+    /// <summary>赞助商植入：立项时拿到的赞助费（万日元，已计入收入）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int SponsorFee { get; set; }
+
+    /// <summary>
+    /// 作品隐形标签（WorkTags：画风断层、个人风格、抄袭、烂尾、各专属卡的成败……）：不给玩家看，只用来触发评论 / 事件 / 后续判定（规则原子 workTag）。
+    /// 临时替代：以后需要正式的作品标签系统再扩（未定事务盘点.md）。
+    /// </summary>
+    public List<string> Tags { get; } = new();
+
+    public bool ShouldSerializeTags() => Tags.Count > 0;
+
     // ---- v0.34 研究标记（立项时按当年判定，之后不变；见 ResearchSystem.MarkWork）。----
 
     /// <summary>先驱：有题材在它现实里的首次年份之前立项。false 不写。</summary>

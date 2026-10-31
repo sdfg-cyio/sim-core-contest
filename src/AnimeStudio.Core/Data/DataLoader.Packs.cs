@@ -236,6 +236,13 @@ public static partial class DataLoader
 
     private static void QualifyIdOnly(JObject item, string ns) => QualifyField(item, "id", ns);
 
+    /// <summary>v0.37：话型卡的 id 和专属卡的所属技法补命名空间。</summary>
+    private static void QualifyEpisodeType(JObject item, string ns)
+    {
+        QualifyField(item, "id", ns);
+        QualifyField(item, "technique", ns);
+    }
+
     private static void QualifyIncident(JObject item, string ns)
     {
         QualifyField(item, "id", ns);

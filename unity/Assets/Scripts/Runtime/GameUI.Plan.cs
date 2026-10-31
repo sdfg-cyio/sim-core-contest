@@ -555,8 +555,10 @@ namespace AnimeStudio.Unity
                 series.Add(all);
             }
 
-            List<EpisodeTypeDef> cards = d.EpisodeTypes.Where(t => t.Id != EpisodeTypeIds.Recap).ToList();
+            // v0.37：下拉 = 普通卡 + 选了的技法的摆放类专属卡；嵌入类（第 3 话反转、最终话）自动放上、显示「固定」。
+            List<EpisodeTypeDef> cards = MechanismSystem.Choices(d, p.Techniques);
             List<string> cardNames = cards.Select(t => CardName(d, p.SlotId, t, $"（负担{t.Load}）")).ToList();
+            string[] resolved = MechanismSystem.ResolveEpisodeTypes(d, p.Episodes, p.Techniques);
             VisualElement grid = Row("wrap");
             for (int i = 0; i < p.Episodes.Count; i++)
             {
@@ -565,6 +567,13 @@ namespace AnimeStudio.Unity
                 slot.style.width = 210;
                 slot.style.marginRight = 6;
                 slot.Add(Label($"第 {i + 1} 话", "dim", "small"));
+                if (MechanismSystem.IsFixed(d, resolved[at]))
+                {
+                    slot.Add(Label($"{d.GetEpisodeType(resolved[at])!.Name}（技法固定）", "good"));
+                    grid.Add(slot);
+                    continue;
+                }
+
                 slot.Add(Dropdown("", cardNames, cards.FindIndex(t => t.Id == p.Episodes[at]), k => { p.Episodes[at] = cards[k].Id; p.Forecast = null; Refresh(); }));
                 // v0.27 试玩反馈 F2：放错位置当场就看得到（例：泳装回放后 1/3 −6%）。
                 int fit = ScoreSystem.SlotFitPreview(_session.State, p.Episodes[at], at, p.Episodes.Count);
@@ -573,6 +582,8 @@ namespace AnimeStudio.Unity
             }
 
             series.Add(grid);
+            string? placement = MechanismSystem.PlacementError(d, resolved, p.Techniques);
+            if (placement != null) series.Add(Label(placement, "warn", "wrap-text"));
             VisualElement edit = Row();
             edit.Add(Button("+ 一话", () => { p.Episodes.Add(EpisodeTypeIds.Daily); p.Forecast = null; Refresh(); }));
             if (p.Episodes.Count > 1)

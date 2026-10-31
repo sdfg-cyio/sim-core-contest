@@ -256,6 +256,13 @@ namespace AnimeStudio.Unity
                 if (reasons.Length > 0) m.Add(Label(reasons, "dim", "small", "wrap-text"));
             }
 
+            // v0.37：专属卡的判定（成 / 没太成 / 砸了 + 原因）。
+            string judged = MechanismText.EpisodeLine(ep);
+            if (judged.Length > 0)
+            {
+                m.Add(Label(judged, ep.MechanismResult == MechanismResults.Success ? "good" : MechanismSystem.IsFail(ep.MechanismResult) ? "bad" : "dim", "wrap-text"));
+            }
+
             string ranking = string.Join("  ", PopularitySystem.RankCast(s, work).Take(3).Select((c, i) => $"{i + 1}.{c.Name} {c.Popularity}"));
             m.Add(Label("人气：" + ranking, "dim"));
             CommentFeed feed = CommentGenerator.ForEpisode(s, work, ep);

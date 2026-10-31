@@ -16,6 +16,33 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v35（v0.37 看点·机制）：一人原画指定者、赞助费、作品隐形标签、单话专属卡判定读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV35_Loads_WithMechanism_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v35.json");
+        Assert.Equal(35, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Assert.Equal(300, work.SoloAnimatorId);
+        Assert.Equal(120, work.SponsorFee);
+        Assert.Equal(new[] { WorkTags.StyleBreak, "twist-fail" }, work.Tags);
+        Episode first = work.Episodes.First(e => e.EpisodeNo == 1);
+        Assert.Equal(MechanismResults.SmallFail, first.MechanismResult);
+        Assert.Equal(-80, first.MechanismValue);
+        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        ContinueRunning(LoadFixture("v35.json"), 4);
+    }
+
+    /// <summary>v34 → v35：作品没有机制组字段（指定者 0、没有标签、没有判定）。</summary>
+    [Fact]
+    public void FixtureV34_MigratesToV35_EmptyMechanism()
+    {
+        var state = GameState.Restore(LoadFixture("v34.json"), TestEnv.LoadRealData());
+        Assert.All(state.Works, w => Assert.True(w.SoloAnimatorId == 0 && w.Tags.Count == 0 && w.SponsorFee == 0));
+        Assert.All(state.Works.SelectMany(w => w.Episodes), e => Assert.Equal(string.Empty, e.MechanismResult));
+    }
+
     /// <summary>v34（v0.36 看点）：作品的内核、技法、维度加成（定分 Tenths / 修正 Permille）、技法改过的工作量、使用价读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV34_Loads_WithSellingPoints_AndContinuesRunning()
@@ -899,6 +926,16 @@ public class SaveMigrationTests
         // v34 起：fixture 作品带内核两个、技法三个（定分 Tenths、修正 Permille、省工改过工作量），研究档带内核 / 技法已研究。
         SellingPointSystem.Apply(state, fixtureWork, new[] { "guts", "hot-blood" }, new[] { "flashback-open", "dezaki", "limited-animation" });
         state.Research.Done.AddRange(new[] { "core:theme-guts", "core:tech-flashback-open" });
+
+        // v35 起：fixture 作品带机制组技法（一人原画指定者、赞助费、隐形标签），一话带专属卡判定结果。
+        fixtureWork.TechniqueIds.AddRange(new[] { MechanismSystem.SoloKeyAnimator, MechanismSystem.SponsorPlacement });
+        fixtureWork.SoloAnimatorId = fixtureStar.Id;
+        fixtureWork.SponsorFee = 120;
+        fixtureWork.Tags.AddRange(new[] { WorkTags.StyleBreak, "twist" + WorkTags.FailSuffix });
+        Episode judged = fixtureWork.Episodes.First(e => e.EpisodeNo == 1);
+        judged.MechanismResult = MechanismResults.SmallFail;
+        judged.MechanismValue = -80;
+        judged.MechanismNote = "存档 判定原因";
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

@@ -105,6 +105,13 @@ public static class CardSystem
             return castError;
         }
 
+        // v0.37 专属卡：固定的嵌入卡不能换走；换完整季的摆放要合法（要先选技法、循环回之后、后半、连着放）。
+        string? mechanismError = MechanismSystem.SwapError(state, work, episode, type.Id);
+        if (mechanismError is not null)
+        {
+            return mechanismError;
+        }
+
         if (type.Id == episode.EpisodeTypeId && SameIds(episode.CharacterIds, characterIds))
         {
             return "新卡与原卡相同。";

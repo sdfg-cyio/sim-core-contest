@@ -28,7 +28,7 @@ public class DataLoaderTests
 
         Assert.True(result.Ok);
         Assert.NotNull(result.Data);
-        Assert.Equal(11, result.Data!.EpisodeTypes.Count);
+        Assert.Equal(21, result.Data!.EpisodeTypes.Count); // v0.37：11 张普通卡 + 10 张技法专属卡
         Assert.Equal(5, result.Data.Processes.Count);
         Assert.Equal(12, result.Data.Jobs.Count); // v0.14 新增音响，v0.23 新增宣传，v0.27 删除制作进行，v0.33 仕上 + CG 并成摄影·CG、新增 4 个专业职种
         Assert.Equal(5, result.Data.Balance.LoadMultipliers.Count);

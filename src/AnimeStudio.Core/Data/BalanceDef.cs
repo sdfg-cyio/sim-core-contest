@@ -84,6 +84,9 @@ public sealed class BalanceDef
     /// <summary>看点（v0.36，selling_points.json / pairings.json 配合）。</summary>
     public SellingPointBalanceDef SellingPoints { get; set; } = new();
 
+    /// <summary>机制组技法（v0.37，MechanismSystem）。</summary>
+    public MechanismBalanceDef Mechanism { get; set; } = new();
+
     /// <summary>班长加分门槛（v0.33）：八项里每项超过这个数的部分相加。</summary>
     public int LeaderBonusThreshold { get; set; } = 60;
 

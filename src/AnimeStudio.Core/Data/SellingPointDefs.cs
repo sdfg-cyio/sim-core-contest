@@ -212,3 +212,120 @@ public sealed class SellingPointBalanceDef
     /// <summary>第 2 个内核的内核 × 题材加成打折‰（「什么都想表达」）。</summary>
     public int SecondThemePermille { get; set; } = 1000;
 }
+
+/// <summary>
+/// balance.mechanism 段（v0.37 机制组技法，MechanismSystem）。没配 cards = 专属卡不判定。
+/// 判定值 = 本话比值 − judgeBase + 噪声（±judgeNoise）+ 满足的前后条件 × conditionPermille − 没满足的 × conditionPermille。
+/// </summary>
+public sealed class MechanismBalanceDef
+{
+    public int JudgeBase { get; set; } = 950;
+
+    public int ConditionPermille { get; set; } = 100;
+
+    public int JudgeNoise { get; set; }
+
+    /// <summary>判定值 ≥ 它是小败（效果 × smallFailPermille），更低是大败。</summary>
+    public int SmallFailFloor { get; set; } = -150;
+
+    public int SmallFailPermille { get; set; } = 500;
+
+    /// <summary>专属卡 id（不带命名空间 = core）→ 成 / 败（/ 缺）的效果。</summary>
+    public Dictionary<string, MechanismCardDef> Cards { get; set; } = new();
+
+    /// <summary>第几张循环回起变成重复疲劳（成功效果换成失败效果）。</summary>
+    public int LoopFatigueFrom { get; set; } = 4;
+
+    /// <summary>破局回的成功加成最多按几张循环回算。</summary>
+    public int LoopBreakMax { get; set; } = 4;
+
+    /// <summary>回收回：长尾 + 回收距离（话数）× payoff.success.tail，最多本值‰。</summary>
+    public int PayoffTailMax { get; set; } = 100;
+
+    /// <summary>重复回最多连几张（再多 = 大败）。成败效果 × 连续张数。</summary>
+    public int RepeatRunMax { get; set; } = 4;
+
+    // ---- 一人原画 ----
+
+    /// <summary>指定者疲劳累积 ×‰（也不受正常工时的平衡点限制）。</summary>
+    public int SoloFatiguePermille { get; set; } = 1000;
+
+    /// <summary>原画（作画工序）贡献的波动 ×‰。</summary>
+    public int SoloNoisePermille { get; set; } = 1000;
+
+    /// <summary>画风断层之后的作画崩坏概率 ×‰。</summary>
+    public int StyleBreakBreakdownPermille { get; set; } = 1000;
+
+    // ---- 赞助商植入 ----
+
+    /// <summary>赞助费 = 开播盘子（万人）× 本值 × IP 评级系数‰（下标 E～S）× 年代成本，钳到 [min, max] 万日元。</summary>
+    public int SponsorFeePerTenThousand { get; set; }
+
+    public List<int> SponsorIpPermille { get; set; } = new();
+
+    public int SponsorFeeMin { get; set; }
+
+    public int SponsorFeeMax { get; set; }
+
+    /// <summary>每话口碑‰（商业味）；主题材在适配题材里时用 sponsorFitWom。</summary>
+    public int SponsorWom { get; set; }
+
+    public int SponsorFitWom { get; set; }
+
+    // ---- 抄袭描摹 ----
+
+    /// <summary>作画工作量‰（不进基准）、作画修正‰（描得准）。</summary>
+    public int TraceWorkloadPermille { get; set; }
+
+    public int TracePercentPermille { get; set; }
+
+    /// <summary>每播一话被发现的概率‰ = traceChance × (1 + 本话观众 ÷ 参照观众) × (1000 + 星数 × traceStarPermille)‰，最多 traceChanceMax。</summary>
+    public int TraceChance { get; set; }
+
+    public int TraceChanceMax { get; set; }
+
+    public int TraceStarPermille { get; set; }
+
+    /// <summary>被发现：外单信誉 ±、星级进度条 ×‰（只扣进度不降星）、核心粉丝率 ‰、口碑 = 已播话数 × traceWomPerEpisode（最多 traceWomMax）。</summary>
+    public int TraceStanding { get; set; }
+
+    public int TraceStarProgressPermille { get; set; }
+
+    public int TraceCoreFans { get; set; }
+
+    public int TraceWomPerEpisode { get; set; }
+
+    public int TraceWomMax { get; set; }
+
+    // ---- ED 舞蹈 ----
+
+    /// <summary>作画工作量‰（同时乘进基准：只花时间、不加正片分）。</summary>
+    public int EdDanceWorkloadPermille { get; set; }
+
+    /// <summary>每播一话口碑 +‰（热度、二创）。</summary>
+    public int EdDanceWom { get; set; }
+}
+
+/// <summary>一张专属卡成 / 败（/ 破局回没放 = missing）的效果。</summary>
+public sealed class MechanismCardDef
+{
+    public MechanismEffectDef Success { get; set; } = new();
+
+    public MechanismEffectDef Fail { get; set; } = new();
+
+    public MechanismEffectDef Missing { get; set; } = new();
+}
+
+/// <summary>效果（都是 ‰）：本话口碑、之后每话口碑、完结核心粉丝率、完结 BD 配信、作品整体修正。</summary>
+public sealed class MechanismEffectDef
+{
+    public int Wom { get; set; }
+
+    public int WomAfter { get; set; }
+
+    public int CoreFans { get; set; }
+
+    public int Tail { get; set; }
+
+    public int Evaluation { get; set; }
+}

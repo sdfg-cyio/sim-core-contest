@@ -38,7 +38,7 @@ public static partial class DataLoader
         List<Pack> packs = ReadPacks(dataPaths, errors);
 
         EpisodeTypesFile? episodeTypesFile = LoadMerged<EpisodeTypesFile>(
-            packs, "episode_types", "episodeTypes", required: true, QualifyIdOnly, errors);
+            packs, "episode_types", "episodeTypes", required: true, QualifyEpisodeType, errors);
         ProcessesFile? processesFile = LoadMerged<ProcessesFile>(
             packs, "processes", "processes", required: true, null, errors);
         JobsFile? jobsFile = LoadMerged<JobsFile>(
@@ -119,6 +119,22 @@ public static partial class DataLoader
             data.CommentTemplates.AddRange(templatesFile.CommentTemplates);
         }
 
+        // v0.36：看点与搭配表（可选；要在研究项之前读，研究项校验内核 / 技法目标）。
+        // v0.37：挪到评论模板校验之前（模板 / 事件的条件能引用技法）；要在题材之后（适配题材）。
+        SellingPointsFile? sellingFile = LoadMerged<SellingPointsFile>(packs, "selling_points", "sellingPoints", required: false, QualifySellingPoint, errors);
+        if (sellingFile?.SellingPoints is not null)
+        {
+            data.SellingPoints.AddRange(sellingFile.SellingPoints);
+        }
+
+        PairingsFile? pairingsFile = LoadMerged<PairingsFile>(packs, "pairings", "pairings", required: false, QualifyPairing, errors);
+        if (pairingsFile?.Pairings is not null)
+        {
+            data.Pairings.AddRange(pairingsFile.Pairings);
+        }
+
+        ValidateSellingPoints(data, errors);
+
         LoadText(packs, data.Text, errors);
         ValidateContent(data, errors);
 
@@ -197,21 +213,6 @@ public static partial class DataLoader
         }
 
         ValidateDepartments(data, errors);
-
-        // v0.36：看点与搭配表（可选；要在研究项之前读，研究项校验内核 / 技法目标）。
-        SellingPointsFile? sellingFile = LoadMerged<SellingPointsFile>(packs, "selling_points", "sellingPoints", required: false, QualifySellingPoint, errors);
-        if (sellingFile?.SellingPoints is not null)
-        {
-            data.SellingPoints.AddRange(sellingFile.SellingPoints);
-        }
-
-        PairingsFile? pairingsFile = LoadMerged<PairingsFile>(packs, "pairings", "pairings", required: false, QualifyPairing, errors);
-        if (pairingsFile?.Pairings is not null)
-        {
-            data.Pairings.AddRange(pairingsFile.Pairings);
-        }
-
-        ValidateSellingPoints(data, errors);
 
         // v0.34：研究项（可选；缺失 = 不开研究）。id、前代补命名空间；题材目标补命名空间（工序 id 不带）。
         ResearchFile? researchFile = LoadMerged<ResearchFile>(packs, "research", "research", required: false, QualifyResearch, errors);

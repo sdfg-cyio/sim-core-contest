@@ -193,4 +193,15 @@ public static class ScoreFactorIds
 
     /// <summary>口碑：谜之光遮挡，首话一次。</summary>
     public const string WomMysteryLight = "wom-mystery-light";
+
+    // ---- v0.37 机制组技法（MechanismSystem）----
+
+    /// <summary>口碑：专属卡判定、受骗观众、赞助商商业味、ED 舞蹈热度。</summary>
+    public const string WomMechanism = "wom-mechanism";
+
+    /// <summary>口碑：抄袭被发现（已播各话一起追究，一次）。</summary>
+    public const string WomPlagiarism = "wom-plagiarism";
+
+    /// <summary>作品整体修正：终话的卡判败、循环没破局（烂尾）。</summary>
+    public const string MechanismEnding = "mechanism-ending";
 }

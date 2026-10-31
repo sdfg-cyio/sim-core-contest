@@ -16,7 +16,7 @@ public static class SellingPointText
         data.Balance.Audience.Groups.Find(g => g.Id == id)?.Name ?? id;
 
     /// <summary>技法一行说明：形态 · 强度（适配题材标注）· 各条效果 · 人群 · 见效 · 使用价。elementIds = 作品题材（主题材在前）。</summary>
-    public static string Describe(GameState state, SellingPointDef sp, IReadOnlyList<string> elementIds)
+    public static string Describe(GameState state, SellingPointDef sp, IReadOnlyList<string> elementIds, AnimeWork? work = null)
     {
         if (sp.Kind == SellingPointKinds.Theme)
         {
@@ -25,12 +25,19 @@ public static class SellingPointText
 
         if (!SellingPointSystem.Selectable(sp))
         {
-            return $"机制 · 效果 {sp.EffectVersion} 接入";
+            return $"效果 {sp.EffectVersion} 接入";
         }
 
         SellingPointBalanceDef b = SellingPointSystem.Balance(state);
         int strength = SellingPointSystem.Strength(sp, elementIds);
         bool fit = strength > sp.Strength;
+        if (sp.Form == TechniqueForms.Mechanism)
+        {
+            // v0.37：机制组的效果写在 MechanismSystem，强度只放大成功加成。
+            string price = sp.UseTier >= 1 && sp.UseTier <= b.UseCost.Count ? $" · 每部 {EraSystem.Cost(state, b.UseCost[sp.UseTier - 1])} 万" : "";
+            return $"机制{(fit ? "（适配题材，成功加成高一档）" : "")} · {MechanismText.Describe(state, sp, work)}{price}";
+        }
+
         var parts = new List<string> { $"{TechniqueForms.NameOf(sp.Form)} · {StrengthName(strength)}{(fit ? "（适配题材 +1 档）" : "")}" };
         foreach (TechniqueEffect e in sp.Flat)
         {

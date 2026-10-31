@@ -94,7 +94,9 @@ namespace AnimeStudio.Unity
             int pairing = PairingPreview(s, p);
             panel.Add(Label($"使用价合计 {cost:N0} 万（立项时付）· 搭配加成 {ScoreText.Pct(pairing)}（题材搭配 + 内核与题材 + 内核搭配）", pairing > 0 ? "good" : pairing < 0 ? "warn" : "dim"));
             panel.Add(Label("定分 = 直接加质量点，弱队划算；修正 = 按百分比放大，强队划算；换分 / 豪华要多干活，排期有余才划算；省工省时间，分跟着少。" +
-                "主题材适合这个技法时强度高一档。工作量的加减不进基准。" + (lockedTechniques > 0 ? $" 还有 {lockedTechniques} 个技法没研究。" : ""),
+                "主题材适合这个技法时强度高一档。工作量的加减不进基准。" +
+                "机制技法会在系列构成里多出专属话（或把第 3 话 / 最终话固定成专属话），播出时按前后铺垫判成败。" +
+                (lockedTechniques > 0 ? $" 还有 {lockedTechniques} 个技法没研究。" : ""),
                 "dim", "small", "wrap-text"));
             return panel;
         }

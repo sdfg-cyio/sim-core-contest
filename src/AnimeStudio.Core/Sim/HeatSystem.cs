@@ -363,6 +363,9 @@ public static class HeatSystem
 
         int rate = heat.CoreFanCurve.Count >= 2 ? Capacity.Interpolate(heat.CoreFanCurve, work.Evaluation) : 0;
         work.CoreFans = work.Viewers * rate / 1000 * SequelSystem.SteadyCoreFans(state, work) / 1000; // v0.27.3：续作平稳落地，老粉更铁
+        // v0.37：终话的专属卡、烂尾、抄袭被扒 —— 钱已经花出去了，伤的是 BD / 周边和续作的老粉。
+        int mechanism = MechanismSystem.CoreFanPermille(state, work);
+        work.CoreFans = mechanism == 0 ? work.CoreFans : work.CoreFans * (1000 + mechanism) / 1000;
     }
 
     /// <summary>这一话是第几个播出的正片（总集篇不算）。</summary>
