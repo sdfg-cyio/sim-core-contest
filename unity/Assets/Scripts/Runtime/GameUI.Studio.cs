@@ -210,6 +210,7 @@ namespace AnimeStudio.Unity
             int unsigned = s.Works.Where(w => !CardSystem.HasAired(w)).Sum(w => w.Cast.Count(m => m.VoiceActorId == null));
             if (incidents > 0) todo.Add(Label($"【事件】{incidents} 件事件等你处理", "lv-Alert"));
             if (s.ExternalOffers.Count > 0) todo.Add(Button($"【外单】{s.ExternalOffers.Count} 份部门外单待回复 →", () => Go(Page.Department)));
+            if (ResearchSystem.HasDepartment(s) && s.Research != null && s.Research.Queue.Count == 0 && !s.Research.AutoNext) todo.Add(Button("【研究】研究部闲着，队列是空的 →", () => Go(Page.Research)));
             if (s.ContractOffers.Count > 0) todo.Add(Button($"【外单】{s.ContractOffers.Count} 张别家的整话外包待回复 →", () => Go(Page.Talent)));
             if (unsigned > 0) todo.Add(Button($"【声优】{unsigned} 名角色还没签声优（开播时由免费的无名声优配音：配音质量最低，人气没有加成）→", () => Go(Page.Voice)));
             if (incidents + offers + unsigned == 0) todo.Add(Label("没有待办。按「播到有事」推进时间。", "dim"));

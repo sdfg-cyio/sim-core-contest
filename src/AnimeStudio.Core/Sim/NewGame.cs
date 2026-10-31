@@ -25,12 +25,18 @@ public enum StartType
 public static class NewGame
 {
     /// <summary>建一局新游戏：空的一号团队 + 按开局类型放入员工。尚未立项。</summary>
-    public static GameState Create(GameData data, ulong seed, int startYear, StartType type, string? specialtyGenre = null)
+    /// <param name="research">开研究（v0.34）。生涯模拟 bot 还不会研究，传 false（题材全部可用、工艺不起作用）。</param>
+    public static GameState Create(GameData data, ulong seed, int startYear, StartType type, string? specialtyGenre = null, bool research = true)
     {
         var state = new GameState(startYear, seed, data) { BankEnabled = true }; // v0.29：新开局开银行（普通模式会破产）
         if (!string.IsNullOrEmpty(specialtyGenre) && GenreMasterySystem.Enabled(state))
         {
             GenreMasterySystem.SetSpecialty(state, specialtyGenre!); // v0.27.2：开局擅长题材 1 档
+        }
+
+        if (research)
+        {
+            ResearchSystem.StartNew(state); // v0.34：常识题材自带 + 随机送几个；擅长题材直接给
         }
 
         switch (type)

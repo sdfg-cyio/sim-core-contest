@@ -198,6 +198,15 @@ public static partial class DataLoader
 
         ValidateDepartments(data, errors);
 
+        // v0.34：研究项（可选；缺失 = 不开研究）。id、前代补命名空间；题材目标补命名空间（工序 id 不带）。
+        ResearchFile? researchFile = LoadMerged<ResearchFile>(packs, "research", "research", required: false, QualifyResearch, errors);
+        if (researchFile?.Research is not null)
+        {
+            data.Research.AddRange(researchFile.Research);
+        }
+
+        ValidateResearch(data, errors);
+
         // v0.16：声优（可选）。擅长原型引用 archetypes.json，补命名空间。
         VoiceActorsFile? voicesFile = LoadMerged<VoiceActorsFile>(packs, "voice_actors", "voiceActors", required: false, QualifyVoiceActor, errors);
         if (voicesFile?.VoiceActors is not null)
@@ -522,6 +531,96 @@ public static partial class DataLoader
     private sealed class DepartmentsFile
     {
         public List<DepartmentDef>? Departments { get; set; }
+    }
+
+    private sealed class ResearchFile
+    {
+        public List<ResearchDef>? Research { get; set; }
+    }
+
+    private static void QualifyResearch(JObject item, string ns)
+    {
+        QualifyField(item, "id", ns);
+        QualifyField(item, "previous", ns);
+        if ((string?)item["kind"] == ResearchKinds.Genre)
+        {
+            QualifyField(item, "target", ns);
+        }
+    }
+
+    private static void ValidateResearch(GameData data, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < data.Research.Count; i++)
+        {
+            ResearchDef r = data.Research[i];
+            string where = $"[research[{i}]]({r.Id})";
+            CheckContentId(r.Id, where, "研究项", seen, errors);
+            if (string.IsNullOrWhiteSpace(r.Name) || r.Points <= 0 || r.Cost < 0)
+            {
+                errors.Add($"{where} 缺少 name，或 points ≤ 0，或 cost 为负。");
+            }
+
+            if (!((IList<string>)ResearchGroups.All).Contains(r.Group))
+            {
+                errors.Add($"{where} group \"{r.Group}\" 不合法（survey / develop / department）。");
+            }
+
+            if (r.Gate is not (ResearchGates.Hard or ResearchGates.Soft or ResearchGates.Always))
+            {
+                errors.Add($"{where} gate \"{r.Gate}\" 不合法（hard / soft / always）。");
+            }
+
+            switch (r.Kind)
+            {
+                case ResearchKinds.Genre:
+                    if (data.GetElement(r.Target) is null)
+                    {
+                        errors.Add($"{where} 题材 target 不存在：{r.Target}");
+                    }
+
+                    break;
+                case ResearchKinds.Craft:
+                    if (data.Processes.Find(p => p.Id == r.Target) is null || r.Generation < 2)
+                    {
+                        errors.Add($"{where} 工艺 target 必须是工序 id、generation ≥ 2：{r.Target} / {r.Generation}");
+                    }
+
+                    break;
+                case ResearchKinds.Project:
+                case ResearchKinds.Department:
+                    break;
+                default:
+                    errors.Add($"{where} kind \"{r.Kind}\" 不合法。");
+                    break;
+            }
+
+            if (r.Previous.Length > 0 && !data.Research.Exists(x => x.Id == r.Previous))
+            {
+                errors.Add($"{where} previous 不存在：{r.Previous}");
+            }
+        }
+
+        // 同一个题材只能有一个研究项（解锁判定按题材找研究项）。
+        var genres = new HashSet<string>();
+        foreach (ResearchDef r in data.Research)
+        {
+            if (r.Kind == ResearchKinds.Genre && !genres.Add(r.Target))
+            {
+                errors.Add($"[research]({r.Id}) 题材 {r.Target} 有两个研究项。");
+            }
+        }
+
+        ResearchBalanceDef b = data.Balance.Research;
+        if (b.CraftPermille.Count != b.CraftYears.Count || b.CraftPermille.Exists(x => x <= 0))
+        {
+            errors.Add("[balance] research.craftPermille / craftYears 长度要相同、‰ 为正。");
+        }
+
+        if (b.FollowCutMax is < 0 or > 1000 || b.StartGiftMin < 0 || b.StartGiftMax < b.StartGiftMin || b.SoftGateYears < 0)
+        {
+            errors.Add("[balance] research：followCutMax ∈ [0,1000]、startGiftMax ≥ startGiftMin ≥ 0、softGateYears ≥ 0。");
+        }
     }
 
     private sealed class PackagesFile

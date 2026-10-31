@@ -103,6 +103,20 @@ public static class GrowthSystem
             }
         }
 
+        // v0.34：研究部在岗成员（开着研究、队列里有活）也算干活，经验同样按主 / 副分。
+        if (ResearchSystem.Active(state) && state.Research!.Queue.Count > 0)
+        {
+            int main = state.Data.Balance.DepartmentMainPermille;
+            foreach ((Employee e, DepartmentDef dept) in ResearchSystem.Researchers(state))
+            {
+                split.Add((e.Id, dept.SkillDimension, dept.SubDimension.Length == 0 ? 1000 : main));
+                if (dept.SubDimension.Length > 0)
+                {
+                    split.Add((e.Id, dept.SubDimension, 1000 - main));
+                }
+            }
+        }
+
         var worked = new List<(int EmployeeId, string Dimension)>(state.WeekWork);
         foreach ((int id, string dim, int _) in split)
         {

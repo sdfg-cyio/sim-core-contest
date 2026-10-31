@@ -180,6 +180,8 @@ namespace AnimeStudio.Unity
             yield return Shot("industry");
             ui.Go(Page.Department);
             yield return Shot("department");
+            ui.Go(Page.Research); // v0.34
+            yield return Shot("research");
             ui.Go(Page.Promotion); // v0.23
             yield return Shot("promotion");
             s.AiredQueue.Clear();

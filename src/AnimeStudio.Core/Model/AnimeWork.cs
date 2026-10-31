@@ -87,6 +87,27 @@ public sealed class AnimeWork
 
     public bool ShouldSerializeDimensionBonuses() => DimensionBonuses.Count > 0;
 
+    // ---- v0.34 研究标记（立项时按当年判定，之后不变；见 ResearchSystem.MarkWork）。----
+
+    /// <summary>先驱：有题材在它现实里的首次年份之前立项。false 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool Pioneer { get; set; }
+
+    /// <summary>跟风：主题材立项时正在潮流里（潮流强度 &gt; 0），或在它的流行年之后两年内。false 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool TrendFollow { get; set; }
+
+    /// <summary>立项时有工序的工艺代落后业界（玩家开了研究才可能）。false 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public bool BehindCraft { get; set; }
+
+    /// <summary>
+    /// 立项那年业界的工艺代（1～4，冻结）：市场基准按它乘 craftPermille，作品的分按自己的工艺代乘。
+    /// 0 = 这一局不开研究 / 旧作品：工艺对这部作品不起作用（分和基准都不乘）。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int CraftEra { get; set; }
+
     // ---- v0.21 IP（见 IpSystem）。----
 
     /// <summary>所属 IP。0 = 还没归入（IpSystem.RunWeek 会给它建一个原创 IP）。</summary>

@@ -157,6 +157,10 @@ public static class EventText
             case EmployeeFiredEvent fired:
                 return Line(MessageLevel.Warning, $"解雇了 {fired.Name}（遣散费 {fired.Severance}万），同组士气下降");
             // v0.24.1 成长
+            case ResearchStartedEvent rs:
+                return Line(MessageLevel.Info, $"【研究】开始研究「{rs.Name}」，付 {rs.Cost} 万日元");
+            case ResearchCompletedEvent rc:
+                return Line(MessageLevel.Good, rc.Pioneer ? $"【研究】「{rc.Name}」研究完成：业界还没人做过，我们是先驱" : $"【研究】「{rc.Name}」研究完成");
             case TrainingFinishedEvent trained:
                 return Line(MessageLevel.Good, trained.Course == Sim.GrowthSystem.Refresher
                     ? $"【培养室】{trained.Name} 进修结业" + (trained.Unassigned ? "（原团队满了，先待命）" : "")

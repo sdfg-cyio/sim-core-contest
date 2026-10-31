@@ -16,7 +16,27 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
-    /// <summary>v31（v0.32 质量底座）：作品维度百分比加成、指定精修、已修崩坏处数读回来不变；能继续跑。</summary>
+    /// <summary>v33（v0.34 研究）：研究部、已研究、队列、进度与已付、自动接下一项、作品工艺代与先驱 / 跟风标记读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV33_Loads_WithResearch_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v33.json");
+        Assert.Equal(33, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        ResearchState r = state.Research!;
+        Assert.Equal(new[] { "core:genre-jk", "core:genre-mecha", "core:genre-dinosaur" }, r.Done);
+        Assert.Equal(new[] { "core:genre-band", "core:genre-idol" }, r.Queue);
+        Assert.Equal((120, true), (r.Progress[0].Points, r.Progress[0].Paid));
+        Assert.True(r.AutoNext);
+        Assert.True(ResearchSystem.HasDepartment(state));
+        Assert.Contains(state.Employees, e => e.JobId == "researcher" && e.Skills.Research == 62);
+        AnimeWork work = state.Works[0];
+        Assert.Equal(1, work.CraftEra);
+        Assert.True(work.Pioneer && work.TrendFollow && !work.BehindCraft);
+        Assert.False(ResearchSystem.GenreAvailable(state, "idol"));
+        ContinueRunning(LoadFixture("v33.json"), 4);
+    }
+
     /// <summary>v32（v0.33 职种）：摄影·CG、八项属性、交际课程、班长读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV32_Loads_WithCompositorAndAttributes_AndContinuesRunning()
@@ -831,6 +851,21 @@ public class SaveMigrationTests
         });
         state.VoiceActors.Add(new VoiceActorState { VoiceActorId = "core:debut-2003-1", Fame = 60, Acting = 55 });
         VoiceSystem.GetState(state, "kurosaki-jin", create: true)!.RetiredYear = 2003;
+
+        // v33 起：fixture 开了研究（研究部、已研究、队列两项、第一项付过钱有进度、自动接下一项），作品带工艺代与标记。
+        int fixtureLab = ScenarioSetup.AddFreeDepartment(state, "research-dept", "研究部", 4);
+        Employee fixtureResearcher = ScenarioSetup.CreateEmployee(state, 310, "存档 研究员", "researcher");
+        fixtureResearcher.TeamId = fixtureLab;
+        fixtureResearcher.Skills.Research = 62;
+        fixtureResearcher.Skills.Management = 40;
+        state.AddEmployee(fixtureResearcher);
+        state.Research = new ResearchState { AutoNext = true, LastWeekPoints = 42 };
+        state.Research.Done.AddRange(new[] { "core:genre-jk", "core:genre-mecha", "core:genre-dinosaur" });
+        state.Research.Queue.AddRange(new[] { "core:genre-band", "core:genre-idol" });
+        state.Research.Progress.Add(new ResearchProgress { Id = "core:genre-band", Points = 120, Paid = true });
+        fixtureWork.CraftEra = 1;
+        fixtureWork.Pioneer = true;
+        fixtureWork.TrendFollow = true;
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

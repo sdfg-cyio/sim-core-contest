@@ -17,6 +17,7 @@ namespace AnimeStudio.Core.Rules;
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
 /// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
+/// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界） |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
@@ -83,7 +84,12 @@ public static class BuiltInAtoms
         // v0.33：员工的研究 / 交际 / 管理、是否专业职种（1 / 0）、当班长能给的加分‰；团队班长的加分‰、班长水平（八项最高）
         "employee.research", "employee.social", "employee.management", "employee.specialist", "employee.leaderBonus",
         "team.leaderBonus", "team.leaderLevel",
+        // v0.34：已研究的题材数、五道工序里最低的工艺代、业界当年的工艺代、上周研究点
+        "studio.genresKnown", "studio.craftLowest", "studio.craftIndustry", "studio.researchPoints",
     };
+
+    /// <summary>v0.34 作品标记（workFlag 原子）：pioneer 先驱题材 / trendFollow 跟风 / behindCraft 立项时工艺落后业界。</summary>
+    public static readonly IReadOnlyList<string> WorkFlags = new[] { "pioneer", "trendFollow", "behindCraft" };
 
     /// <summary>
     /// v0.28：compare 的团队动态字段（ctx.TeamId 的团队，在岗 = 在队、未休假）：
@@ -125,6 +131,15 @@ public static class BuiltInAtoms
         new Atom("episodeFlag", false,
             (ctx, d) => ctx.Episode is not null && (Flag(ctx.Episode, d.Id) || Position(ctx, d.Id)),
             (d, _) => Contains(EpisodeFlags, d.Id) ? null : $"未知标记 {d.Id}（可用：{string.Join("/", EpisodeFlags)}）"),
+        new Atom("workFlag", false,
+            (ctx, d) => ctx.Work is not null && d.Id switch
+            {
+                "pioneer" => ctx.Work.Pioneer,
+                "trendFollow" => ctx.Work.TrendFollow,
+                "behindCraft" => ctx.Work.BehindCraft,
+                _ => false,
+            },
+            (d, _) => Contains(WorkFlags, d.Id) ? null : $"未知作品标记 {d.Id}（可用：{string.Join("/", WorkFlags)}）"),
         new Atom("employeeTrait", false,
             (ctx, d) => ctx.Employee is not null && ctx.Employee.Traits.Contains(d.Id),
             (d, _) => d.Id.Length == 0 ? "缺少特质 id" : null),
@@ -461,6 +476,10 @@ public static class BuiltInAtoms
             "employee.management" => p?.Skills.Management,
             "employee.specialist" => p is null ? null : TalentSystem.IsSpecialist(ctx.State, p.JobId) ? 1 : 0,
             "employee.leaderBonus" => p is null ? null : QualitySystem.LeaderBonus(ctx.State.Data.Balance, p),
+            "studio.genresKnown" => ResearchSystem.GenresKnown(ctx.State),
+            "studio.craftLowest" => ResearchSystem.LowestCraft(ctx.State),
+            "studio.craftIndustry" => ResearchSystem.IndustryCraft(ctx.State, EraSystem.Year(ctx.State)),
+            "studio.researchPoints" => ctx.State.Research?.LastWeekPoints ?? 0,
             "character.stars" => c is null ? null : StarRatings.Character(ctx.State.Data.Balance, c),
             "character.voiceFame" => VoiceOf(ctx, c) is VoiceActorDef v1 ? VoiceSystem.Fame(ctx.State, v1) : null,
             "character.voiceActing" => VoiceOf(ctx, c) is VoiceActorDef v2 ? VoiceSystem.Acting(ctx.State, v2) : null,

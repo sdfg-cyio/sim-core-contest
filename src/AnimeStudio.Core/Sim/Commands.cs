@@ -310,6 +310,54 @@ public sealed class SetCourseCommand : Command
     public override void Apply(GameState state) => GrowthSystem.SetCourse(state, TeamId, Course);
 }
 
+/// <summary>研究（v0.34）：马上研究 = 放到队列最前；不立即付钱，下次研究部出点时第一项没付才付（ResearchSystem.RunWeek）。</summary>
+public sealed class StartResearchCommand : Command
+{
+    public string ResearchId { get; set; } = string.Empty;
+
+    public override string Name => "start-research";
+
+    public override void Apply(GameState state) => ResearchSystem.Start(state, ResearchId);
+}
+
+/// <summary>研究排到队尾（v0.34）。</summary>
+public sealed class QueueResearchCommand : Command
+{
+    public string ResearchId { get; set; } = string.Empty;
+
+    public override string Name => "queue-research";
+
+    public override void Apply(GameState state) => ResearchSystem.Enqueue(state, ResearchId);
+}
+
+/// <summary>研究移出队列（v0.34）：进度和已付的钱保留，再排进来接着做。</summary>
+public sealed class RemoveResearchCommand : Command
+{
+    public string ResearchId { get; set; } = string.Empty;
+
+    public override string Name => "remove-research";
+
+    public override void Apply(GameState state) => ResearchSystem.Remove(state, ResearchId);
+}
+
+/// <summary>做完自动接下一项（v0.34）。</summary>
+public sealed class SetResearchAutoCommand : Command
+{
+    public bool On { get; set; }
+
+    public override string Name => "set-research-auto";
+
+    public override void Apply(GameState state)
+    {
+        if (!ResearchSystem.Active(state))
+        {
+            throw new ArgumentException("这一局没有开研究。");
+        }
+
+        state.Research!.AutoNext = On;
+    }
+}
+
 /// <summary>培养室的档次（v0.27.4）：talent.trainingTiers 的 id（学费、经验倍率、周数）。</summary>
 public sealed class SetCourseTierCommand : Command
 {
@@ -789,6 +837,12 @@ public sealed class CreateWorkCommand : Command
             {
                 return $"题材不存在：{elementId}";
             }
+
+            // v0.34：原创企划只能用研究过的题材（续作 / 改编 / 承包的题材由 IP、原作、委托决定，不卡）。
+            if (c.SourceIpId <= 0 && c.RightsOfferId <= 0 && c.CommissionId <= 0 && !ResearchSystem.GenreAvailable(state, elementId))
+            {
+                return $"题材「{state.Data.GetElement(elementId)!.Name}」还没研究，先在研究页研究。";
+            }
         }
 
         if (resolvedElements.Distinct().Count() != resolvedElements.Count)
@@ -891,6 +945,7 @@ public sealed class CreateWorkCommand : Command
         work.IpId = ip.Id;
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
+        ResearchSystem.MarkWork(state, work); // v0.34：冻结业界工艺代、先驱 / 跟风 / 工艺落后标记
         work.SlotId = SlotId ?? string.Empty;
         if (!string.IsNullOrEmpty(BudgetTier))
         {

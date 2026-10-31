@@ -59,6 +59,14 @@ namespace AnimeStudio.Unity
             Check(_session.State.Teams.Exists(t => GrowthSystem.IsTrainingRoom(_session.State, t)) && _session.State.Funds < fundsBefore
                 && Find<DropdownField>(d => d.label == "课程") != null, "培养室：建造（花建造费）并显示课程选择（v0.24.1）");
 
+            // v0.34 研究：专业部门页建研究部；研究页开始研究一项，进队列第一项。
+            Click("+ 研究部", prefix: true);
+            Check(ResearchSystem.HasDepartment(_session.State), "研究：专业部门页建研究部（v0.34）");
+            Click("研究");
+            Check(_page == Page.Research && Find<Label>(l => l.text.StartsWith("本周研究点 ")) != null, "研究：研究页显示研究点与工艺代");
+            Click("开始研究", enabledOnly: true);
+            Check(_session.State.Research!.Queue.Count == 1, "研究：开始研究一项，进队列");
+
             Click("企划");
             Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");
             Click("详细试跑");

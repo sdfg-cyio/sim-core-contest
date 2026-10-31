@@ -27,6 +27,9 @@ public sealed class DepartmentDef
     /// <summary>培养室（v0.24.1）：成员不干活、按团队的课程方向学；班长 = 讲师。</summary>
     public bool Training { get; set; }
 
+    /// <summary>研究部（v0.34）：成员每周出研究点（ResearchSystem），不做工程包、不接外单；不限职种。</summary>
+    public bool Research { get; set; }
+
     /// <summary>建造费（万，v0.24.1；0 = 免费）。</summary>
     public int BuildCost { get; set; }
 }

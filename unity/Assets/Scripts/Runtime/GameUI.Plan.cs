@@ -12,8 +12,8 @@ namespace AnimeStudio.Unity
     /// <summary>企划草稿：在界面上编辑，点「开工」时变成一条 CreateWorkCommand。</summary>
     public sealed class PlanDraft
     {
-        public string Title = "放学后，霸王龙在天台等我";
-        public List<string> Elements = new List<string>(ScenarioSetup.DefaultElements);
+        public string Title = ScenarioSetup.NewGameTitle;
+        public List<string> Elements = new List<string>(ScenarioSetup.NewGameElements); // v0.34：开局自带的两个题材
         public List<CastSpec> Cast = ScenarioSetup.DefaultCast
             .Select((c, i) => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = DefaultPositions[i % DefaultPositions.Length] }).ToList();
 
@@ -217,7 +217,8 @@ namespace AnimeStudio.Unity
                     Refresh();
                 });
                 t.name = "main-element-" + id;
-                t.SetEnabled(commission == null || id == commission.ElementId); // v0.26：委托指定了主题材
+                // v0.26：委托指定了主题材；v0.34：原创只能选研究过的题材
+                t.SetEnabled(commission != null ? id == commission.ElementId : ResearchSystem.GenreAvailable(s, id));
                 mains.Add(t);
             }
 
@@ -236,12 +237,17 @@ namespace AnimeStudio.Unity
                     p.Forecast = null;
                     Refresh();
                 });
-                t.SetEnabled(on0 || subCount < CreateWorkCommand.MaxSubElements);
+                t.SetEnabled(on0 || (subCount < CreateWorkCommand.MaxSubElements && (commission != null || ResearchSystem.GenreAvailable(s, id))));
                 subs.Add(t);
             }
 
             info.Add(subs);
             info.Add(Label("主题材决定这部作品「是什么番」，副题材是调味。", "dim", "small"));
+            if (commission == null && ResearchSystem.Active(s) && d.Elements.Any(e => !ResearchSystem.GenreAvailable(s, e.Id)))
+            {
+                // v0.34：原创企划只能用研究过的题材（灰掉的去研究页研究）
+                info.Add(Label("灰掉的题材还没研究，先在研究页研究。", "dim", "small"));
+            }
             // v0.27：题材风向（热 / 冷影响开播期待与企划分，按开播那一刻算）和同季已经官宣的同题材对手。
             info.Add(Label(SeasonRivalsText(s, p.Elements, s.WeekIndex + p.Preweeks + 1), "dim", "small", "wrap-text"));
             page.Add(info);

@@ -172,6 +172,13 @@ public static class IncidentCatalog
             "episodeTag" => $"话型带「{c.Tag}」",
             "episodeType" => $"话型是{data.GetEpisodeType(c.Id)?.Name ?? c.Id}",
             "episodeFlag" => $"本话是{FlagName(c.Id)}",
+            "workFlag" => c.Id switch
+            {
+                "pioneer" => "作品是先驱题材（现实里还没人做过）",
+                "trendFollow" => "作品在跟风（主题材正流行）",
+                "behindCraft" => "作品立项时工艺落后业界",
+                _ => c.Id,
+            },
             "employeeTrait" => $"员工有「{data.GetTrait(c.Id)?.Name ?? c.Id}」特质",
             "employeeJob" => $"员工是{data.GetJob(c.Id)?.Name ?? c.Id}",
             "slot" => $"{DemographicSystem.GetSlot(data, c.Id)?.Name ?? c.Id}",
@@ -280,6 +287,10 @@ public static class IncidentCatalog
             "employee.specialist" => "员工是专业职种（1 是 / 0 否）",
             "employee.leaderBonus" => "员工当班长的加分‰",
             "team.leaderBonus" => "班长加分‰",
+            "studio.genresKnown" => "已研究的题材数",
+            "studio.craftLowest" => "最落后那道工序的工艺代",
+            "studio.craftIndustry" => "业界当年的工艺代",
+            "studio.researchPoints" => "上周研究点",
             "team.leaderLevel" => "班长水平",
             _ => field,
         };

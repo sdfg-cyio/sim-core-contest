@@ -569,6 +569,14 @@ public static class ScenarioSetup
     /// <summary>默认题材元素（v0.10）。</summary>
     public static readonly string[] DefaultElements = { "core:jk", "core:dinosaur" };
 
+    /// <summary>
+    /// 新局（开研究）企划页的默认题材（v0.34）：开局年份 1995～2015 都自带的两个（恐龙要研究了）。
+    /// 黄金场景、批量、测试场景不开研究，仍用 DefaultElements。
+    /// </summary>
+    public static readonly string[] NewGameElements = { "core:jk", "core:mecha" };
+
+    public const string NewGameTitle = "放学后，机甲社只剩我一个";
+
     /// <summary>默认演员表（v0.8）：主角、主要角色各 1，配角 2。原型见 archetypes.json。</summary>
     public static readonly (string Name, string ArchetypeId, CastRole Role)[] DefaultCast =
     {

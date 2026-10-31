@@ -87,7 +87,8 @@ public class GoldenFingerprintTests
     //       PipelineRng 终态不变 → rng、curves 不变，只有 snapshot 变。
     // v0.33（职种）：SchemaVersion 31 → 32；仕上 → 摄影·CG（年代系数 2003 年 400‰，画面分降）、员工八项属性、班长只往上拉 + 超门槛加分。
     //       此场景没有班长、不进人才市场 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "236c46f8bcea166131ee82cc3272049031dad689f8bd05c5c016cc8a4773b72c";
+    // v0.34（研究）：SchemaVersion 32 → 33。此场景 new GameState 不开研究（题材全部可用、工艺不乘），没有业界 → 只有 snapshot 变。
+    private const string ExpectedSnapshot = "3d9b0fa2a63bb5353595136c6a96f6492c1626f85a3986f131812ca02379b691";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

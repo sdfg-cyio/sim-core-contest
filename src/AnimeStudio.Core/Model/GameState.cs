@@ -165,6 +165,9 @@ public sealed class GameState
     /// <summary>开局选的擅长题材（直接 1 档；空 = 没选）。</summary>
     public string SpecialtyGenre { get; set; } = string.Empty;
 
+    /// <summary>研究（v0.34）。null = 这一局不开研究（见 ResearchState）；NewGame.Create 开的新局才有。</summary>
+    public ResearchState? Research { get; set; }
+
     // ---- v0.29 银行信用与声优池（见 BankSystem / VoicePoolSystem） ----
 
     /// <summary>
@@ -492,6 +495,7 @@ public sealed class GameState
             Rooms = Rooms,
             GenreMastery = GenreMastery,
             SpecialtyGenre = SpecialtyGenre,
+            Research = Research,
             BankEnabled = BankEnabled,
             OverLimitWeeks = OverLimitWeeks,
             RecentAssets = RecentAssets,
@@ -558,6 +562,7 @@ public sealed class GameState
         state.Rooms.AddRange(snapshot.Rooms);
         state.GenreMastery.AddRange(snapshot.GenreMastery);
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
+        state.Research = snapshot.Research;
         state.BankEnabled = snapshot.BankEnabled;
         state.OverLimitWeeks = snapshot.OverLimitWeeks;
         state.RecentAssets.AddRange(snapshot.RecentAssets);
@@ -568,6 +573,11 @@ public sealed class GameState
         if (loadedVersion < 30)
         {
             Sim.QualitySystem.MigrateFromAverage(state); // v0.31：平均制的分数换成累加制（要读数据表和员工技能）
+        }
+
+        if (loadedVersion < 33)
+        {
+            Sim.ResearchSystem.SeedLegacy(state); // v0.34：新局旧档补研究（按开局年自带 + 用过的题材，要读 research.json）
         }
 
         return state;

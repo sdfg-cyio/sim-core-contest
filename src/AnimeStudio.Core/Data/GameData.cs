@@ -75,6 +75,15 @@ public sealed class GameData
         return Departments.Find(d => d.Id == qualified);
     }
 
+    /// <summary>研究项（v0.34，research.json；缺失时为空 = 不开研究，题材全部可用）。按文件顺序。</summary>
+    public List<ResearchDef> Research { get; } = new();
+
+    public ResearchDef? GetResearch(string id)
+    {
+        string qualified = ContentIds.Qualify(id);
+        return Research.Find(r => r.Id == qualified);
+    }
+
     /// <summary>声优（v0.16）。voice_actors.json 缺失时为空。</summary>
     public List<VoiceActorDef> VoiceActors { get; } = new();
 

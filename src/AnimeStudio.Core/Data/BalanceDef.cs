@@ -78,6 +78,9 @@ public sealed class BalanceDef
     /// </summary>
     public int LeaderPull { get; set; } = 300;
 
+    /// <summary>研究（v0.34，research.json 配合）。</summary>
+    public ResearchBalanceDef Research { get; set; } = new();
+
     /// <summary>班长加分门槛（v0.33）：八项里每项超过这个数的部分相加。</summary>
     public int LeaderBonusThreshold { get; set; } = 60;
 

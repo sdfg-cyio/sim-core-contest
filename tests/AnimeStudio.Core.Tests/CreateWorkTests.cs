@@ -108,7 +108,9 @@ public class CreateWorkTests
         // 标准团队跑完一季：消息不为空，且不会因为某种事件抛异常。
         var state = NewGame.Create(TestEnv.LoadRealData(), 7UL, 2003, StartType.Standard);
         var sim = new Simulation(state);
-        Assert.Null(sim.TryApplyCommand(DefaultCommand(11)));
+        CreateWorkCommand command = DefaultCommand(11);
+        command.ElementIds = ScenarioSetup.NewGameElements; // v0.34：新局开研究，恐龙要先研究
+        Assert.Null(sim.TryApplyCommand(command));
         int lines = 0;
         for (int i = 0; i < 60 && !GoldenScenario.AllAired(state.Works[0]); i++)
         {

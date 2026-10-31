@@ -584,7 +584,8 @@ public static class CareerSimulation
         GameState state;
         if (strategy.Start is StartType start)
         {
-            state = NewGame.Create(data, seed, strategy.StartYear, start, strategy.Specialty); // 已含第 0 周人才市场 / 公告板
+            // 已含第 0 周人才市场 / 公告板。v0.34：bot 还不会研究，不开研究（题材全部可用）。
+            state = NewGame.Create(data, seed, strategy.StartYear, start, strategy.Specialty, research: false);
         }
         else
         {

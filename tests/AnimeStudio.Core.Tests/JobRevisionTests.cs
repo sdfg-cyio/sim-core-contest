@@ -156,14 +156,17 @@ public class JobRevisionTests
     public void FutureSpecialists_DefinedButNotOnMarket_UntilTheirDepartmentExists()
     {
         GameData data = TestEnv.LoadRealData();
-        foreach (string job in new[] { "researcher", "inspector", "hr", "marketer" })
+        // v0.34 研究部上线后研究员上市场；检查 / 人事 / 市场等 v0.39～v0.40 才进 jobWeights。
+        // 研究部什么职种都收（研究设计.md），所以它们已经「有部门」，挡住它们上市场的是 jobWeights。
+        foreach (string job in new[] { "inspector", "hr", "marketer" })
         {
             Assert.True(data.GetJob(job)!.IsSpecialist);
-            Assert.False(TalentSystem.HasDepartmentFor(data, job));
             Assert.False(data.Balance.Talent.JobWeights.ContainsKey(job));
         }
 
         Assert.True(TalentSystem.HasDepartmentFor(data, "promoter"));
+        Assert.True(TalentSystem.HasDepartmentFor(data, "researcher"));
+        Assert.True(data.Balance.Talent.JobWeights.ContainsKey("researcher"));
     }
 
     [Fact]

@@ -12,7 +12,8 @@ namespace AnimeStudio.Core.Sim;
 /// 贡献（每周干活时当场算，PipelineSystem 调用 Contribute）：
 ///   有效技能 = 技能[工序维度] + 题材熟练度加成 + 波动（下限 0），再经班长拉高：+= max(0, 班长水平 − 有效技能) × leaderPull ÷ 1000（外包减半，v0.33 只往上拉）；
 ///   波动 ∈ [−a, a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000 × 熟练度波动‰；每人每周每道工序每话抽一次；
-///   贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor × 职种年代系数‰ × (1000 + 班长加分)‰（v0.33；外包不看年代、班长加分减半）。
+///   贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor × 职种年代系数‰ × (1000 + 班长加分)‰（v0.33；外包不看年代、班长加分减半）
+///     × 工艺代倍率‰（v0.34：本社这道工序的工艺代，外包按业界当年那一代；工序基准同样 × 立项时业界那一代，见 ResearchSystem）。
 ///   工序分 = Σ贡献分：人多只是做得快，技能决定每点值多少分。
 ///   纯外包工序（配音）没有贡献记录：每周推进的点数 × skillValue(音響監督或外包水平) ÷ contributionDivisor 直接记进工序分。
 /// 基准（立项时定死，对齐决议第 26 条）：
@@ -63,13 +64,17 @@ public static class QualitySystem
 
     /// <summary>一道工序的基准分（v0.31）= BenchmarkLoad × 基准技能分值 ÷ contributionDivisor。没记基准工作量的按 WorkloadTotal。</summary>
     public static int ProcessBenchmark(GameState state, AnimeWork work, ProcessState process) =>
-        ProcessBenchmark(state, process, BenchmarkSkillValue(state, work));
+        ProcessBenchmark(state, work, process, BenchmarkSkillValue(state, work));
 
-    /// <summary>同上，基准技能分值由调用方先算好（同季竞品浮动要扫业界，一话 / 一部里只算一次）。</summary>
-    private static int ProcessBenchmark(GameState state, ProcessState process, int benchmarkSkillValue)
+    /// <summary>
+    /// 同上，基准技能分值由调用方先算好（同季竞品浮动要扫业界，一话 / 一部里只算一次）。
+    /// v0.34：× 业界工艺代倍率（作品立项时冻结的 CraftEra；不开研究 / 剧本 = 1000，见 ResearchSystem.BenchmarkCraftPermille）。
+    /// </summary>
+    private static int ProcessBenchmark(GameState state, AnimeWork work, ProcessState process, int benchmarkSkillValue)
     {
         int load = process.BenchmarkLoad > 0 ? process.BenchmarkLoad : process.WorkloadTotal;
         long value = (long)load * benchmarkSkillValue / Math.Max(1, state.Data.Balance.Score.ContributionDivisor);
+        value = value * ResearchSystem.BenchmarkCraftPermille(state, work, process.ProcessId) / 1000;
         return (int)Math.Max(1, Math.Min(int.MaxValue, value));
     }
 
@@ -179,7 +184,7 @@ public static class QualitySystem
         int skill = employee.Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
             + Noise(balance, employee.Stability, state.PipelineRng, GenreMasterySystem.NoisePermille(state, work));
         int pulled = Pull(state, work, Math.Max(0, skill), outsourced: false);
-        int score = Scale(ScoreOf(balance, points, pulled), StaffScorePermille(state, work, employee));
+        int score = Scale(ScoreOf(balance, points, pulled), StaffScorePermille(state, work, employee, process.ProcessId));
         AddContribution(process, employee.Id, null, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load));
@@ -192,7 +197,8 @@ public static class QualitySystem
         BalanceDef balance = state.Data.Balance;
         int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng));
         int pulled = Pull(state, work, skill, outsourced: true);
-        int score = Scale(ScoreOf(balance, points, pulled), 1000 + LeaderBonusFor(state, work) / 2);
+        int score = Scale(ScoreOf(balance, points, pulled),
+            (int)((long)(1000 + LeaderBonusFor(state, work) / 2) * ResearchSystem.ContributionCraftPermille(state, work, process.ProcessId, outsourced: true) / 1000));
         AddContribution(process, 0, outsourcer.Id, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
@@ -232,7 +238,9 @@ public static class QualitySystem
     /// <summary>纯外包工序（配音）本周推进了 points 点：按音響監督 / 外包录音的水平记分（没有贡献记录，不抽随机数）。</summary>
     public static void ContributePureOutsourced(GameState state, AnimeWork work, ProcessState process, ProcessDef def, int points)
     {
-        int score = ScoreOf(state.Data.Balance, points, PureOutsourcedLevel(state, def));
+        // v0.34：配音的工艺按本社的代（录音工艺是自己的设备和流程）。
+        int score = Scale(ScoreOf(state.Data.Balance, points, PureOutsourcedLevel(state, def)),
+            ResearchSystem.ContributionCraftPermille(state, work, process.ProcessId, outsourced: false));
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
     }
 
@@ -261,11 +269,15 @@ public static class QualitySystem
         permille == 1000 ? score : (int)Math.Min(int.MaxValue, Math.Max(0L, (long)score * permille / 1000));
 
     /// <summary>
-    /// 本社员工每次贡献分的倍率‰（v0.33）= 职种年代系数 × (1000 + 班长加分)：
-    ///   年代系数见 JobEraPermille（摄影·CG 2003 年 400‰ → 2020 年 1000‰）；班长加分见 LeaderBonus。
+    /// 本社员工每次贡献分的倍率‰ = 职种年代系数 × (1000 + 班长加分) × 工艺代倍率：
+    ///   年代系数见 JobEraPermille（v0.33，摄影·CG 2003 年 400‰ → 2020 年 1000‰）；班长加分见 LeaderBonus；
+    ///   工艺见 ResearchSystem.ContributionCraftPermille（v0.34，本社这道工序的工艺代）。
     /// </summary>
-    public static int StaffScorePermille(GameState state, AnimeWork work, Employee employee) =>
-        (int)((long)JobEraPermille(state, employee.JobId) * (1000 + LeaderBonusFor(state, work)) / 1000);
+    public static int StaffScorePermille(GameState state, AnimeWork work, Employee employee, string processId)
+    {
+        long p = (long)JobEraPermille(state, employee.JobId) * (1000 + LeaderBonusFor(state, work)) / 1000;
+        return (int)(p * ResearchSystem.ContributionCraftPermille(state, work, processId, outsourced: false) / 1000);
+    }
 
     /// <summary>职种年代系数‰（jobs.json eraCurve；没配 = 1000）：按当前年份查曲线，两端外取端点值。</summary>
     public static int JobEraPermille(GameState state, string jobId)
@@ -686,7 +698,7 @@ public static class QualitySystem
             }
 
             int room = PolishRoom(state, work!, episode!, def.SkillDimension, BenchmarkSkillValue(state, work!));
-            int score = Math.Min(room, Scale(ScoreOf(balance, points, skill), StaffScorePermille(state, work!, employee)));
+            int score = Math.Min(room, Scale(ScoreOf(balance, points, skill), StaffScorePermille(state, work!, employee, process.ProcessId)));
             if (score > 0)
             {
                 process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
@@ -730,7 +742,7 @@ public static class QualitySystem
             }
         }
 
-        long cap = (long)DimensionBenchmark(state, episode, dimension, benchmarkSkillValue) * state.Data.Balance.Score.AutoPolishCap / 1000;
+        long cap = (long)DimensionBenchmark(state, work, episode, dimension, benchmarkSkillValue) * state.Data.Balance.Score.AutoPolishCap / 1000;
         return (int)Math.Max(0, cap - used);
     }
 
@@ -1043,7 +1055,7 @@ public static class QualitySystem
 
             any = true;
             raw += score;
-            bench += ProcessBenchmark(state, process, skillValue);
+            bench += ProcessBenchmark(state, work, process, skillValue);
             points += process.BonusPoints;
         }
 
@@ -1057,14 +1069,14 @@ public static class QualitySystem
     }
 
     /// <summary>本话某一维的基准分（该维度各工序基准之和）。精修上限按它算。</summary>
-    private static int DimensionBenchmark(GameState state, Episode episode, string dimension, int skillValue)
+    private static int DimensionBenchmark(GameState state, AnimeWork work, Episode episode, string dimension, int skillValue)
     {
         long bench = 0;
         foreach (ProcessState process in episode.Processes)
         {
             if (DimensionOf(state, process) == dimension)
             {
-                bench += ProcessBenchmark(state, process, skillValue);
+                bench += ProcessBenchmark(state, work, process, skillValue);
             }
         }
 

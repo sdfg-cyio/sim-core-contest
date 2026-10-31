@@ -191,4 +191,8 @@ public sealed class GameSnapshot
     /// <summary>开局选的擅长题材（v0.27.2）。空不写。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public string SpecialtyGenre { get; set; } = string.Empty;
+
+    /// <summary>研究（v0.34）。null 不写 = 不开研究。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public ResearchState? Research { get; set; }
 }

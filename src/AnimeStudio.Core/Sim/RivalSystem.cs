@@ -702,7 +702,8 @@ public static class RivalSystem
         var weights = new List<(string Id, long W)>();
         foreach (ElementDef element in state.Data.Elements)
         {
-            if (element.Id == except)
+            // v0.34：对手不研究，按现实年份用题材（首次年份没到、或 minYear 没到的不做）。
+            if (element.Id == except || !ResearchSystem.RealWorldAvailable(state, element.Id))
             {
                 continue;
             }
