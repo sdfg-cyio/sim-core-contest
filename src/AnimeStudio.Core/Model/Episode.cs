@@ -50,6 +50,14 @@ public sealed class Episode
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public string? GrossOutsourcerId { get; set; }
 
+    /// <summary>v0.32 指定精修：闲着的人优先来修这一话（SetPolishPriorityCommand）。false 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool PolishPriority { get; set; }
+
+    /// <summary>v0.32 指定精修到工序：只对能做这道工序的人生效，其他人照常按自己技能最高的那道修。null = 不指定工序。</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public string? PolishProcessId { get; set; }
+
     /// <summary>各工序状态，按工序 order 有序排列。遍历必须用本列表，不用字典。</summary>
     public List<ProcessState> Processes { get; } = new();
 

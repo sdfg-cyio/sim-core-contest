@@ -203,13 +203,41 @@ public sealed class ScoreBalanceDef
     /// <summary>精修效率‰：闲人周产能 × 它 = 精修点数（不能高于新做一份活）。0 = 不精修。</summary>
     public int AutoPolishEfficiency { get; set; } = 300;
 
-    /// <summary>精修加分上限：该工序基准 × 它‰。
-    /// （待改：对齐决议写的是「本话该维度基准」。现在一维一道工序，两者相等；一维挂多道工序时要改按维度算）</summary>
+    /// <summary>精修加分上限：本话该维度基准（该维度各工序基准之和）× 它‰（v0.32 起按维度，崩坏设计.md §四）。</summary>
     public int AutoPolishCap { get; set; } = 50;
 
-    /// <summary>修 1 处崩坏要多少精修点数。锚点：开局作画组（约 10 人）整周精修修 3～5 处 → 一人一周 30 点 ≈ 0.4 处。
-    /// （待定：对齐决议第 4 条写整周修 1 处，按它约 300；修 1 处折原始产能约 267 点，是缺工作量折算 25 点 / 处的约 10 倍，倍数没定）</summary>
-    public int AutoPolishRepairPoints { get; set; } = 80;
+    /// <summary>
+    /// v0.32 修崩坏按概率：每攒 repairCheckPoints 点精修量判一次能不能修掉 1 处（和产生崩坏对称）。修失败不产生新崩坏。
+    /// 修复概率‰ = repairBaseChance × 技能曲线 × (repairStabilityBase + 稳定性) ÷ 1000 × (1 − repairFatigueScale × 疲劳 / 上限)，上限 1000‰。
+    /// 起点：技能 50、稳定 500、不累 → 125‰ → 期望约 80 点精修量修 1 处（v0.31 定额锚点；开局作画组整周精修约修 3～5 处）。
+    /// 事后修比当初做贵（修 1 处折原始产能约 267 点，缺工作量折算 25 点 / 处）是有意的，倍数留给统一平衡版。
+    /// </summary>
+    public int RepairCheckPoints { get; set; } = 10;
+
+    public int RepairBaseChance { get; set; } = 125;
+
+    /// <summary>修复概率的技能系数‰（有效技能，和崩坏的技能曲线方向相反）。</summary>
+    public List<CurvePoint> RepairSkillCurve { get; set; } = new();
+
+    public int RepairStabilityBase { get; set; } = 500;
+
+    /// <summary>累到上限时修复概率少它‰。</summary>
+    public int RepairFatigueScale { get; set; } = 500;
+
+    // ---- v0.32 维度加成层（累加制改造计划.md §二）----
+    // 维度分 = 工序分 × (1 + 软钳(Σ百分比)) + 软钳(Σ固定加点) 换成分。超出界限的部分第一段（同样长）只算 50%，再往上只算 25%。
+
+    /// <summary>维度百分比加成的软界限‰（部门全作包 + 看点修正之和）。</summary>
+    public int DimensionPercentSoftCap { get; set; } = 300;
+
+    /// <summary>维度百分比的硬下限‰（扣到再多也只扣这么多）。</summary>
+    public int DimensionPercentFloor { get; set; } = -500;
+
+    /// <summary>每维固定加点的软界限（质量点）。</summary>
+    public int BonusPointsSoftCap { get; set; } = 30;
+
+    /// <summary>每维固定加点的硬下限（质量点）。</summary>
+    public int BonusPointsFloor { get; set; } = -30;
 
     // 作品整体修正层。
 

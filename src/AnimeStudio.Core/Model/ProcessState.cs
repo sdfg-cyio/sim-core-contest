@@ -66,9 +66,13 @@ public sealed class ProcessState
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int PolishScore { get; set; }
 
-    /// <summary>v0.31 自动精修攒下、还没用来修崩坏的点数。0 不写。</summary>
+    /// <summary>自动精修攒下、还不够判一次修复（repairCheckPoints）的零头点数（v0.32 起；v0.31 是攒满 80 点必修 1 处的余数）。0 不写。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int RepairPoints { get; set; }
+
+    /// <summary>v0.32 自动精修已经修掉的崩坏处数（Breakdowns 已经减去）。标记 episodeFlag repaired、字段 episode.repaired 读它。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int Repaired { get; set; }
 
     /// <summary>v0.28 事件 process.hold：还要暂停几周（流水线跳过这道工序，每跳过一周减 1）。0 不写进快照。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]

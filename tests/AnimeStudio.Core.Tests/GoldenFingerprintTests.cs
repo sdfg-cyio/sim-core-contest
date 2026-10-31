@@ -83,7 +83,9 @@ public class GoldenFingerprintTests
     // v0.31（累加制）：SchemaVersion 29 → 30；工序记分数 / 基准工作量 / 崩坏处数，单话分改为比值‰，五档预算、自动精修、
     //       崩坏按处数（比例扣分、缺工作量 × 40% 折算）→ snapshot 变更。
     //       之后：崩坏扣分改为整话修正（完成度层）、维度合成加底权重（底 1 + 卡上权重 × 2）、配音外包水平 50 → 66 → 只有 snapshot 变。
-    private const string ExpectedSnapshot = "b4965f854557f6b46c9abac5d4cf1aff053a81279787ba0198ee32bd13fc04c6";
+    // v0.32（质量底座）：SchemaVersion 30 → 31；精修修崩坏改按概率（抽 PipelineRng）。此场景最小团队做不完、没有精修，
+    //       PipelineRng 终态不变 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "b0be4052669c9419feb72cd5d5951d6934b68ca0a2c10891fca420bf32670735";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

@@ -79,6 +79,14 @@ public sealed class AnimeWork
     /// <summary>空列表不写进快照（旧档与不用外包的存档结构不变）。</summary>
     public bool ShouldSerializeOutsourcing() => Outsourcing.Count > 0;
 
+    /// <summary>
+    /// v0.32 维度百分比加成（维度加成层）：全作工程包、看点修正等往这里各记一条（来源 × 维度 × ‰），作品维度分 = 工序分 × (1 + 软钳(Σ))。
+    /// 按加入顺序；v0.32 还没有来源（v0.36 看点、v0.38 部门全作包接入）。空列表不写进快照。
+    /// </summary>
+    public List<DimensionBonus> DimensionBonuses { get; } = new();
+
+    public bool ShouldSerializeDimensionBonuses() => DimensionBonuses.Count > 0;
+
     // ---- v0.21 IP（见 IpSystem）。----
 
     /// <summary>所属 IP。0 = 还没归入（IpSystem.RunWeek 会给它建一个原创 IP）。</summary>

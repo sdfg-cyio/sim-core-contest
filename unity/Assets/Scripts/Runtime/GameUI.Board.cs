@@ -148,7 +148,12 @@ namespace AnimeStudio.Unity
                 Label quality = Cell(ep.QualitySettled ? ep.OverallQuality.ToString() : estimate != null ? $"≈{estimate}" : "", 60,
                     ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ep.QualitySettled ? "" : "dim");
                 if (estimate != null) quality.tooltip = "照现在的做法做完时的成片质量（和本季基准比，含话型位置、主角色、声优表演、精修）。不含之后的事件和崩坏。";
-                if (ep.BreakdownCount > 0) quality.tooltip = $"崩坏 {ep.BreakdownCount} 处" + (ep.MajorBreakdown ? "（大崩坏）" : "");
+                // v0.32：没有质量部时只显示崩坏档（几乎没有 / 有一些 / 不少 / 很多），制作中也显示。
+                if (ep.EpisodeNo > 0 && ep.Processes.Exists(p => p.Breakdowns > 0))
+                {
+                    quality.tooltip = ScoreText.Breakdowns(s, ep) + (estimate != null ? "\n" + quality.tooltip : "");
+                    if (QualitySystem.EpisodeTier(s.Data.Balance, ep) == BreakdownTier.Many) quality.AddToClassList("bad");
+                }
                 row.Add(quality);
                 grid.Add(row);
             }
@@ -364,12 +369,23 @@ namespace AnimeStudio.Unity
                     Refresh();
                 }));
                 panel.Add(Label("整话外包：这一话外包公司能做的工序全交出去，按实际做完的量计费（价格为剩余工作量的估算）。", "dim", "small", "wrap-text"));
+                // v0.32 指定精修：闲着的人优先修这一话，可以选到工序（只对能做那道工序的人生效）。没做完也能先设。
+                var polishOptions = new List<string> { "不指定", "优先精修（各自修技能最高的那道）" };
+                var polishProcesses = ep.Processes.Select(p => p.ProcessId).Where(id => s.Data.GetProcess(id)?.AllowedJobs.Count > 0).ToList();
+                polishOptions.AddRange(polishProcesses.Select(id => $"优先精修：{s.Data.GetProcess(id)?.Name}"));
+                int polishCurrent = !ep.PolishPriority ? 0 : ep.PolishProcessId == null ? 1 : polishProcesses.IndexOf(ep.PolishProcessId) + 2;
+                panel.Add(Dropdown("精修", polishOptions, polishCurrent, k =>
+                {
+                    _session.Apply(new SetPolishPriorityCommand { EpisodeId = ep.EpisodeId, On = k > 0, ProcessId = k >= 2 ? polishProcesses[k - 2] : string.Empty });
+                    Refresh();
+                }));
                 // v0.31：返工已删除；做完没交片的话由闲着的制作组员工自动精修（先修崩坏，再小幅加分）。
+                // v0.32：没有质量部时只给崩坏档，不给剩几处（ScoreText.Breakdowns）。
                 if (ep.Processes.All(p => p.IsCompleted))
                 {
                     int polish = ep.Processes.Sum(p => p.PolishScore);
-                    int repaired = ep.Processes.Sum(p => p.RepairPoints);
-                    panel.Add(Label($"已做完，等交片。闲着的人会自动精修：已修 {repaired} 点崩坏工时，精修加分 {polish}。", "dim", "small", "wrap-text"));
+                    int repaired = ep.Processes.Sum(p => p.Repaired);
+                    panel.Add(Label($"已做完，等交片。闲着的人会自动精修：已修好 {repaired} 处，现在{ScoreText.Breakdowns(s, ep)}，精修加分 {polish}。", "dim", "small", "wrap-text"));
                 }
             }
 

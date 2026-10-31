@@ -16,7 +16,7 @@ namespace AnimeStudio.Core.Rules;
 /// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
-/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift |
+/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
@@ -38,7 +38,12 @@ public static class BuiltInAtoms
         "outsourced", "gross", "censored", "moodShift",
         // v0.24.2：话位（按正片话号；总集篇都不算）
         "first", "third", "penultimate", "last",
+        // v0.32：自动精修修掉过崩坏 / 精修加过分 / 玩家指定了优先精修
+        "repaired", "polished", "polishPriority",
     };
+
+    /// <summary>v0.32：compare 的动态字段前缀：work.bonus.&lt;维度 id&gt; = 作品该维度的百分比加成‰（软钳后，维度加成层）。</summary>
+    public const string WorkBonusPrefix = "work.bonus.";
 
     /// <summary>v0.24.2：compare 的动态字段前缀：audience.&lt;人群 id&gt; = 本作观众里该人群的占比‰。</summary>
     public const string AudiencePrefix = "audience.";
@@ -59,6 +64,8 @@ public static class BuiltInAtoms
         "episode.budget", "work.bigProduction", "work.shrunk",
         // v0.31：这一话的崩坏处数（交片时结算）
         "episode.breakdowns",
+        // v0.32：自动精修修掉的崩坏处数；崩坏档（0 几乎没有 / 1 有一些 / 2 不少 / 3 很多，事实档，不看玩家能不能看到）
+        "episode.repaired", "episode.breakdownTier",
         // v0.26：首话观众（万人）、是否承包（1 / 0）
         "work.premiereViewers", "work.commissioned",
         // v0.27：工作室评级星数（1★ 十八线 ～ 5★ 顶级；评论 / 弹幕「某某社出品稳了」「十八线居然……」用）
@@ -141,9 +148,9 @@ public static class BuiltInAtoms
             (d, data) => data.GetVoiceActor(d.Id) is null ? $"声优不存在：{d.Id}" : RoleError(d)),
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
-            (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data) && !IsTeamField(d.Field, data)
+            (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data) && !IsTeamField(d.Field, data) && !IsWorkBonusField(d.Field)
                     ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>、" +
-                      $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>）"
+                      $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>、{WorkBonusPrefix}<维度>）"
                 : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
     };
 
@@ -193,6 +200,9 @@ public static class BuiltInAtoms
     private static bool IsAudienceField(string field, GameData data) =>
         field.StartsWith(AudiencePrefix, StringComparison.Ordinal)
         && data.Balance.Audience.Groups.Exists(g => g.Id == field.Substring(AudiencePrefix.Length));
+
+    private static bool IsWorkBonusField(string field) =>
+        field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) && Dimensions.IsValid(field.Substring(WorkBonusPrefix.Length));
 
     private static bool IsTeamField(string field, GameData data) =>
         field.StartsWith(TeamBestPrefix, StringComparison.Ordinal) ? Dimensions.IsValid(field.Substring(TeamBestPrefix.Length))
@@ -363,6 +373,9 @@ public static class BuiltInAtoms
         "gross" => e.GrossOutsourcerId is not null,
         "censored" => e.Censored,
         "moodShift" => e.MoodShift,
+        "repaired" => e.Processes.Exists(p => p.Repaired > 0),
+        "polished" => e.Processes.Exists(p => p.PolishScore > 0),
+        "polishPriority" => e.PolishPriority,
         _ => false,
     };
 
@@ -380,6 +393,8 @@ public static class BuiltInAtoms
             "episode.load" => e is null ? null : ctx.State.Data.GetEpisodeType(e.EpisodeTypeId)?.Load,
             "episode.polish" => e is null ? null : PolishScore(e), // v0.31：自动精修加的分（原余裕打磨点数）
             "episode.breakdowns" => e?.BreakdownCount, // v0.31：崩坏处数
+            "episode.repaired" => e is null ? null : Repaired(e),
+            "episode.breakdownTier" => e is null ? null : (int)QualitySystem.EpisodeTier(ctx.State.Data.Balance, e),
             "episode.swaps" => e?.CardSwaps,
             "work.evaluation" => w?.Evaluation,
             "work.stability" => w?.AnimationStability,
@@ -404,6 +419,8 @@ public static class BuiltInAtoms
                 : Content.CommentGenerator.PreviousRegular(w, e) is Episode prev ? e.OverallQuality - prev.OverallQuality : null,
             "episode.viewers" => e is null ? null : ClampToInt(e.Viewers / 10000),
             _ when field.StartsWith(AudiencePrefix, StringComparison.Ordinal) => AudienceShare(ctx, field.Substring(AudiencePrefix.Length)),
+            _ when field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) =>
+                w is null ? null : QualitySystem.DimensionPercent(ctx.State.Data.Balance, w, field.Substring(WorkBonusPrefix.Length)),
             _ when field.StartsWith("team.", StringComparison.Ordinal) => TeamField(ctx, field),
             _ when field.StartsWith("process.", StringComparison.Ordinal) => ProcessField(ctx, field),
             "episode.weeksLeft" => WeeksLeft(ctx, e),
@@ -463,6 +480,17 @@ public static class BuiltInAtoms
         foreach (ProcessState p in episode.Processes)
         {
             sum += p.PolishScore;
+        }
+
+        return sum;
+    }
+
+    private static int Repaired(Episode episode)
+    {
+        int sum = 0;
+        foreach (ProcessState p in episode.Processes)
+        {
+            sum += p.Repaired;
         }
 
         return sum;

@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 30;
+    public const int CurrentVersion = 31;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -123,6 +123,9 @@ public static class SnapshotMigrations
                     break;
                 case 29:
                     MigrateV29ToV30(snapshot);
+                    break;
+                case 30:
+                    MigrateV30ToV31(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -681,6 +684,15 @@ public static class SnapshotMigrations
     private static void MigrateV28ToV29(GameSnapshot snapshot)
     {
         snapshot.SchemaVersion = 29;
+    }
+
+    /// <summary>
+    /// v30 → v31（v0.32 质量底座）：新字段都有默认值（作品维度百分比加成为空、指定精修关、修掉处数 0），不用改数据。
+    /// ProcessState.RepairPoints 的含义从「攒满 80 点必修 1 处的余数」变成「不够判一次修复的零头」：旧值（&lt; 80）原样当精修量，下周起按概率接着判。
+    /// </summary>
+    private static void MigrateV30ToV31(GameSnapshot snapshot)
+    {
+        snapshot.SchemaVersion = 31;
     }
 
     /// <summary>

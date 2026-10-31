@@ -208,6 +208,10 @@ public static class IncidentCatalog
         "forced" => "强行交片的话",
         "unfinished" => "未完成版",
         "outsourced" => "有外包的话",
+        "minorBreakdown" => "有小崩坏的话",
+        "repaired" => "精修修掉过崩坏的话",
+        "polished" => "精修加过分的话",
+        "polishPriority" => "指定了优先精修的话",
         _ => $"带标记 {id} 的话",
     };
 
@@ -217,6 +221,11 @@ public static class IncidentCatalog
         if (field.StartsWith(BuiltInAtoms.TeamBestPrefix, System.StringComparison.Ordinal))
         {
             return $"队里最高{DimensionName(field.Substring(BuiltInAtoms.TeamBestPrefix.Length))}技能";
+        }
+
+        if (field.StartsWith(BuiltInAtoms.WorkBonusPrefix, System.StringComparison.Ordinal))
+        {
+            return $"作品{DimensionName(field.Substring(BuiltInAtoms.WorkBonusPrefix.Length))}百分比加成‰";
         }
 
         if (field.StartsWith(BuiltInAtoms.TeamFreePrefix, System.StringComparison.Ordinal))
@@ -250,6 +259,10 @@ public static class IncidentCatalog
             "episode.no" => "第几话",
             "episode.quality" => "本话质量",
             "episode.load" => "话型负担",
+            "episode.breakdowns" => "本话崩坏处数",
+            "episode.repaired" => "本话精修修掉的崩坏处数",
+            "episode.breakdownTier" => "本话崩坏档（0 几乎没有～3 很多）",
+            "episode.polish" => "本话精修加分",
             "work.adaptation" => "是改编作品（1 / 0）",
             "work.commissioned" => "是承包作品（1 / 0）",
             "work.leadVoiceFame" => "主角声优名气",

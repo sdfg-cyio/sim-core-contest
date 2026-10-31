@@ -203,6 +203,7 @@ Button:disabled { color: #5d626e; }
 .pop-normal { color: #f2f3f5; }
 .pop-ot { color: #f2b544; }
 .pop-mix { color: #f2b544; }
+.pop-polish { color: #9aa0a8; } /* v0.32 精修只加分：淡色 */
 
 TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .unity-base-field__label { min-width: 90px; color: var(--dim); }

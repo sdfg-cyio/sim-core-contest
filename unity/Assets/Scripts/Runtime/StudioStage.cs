@@ -257,11 +257,12 @@ namespace AnimeStudio.Unity
 
             if (room.TotalShowUntil < _clock) room.TotalPending = 0;
             Vector2 at = a.Seat.ChangeCoordinatesTo(Root, new Vector2(a.Seat.layout.width / 2f, 0));
-            // v0.31：冒的是贡献分；自动精修冒「修」字（修了几处崩坏 / 加了多少分）。
+            // v0.31：冒的是贡献分。v0.32（崩坏设计.md §四）：精修修掉崩坏冒「修」字（不写处数，没有质量部看不到准确数）；只加分时冒淡色的分。
             string text = e.Polish
-                ? "修" + (e.Repaired > 0 ? $" ×{e.Repaired}" : "") + (e.Normal > 0 ? $" +{PopEvent.Format(e.Normal)}" : "")
+                ? (e.Repaired > 0 ? "修" : "") + (e.Normal > 0 ? $"{(e.Repaired > 0 ? " " : "")}+{PopEvent.Format(e.Normal)}" : "")
                 : e.Overtime > 0 && e.Normal > 0 ? $"+{PopEvent.Format(e.Normal)} +{PopEvent.Format(e.Overtime)}" : $"+{PopEvent.Format(e.Normal + e.Overtime)}";
-            Label label = Label(text, "pop", e.Polish ? "pop-normal" : e.Normal == 0 ? "pop-ot" : e.Overtime > 0 ? "pop-mix" : "pop-normal");
+            Label label = Label(text, "pop",
+                e.Polish ? (e.Repaired > 0 ? "pop-normal" : "pop-polish") : e.Normal == 0 ? "pop-ot" : e.Overtime > 0 ? "pop-mix" : "pop-normal");
             label.style.left = at.x - 20;
             label.style.top = at.y;
             _popLayer.Add(label);

@@ -185,6 +185,43 @@ public sealed class SetOutsourcingCommand : Command
 /// 整话外包（グロス请け，v0.13）：该话由外包公司承接它能做的全部工序（本社团队不再参与这些工序）。
 /// OutsourcerId 为空 = 收回。只能用于还在制作中的正片。已做的进度保留，由外包公司接着做。
 /// </summary>
+/// <summary>
+/// v0.32 指定精修：让闲着的人优先修这一话（ProcessId 可选：只对能做这道工序的人生效）。On = false 取消。
+/// 做完前也能先设，等这一话做完再生效；交片后自动精修不再修它，开关留着无害。
+/// </summary>
+public sealed class SetPolishPriorityCommand : Command
+{
+    public int EpisodeId { get; set; }
+
+    public bool On { get; set; }
+
+    /// <summary>工序 ID；空 = 不指定工序。</summary>
+    public string ProcessId { get; set; } = string.Empty;
+
+    public override string Name => "set-polish-priority";
+
+    public override void Apply(GameState state)
+    {
+        if (!CardSystem.TryFind(state, EpisodeId, out AnimeWork _, out Episode episode))
+        {
+            throw new ArgumentException($"话不存在：EpisodeId = {EpisodeId}");
+        }
+
+        if (episode.EpisodeNo <= 0 || episode.DeliveryStatus != DeliveryStatus.InProduction)
+        {
+            throw new ArgumentException("只能给制作中的正片指定精修。");
+        }
+
+        if (!string.IsNullOrEmpty(ProcessId) && !episode.Processes.Exists(p => p.ProcessId == ProcessId))
+        {
+            throw new ArgumentException($"这一话没有工序：{ProcessId}");
+        }
+
+        episode.PolishPriority = On;
+        episode.PolishProcessId = On && !string.IsNullOrEmpty(ProcessId) ? ProcessId : null;
+    }
+}
+
 public sealed class GrossOutsourceEpisodeCommand : Command
 {
     public int EpisodeId { get; set; }

@@ -236,6 +236,24 @@ public static class ScoreText
         return gain >= 0 ? $"宣传让{when}多了 {Viewers(gain)}" : $"宣传反而让{when}少了 {Viewers(-gain)}（定位骗错了人 / 跳票）";
     }
 
+    /// <summary>崩坏档的玩家文案（v0.32 没有质量部时只给这一档）。</summary>
+    public static string TierName(BreakdownTier tier) => tier switch
+    {
+        BreakdownTier.None => "几乎没有",
+        BreakdownTier.Few => "有一些",
+        BreakdownTier.Some => "不少",
+        _ => "很多",
+    };
+
+    /// <summary>一话的崩坏情况：看得到准确数时写「N 处」，看不到时写档（QualitySystem.BreakdownCountVisible）。</summary>
+    public static string Breakdowns(GameState state, Episode episode)
+    {
+        (int spots, _) = QualitySystem.EpisodeBreakdowns(state.Data.Balance, episode);
+        BreakdownTier tier = QualitySystem.EpisodeTier(state.Data.Balance, episode);
+        string text = QualitySystem.BreakdownCountVisible(state) ? $"崩坏 {spots} 处" : $"崩坏{TierName(tier)}";
+        return tier == BreakdownTier.Many ? text + "（大崩坏）" : text;
+    }
+
     /// <summary>破圈只给档位，不给数字。</summary>
     public static string Breakout(int breakout) => breakout switch
     {

@@ -1209,7 +1209,14 @@ public static partial class DataLoader
         CheckRange("score.godAnimationMaxBreakdownPermille", score.GodAnimationMaxBreakdownPermille, 0, 1000);
         CheckRange("score.autoPolishEfficiency", score.AutoPolishEfficiency, 0, 1000);
         CheckRange("score.autoPolishCap", score.AutoPolishCap, 0, 1000);
-        CheckRange("score.autoPolishRepairPoints", score.AutoPolishRepairPoints, 1, 100000);
+        CheckRange("score.repairCheckPoints", score.RepairCheckPoints, 1, 10000);
+        CheckRange("score.repairBaseChance", score.RepairBaseChance, 0, 1000);
+        CheckRange("score.repairStabilityBase", score.RepairStabilityBase, 0, 3000);
+        CheckRange("score.repairFatigueScale", score.RepairFatigueScale, 0, 1000);
+        CheckRange("score.dimensionPercentSoftCap", score.DimensionPercentSoftCap, 0, 10000);
+        CheckRange("score.dimensionPercentFloor", score.DimensionPercentFloor, -999, 0); // 不让一维被扣到 0
+        CheckRange("score.bonusPointsSoftCap", score.BonusPointsSoftCap, 0, 1000);
+        CheckRange("score.bonusPointsFloor", score.BonusPointsFloor, -1000, 0);
         CheckRange("score.benchmarkYearGrowth", score.BenchmarkYearGrowth, 0, 500);
         CheckRange("score.rivalSwing", score.RivalSwing, 0, 500);
         CheckRange("score.bonusRatioPerPoint", score.BonusRatioPerPoint, 0, 1000);

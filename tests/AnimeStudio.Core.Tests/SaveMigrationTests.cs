@@ -16,6 +16,32 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v31（v0.32 质量底座）：作品维度百分比加成、指定精修、已修崩坏处数读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV31_Loads_WithDimensionBonusAndPolishPriority_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v31.json");
+        Assert.Equal(31, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        DimensionBonus bonus = Assert.Single(work.DimensionBonuses);
+        Assert.Equal((Dimensions.Animation, 80), (bonus.Dimension, bonus.Permille));
+        Episode priority = Assert.Single(work.Episodes, e => e.PolishPriority);
+        Assert.Equal("animation", priority.PolishProcessId);
+        Assert.Contains(work.Episodes.SelectMany(e => e.Processes), p => p.Repaired > 0);
+        ContinueRunning(LoadFixture("v31.json"), 4);
+    }
+
+    /// <summary>v30 → v31：新字段取默认值（没有维度加成、没有指定精修、修掉 0 处）。</summary>
+    [Fact]
+    public void V30Fixture_MigratesWithEmptyQualityLayer()
+    {
+        var state = GameState.Restore(LoadFixture("v30.json"), TestEnv.LoadRealData());
+        Assert.All(state.Works, w => Assert.Empty(w.DimensionBonuses));
+        Assert.All(state.Works.SelectMany(w => w.Episodes), e => Assert.False(e.PolishPriority));
+        Assert.All(state.Works.SelectMany(w => w.Episodes).SelectMany(e => e.Processes), p => Assert.Equal(0, p.Repaired));
+    }
+
     /// <summary>v30（v0.31 累加制）：整部预算档、工序分数 / 基准工作量读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV30_Loads_WithWorkTierAndScores_AndContinuesRunning()
