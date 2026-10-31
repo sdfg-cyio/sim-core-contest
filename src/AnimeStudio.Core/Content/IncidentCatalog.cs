@@ -180,6 +180,8 @@ public static class IncidentCatalog
                 "behindCraft" => "作品立项时工艺落后业界",
                 _ => c.Id,
             },
+            "sellingPoint" => $"作品用了「{data.GetSellingPoint(c.Id)?.Name ?? c.Id}」",
+            "sellingPointTag" => $"作品的技法带「{c.Tag}」",
             "employeeTrait" => $"员工有「{data.GetTrait(c.Id)?.Name ?? c.Id}」特质",
             "employeeJob" => $"员工是{data.GetJob(c.Id)?.Name ?? c.Id}",
             "slot" => $"{DemographicSystem.GetSlot(data, c.Id)?.Name ?? c.Id}",
@@ -293,6 +295,9 @@ public static class IncidentCatalog
             "studio.craftIndustry" => "业界当年的工艺代",
             "studio.researchPoints" => "上周研究点",
             "team.leaderLevel" => "班长水平",
+            "work.techniqueCount" => "作品用的技法数",
+            "work.themeCount" => "作品的内核数",
+            "work.pairingBonus" => "作品搭配加成‰",
             _ => field,
         };
     }

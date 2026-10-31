@@ -233,8 +233,10 @@ public static class EconomySystem
         {
             if (def.AllowedJobs.Count == 0 && balance.OutsourceCostPerEpisode.TryGetValue(def.Id, out int cost))
             {
-                // v0.24：随年代涨；v0.27：录音棚省掉棚租（RoomSystem.OutsourceCostPermille）
-                outsource += EraSystem.Cost(state, cost) * RoomSystem.OutsourceCostPermille(state, def.Id) / 1000;
+                // v0.24：随年代涨；v0.27：录音棚省掉棚租（RoomSystem.OutsourceCostPermille）；
+                // v0.36：配音技法改工作量（即兴多录、外行少录）时外包费跟着变（预算档的配音‰ 不进这里，旧口径不变）。
+                outsource += EraSystem.Cost(state, cost) * RoomSystem.OutsourceCostPermille(state, def.Id) / 1000
+                    * SellingPointSystem.WorkloadPermille(state, work, def.Id) / 1000;
             }
         }
 
@@ -332,6 +334,11 @@ public static class EconomySystem
 
         // v0.27 原声碟：BD / 商品（含周边）× 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
         total += total * work.SoundtrackPermille / 1000;
+
+        // v0.36 看点：见效·长尾（单元剧暗藏主线……）、谜之光（无修 BD）：BD / 商品、配信长尾一起 +‰。
+        int techniqueTail = SellingPointSystem.TailPermille(state, work);
+        total += total * techniqueTail / 1000;
+        tail += tail * techniqueTail / 1000;
         total += work.PackageRevenueBonus;
         work.PackageRevenueBonus = 0;
         if (work.Commission is not null)

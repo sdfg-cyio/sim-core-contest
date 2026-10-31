@@ -82,12 +82,15 @@ public static class ProductionSetup
         return (int)(load * (era > 0 ? era : EraSystem.WorkloadFactor(state)) / 1000);
     }
 
-    /// <summary>v0.25：再 × 作品预算档的工作量‰（标准档 = 1000，与上面相同）。换卡按新卡重算时用。</summary>
+    /// <summary>v0.25：再 × 作品预算档的工作量‰（标准档 = 1000，与上面相同）；v0.36 再 × 技法工作量‰。换卡按新卡重算时用。</summary>
     public static int Workload(GameState state, ProcessDef process, EpisodeTypeDef type, AnimeWork work)
     {
         int permille = BudgetSystem.WorkloadPermille(BudgetSystem.TierOf(state, work), process.Id);
         int load = Workload(state, process, type, work.EraWorkloadPermille);
-        return permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+        load = permille == 1000 ? load : Math.Max(1, (int)((long)load * permille / 1000));
+        // v0.36：再 × 技法工作量‰（换分、豪华、省工、挪量；和立项时 SellingPointSystem.Apply 同一顺序：先档位再技法）。
+        int technique = SellingPointSystem.WorkloadPermille(state, work, process.Id);
+        return technique == 1000 ? load : Math.Max(1, (int)((long)load * technique / 1000));
     }
 
     /// <summary>v0.31：基准工作量 = 标准工作量 × 作品预算档的基准‰。换卡按新卡重算时用。</summary>

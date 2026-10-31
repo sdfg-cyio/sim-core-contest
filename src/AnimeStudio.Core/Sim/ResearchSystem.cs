@@ -108,10 +108,19 @@ public static class ResearchSystem
     /// <summary>进度条长度（研究点）：题材按跟风缩短（先驱不缩），最多缩 followCutMax‰。</summary>
     public static int Length(GameState state, ResearchDef item) => item.Points * (1000 - FollowCut(state, item)) / 1000;
 
-    /// <summary>跟风缩短‰（只有题材；先驱 0）。</summary>
+    /// <summary>
+    /// 跟风缩短‰：题材按业界作品数 + 潮流（先驱 0）；技法读年份曲线（对手不记技法：首次年份前 0，之后每年涨，techniqueFollowYears 年缩满）；
+    /// 内核、工艺、工程、部门不缩。
+    /// </summary>
     public static int FollowCut(GameState state, ResearchDef item)
     {
         ResearchBalanceDef b = state.Data.Balance.Research;
+        if (item.Kind == ResearchKinds.Technique)
+        {
+            int years = EraSystem.Year(state) - item.Year;
+            return item.Year <= 0 || years <= 0 ? 0 : Math.Min(b.FollowCutMax, b.FollowCutMax * years / Math.Max(1, b.TechniqueFollowYears));
+        }
+
         if (item.Kind != ResearchKinds.Genre || IsPioneer(item, EraSystem.Year(state)))
         {
             return 0;
@@ -462,6 +471,52 @@ public static class ResearchSystem
         {
             r.Done.Add(specialty.Id);
         }
+
+        // v0.36：内核 / 技法按常识年自带（内核另随机送 startThemeGift 个；同一个本地 Rng 接着抽，不动上面题材的结果）。
+        var themes = new List<ResearchDef>();
+        foreach (ResearchDef item in SeedSellingPoints(state, year))
+        {
+            if (item.Kind == ResearchKinds.Theme)
+            {
+                themes.Add(item);
+            }
+        }
+
+        int themeGifts = Math.Min(themes.Count, rng.Next(b.StartThemeGiftMin, b.StartThemeGiftMax + 1));
+        for (int i = 0; i < themeGifts; i++)
+        {
+            int k = rng.Next(themes.Count);
+            r.Done.Add(themes[k].Id);
+            themes.RemoveAt(k);
+        }
+    }
+
+    /// <summary>
+    /// 看点自带（v0.36）：常识年 ≤ year 的内核 / 技法记为已研究（技法：常年 commonYear = 1、技术 = 门槛年份、创意 = 0 要研究）。
+    /// 返回还没自带的内核 / 技法研究项（开局随机送内核用）。
+    /// </summary>
+    public static List<ResearchDef> SeedSellingPoints(GameState state, int year)
+    {
+        ResearchState r = state.Research!;
+        var rest = new List<ResearchDef>();
+        foreach (ResearchDef item in state.Data.Research)
+        {
+            if (!ResearchKinds.IsSellingPoint(item.Kind) || r.Done.Contains(item.Id))
+            {
+                continue;
+            }
+
+            if (item.CommonYear > 0 && item.CommonYear <= year)
+            {
+                r.Done.Add(item.Id);
+            }
+            else
+            {
+                rest.Add(item);
+            }
+        }
+
+        return rest;
     }
 
     /// <summary>
@@ -485,13 +540,15 @@ public static class ResearchSystem
             bool common = item.Kind == ResearchKinds.Genre && item.CommonYear > 0 && item.CommonYear <= startYear;
             bool specialty = item.Kind == ResearchKinds.Genre && item.Target == ContentIds.Qualify(state.SpecialtyGenre);
             bool craft = item.Kind == ResearchKinds.Craft && item.Year <= startYear;
-            // 已建培养室记为人力部已研究（培养室 v0.39 并进人力部）
+            // 已建培养室记为人力部已研究（培养室 v0.40 并进人力部）
             bool hr = item.Kind == ResearchKinds.Department && item.Target == "hr-dept" && state.Teams.Exists(t => GrowthSystem.IsTrainingRoom(state, t));
             if (used || common || specialty || craft || hr)
             {
                 r.Done.Add(item.Id);
             }
         }
+
+        SeedSellingPoints(state, startYear);
     }
 
     // ---- 工艺 ----

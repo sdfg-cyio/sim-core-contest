@@ -672,6 +672,11 @@ internal static partial class Program
             return RunGrowthBatch(loadResult.Data!, seeds);
         }
 
+        if (options.ContainsKey("selling"))
+        {
+            return RunSellingBatch(loadResult.Data!, seeds);
+        }
+
         if (options.ContainsKey("career"))
         {
             int works = options.TryGetValue("works", out string? wv) && int.TryParse(wv, out int wn) ? Math.Max(1, wn) : 0;
@@ -753,6 +758,36 @@ internal static partial class Program
 
         Console.WriteLine();
         Console.WriteLine(dominant.Count == 0 ? "万能解检查：没有一种做法压倒所有其他做法。" : $"⚠ 万能解：{string.Join("、", dominant)} 压倒了所有其他做法。");
+        return 0;
+    }
+
+    /// <summary>batch --selling（v0.36）：看点对照，打印每种做法比同队基线多几分评价、多赚多少（交叉点：弱队定分 &gt; 修正，全明星反过来）。</summary>
+    private static int RunSellingBatch(GameData data, int seeds)
+    {
+        IReadOnlyList<BatchStrategy> strategies = BatchSimulation.SellingPointStrategies;
+        List<BatchRun> runs = BatchSimulation.RunAll(data, seeds, strategies);
+        Console.WriteLine($"=== 看点对照：{strategies.Count} 种做法 × {seeds} 个种子（基线 = 同一队不加看点）===");
+        Console.WriteLine($"{"做法",-12}{"评价",8}{"比基线",8}{"利润(万)",10}{"比基线",9}  说明");
+        string? baseline = null;
+        double baseEval = 0;
+        double baseProfit = 0;
+        foreach (BatchStrategy strategy in strategies)
+        {
+            List<BatchRun> r = runs.Where(x => x.StrategyId == strategy.Id).ToList();
+            double eval = r.Average(x => x.Evaluation);
+            double profit = r.Average(x => x.Profit);
+            if (strategy.Setup is null)
+            {
+                baseline = strategy.Id;
+                baseEval = eval;
+                baseProfit = profit;
+            }
+
+            string delta = strategy.Id == baseline ? "" : $"{eval - baseEval:+0.0;-0.0}";
+            string deltaProfit = strategy.Id == baseline ? "" : $"{profit - baseProfit:+0;-0}";
+            Console.WriteLine($"{strategy.Id,-12}{eval,8:F1}{delta,8}{profit,10:F0}{deltaProfit,9}  {strategy.Name}");
+        }
+
         return 0;
     }
 

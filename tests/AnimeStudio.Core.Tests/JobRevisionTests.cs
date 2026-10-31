@@ -156,7 +156,7 @@ public class JobRevisionTests
     public void FutureSpecialists_DefinedButNotOnMarket_UntilTheirDepartmentExists()
     {
         GameData data = TestEnv.LoadRealData();
-        // v0.34 研究部上线后研究员上市场；检查 / 人事 / 市场等 v0.39～v0.40 才进 jobWeights。
+        // v0.34 研究部上线后研究员上市场；检查 / 人事 / 市场等 v0.40～v0.41 才进 jobWeights。
         // 研究部什么职种都收（研究设计.md），所以它们已经「有部门」，挡住它们上市场的是 jobWeights。
         foreach (string job in new[] { "inspector", "hr", "marketer" })
         {

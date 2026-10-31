@@ -672,6 +672,12 @@ public sealed class CreateWorkCommand : Command
     /// </summary>
     public int CommissionId { get; set; }
 
+    /// <summary>v0.36 内核（最多 2 个，第 1 个是主内核）。续作 / 改编 / 承包也能选。</summary>
+    public string[] ThemeIds { get; set; } = new string[0];
+
+    /// <summary>v0.36 技法（最多该预算档的栏位数）。使用价立项时付。</summary>
+    public string[] TechniqueIds { get; set; } = new string[0];
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
@@ -797,10 +803,27 @@ public sealed class CreateWorkCommand : Command
             return $"已经有一部《{c.Title}》了。";
         }
 
-        string? sourceError = Resolve(state, c, out List<string> resolvedElements, out List<Member> resolvedCast, out _);
+        string? sourceError = Resolve(state, c, out List<string> resolvedElements, out List<Member> resolvedCast, out int fee);
         if (sourceError is not null)
         {
             return sourceError;
+        }
+
+        // v0.36 看点：存在、研究过、栏位、互斥；版权费 + 使用价一起看钱够不够。
+        string? sellingError = SellingPointSystem.Validate(state, c.ThemeIds, c.TechniqueIds, c.BudgetTier);
+        if (sellingError is not null)
+        {
+            return sellingError;
+        }
+
+        long useCost = SellingPointSystem.UseCost(state, c.TechniqueIds);
+        if (useCost > 0)
+        {
+            string? money = BankSystem.CanSpend(state, fee + useCost, "付版权费和技法使用价");
+            if (money is not null)
+            {
+                return money;
+            }
         }
 
         if (resolvedCast.Count(m => m.Role == CastRole.Lead) != 1)
@@ -951,6 +974,9 @@ public sealed class CreateWorkCommand : Command
         {
             BudgetSystem.ApplyTier(state, work, BudgetTier); // v0.31：整部一档，工作量和基准一起按档位缩放
         }
+
+        // v0.36 看点：定分 / 修正进维度加成层，技法工作量乘进各话（先档位再技法），付使用价。
+        SellingPointSystem.Apply(state, work, ThemeIds, TechniqueIds);
 
         if (commission is not null)
         {

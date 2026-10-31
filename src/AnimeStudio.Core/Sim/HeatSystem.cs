@@ -68,6 +68,9 @@ public static class HeatSystem
 
         // v0.28：开播前的事件选择（原作方意见、委托方、追加宣传……）。
         Add(factors, ScoreFactorIds.Incident, work.IncidentHype);
+
+        // v0.36：见效为「期待」的技法（倒叙、新房演出……）。
+        Add(factors, ScoreFactorIds.Technique, SellingPointSystem.HypeFactor(state, work));
         return factors;
     }
 
@@ -257,6 +260,9 @@ public static class HeatSystem
 
         // v0.22：关系 / 调性显形、突变、打码、内容对路（未启用受众时不加）。
         DemographicSystem.OnEpisodeAired(state, work, episode, factors);
+
+        // v0.36：技法的人群偏好、见效·口碑、谜之光（没选技法时什么都不加）。
+        SellingPointSystem.OnEpisodeAired(state, work, episode, factors);
 
         // v0.23：先行上映会、宣传定位判定、破圈（没有宣传计划时不加）。
         PromotionSystem.AfterAired(state, work, episode, factors);

@@ -81,11 +81,27 @@ public sealed class AnimeWork
 
     /// <summary>
     /// v0.32 维度百分比加成（维度加成层）：全作工程包、看点修正等往这里各记一条（来源 × 维度 × ‰），作品维度分 = 工序分 × (1 + 软钳(Σ))。
-    /// 按加入顺序；v0.32 还没有来源（v0.36 看点、v0.38 部门全作包接入）。空列表不写进快照。
+    /// 按加入顺序；v0.32 还没有来源（v0.36 看点、v0.39 部门全作包接入）。空列表不写进快照。
     /// </summary>
     public List<DimensionBonus> DimensionBonuses { get; } = new();
 
     public bool ShouldSerializeDimensionBonuses() => DimensionBonuses.Count > 0;
+
+    // ---- v0.36 看点（见 SellingPointSystem；立项时定下，之后不能改）。空列表不写进快照。----
+
+    /// <summary>内核 id（最多 themeSlots 个，第 1 个是主内核：第 2 个的内核 × 题材加成打折）。</summary>
+    public List<string> ThemeIds { get; } = new();
+
+    public bool ShouldSerializeThemeIds() => ThemeIds.Count > 0;
+
+    /// <summary>技法 id（最多该预算档的栏位数）。修正 / 定分已经写进 DimensionBonuses，工作量已经乘进各话工序。</summary>
+    public List<string> TechniqueIds { get; } = new();
+
+    public bool ShouldSerializeTechniqueIds() => TechniqueIds.Count > 0;
+
+    /// <summary>看点使用价（万日元，立项时已付、已计入成本）。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int SellingPointCost { get; set; }
 
     // ---- v0.34 研究标记（立项时按当年判定，之后不变；见 ResearchSystem.MarkWork）。----
 

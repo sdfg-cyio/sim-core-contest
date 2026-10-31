@@ -173,4 +173,24 @@ public static class ScoreFactorIds
 
     /// <summary>接近盘子上限：能来的人差不多都来了。</summary>
     public const string WomSaturation = "wom-saturation";
+
+    // ---- v0.36 看点（SellingPointSystem）----
+
+    /// <summary>作品企划：题材搭配（主题材 × 每个副题材）。</summary>
+    public const string GenrePairing = "genre-pairing";
+
+    /// <summary>作品企划：内核 × 题材（主题材全额、副题材减半；第 2 个内核打折）。</summary>
+    public const string ThemeGenre = "theme-genre";
+
+    /// <summary>作品企划：两个内核之间（相辅 +、相冲 −）。</summary>
+    public const string ThemePairing = "theme-pairing";
+
+    /// <summary>开播期待：见效为「期待」的技法。</summary>
+    public const string Technique = "technique";
+
+    /// <summary>口碑：技法的人群偏好（按该人群在观众里的占比）+ 见效为「口碑」的技法。</summary>
+    public const string WomTechnique = "wom-technique";
+
+    /// <summary>口碑：谜之光遮挡，首话一次。</summary>
+    public const string WomMysteryLight = "wom-mystery-light";
 }

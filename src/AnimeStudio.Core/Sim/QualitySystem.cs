@@ -23,7 +23,8 @@ namespace AnimeStudio.Core.Sim;
 ///
 /// 单话（交片时结算一次）：
 ///   缺工作量折算崩坏：没做的判定次数 × shortfallBreakdownPermille‰ 记为崩坏；
-///   维度加成层（v0.32）：维度分 = 维度工序分 × (1 + 软钳(Σ作品维度百分比)) + 软钳(Σ固定加点) × 维度基准 × bonusRatioPerPoint‰，
+///   维度加成层（v0.32）：维度分 = 维度工序分 × (1 + 软钳(Σ作品维度百分比)) + 软钳(Σ固定加点) × 维度基准 × bonusRatioPerPoint‰
+///     （v0.36：固定加点 = 工序固定加点 + 看点定分，按十分之一点相加后软钳；作画波动另 × 稳定技法‰），
 ///     不低于维度工序分 × (1 + dimensionPercentFloor‰)；一维挂多道工序时分和基准都按该维各工序相加。维度比值‰ = 维度分 × 1000 ÷ 维度基准；
 ///   制作比值 = 维度比值按实际权重平均，实际权重 = dimensionBaseWeight + 话型卡权重 × dimensionFocusWeight（每一维都算）；
 ///   单话比值 = 制作比值 × Π(1 + 单话各层因子)；崩坏是整话修正：全话处数 ÷ 全话判定次数查 breakdownPenaltyCurve，进完成度层；
@@ -162,8 +163,10 @@ public static class QualitySystem
     {
         ScoreBalanceDef s = balance.Score;
         int percent = dimension is null ? 0 : DimensionPercent(balance, work, dimension);
-        int points = SoftClamp(bonusPoints, s.BonusPointsSoftCap, s.BonusPointsFloor);
-        long value = score * (1000 + percent) / 1000 + PointsToScore(balance, points, benchmark);
+        // v0.36：工序固定加点（整点）+ 看点定分（作品级，十分之一点）按十分之一点相加，再一起过软界限（界限也 × 10）。
+        long tenths = (long)bonusPoints * 10 + (dimension is null ? 0 : SellingPointSystem.DimensionTenths(work, dimension));
+        int clamped = SoftClamp((int)Math.Max(int.MinValue, Math.Min(int.MaxValue, tenths)), s.BonusPointsSoftCap * 10, s.BonusPointsFloor * 10);
+        long value = score * (1000 + percent) / 1000 + (long)clamped * benchmark * s.BonusRatioPerPoint / 10000;
         long floor = score * (1000 + s.DimensionPercentFloor) / 1000;
         return (int)Math.Max(0, Math.Min(int.MaxValue, Math.Max(value, floor)));
     }
@@ -182,7 +185,7 @@ public static class QualitySystem
     {
         BalanceDef balance = state.Data.Balance;
         int skill = employee.Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
-            + Noise(balance, employee.Stability, state.PipelineRng, GenreMasterySystem.NoisePermille(state, work));
+            + Noise(balance, employee.Stability, state.PipelineRng, NoisePermille(state, work, def.SkillDimension));
         int pulled = Pull(state, work, Math.Max(0, skill), outsourced: false);
         int score = Scale(ScoreOf(balance, points, pulled), StaffScorePermille(state, work, employee, process.ProcessId));
         AddContribution(process, employee.Id, null, points, score);
@@ -195,13 +198,21 @@ public static class QualitySystem
         int load = DefaultLoad)
     {
         BalanceDef balance = state.Data.Balance;
-        int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng));
+        int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng,
+            DimensionOf(state, process) == Dimensions.Animation ? SellingPointSystem.AnimationNoisePermille(state, work) : 1000));
         int pulled = Pull(state, work, skill, outsourced: true);
         int score = Scale(ScoreOf(balance, points, pulled),
             (int)((long)(1000 + LeaderBonusFor(state, work) / 2) * ResearchSystem.ContributionCraftPermille(state, work, process.ProcessId, outsourced: true) / 1000));
         AddContribution(process, 0, outsourcer.Id, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
+    }
+
+    /// <summary>员工贡献的波动倍率‰：题材熟练度（v0.27.2）× 作画维度的稳定技法（v0.36 统一设计语言）。</summary>
+    private static int NoisePermille(GameState state, AnimeWork work, string dimension)
+    {
+        int permille = GenreMasterySystem.NoisePermille(state, work);
+        return dimension == Dimensions.Animation ? (int)((long)permille * SellingPointSystem.AnimationNoisePermille(state, work) / 1000) : permille;
     }
 
     /// <summary>没传话型负担时按日常回（负担 2，负担系数 ×1.0）。</summary>
@@ -472,7 +483,7 @@ public static class QualitySystem
 
     /// <summary>
     /// 玩家能不能看到每话剩几处崩坏的准确数（崩坏设计.md §五：质量部覆盖率 ≥ 20%）。
-    /// （占位：质量部 v0.39 才有，现在恒为 false，玩家界面只给 BreakdownTier 四档；测试工具不受影响）
+    /// （占位：质量部 v0.40 才有，现在恒为 false，玩家界面只给 BreakdownTier 四档；测试工具不受影响）
     /// </summary>
     public static bool BreakdownCountVisible(GameState state) => false;
 

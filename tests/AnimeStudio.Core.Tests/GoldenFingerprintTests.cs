@@ -90,7 +90,9 @@ public class GoldenFingerprintTests
     // v0.33（职种）：SchemaVersion 31 → 32；仕上 → 摄影·CG（年代系数 2003 年 400‰，画面分降）、员工八项属性、班长只往上拉 + 超门槛加分。
     //       此场景没有班长、不进人才市场 → rng、curves 不变，只有 snapshot 变。
     // v0.34（研究）：SchemaVersion 32 → 33。此场景 new GameState 不开研究（题材全部可用、工艺不乘），没有业界 → 只有 snapshot 变。
-    private const string ExpectedSnapshot = "a8a978ac4e96e16be74e44f96c09b4eabec6f912b163db4c194b6e652984958b";
+    // v0.35（题材扩充）：竞争平均撞车的分母变成当年已出现的题材数 → 期待 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
+    // v0.36（看点）：SchemaVersion 33 → 34。此场景不选看点，校园日常 × 史前不在搭配表里 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "c7b65d8714c1366ac54cfa45ece2dde1479fb5deb4b87873066d6e26d7608f2b";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

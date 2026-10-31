@@ -577,7 +577,12 @@ public sealed class GameState
 
         if (loadedVersion < 33)
         {
-            Sim.ResearchSystem.SeedLegacy(state); // v0.34：新局旧档补研究（按开局年自带 + 用过的题材，要读 research.json）
+            Sim.ResearchSystem.SeedLegacy(state); // v0.34：新局旧档补研究（按开局年自带 + 用过的题材，要读 research.json）；v0.36 起连看点一起补
+        }
+        else if (loadedVersion < 34 && state.Research is not null)
+        {
+            // v0.36：v33 的研究档还没有内核 / 技法研究项：按开局年补常识自带（不随机送）。
+            Sim.ResearchSystem.SeedSellingPoints(state, GameClock.GetDate(0, state.StartYear).Year);
         }
 
         return state;

@@ -238,6 +238,9 @@ public static class ScoreSystem
 
         Add(into, ScoreFactorIds.ToneClash, ScoreLayers.WorkPlan, clash);
 
+        // v0.36 看点：题材搭配、内核 × 题材、内核搭配（没选内核、搭配表没登记 = 0）。
+        SellingPointSystem.PlanFactors(state, work, into);
+
         // 作品企划：角色阵容（人数、原型重复）。
         if (work.Cast.Count > 0 && (work.Cast.Count < score.CastMin || work.Cast.Count > score.CastMax))
         {

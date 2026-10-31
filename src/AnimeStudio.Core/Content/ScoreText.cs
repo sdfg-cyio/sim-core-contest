@@ -66,6 +66,13 @@ public static class ScoreText
         [ScoreFactorIds.WomTolerance] = "观众挑不挑",
         // v0.27.7
         [ScoreFactorIds.StudioFame] = "工作室名气",
+        // v0.36 看点
+        [ScoreFactorIds.GenrePairing] = "题材搭配",
+        [ScoreFactorIds.ThemeGenre] = "内核与题材",
+        [ScoreFactorIds.ThemePairing] = "内核搭配",
+        [ScoreFactorIds.Technique] = "技法",
+        [ScoreFactorIds.WomTechnique] = "技法对胃口",
+        [ScoreFactorIds.WomMysteryLight] = "谜之光",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

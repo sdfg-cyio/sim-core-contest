@@ -30,8 +30,8 @@ namespace AnimeStudio.Unity
             string dept = ResearchSystem.HasDepartment(s) ? "" : " · 还没有研究部（专业部门页 200 万日元建），没人出研究点";
             page.Add(Label($"本周研究点 {r.LastWeekPoints}（预计下周 {ResearchSystem.WeeklyPoints(s)}）· 已研究题材 {ResearchSystem.GenresKnown(s)}/{s.Data.Elements.Count}" +
                 $" · 工艺：业界第 {ResearchSystem.IndustryCraft(s, year)} 代，本社最低第 {ResearchSystem.LowestCraft(s)} 代{dept}", "dim", "wrap-text"));
-            page.Add(Label("原创企划只能用研究过的题材（续作、改编、委托不限）。换项目进度保留，已付的钱不退。题材在现实首次出现之前研究算先驱，要研究部；" +
-                "业界做的越多跟风越容易，最多缩一半。", "dim", "small", "wrap-text"));
+            page.Add(Label("原创企划只能用研究过的题材（续作、改编、委托不限）；内核、技法都要研究过才能选。换项目进度保留，已付的钱不退。题材在现实首次出现之前研究算先驱，要研究部；" +
+                "业界做的越多跟风越容易，最多缩一半（技法按出现后的年数缩，内核不缩）。技法都要研究部。", "dim", "small", "wrap-text"));
 
             page.Add(BuildResearchQueue(s, r));
             VisualElement cols = Row();
@@ -72,7 +72,7 @@ namespace AnimeStudio.Unity
 
         private VisualElement BuildResearchGroup(GameState s, ResearchState r, string group)
         {
-            string title = group switch { ResearchGroups.Survey => "调研（题材）", ResearchGroups.Develop => "研发（工艺 / 项目）", _ => "部门" };
+            string title = group switch { ResearchGroups.Survey => "调研（题材 / 内核）", ResearchGroups.Develop => "研发（技法 / 工艺 / 项目）", _ => "部门" };
             VisualElement panel = Panel(title);
             panel.style.width = 420;
             int year = EraSystem.Year(s);

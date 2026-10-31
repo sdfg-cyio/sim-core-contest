@@ -1,8 +1,8 @@
 namespace AnimeStudio.Core.Model;
 
 /// <summary>
-/// v0.32 一条维度百分比加成（进维度加成层，和同维其他条相加后软钳）。
-/// Source 是来源的内容 ID（例 "core:animation-supervision" 工程包、"core:3d-bg" 技法），给界面列出处、给规则引擎和评论当素材。
+/// v0.32 维度加成层的一条来源：某一维 +Permille‰（同维相加后软钳，见 QualitySystem.DimensionPercent）。
+/// v0.36 看点：Tenths = 作品级固定加点（十分之一点），和各工序的 BonusPoints 同维相加后一起受固定加点软界限；Source = 看点 id。
 /// </summary>
 public sealed class DimensionBonus
 {
@@ -12,5 +12,10 @@ public sealed class DimensionBonus
     public string Dimension { get; set; } = string.Empty;
 
     /// <summary>加成‰（可以为负）。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public int Permille { get; set; }
+
+    /// <summary>v0.36：作品级固定加点（十分之一点，1 点 = 维度基准 × bonusRatioPerPoint‰）。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int Tenths { get; set; }
 }

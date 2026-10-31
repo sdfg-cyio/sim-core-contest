@@ -81,7 +81,7 @@ public sealed class GameData
     // v0.35：103 项后线性查找进了每周热路径（对手挑题材、委托、竞争），按 id / 题材建索引。
     // Research 只在 DataLoader 里一次性填好；数量变了就重建（测试里手动改列表时也不会读到旧索引）。
     private Dictionary<string, ResearchDef>? _researchById;
-    private Dictionary<string, ResearchDef>? _researchByGenre;
+    private Dictionary<string, ResearchDef>? _researchByTarget; // 「类|目标」→ 研究项（题材、内核、技法各一项）
     private int _researchIndexed = -1;
 
     private void IndexResearch()
@@ -92,13 +92,14 @@ public sealed class GameData
         }
 
         _researchById = new Dictionary<string, ResearchDef>();
-        _researchByGenre = new Dictionary<string, ResearchDef>();
+        _researchByTarget = new Dictionary<string, ResearchDef>();
         foreach (ResearchDef r in Research)
         {
             _researchById[r.Id] = r;
-            if (r.Kind == ResearchKinds.Genre && !_researchByGenre.ContainsKey(r.Target))
+            string key = r.Kind + "|" + r.Target;
+            if ((r.Kind == ResearchKinds.Genre || ResearchKinds.IsSellingPoint(r.Kind)) && !_researchByTarget.ContainsKey(key))
             {
-                _researchByGenre[r.Target] = r;
+                _researchByTarget[key] = r;
             }
         }
 
@@ -112,10 +113,62 @@ public sealed class GameData
     }
 
     /// <summary>这个题材（带不带命名空间都行）的研究项；没有 = 不用研究。</summary>
-    public ResearchDef? GetGenreResearch(string elementId)
+    public ResearchDef? GetGenreResearch(string elementId) => GetTargetResearch(ResearchKinds.Genre, elementId);
+
+    /// <summary>某类（genre / theme / technique）某个目标的研究项；没有 = 不用研究。</summary>
+    public ResearchDef? GetTargetResearch(string kind, string targetId)
     {
         IndexResearch();
-        return _researchByGenre!.TryGetValue(ContentIds.Qualify(elementId), out ResearchDef? r) ? r : null;
+        return _researchByTarget!.TryGetValue(kind + "|" + ContentIds.Qualify(targetId), out ResearchDef? r) ? r : null;
+    }
+
+    /// <summary>看点（v0.36，selling_points.json）：内核 + 技法，按文件顺序。缺失时为空 = 不能选看点。</summary>
+    public List<SellingPointDef> SellingPoints { get; } = new();
+
+    /// <summary>搭配表（v0.36，pairings.json）。</summary>
+    public List<PairingDef> Pairings { get; } = new();
+
+    private Dictionary<string, SellingPointDef>? _sellingPointById;
+    private Dictionary<string, int>? _pairingTier; // 「类|A|B」→ 半档（两个方向都登记）
+    private (int SellingPoints, int Pairings) _sellingPointIndexed = (-1, -1);
+
+    private void IndexSellingPoints()
+    {
+        if (_sellingPointIndexed == (SellingPoints.Count, Pairings.Count))
+        {
+            return;
+        }
+
+        _sellingPointById = new Dictionary<string, SellingPointDef>();
+        foreach (SellingPointDef sp in SellingPoints)
+        {
+            _sellingPointById[sp.Id] = sp;
+        }
+
+        _pairingTier = new Dictionary<string, int>();
+        foreach (PairingDef p in Pairings)
+        {
+            _pairingTier[p.Kind + "|" + p.A + "|" + p.B] = p.Tier;
+            if (p.Kind != PairingKinds.ThemeGenre)
+            {
+                _pairingTier[p.Kind + "|" + p.B + "|" + p.A] = p.Tier; // 题材×题材、内核×内核不分先后
+            }
+        }
+
+        _sellingPointIndexed = (SellingPoints.Count, Pairings.Count);
+    }
+
+    public SellingPointDef? GetSellingPoint(string id)
+    {
+        IndexSellingPoints();
+        return _sellingPointById!.TryGetValue(ContentIds.Qualify(id), out SellingPointDef? sp) ? sp : null;
+    }
+
+    /// <summary>搭配档（半档）；没登记 = 0。theme-genre 的 a = 内核、b = 题材。</summary>
+    public int PairingTier(string kind, string a, string b)
+    {
+        IndexSellingPoints();
+        return _pairingTier!.TryGetValue(kind + "|" + ContentIds.Qualify(a) + "|" + ContentIds.Qualify(b), out int tier) ? tier : 0;
     }
 
     /// <summary>声优（v0.16）。voice_actors.json 缺失时为空。</summary>

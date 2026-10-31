@@ -14,10 +14,10 @@ public sealed class ResearchDef
     /// <summary>组：survey（调研：题材 / 内核）/ develop（研发：技法 / 工艺 / 工程）/ department（部门）。界面按组分三栏。</summary>
     public string Group { get; set; } = string.Empty;
 
-    /// <summary>类：genre / craft / project / department（以后加 core / technique）。</summary>
+    /// <summary>类：genre / craft / project / department / theme（内核，v0.36）/ technique（技法，v0.36）。</summary>
     public string Kind { get; set; } = string.Empty;
 
-    /// <summary>解锁目标 id：题材 = elements.json 的 id；工艺 = 工序 id（配 Generation）；工程 / 部门 = 以后版本接的 id。</summary>
+    /// <summary>解锁目标 id：题材 = elements.json 的 id；工艺 = 工序 id（配 Generation）；内核 / 技法 = selling_points.json 的 id；工程 / 部门 = 以后版本接的 id。</summary>
     public string Target { get; set; } = string.Empty;
 
     /// <summary>工艺代（2～4；第 1 代开局自带，不是研究项）。</summary>
@@ -78,6 +78,15 @@ public static class ResearchKinds
     public const string Craft = "craft";
     public const string Project = "project";
     public const string Department = "department";
+
+    /// <summary>v0.36 内核（调研组；一直在列表，常识年 ≤ 开局年自带，另随机送）。</summary>
+    public const string Theme = "theme";
+
+    /// <summary>v0.36 技法（研发组；常年自带、技术硬门槛、创意软门槛）。</summary>
+    public const string Technique = "technique";
+
+    /// <summary>解锁的是看点（内核 / 技法）。</summary>
+    public static bool IsSellingPoint(string kind) => kind == Theme || kind == Technique;
 }
 
 /// <summary>balance.research 段（v0.34）。</summary>
@@ -110,4 +119,15 @@ public sealed class ResearchBalanceDef
     public int StartGiftMin { get; set; } = 2;
 
     public int StartGiftMax { get; set; } = 3;
+
+    /// <summary>v0.36：开局另送几个没到常识年的内核（研究设计.md §三：随机 1～2 个）。</summary>
+    public int StartThemeGiftMin { get; set; } = 1;
+
+    public int StartThemeGiftMax { get; set; } = 2;
+
+    /// <summary>
+    /// v0.36 技法跟风（对手不记技法，读年份曲线）：首次年份前不缩；之后每年 followCutMax ÷ techniqueFollowYears，
+    /// techniqueFollowYears 年后缩满。CSV 只有首次（代表作）年份，没有流行年。
+    /// </summary>
+    public int TechniqueFollowYears { get; set; } = 10;
 }

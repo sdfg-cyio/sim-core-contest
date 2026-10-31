@@ -19,6 +19,8 @@ namespace AnimeStudio.Core.Rules;
 /// | episodeTag | tag | 本话话型卡带 tag |
 /// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
 /// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界） |
+/// | sellingPoint | id | 作品选了内核 / 技法 id（v0.36） |
+/// | sellingPointTag | tag | 作品有技法带标签 tag（v0.36，selling_points.json 的 tag：倒叙、出崎、谜之光……） |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
 /// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
@@ -87,6 +89,8 @@ public static class BuiltInAtoms
         "team.leaderBonus", "team.leaderLevel",
         // v0.34：已研究的题材数、五道工序里最低的工艺代、业界当年的工艺代、上周研究点
         "studio.genresKnown", "studio.craftLowest", "studio.craftIndustry", "studio.researchPoints",
+        // v0.36：作品的技法数、内核数、搭配合计‰（题材搭配 + 内核 × 题材 + 内核搭配）
+        "work.techniqueCount", "work.themeCount", "work.pairingBonus",
     };
 
     /// <summary>v0.34 作品标记（workFlag 原子）：pioneer 先驱题材 / trendFollow 跟风 / behindCraft 立项时工艺落后业界。</summary>
@@ -145,6 +149,13 @@ public static class BuiltInAtoms
                 _ => false,
             },
             (d, _) => Contains(WorkFlags, d.Id) ? null : $"未知作品标记 {d.Id}（可用：{string.Join("/", WorkFlags)}）"),
+        // v0.36：作品选了某个内核 / 技法；作品有技法带某个标签（弹幕、评论素材用）
+        new Atom("sellingPoint", true,
+            (ctx, d) => ctx.Work is not null && SellingPointSystem.Has(ctx.Work, d.Id),
+            (d, data) => data.GetSellingPoint(d.Id) is null ? $"看点不存在：{d.Id}" : null),
+        new Atom("sellingPointTag", false,
+            (ctx, d) => ctx.Work is not null && SellingPointSystem.HasTag(ctx.State, ctx.Work, d.Tag),
+            (d, data) => data.SellingPoints.Exists(sp => sp.Tag == d.Tag) ? null : $"没有技法带标签「{d.Tag}」"),
         new Atom("employeeTrait", false,
             (ctx, d) => ctx.Employee is not null && ctx.Employee.Traits.Contains(d.Id),
             (d, _) => d.Id.Length == 0 ? "缺少特质 id" : null),
@@ -485,6 +496,9 @@ public static class BuiltInAtoms
             "studio.craftLowest" => ResearchSystem.LowestCraft(ctx.State),
             "studio.craftIndustry" => ResearchSystem.IndustryCraft(ctx.State, EraSystem.Year(ctx.State)),
             "studio.researchPoints" => ctx.State.Research?.LastWeekPoints ?? 0,
+            "work.techniqueCount" => w?.TechniqueIds.Count,
+            "work.themeCount" => w?.ThemeIds.Count,
+            "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),
             "character.stars" => c is null ? null : StarRatings.Character(ctx.State.Data.Balance, c),
             "character.voiceFame" => VoiceOf(ctx, c) is VoiceActorDef v1 ? VoiceSystem.Fame(ctx.State, v1) : null,
             "character.voiceActing" => VoiceOf(ctx, c) is VoiceActorDef v2 ? VoiceSystem.Acting(ctx.State, v2) : null,

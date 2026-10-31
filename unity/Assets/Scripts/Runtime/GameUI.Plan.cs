@@ -43,10 +43,16 @@ namespace AnimeStudio.Unity
         /// <summary>整部预算档（v0.31 起整部一档；空串 = 默认档）。</summary>
         public string Budget = string.Empty;
 
+        /// <summary>v0.36 看点：内核（最多 2 个，第 1 个是主内核）、技法（栏位按预算档）。</summary>
+        public List<string> Themes = new List<string>();
+        public List<string> Techniques = new List<string>();
+
         public CreateWorkCommand ToCommand(int currentWeek) => Build(currentWeek);
 
         private CreateWorkCommand Build(int currentWeek) => new CreateWorkCommand
         {
+            ThemeIds = Themes.ToArray(),
+            TechniqueIds = Techniques.ToArray(),
             BudgetTier = Budget,
             SlotId = SlotId,
             Title = Title.Trim(),
@@ -190,6 +196,7 @@ namespace AnimeStudio.Unity
                 page.Add(fixedInfo);
                 page.Add(BuildSourceCast(p, s, sourceIp, offer));
                 page.Add(BuildSeries(p, d));
+                page.Add(BuildSellingPoints(p, s));
                 page.Add(BuildSchedule(p, s));
                 return page;
             }
@@ -298,6 +305,7 @@ namespace AnimeStudio.Unity
             page.Add(cast);
 
             page.Add(BuildSeries(p, d));
+            page.Add(BuildSellingPoints(p, s));
             page.Add(BuildSchedule(p, s));
             return page;
         }

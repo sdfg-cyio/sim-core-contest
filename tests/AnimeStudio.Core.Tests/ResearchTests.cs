@@ -367,7 +367,7 @@ public class ResearchTests
     public void Data_EveryElementHasOneGenreItem()
     {
         GameData data = TestEnv.LoadRealData();
-        Assert.Equal(83 + 12 + 5 + 3, data.Research.Count); // v0.35：83 题材 + 12 工艺 + 5 工程 + 3 部门
+        Assert.Equal(83 + 12 + 5 + 3 + 42 + 57, data.Research.Count); // v0.35：83 题材 + 12 工艺 + 5 工程 + 3 部门；v0.36：42 内核 + 57 技法
         Assert.All(data.Elements, e => Assert.NotNull(ResearchSystem.GenreItem(data, e.Id)));
         Assert.Equal(12, data.Research.Count(r => r.Kind == ResearchKinds.Craft));
         Assert.All(data.Research.Where(r => r.Kind is ResearchKinds.Project or ResearchKinds.Department), r => Assert.NotEqual(string.Empty, r.EffectVersion));

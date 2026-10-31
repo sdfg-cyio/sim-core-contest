@@ -16,6 +16,35 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v34（v0.36 看点）：作品的内核、技法、维度加成（定分 Tenths / 修正 Permille）、技法改过的工作量、使用价读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV34_Loads_WithSellingPoints_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v34.json");
+        Assert.Equal(34, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Assert.Equal(new[] { "core:guts", "core:hot-blood" }, work.ThemeIds);
+        Assert.Equal(new[] { "core:flashback-open", "core:dezaki", "core:limited-animation" }, work.TechniqueIds);
+        Assert.Contains(work.DimensionBonuses, b => b.Source == "core:flashback-open" && b.Tenths > 0 && b.Permille == 0);
+        Assert.Contains(work.DimensionBonuses, b => b.Source == "core:dezaki" && b.Permille > 0);
+        Assert.True(work.SellingPointCost > 0);
+        Assert.True(SellingPointSystem.WorkloadPermille(state, work, "animation") < 1000);
+        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        ContinueRunning(LoadFixture("v34.json"), 4);
+    }
+
+    /// <summary>v33 → v34：作品没有看点；研究档按开局年补内核 / 技法的常识自带（不随机送）。</summary>
+    [Fact]
+    public void FixtureV33_MigratesToV34_SeedsCommonSellingPoints()
+    {
+        var state = GameState.Restore(LoadFixture("v33.json"), TestEnv.LoadRealData());
+        Assert.All(state.Works, w => Assert.Empty(w.TechniqueIds));
+        Assert.Contains("core:theme-guts", state.Research!.Done); // 常识年 1970
+        Assert.Contains("core:tech-flashback-open", state.Research.Done); // 常年
+        Assert.DoesNotContain("core:tech-dezaki", state.Research.Done); // 创意：要研究
+    }
+
     /// <summary>v33（v0.34 研究）：研究部、已研究、队列、进度与已付、自动接下一项、作品工艺代与先驱 / 跟风标记读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV33_Loads_WithResearch_AndContinuesRunning()
@@ -24,7 +53,7 @@ public class SaveMigrationTests
         Assert.Equal(33, snapshot.SchemaVersion);
         var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
         ResearchState r = state.Research!;
-        Assert.Equal(new[] { "core:genre-jk", "core:genre-mecha", "core:genre-dinosaur" }, r.Done);
+        Assert.Equal(new[] { "core:genre-jk", "core:genre-mecha", "core:genre-dinosaur" }, r.Done.Where(id => id.StartsWith("core:genre-"))); // v0.36 起读档补内核 / 技法常识自带
         Assert.Equal(new[] { "core:genre-band", "core:genre-idol" }, r.Queue);
         Assert.Equal((120, true), (r.Progress[0].Points, r.Progress[0].Paid));
         Assert.True(r.AutoNext);
@@ -866,6 +895,10 @@ public class SaveMigrationTests
         fixtureWork.CraftEra = 1;
         fixtureWork.Pioneer = true;
         fixtureWork.TrendFollow = true;
+
+        // v34 起：fixture 作品带内核两个、技法三个（定分 Tenths、修正 Permille、省工改过工作量），研究档带内核 / 技法已研究。
+        SellingPointSystem.Apply(state, fixtureWork, new[] { "guts", "hot-blood" }, new[] { "flashback-open", "dezaki", "limited-animation" });
+        state.Research.Done.AddRange(new[] { "core:theme-guts", "core:tech-flashback-open" });
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

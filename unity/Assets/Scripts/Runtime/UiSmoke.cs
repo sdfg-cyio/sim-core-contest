@@ -84,6 +84,16 @@ namespace AnimeStudio.Unity
             Find<DropdownField>(d => d.label == "副题材 2")!.index = 0;
             Check(_plan.Elements.Count == before, "企划：副题材选「（无）」清掉");
 
+            // v0.36 看点：主内核下拉选一个；技法下拉加一个（开局自带的技法），描述里带形态。
+            DropdownField mainTheme = Find<DropdownField>(d => d.name == "main-theme")!;
+            Check(mainTheme != null && mainTheme.choices.Count > 1, "企划：主内核下拉列出开局自带的内核（v0.36）");
+            mainTheme.index = 1;
+            Check(_plan.Themes.Count == 1, "企划：选了主内核");
+            DropdownField addTechnique = Find<DropdownField>(d => d.name == "add-technique")!;
+            Check(addTechnique != null && addTechnique.choices.Count > 1, "企划：技法下拉列出开局自带的技法（v0.36）");
+            addTechnique.index = 1;
+            Check(_plan.Techniques.Count == 1 && Find<Label>(l => l.text.StartsWith("技法 1/8 栏")) != null, "企划：加一个技法，栏位 1/8");
+
             // v0.25 制作规格：24 话预设能试跑；整部 / 单话预算档；回到 12 话、第 1 话精良再开工。
             Click("两季度（24 话）");
             Check(_plan!.Episodes.Count == 24 && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null,

@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 33;
+    public const int CurrentVersion = 34;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -133,6 +133,11 @@ public static class SnapshotMigrations
                 case 32:
                     // v0.34 研究：快照只改版本号（Research = null）。新局旧档补研究要读 research.json，在 GameState.Restore 里做（ResearchSystem.SeedLegacy）。
                     snapshot.SchemaVersion = 33;
+                    break;
+                case 33:
+                    // v0.36 看点：作品新增内核 / 技法列表（旧作品为空）、维度加成新增 Tenths（旧为 0）。快照只改版本号；
+                    // 研究档补内核 / 技法的常识自带要读 research.json，在 GameState.Restore 里做（ResearchSystem.SeedSellingPoints）。
+                    snapshot.SchemaVersion = 34;
                     break;
                 default:
                     throw new InvalidOperationException(

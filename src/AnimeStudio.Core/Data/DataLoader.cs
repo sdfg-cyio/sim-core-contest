@@ -198,6 +198,21 @@ public static partial class DataLoader
 
         ValidateDepartments(data, errors);
 
+        // v0.36：看点与搭配表（可选；要在研究项之前读，研究项校验内核 / 技法目标）。
+        SellingPointsFile? sellingFile = LoadMerged<SellingPointsFile>(packs, "selling_points", "sellingPoints", required: false, QualifySellingPoint, errors);
+        if (sellingFile?.SellingPoints is not null)
+        {
+            data.SellingPoints.AddRange(sellingFile.SellingPoints);
+        }
+
+        PairingsFile? pairingsFile = LoadMerged<PairingsFile>(packs, "pairings", "pairings", required: false, QualifyPairing, errors);
+        if (pairingsFile?.Pairings is not null)
+        {
+            data.Pairings.AddRange(pairingsFile.Pairings);
+        }
+
+        ValidateSellingPoints(data, errors);
+
         // v0.34：研究项（可选；缺失 = 不开研究）。id、前代补命名空间；题材目标补命名空间（工序 id 不带）。
         ResearchFile? researchFile = LoadMerged<ResearchFile>(packs, "research", "research", required: false, QualifyResearch, errors);
         if (researchFile?.Research is not null)
@@ -542,7 +557,7 @@ public static partial class DataLoader
     {
         QualifyField(item, "id", ns);
         QualifyField(item, "previous", ns);
-        if ((string?)item["kind"] == ResearchKinds.Genre)
+        if ((string?)item["kind"] is string kind && (kind == ResearchKinds.Genre || ResearchKinds.IsSellingPoint(kind)))
         {
             QualifyField(item, "target", ns);
         }
@@ -587,6 +602,14 @@ public static partial class DataLoader
                     }
 
                     break;
+                case ResearchKinds.Theme:
+                case ResearchKinds.Technique:
+                    if (data.GetSellingPoint(r.Target) is not SellingPointDef sp || sp.Kind != r.Kind)
+                    {
+                        errors.Add($"{where} {r.Kind} target 不存在或类不对：{r.Target}");
+                    }
+
+                    break;
                 case ResearchKinds.Project:
                 case ResearchKinds.Department:
                     break;
@@ -601,13 +624,13 @@ public static partial class DataLoader
             }
         }
 
-        // 同一个题材只能有一个研究项（解锁判定按题材找研究项）。
-        var genres = new HashSet<string>();
+        // 同一个题材 / 内核 / 技法只能有一个研究项（解锁判定按目标找研究项）。
+        var targets = new HashSet<string>();
         foreach (ResearchDef r in data.Research)
         {
-            if (r.Kind == ResearchKinds.Genre && !genres.Add(r.Target))
+            if ((r.Kind == ResearchKinds.Genre || ResearchKinds.IsSellingPoint(r.Kind)) && !targets.Add(r.Kind + "|" + r.Target))
             {
-                errors.Add($"[research]({r.Id}) 题材 {r.Target} 有两个研究项。");
+                errors.Add($"[research]({r.Id}) {r.Kind} {r.Target} 有两个研究项。");
             }
         }
 

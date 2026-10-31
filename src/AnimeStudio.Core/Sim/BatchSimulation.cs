@@ -845,6 +845,57 @@ public static class BatchSimulation
     }
 
     /// <summary>大团队：标准团队 + 6 名原画（房间扩到 30，房租随之增加）。</summary>
+    /// <summary>真实技法 8 栏：倒叙、ED 卡点、Q 版、水彩（定分）+ 单元剧、出崎、全篇黑白、古典乐（修正）。要声明在 SellingPointStrategies 之前（静态字段按顺序初始化）。</summary>
+    public static readonly string[] EightTechniques =
+        { "flashback-open", "ed-drop", "chibi-switch", "watercolor-bg", "episodic-arc", "dezaki", "monochrome", "classical-contrast" };
+
+    /// <summary>
+    /// v0.36 看点对照（`batch --selling`，不进主批量）：弱队 / 标准队 / 全明星（前置 16 周）× 五维中档定分 / 五维中档修正 / 真实技法 8 栏。
+    /// 用来看交叉点：定分利好弱作品、修正利好强作品（看点设计.md §三），交叉点应在标准队附近。
+    /// </summary>
+    public static IReadOnlyList<BatchStrategy> SellingPointStrategies { get; } = new[]
+    {
+        new BatchStrategy("sp-weak", "弱队（标准编制、技能 −15）", ScenarioSetup.StandardPreweeks, AddWeakTeam),
+        new BatchStrategy("sp-weak-flat", "弱队 + 五维中档定分", ScenarioSetup.StandardPreweeks, AddWeakTeam, setup: (s, w) => MediumBonuses(s, w, flat: true)),
+        new BatchStrategy("sp-weak-pct", "弱队 + 五维中档修正", ScenarioSetup.StandardPreweeks, AddWeakTeam, setup: (s, w) => MediumBonuses(s, w, flat: false)),
+        new BatchStrategy("sp-std", "标准队", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam),
+        new BatchStrategy("sp-std-flat", "标准队 + 五维中档定分", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, setup: (s, w) => MediumBonuses(s, w, flat: true)),
+        new BatchStrategy("sp-std-pct", "标准队 + 五维中档修正", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam, setup: (s, w) => MediumBonuses(s, w, flat: false)),
+        new BatchStrategy("sp-std-8", "标准队 + 真实技法 8 栏（定分 4 + 修正 4）", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => SellingPointSystem.Apply(s, w, Array.Empty<string>(), EightTechniques)),
+        new BatchStrategy("sp-all", "全明星，前置 16 周", 16, AddAllStarTeam),
+        new BatchStrategy("sp-all-flat", "全明星 + 五维中档定分", 16, AddAllStarTeam, setup: (s, w) => MediumBonuses(s, w, flat: true)),
+        new BatchStrategy("sp-all-pct", "全明星 + 五维中档修正", 16, AddAllStarTeam, setup: (s, w) => MediumBonuses(s, w, flat: false)),
+    };
+
+    /// <summary>五维各加一条中档定分（或中档修正），不经技法、不付钱：只看形态本身。</summary>
+    private static void MediumBonuses(GameState state, AnimeWork work, bool flat)
+    {
+        SellingPointBalanceDef b = state.Data.Balance.SellingPoints;
+        foreach (string d in Dimensions.All)
+        {
+            work.DimensionBonuses.Add(flat
+                ? new DimensionBonus { Source = "batch:flat", Dimension = d, Tenths = b.FlatTenths[d] }
+                : new DimensionBonus { Source = "batch:pct", Dimension = d, Permille = b.PercentPermille[d] });
+        }
+    }
+
+    /// <summary>弱队：标准团队编制，每项技能 −15（最低 1）。</summary>
+    public static void AddWeakTeam(GameState state)
+    {
+        ScenarioSetup.AddStandardTeam(state);
+        foreach (Employee e in state.Employees)
+        {
+            foreach (string dimension in Dimensions.All)
+            {
+                if (e.Skills.Get(dimension) > 0)
+                {
+                    e.Skills.Set(dimension, Math.Max(1, e.Skills.Get(dimension) - 15));
+                }
+            }
+        }
+    }
+
     public static void AddBigTeam(GameState state)
     {
         state.Teams[0].RoomCapacity = 30;
