@@ -72,8 +72,23 @@ public sealed class BalanceDef
     /// <summary>稳定性波动幅度（技能点）：个人波动 ∈ [−a, +a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000。</summary>
     public int QualityVariance { get; set; } = 20;
 
-    /// <summary>班长拉动（千分比）：工序质量 += (班长水平 − 工序质量) × leaderPull ÷ 1000。班长水平 = 其五维技能最高值。</summary>
+    /// <summary>
+    /// 班长拉高（千分比，v0.33 只往上拉）：有效技能 += max(0, 班长水平 − 有效技能) × leaderPull ÷ 1000，外包减半。
+    /// 班长水平 = 八项属性最高值。
+    /// </summary>
     public int LeaderPull { get; set; } = 300;
+
+    /// <summary>班长加分门槛（v0.33）：八项里每项超过这个数的部分相加。</summary>
+    public int LeaderBonusThreshold { get; set; } = 60;
+
+    /// <summary>班长加分（‰/点，v0.33）：全组贡献分 × (1000 + min(上限, 超出点数 × 本值))‰，外包减半。0 = 关。</summary>
+    public int LeaderBonusPerPoint { get; set; }
+
+    /// <summary>班长加分上限（‰，v0.33）。</summary>
+    public int LeaderBonusCap { get; set; }
+
+    /// <summary>有副属性的部门（宣传部、新部门）主属性占比‰（v0.33：主 70% + 副 30%）。</summary>
+    public int DepartmentMainPermille { get; set; } = 1000;
 
     /// <summary>纯外包工序（无员工贡献）的固定水平 0～100。</summary>
     public int OutsourcedQuality { get; set; } = 50;

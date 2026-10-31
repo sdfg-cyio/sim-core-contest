@@ -354,13 +354,28 @@ public static class DepartmentSystem
             }
         }
 
-        string dimension = def?.SkillDimension ?? Dimensions.Animation;
         free.Sort((a, b) =>
         {
-            int c = b.Skills.Get(dimension).CompareTo(a.Skills.Get(dimension));
+            int c = MemberSkill(state, def, b).CompareTo(MemberSkill(state, def, a));
             return c != 0 ? c : a.Id.CompareTo(b.Id);
         });
         return free;
+    }
+
+    /// <summary>
+    /// 成员在这个部门的水平（v0.33）：有副属性的部门（宣传部、新部门）= 主 × departmentMainPermille‰ + 副 × 其余；
+    /// 没有副属性 = 主维度技能。
+    /// </summary>
+    public static int MemberSkill(GameState state, DepartmentDef? def, Employee e)
+    {
+        string main = def?.SkillDimension ?? Dimensions.Animation;
+        if (def is null || def.SubDimension.Length == 0)
+        {
+            return e.Skills.Get(main);
+        }
+
+        int permille = state.Data.Balance.DepartmentMainPermille;
+        return (int)(((long)e.Skills.Get(main) * permille + (long)e.Skills.Get(def.SubDimension) * (1000 - permille)) / 1000);
     }
 
     public static bool IsBusy(GameState state, int employeeId) =>
@@ -487,7 +502,6 @@ public static class DepartmentSystem
     private static int BasePower(GameState state, PackageDef package, List<int> staffIds, out int stabilitySum, out int count)
     {
         DepartmentDef? def = state.Data.GetDepartment(package.Department);
-        string dimension = def?.SkillDimension ?? Dimensions.Animation;
         long skill = 0;
         long stability = 0;
         count = 0;
@@ -496,7 +510,7 @@ public static class DepartmentSystem
             Employee? e = state.Employees.Find(x => x.Id == id);
             if (e is not null)
             {
-                skill += e.Skills.Get(dimension);
+                skill += MemberSkill(state, def, e);
                 stability += e.Stability;
                 count++;
             }

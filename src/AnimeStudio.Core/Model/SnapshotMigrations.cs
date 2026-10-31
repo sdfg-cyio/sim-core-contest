@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 31;
+    public const int CurrentVersion = 32;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -126,6 +126,9 @@ public static class SnapshotMigrations
                     break;
                 case 30:
                     MigrateV30ToV31(snapshot);
+                    break;
+                case 31:
+                    MigrateV31ToV32(snapshot);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -696,6 +699,62 @@ public static class SnapshotMigrations
     }
 
     /// <summary>
+    /// v31 → v32（v0.33 职种重修，写死、不读数据表、不抽随机数）：
+    ///   - 职种 finisher、cg-artist → compositor（摄影·CG），员工和人才市场候选人都改；
+    ///   - 旧宣传值在反序列化时已经并入交际（SkillSet.LegacyPromotion）；培养室课程 promotion → social；
+    ///   - 研究、管理、（没有宣传值的）交际按主技能档次给起点：新人（&lt; 50）15、中坚（&lt; 70）20、骨干（&lt; 85）30、明星 35；
+    ///     这三项的天赋上限 = max(当前 + 10, 45)（只在上限为 0 时补）。
+    /// </summary>
+    private static void MigrateV31ToV32(GameSnapshot snapshot)
+    {
+        foreach (Employee e in snapshot.Employees)
+        {
+            V32Migrate(e);
+        }
+
+        foreach (TalentCandidate c in snapshot.Candidates)
+        {
+            V32Migrate(c.Employee);
+        }
+
+        foreach (Team team in snapshot.Teams)
+        {
+            if (team.Course == Data.Dimensions.LegacyPromotion)
+            {
+                team.Course = Data.Dimensions.Social;
+            }
+        }
+
+        snapshot.SchemaVersion = 32;
+    }
+
+    private static void V32Migrate(Employee e)
+    {
+        if (e.JobId is "finisher" or "cg-artist")
+        {
+            e.JobId = "compositor";
+        }
+
+        // 档次看主技能：宣传营销的主技能是交际（旧宣传），其他人看五项制作技能最高。
+        int start = V32AttributeStart(e.JobId == "promoter" ? e.Skills.Social : e.Skills.TopProduction());
+        foreach (string dim in Data.Dimensions.Attributes)
+        {
+            if (e.Skills.Get(dim) <= 0)
+            {
+                e.Skills.Set(dim, start);
+            }
+
+            if (e.Potential.Get(dim) <= 0)
+            {
+                e.Potential.Set(dim, Math.Max(e.Skills.Get(dim) + 10, 45));
+            }
+        }
+    }
+
+    private static int V32AttributeStart(int mainSkill) =>
+        mainSkill < 50 ? 15 : mainSkill < 70 ? 20 : mainSkill < 85 ? 30 : 35;
+
+    /// <summary>
     /// v29 → v30（v0.31 累加制）：只做不读数据表的部分——
     ///   预算档改成整部一档：取各正片档位的众数（平局取高档；按 id 写死高低，不读配置），标准档存 null；
     ///   档位 rank 插入泡面后整体后移：委托书的精良要求 2 → 3（普通要求 1 不变，现在表示「至少节约」）；
@@ -767,7 +826,7 @@ public static class SnapshotMigrations
         "director" or "producer" => Data.Dimensions.Direction,
         "artist" or "finisher" or "cg-artist" => Data.Dimensions.Visual,
         "sound-engineer" => Data.Dimensions.Sound,
-        "promoter" => Data.Dimensions.Promotion,
+        "promoter" => Data.Dimensions.Social, // 旧档的宣传读进来已并入交际（SkillSet.LegacyPromotion）
         _ => Data.Dimensions.Animation,
     };
 

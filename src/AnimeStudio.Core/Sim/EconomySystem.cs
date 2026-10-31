@@ -504,5 +504,5 @@ public static class EconomySystem
         return episode.Processes.Count > 0;
     }
 
-    private static int TopSkill(Employee employee) => employee.Skills.Top(); // v0.23：含宣传技能
+    private static int TopSkill(Employee employee) => employee.Skills.Top(); // v0.33：八项属性最高（专业职种看主属性）
 }

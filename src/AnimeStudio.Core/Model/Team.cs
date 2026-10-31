@@ -4,7 +4,7 @@ namespace AnimeStudio.Core.Model;
 /// 团队（设计 §4）：一间办公室里的一群人。v0.5 起一个团队 = 一间房，房间容量即团队人数上限。
 /// 作品直接交给团队（AnimeWork.TeamId），团队只用本队成员（Employee.TeamId）排班，团队之间互不干涉。
 /// 成员关系存在员工身上（Employee.TeamId），这里不重复存成员列表，避免两处不一致。
-/// 默契系统暂缓（v0.5 决定不做）。班长效果 v0.6 接入：本队作品工序质量向班长最高技能拉动（见 QualitySystem）。
+/// 默契系统暂缓（v0.5 决定不做）。班长效果见 QualitySystem（v0.33：只往上拉 + 超门槛加分）。
 /// </summary>
 public sealed class Team
 {

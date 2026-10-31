@@ -274,19 +274,18 @@ public static class IncidentCatalog
             "employee.fatigue" => "员工疲劳",
             "employee.skill" => "员工最高技能",
             "employee.careerYears" => "员工入行年数",
+            "employee.research" => "员工研究",
+            "employee.social" => "员工交际",
+            "employee.management" => "员工管理",
+            "employee.specialist" => "员工是专业职种（1 是 / 0 否）",
+            "employee.leaderBonus" => "员工当班长的加分‰",
+            "team.leaderBonus" => "班长加分‰",
+            "team.leaderLevel" => "班长水平",
             _ => field,
         };
     }
 
-    private static string DimensionName(string dim) => dim switch
-    {
-        Dimensions.Script => "剧本",
-        Dimensions.Direction => "演出",
-        Dimensions.Animation => "作画",
-        Dimensions.Visual => "画面",
-        Dimensions.Sound => "声音",
-        _ => dim,
-    };
+    private static string DimensionName(string dim) => Sim.TalentSystem.DimensionName(dim);
 
     private static string PersonName(string person) => person switch
     {

@@ -473,7 +473,7 @@ public static class BatchSimulation
     private static Dictionary<string, int> RichTarget => new()
     {
         ["screenwriter"] = 1, ["director"] = 1, ["key-animator"] = 9, ["inbetweener"] = 4,
-        ["artist"] = 1, ["finisher"] = 2, ["cg-artist"] = 1,
+        ["artist"] = 1, ["compositor"] = 3,
     };
 
     /// <summary>
@@ -788,7 +788,7 @@ public static class BatchSimulation
     /// <summary>有没有哪一维技能超过天赋上限（成长的硬约束，任何时候都必须为 false）。</summary>
     public static bool OverPotential(Employee e)
     {
-        foreach (string dim in new[] { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion })
+        foreach (string dim in Dimensions.AllEight)
         {
             if (e.Skills.Get(dim) > e.Potential.Get(dim))
             {

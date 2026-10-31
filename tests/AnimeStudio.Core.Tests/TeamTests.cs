@@ -24,7 +24,7 @@ public class TeamTests
         Add("key-animator");
         Add("inbetweener");
         Add("inbetweener");
-        Add("finisher");
+        Add("compositor");
     }
 
     private static ProcessState Process(AnimeWork work, string processId) =>

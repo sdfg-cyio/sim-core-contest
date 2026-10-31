@@ -141,15 +141,6 @@ namespace AnimeStudio.Unity
             return panel;
         }
 
-        private static string DimensionName(string dim) => dim switch
-        {
-            Dimensions.Script => "剧本",
-            Dimensions.Direction => "演出",
-            Dimensions.Animation => "作画",
-            Dimensions.Visual => "画面",
-            Dimensions.Sound => "声音",
-            Dimensions.Promotion => "宣传",
-            _ => dim,
-        };
+        private static string DimensionName(string dim) => TalentSystem.DimensionName(dim);
     }
 }

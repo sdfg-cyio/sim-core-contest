@@ -266,10 +266,19 @@ namespace AnimeStudio.Unity
             t.SetSpeed(4);
 
             float running = 0f, started = Time.realtimeSinceStartup;
-            int runningWeeks = 0, lastSerial = s.AdvanceSerial, bigCards = 0;
+            int runningWeeks = 0, lastSerial = s.AdvanceSerial, bigCards = 0, works = 1;
             bool shot = false;
             while (s.State.WeekIndex < TimeTestWeeks && Time.realtimeSinceStartup - started < 120f)
             {
+                // 像玩家一样连续经营：一号班手上的作品都交完片（只剩播出）就立下一部，不让 19 个人干领工资。
+                // 两边在同一周下同一条命令（影子局每帧先追平周数），快照对照照样成立。
+                if (shadow.State.WeekIndex == s.State.WeekIndex && !s.State.Works.Exists(w => w.TeamId == AnimeStudio.Core.Model.Team.StartingTeamId
+                        && w.Episodes.Exists(e => e.DeliveryStatus == AnimeStudio.Core.Model.DeliveryStatus.InProduction)))
+                {
+                    works++;
+                    Both(new PlanDraft { Title = $"连续经营第 {works} 部" }.ToCommand(s.State.WeekIndex));
+                }
+
                 // 弹窗：两边做同样的选择（事件只「稍后处理」，下周 Core 按默认结算，两边一样）
                 while (s.State.PendingDecisions.Count > 0)
                 {
@@ -312,6 +321,7 @@ namespace AnimeStudio.Unity
             string a = JsonConvert.SerializeObject(s.State.Capture()), b = JsonConvert.SerializeObject(shadow.State.Capture());
             Check(a == b, $"画面不影响结果：时间线推进与直接推进的 Core 快照{(a == b ? "相同" : "不同")}（第 {s.State.WeekIndex} / {shadow.State.WeekIndex} 周）");
             lines.Add($"信息  大卡 {bigCards} 张，自动暂停 {t.AutoPauses} 次");
+            lines.Add($"信息  连续经营：立项 {works} 部，完结 {s.State.Works.Count(w => w.Evaluated)} 部，第 {s.State.WeekIndex} 周资金 {s.State.Funds} 万日元（开局 3000 万）");
             lines.Add($"== 合计：{lines.Count(l => !l.StartsWith("排版") && !l.StartsWith("信息"))} 项，失败 {fail} 项");
             File.WriteAllLines(reportFile, lines);
             Application.Quit(fail == 0 ? 0 : 1);

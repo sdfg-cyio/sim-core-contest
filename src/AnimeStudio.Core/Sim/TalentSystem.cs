@@ -123,14 +123,15 @@ public static class TalentSystem
         }
 
         // 每道制作工序至少有一名中坚可招（不至于整季招不到编剧 / 演出，一个职种卡死整部作品）。
-        // v0.29：宣传部要自己建了，宣传（没有制作工序、只进宣传部）也保证有人——否则建了宣传部可能整季招不到人。
+        // v0.33：每种已有部门对应的专业职种也保证有人（职种重修.md §五；现在只有宣传部的宣传营销，
+        // 研究 / 质量 / 人力 / 市场部随版本加进 departments.json 后自动生效）。
         TalentTierDef? regular = talent.Tiers.Find(t => t.Id == talent.GuaranteeTier);
         if (regular is not null)
         {
             foreach (JobDef job in state.Data.Jobs)
             {
                 // 「有人」= 名气 0 也招得到（骨干以上要名气，不算）。
-                bool needed = job.Processes.Count > 0 || job.Id == PromoterJob;
+                bool needed = job.Processes.Count > 0 || (job.IsSpecialist && HasDepartmentFor(state.Data, job.Id));
                 if (needed && talent.JobWeights.ContainsKey(job.Id)
                     && !state.Candidates.Exists(c => c.Employee.JobId == job.Id && c.MinReputation <= regular.MinReputation))
                 {
@@ -157,8 +158,15 @@ public static class TalentSystem
         return state.WeekIndex + GameClock.WeeksPerYear;
     }
 
-    /// <summary>宣传（只进宣传部的职种）。</summary>
+    /// <summary>宣传营销（专业职种，只进宣传部；v0.33 前叫「宣传」）。</summary>
     public const string PromoterJob = "promoter";
+
+    /// <summary>有没有收这个职种的部门（不算培养室）。</summary>
+    public static bool HasDepartmentFor(GameData data, string jobId) =>
+        data.Departments.Exists(d => !d.Training && d.Jobs.Contains(jobId));
+
+    /// <summary>专业职种（v0.33）：只能进新部门、宣传部（和培养室），不能进制作组。</summary>
+    public static bool IsSpecialist(GameState state, string jobId) => state.Data.GetJob(jobId)?.IsSpecialist == true;
 
     private static TalentCandidate Generate(GameState state, Rng rng, TalentTierDef tier, int nextRefresh, string? fixedJob = null)
     {
@@ -176,6 +184,11 @@ public static class TalentSystem
             Famous = rng.ChancePermille(tier.FamousPermille),
         };
 
+        // v0.33 八项属性：主属性按档次；其余各项按副技能区间。专业职种的五项制作技能接近 0（0～specialistProductionMax），
+        // 副属性（jobs.json subDimension）在副技能区间里取两次的大值。
+        JobDef? jobDef = state.Data.GetJob(jobId);
+        bool specialist = jobDef?.IsSpecialist == true;
+        string sub = jobDef?.SubDimension ?? string.Empty;
         foreach (string dim in AllDimensions)
         {
             if (dim == main)
@@ -186,8 +199,15 @@ public static class TalentSystem
             }
             else
             {
-                int off = rng.Next(talent.OffSkillMin, talent.OffSkillMax + 1);
-                e.Skills.Set(dim, dim == Dimensions.Promotion && jobId != "promoter" ? 0 : off);
+                int off = specialist && Dimensions.IsValid(dim)
+                    ? rng.Next(0, talent.SpecialistProductionMax + 1)
+                    : rng.Next(talent.OffSkillMin, talent.OffSkillMax + 1);
+                if (dim == sub)
+                {
+                    off = Math.Max(off, rng.Next(talent.OffSkillMin, talent.OffSkillMax + 1));
+                }
+
+                e.Skills.Set(dim, off);
                 e.Potential.Set(dim, Math.Max(e.Skills.Get(dim), rng.Next(talent.OffPotentialMin, talent.OffPotentialMax + 1)));
             }
         }
@@ -238,8 +258,7 @@ public static class TalentSystem
         return candidate;
     }
 
-    private static readonly string[] AllDimensions =
-        { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion };
+    private static IReadOnlyList<string> AllDimensions => Dimensions.AllEight;
 
     /// <summary>技能维度的显示名。</summary>
     public static string DimensionName(string dim) => dim switch
@@ -249,7 +268,9 @@ public static class TalentSystem
         Dimensions.Animation => "作画",
         Dimensions.Visual => "画面",
         Dimensions.Sound => "声音",
-        Dimensions.Promotion => "宣传",
+        Dimensions.Research => "研究",
+        Dimensions.Social => "交际",
+        Dimensions.Management => "管理",
         GrowthSystem.Refresher => "进修",
         _ => dim,
     };
@@ -340,10 +361,13 @@ public static class TalentSystem
         "key-animator" => "作画监督",
         "inbetweener" => "原画",
         "artist" => "美术监督",
-        "finisher" => "摄影监督",
-        "cg-artist" => "3DCG 监督",
+        "compositor" => "摄影监督",
         "sound-engineer" => "音响监督",
         "promoter" => "宣传统筹",
+        "researcher" => "技术研究",
+        "inspector" => "品质管理",
+        "hr" => "人事",
+        "marketer" => "市场企划",
         _ => "制作",
     };
 
@@ -502,6 +526,11 @@ public static class TalentSystem
         if (department is not null && !department.Jobs.Contains(c.Employee.JobId))
         {
             return $"{department.Name}不收{state.Data.GetJob(c.Employee.JobId)?.Name}。";
+        }
+
+        if (department is null && IsSpecialist(state, c.Employee.JobId))
+        {
+            return $"{state.Data.GetJob(c.Employee.JobId)?.Name}是专业职种，只能进对应的部门。";
         }
 
         int gap = ReputationGap(state, c);

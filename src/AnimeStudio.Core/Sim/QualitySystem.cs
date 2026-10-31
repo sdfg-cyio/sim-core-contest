@@ -10,9 +10,10 @@ namespace AnimeStudio.Core.Sim;
 /// 5 维质量系统（v0.6 起；v0.19 分数 + 相对质量；v0.31 累加制，全程整数）。
 ///
 /// 贡献（每周干活时当场算，PipelineSystem 调用 Contribute）：
-///   有效技能 = 技能[工序维度] + 题材熟练度加成 + 波动（下限 0），再经班长拉动：+= (班长水平 − 有效技能) × leaderPull ÷ 1000（外包减半）；
+///   有效技能 = 技能[工序维度] + 题材熟练度加成 + 波动（下限 0），再经班长拉高：+= max(0, 班长水平 − 有效技能) × leaderPull ÷ 1000（外包减半，v0.33 只往上拉）；
 ///   波动 ∈ [−a, a]，a = (1000 − 稳定性) × qualityVariance ÷ 1000 × 熟练度波动‰；每人每周每道工序每话抽一次；
-///   贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor。工序分 = Σ贡献分：人多只是做得快，技能决定每点值多少分。
+///   贡献分 = 点数 × skillValue(有效技能) ÷ contributionDivisor × 职种年代系数‰ × (1000 + 班长加分)‰（v0.33；外包不看年代、班长加分减半）。
+///   工序分 = Σ贡献分：人多只是做得快，技能决定每点值多少分。
 ///   纯外包工序（配音）没有贡献记录：每周推进的点数 × skillValue(音響監督或外包水平) ÷ contributionDivisor 直接记进工序分。
 /// 基准（立项时定死，对齐决议第 26 条）：
 ///   工序基准分 = BenchmarkLoad × 基准技能分值 ÷ contributionDivisor；基准技能分值 = benchmarkBase × (1 + 年增长)^年数 × (1 ± 同季竞品)。
@@ -178,7 +179,7 @@ public static class QualitySystem
         int skill = employee.Skills.Get(def.SkillDimension) + GenreMasterySystem.SkillBonus(state, work)
             + Noise(balance, employee.Stability, state.PipelineRng, GenreMasterySystem.NoisePermille(state, work));
         int pulled = Pull(state, work, Math.Max(0, skill), outsourced: false);
-        int score = ScoreOf(balance, points, pulled);
+        int score = Scale(ScoreOf(balance, points, pulled), StaffScorePermille(state, work, employee));
         AddContribution(process, employee.Id, null, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load));
@@ -191,7 +192,7 @@ public static class QualitySystem
         BalanceDef balance = state.Data.Balance;
         int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng));
         int pulled = Pull(state, work, skill, outsourced: true);
-        int score = ScoreOf(balance, points, pulled);
+        int score = Scale(ScoreOf(balance, points, pulled), 1000 + LeaderBonusFor(state, work) / 2);
         AddContribution(process, 0, outsourcer.Id, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
@@ -239,17 +240,70 @@ public static class QualitySystem
     public static int ScoreOf(BalanceDef balance, int points, int skill) =>
         (int)Math.Min(int.MaxValue, (long)points * SkillValue(balance, skill) / Math.Max(1, balance.Score.ContributionDivisor));
 
-    /// <summary>班长拉动（外包贡献只按一半拉动：班长管不住外面的人）。</summary>
+    /// <summary>
+    /// 班长拉高（v0.33 只往上拉，不往下拽；外包贡献只按一半拉：班长管不住外面的人）。
+    /// 有效技能 += max(0, 班长水平 − 有效技能) × leaderPull ÷ 1000。
+    /// </summary>
     private static int Pull(GameState state, AnimeWork work, int skill, bool outsourced)
     {
         int? leader = LeaderLevelFor(state, work);
-        if (leader is null)
+        if (leader is null || leader.Value <= skill)
         {
             return skill;
         }
 
         int pull = outsourced ? state.Data.Balance.LeaderPull / 2 : state.Data.Balance.LeaderPull;
         return Math.Max(0, skill + (leader.Value - skill) * pull / 1000);
+    }
+
+    /// <summary>分 × permille‰（整数，向零取整）。</summary>
+    private static int Scale(int score, int permille) =>
+        permille == 1000 ? score : (int)Math.Min(int.MaxValue, Math.Max(0L, (long)score * permille / 1000));
+
+    /// <summary>
+    /// 本社员工每次贡献分的倍率‰（v0.33）= 职种年代系数 × (1000 + 班长加分)：
+    ///   年代系数见 JobEraPermille（摄影·CG 2003 年 400‰ → 2020 年 1000‰）；班长加分见 LeaderBonus。
+    /// </summary>
+    public static int StaffScorePermille(GameState state, AnimeWork work, Employee employee) =>
+        (int)((long)JobEraPermille(state, employee.JobId) * (1000 + LeaderBonusFor(state, work)) / 1000);
+
+    /// <summary>职种年代系数‰（jobs.json eraCurve；没配 = 1000）：按当前年份查曲线，两端外取端点值。</summary>
+    public static int JobEraPermille(GameState state, string jobId)
+    {
+        JobDef? job = state.Data.GetJob(jobId);
+        if (job is null || job.EraCurve.Count == 0)
+        {
+            return 1000;
+        }
+
+        return Math.Max(0, Capacity.Interpolate(job.EraCurve, EraSystem.Year(state)));
+    }
+
+    /// <summary>
+    /// 班长加分‰（v0.33，职种重修.md §四第 2 部分）= min(leaderBonusCap, Σ max(0, 八项属性 − leaderBonusThreshold) × leaderBonusPerPoint)。
+    /// 提高的是分，不是工作量。
+    /// </summary>
+    public static int LeaderBonus(BalanceDef balance, Employee leader)
+    {
+        if (balance.LeaderBonusPerPoint <= 0)
+        {
+            return 0;
+        }
+
+        long over = 0;
+        foreach (string dimension in Dimensions.AllEight)
+        {
+            over += Math.Max(0, leader.Skills.Get(dimension) - balance.LeaderBonusThreshold);
+        }
+
+        return (int)Math.Min(balance.LeaderBonusCap, over * balance.LeaderBonusPerPoint);
+    }
+
+    /// <summary>这部作品所在团队班长的加分‰（没有班长 = 0）。</summary>
+    public static int LeaderBonusFor(GameState state, AnimeWork work)
+    {
+        Employee? leader = LeaderOf(state, work.TeamId);
+        return leader is null ? 0 : LeaderBonus(state.Data.Balance, leader);
     }
 
     /// <summary>贡献：外包条目在前（按 ID 序数），员工按 Id 升序排在后面。</summary>
@@ -547,14 +601,21 @@ public static class QualitySystem
 
     private static int? LeaderLevelFor(GameState state, AnimeWork work)
     {
-        Team? team = state.GetTeam(work.TeamId);
+        Employee? leader = LeaderOf(state, work.TeamId);
+        return leader is null ? null : LeaderLevel(leader);
+    }
+
+    /// <summary>团队的班长（得还在队里）。</summary>
+    public static Employee? LeaderOf(GameState state, int teamId)
+    {
+        Team? team = state.GetTeam(teamId);
         if (team is null || team.LeaderId <= 0)
         {
             return null;
         }
 
         Employee? leader = FindEmployee(state, team.LeaderId);
-        return leader is not null && leader.TeamId == team.Id ? LeaderLevel(leader) : null;
+        return leader is not null && leader.TeamId == team.Id ? leader : null;
     }
 
     // ---- 自动精修（每周） ----
@@ -625,7 +686,7 @@ public static class QualitySystem
             }
 
             int room = PolishRoom(state, work!, episode!, def.SkillDimension, BenchmarkSkillValue(state, work!));
-            int score = Math.Min(room, ScoreOf(balance, points, skill));
+            int score = Math.Min(room, Scale(ScoreOf(balance, points, skill), StaffScorePermille(state, work!, employee)));
             if (score > 0)
             {
                 process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
@@ -1029,16 +1090,8 @@ public static class QualitySystem
         return weightSum <= 0 ? 0 : (int)(weighted / weightSum);
     }
 
-    private static int LeaderLevel(Employee leader)
-    {
-        int level = 0;
-        foreach (string dimension in Dimensions.All)
-        {
-            level = Math.Max(level, leader.Skills.Get(dimension));
-        }
-
-        return level;
-    }
+    /// <summary>班长水平 = 八项属性里最高的一项（v0.33；之前只看五项制作技能）。</summary>
+    public static int LeaderLevel(Employee leader) => leader.Skills.Top();
 
     private static Employee? FindEmployee(GameState state, int id)
     {

@@ -51,6 +51,9 @@ public sealed class TalentBalanceDef
 
     public int OffSkillMax { get; set; } = 35;
 
+    /// <summary>专业职种（v0.33）的五项制作技能上限：0～本值（接近 0）。</summary>
+    public int SpecialistProductionMax { get; set; } = 5;
+
     /// <summary>职种权重（‰ 不必和为 1000）。</summary>
     public Dictionary<string, int> JobWeights { get; set; } = new();
 

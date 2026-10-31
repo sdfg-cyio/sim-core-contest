@@ -16,7 +16,7 @@ public static class CareerManager
     private static readonly (string Job, int Count)[] BaseTarget =
     {
         ("screenwriter", 1), ("director", 1), ("key-animator", 6), ("inbetweener", 3),
-        ("artist", 2), ("finisher", 1), ("cg-artist", 1),
+        ("artist", 2), ("compositor", 2),
     };
 
     private const int BaseSeats = 15;
@@ -35,7 +35,7 @@ public static class CareerManager
 
     private static readonly string[] AnimationJobs = { "key-animator", "inbetweener" };
 
-    private static readonly string[] VisualJobs = { "artist", "finisher", "cg-artist" };
+    private static readonly string[] VisualJobs = { "artist", "compositor" };
 
     /// <summary>每周推进前（CareerStrategy.Manage）。</summary>
     public static void Weekly(GameState state, Simulation sim)
@@ -246,7 +246,7 @@ public static class CareerManager
 
     /// <summary>
     /// 立项时（CareerStrategy.Setup）：外包比例随自己的人数减——作画按原画 + 动画（开局 4 人 = 60%，满 9 人 = 15%），
-    /// 画面按美术 + 仕上 + CG（开局 2 人 = 50%，满 4 人 = 10%）；资金 5000 以上作画外包给老牌作画工作室（质量 70）。
+    /// 画面按美术 + 摄影·CG（开局 2 人 = 50%，满 4 人 = 10%）；资金 5000 以上作画外包给老牌作画工作室（质量 70）。
     /// </summary>
     public static void Outsource(GameState state, AnimeWork work)
     {
@@ -281,7 +281,7 @@ public static class CareerManager
             TalentCandidate? pick = state.Candidates.Where(c => c.Employee.JobId == "promoter"
                     && TalentSystem.ValidateHire(state, c.Id, dept.Id, false) is null
                     && state.Funds - TalentSystem.SigningFee(state, c, false) >= Reserve(state))
-                .OrderByDescending(c => c.Employee.Skills.Get(Data.Dimensions.Promotion)).ThenBy(c => c.Id).FirstOrDefault();
+                .OrderByDescending(c => DepartmentSystem.MemberSkill(state, state.Data.GetDepartment("promo-dept"), c.Employee)).ThenBy(c => c.Id).FirstOrDefault();
             if (pick is null || sim.TryApplyCommand(new HireCommand { CandidateId = pick.Id, TeamId = dept.Id }) is not null)
             {
                 return;

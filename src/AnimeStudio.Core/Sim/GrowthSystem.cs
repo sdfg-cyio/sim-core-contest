@@ -9,6 +9,7 @@ namespace AnimeStudio.Core.Sim;
 /// 员工成长（v0.24.1，全程整数，不抽随机数）。三条硬约束防止练满：
 ///   1. 天赋上限（Employee.Potential，隐藏）：技能永远不超过；离上限 ≤ nearCapGap 时所需经验翻倍。
 ///   2. growthCap（70）以上：边干边学不再涨，只有参与评价 ≥ workBonusEvaluation 的作品完结时 +workBonus，或者花钱进培养室。
+///      v0.33：研究、交际、管理不受 growthCap 限制（只到天赋上限），只在部门干活、培养室练时涨，制作组里干活不涨。
 ///   3. 衰退：入行满 declineYears 年后，每年第一周所有维度 −1（技能和上限一起）；进修可以抵消。
 /// 边干边学：本周在某一维干了活（工序贡献 / 工程包 / 外单）→ 经验 += growthExp × 带教倍率；攒满 growthCost(技能) 技能 +1。
 /// 培养室（部门 Training，v0.27.4 改）：成员不干活，按团队课程 + 档次学（花钱买时间：学费、经验倍率、周数），
@@ -60,6 +61,8 @@ public static class GrowthSystem
         TalentBalanceDef t = state.Data.Balance.Talent;
 
         // 工程包、外单也算干活（工程包按部门技能维度，外单按各自主维度）。
+        // v0.33：有副属性的部门（宣传部、新部门）经验按 departmentMainPermille 分给主 / 副两项（总量不变）。
+        var split = new List<(int EmployeeId, string Dimension, int Permille)>();
         foreach (DepartmentJob job in state.DepartmentJobs)
         {
             if (job.Completed)
@@ -68,13 +71,23 @@ public static class GrowthSystem
             }
 
             Team? team = state.GetTeam(job.TeamId);
-            string? dim = team?.DepartmentTypeId is string type ? state.Data.GetDepartment(type)?.SkillDimension : null;
+            DepartmentDef? dept = team?.DepartmentTypeId is string type ? state.Data.GetDepartment(type) : null;
+            if (dept is null)
+            {
+                continue;
+            }
+
             foreach (int id in job.StaffIds)
             {
-                if (dim is not null)
+                if (dept.SubDimension.Length == 0)
                 {
-                    state.WeekWork.Add((id, dim));
+                    state.WeekWork.Add((id, dept.SkillDimension));
+                    continue;
                 }
+
+                int main = state.Data.Balance.DepartmentMainPermille;
+                split.Add((id, dept.SkillDimension, main));
+                split.Add((id, dept.SubDimension, 1000 - main));
             }
         }
 
@@ -91,16 +104,34 @@ public static class GrowthSystem
         }
 
         var worked = new List<(int EmployeeId, string Dimension)>(state.WeekWork);
+        foreach ((int id, string dim, int _) in split)
+        {
+            worked.Add((id, dim));
+        }
+
         worked.Sort((a, b) => a.EmployeeId != b.EmployeeId ? a.EmployeeId.CompareTo(b.EmployeeId) : string.CompareOrdinal(a.Dimension, b.Dimension));
+        var permilles = new Dictionary<(int, string), int>();
+        foreach ((int id, string dim, int permille) in split)
+        {
+            permilles[(id, dim)] = permilles.TryGetValue((id, dim), out int p) ? p + permille : permille;
+        }
+
+        var gained = new HashSet<(int, string)>();
         foreach ((int id, string dim) in worked)
         {
             Employee? e = state.Employees.Find(x => x.Id == id);
-            if (e is null || InTraining(state, e))
+            if (e is null || InTraining(state, e) || !gained.Add((id, dim)))
             {
                 continue;
             }
 
-            Gain(state, e, dim, (long)t.GrowthExp * MentorFactor(state, e, dim) / 1000, t.GrowthCap);
+            long exp = (long)t.GrowthExp * MentorFactor(state, e, dim) / 1000;
+            if (!state.WeekWork.Contains((id, dim)) && permilles.TryGetValue((id, dim), out int share))
+            {
+                exp = exp * Math.Min(1000, share) / 1000;
+            }
+
+            Gain(state, e, dim, exp, CapFor(t, dim));
         }
 
         // 制作班有作品在做、但这周轮不到自己那道工序的人（编剧、演出常见）：在现场看着也学一点（idleExp‰）。
@@ -122,7 +153,7 @@ public static class GrowthSystem
                 }
 
                 string dim = TalentSystem.MainDimension(state, e.JobId);
-                Gain(state, e, dim, (long)t.GrowthExp * t.IdleExp / 1000 * MentorFactor(state, e, dim) / 1000, t.GrowthCap);
+                Gain(state, e, dim, (long)t.GrowthExp * t.IdleExp / 1000 * MentorFactor(state, e, dim) / 1000, CapFor(t, dim));
             }
         }
 
@@ -137,6 +168,9 @@ public static class GrowthSystem
             Report(state);
         }
     }
+
+    /// <summary>边干边学的封顶：五项制作技能 growthCap；研究、交际、管理（v0.33）只到天赋上限。</summary>
+    public static int CapFor(TalentBalanceDef t, string dim) => Dimensions.IsAttribute(dim) ? int.MaxValue : t.GrowthCap;
 
     /// <summary>
     /// 攒经验：技能到 cap（或天赋上限）就不再加。返回涨了几点。
@@ -374,8 +408,7 @@ public static class GrowthSystem
 
     public static int CareerYears(GameState state, Employee e) => e.CareerStartYear <= 0 ? 0 : EraSystem.Year(state) - e.CareerStartYear;
 
-    private static readonly string[] AllDimensions =
-        { Dimensions.Script, Dimensions.Direction, Dimensions.Animation, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion };
+    private static IReadOnlyList<string> AllDimensions => Dimensions.AllEight;
 
     private static void Decline(GameState state)
     {
@@ -426,7 +459,7 @@ public static class GrowthSystem
             {
                 state.PendingEvents.Add(new GrowthNoteEvent(state.WeekIndex, e.Id, e.Name, GrowthNoteEvent.Grew, dim, skill - e.ReportedSkill));
             }
-            else if (!e.PlateauNoted && e.Potential.Get(dim) - skill <= t.NearCapGap && skill < t.GrowthCap)
+            else if (!e.PlateauNoted && e.Potential.Get(dim) - skill <= t.NearCapGap && skill < CapFor(t, dim))
             {
                 e.PlateauNoted = true;
                 state.PendingEvents.Add(new GrowthNoteEvent(state.WeekIndex, e.Id, e.Name, GrowthNoteEvent.Plateau, dim, 0));

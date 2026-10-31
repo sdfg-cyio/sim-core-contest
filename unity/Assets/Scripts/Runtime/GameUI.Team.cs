@@ -59,8 +59,11 @@ namespace AnimeStudio.Unity
                 panel.Add(Label($"班长：{leader?.Name ?? "（无）"}", "dim"));
                 if (!team.IsDepartment)
                 {
-                    panel.Add(Label($"班长的作用：本队作品每道工序的质量，向班长最强那项技能拉近 {s.Data.Balance.LeaderPull / 10}%（外包的部分只拉一半）。" +
-                        "找一个强人当班长，能把新人的质量拉上来。", "dim", "small", "wrap-text"));
+                    int bonus = leader == null ? 0 : QualitySystem.LeaderBonus(s.Data.Balance, leader);
+                    panel.Add(Label($"班长的作用：组员技能比班长最强那项低时，往上拉近 {s.Data.Balance.LeaderPull / 10}%（不会往下拽）；" +
+                        $"班长八项里每项超过 {s.Data.Balance.LeaderBonusThreshold} 的部分加起来，每点让全组贡献分 +{s.Data.Balance.LeaderBonusPerPoint / 10.0:0.#}%" +
+                        $"（最多 +{s.Data.Balance.LeaderBonusCap / 10}%，外包都只算一半）。" +
+                        (leader == null ? "" : $"现在：+{bonus / 10.0:0.#}%。"), "dim", "small", "wrap-text"));
                 }
             }
 
@@ -79,10 +82,19 @@ namespace AnimeStudio.Unity
                 VisualElement row = Row();
                 row.Add(Cell(e.Name, 70, "left"));
                 row.Add(Cell(s.Data.GetJob(e.JobId)?.Name ?? e.JobId, 70));
-                foreach (string dim in Dimensions.All)
+                // v0.33：员工卡只突出本职主属性，其余七项折叠（点「展开」看八项）。
+                string main = TalentSystem.MainDimension(s, e.JobId);
+                row.Add(Cell($"{TalentSystem.DimensionName(main)} {e.Skills.Get(main)}", 90, "good"));
+                bool open = _expandedStaff.Contains(e.Id);
+                int expandId = e.Id;
+                Button expand = Button(open ? "收起" : "展开", () =>
                 {
-                    row.Add(Cell(e.Skills.Get(dim).ToString(), 40));
-                }
+                    if (!_expandedStaff.Remove(expandId)) _expandedStaff.Add(expandId);
+                    Refresh();
+                });
+                expand.style.width = 52;
+                expand.style.minWidth = 52;
+                row.Add(expand);
 
                 row.Add(Cell(e.Speed / 10 + "%", 54));
                 VisualElement fatigue = Row();
@@ -162,6 +174,14 @@ namespace AnimeStudio.Unity
                 fire.SetEnabled(TalentSystem.ValidateFire(s, id) == null);
                 row.Add(fire);
                 panel.Add(row);
+                if (open)
+                {
+                    // 展开：八项属性；当班长能给的加分。
+                    string all = string.Join("  ", Dimensions.AllEight.Select(d => $"{TalentSystem.DimensionName(d)} {e.Skills.Get(d)}"));
+                    int bonus = QualitySystem.LeaderBonus(s.Data.Balance, e);
+                    string lead = bonus > 0 ? $"　当班长：全组贡献分 +{bonus / 10.0:0.#}%" : "　当班长：没有超过 " + s.Data.Balance.LeaderBonusThreshold + " 的属性，不加分";
+                    panel.Add(Label(all + lead, "dim", "small", "wrap-text"));
+                }
             }
 
             if (members.Count == 0)
@@ -173,6 +193,9 @@ namespace AnimeStudio.Unity
         }
 
         private readonly Dictionary<int, string> _renameDraft = new Dictionary<int, string>();
+
+        /// <summary>团队页展开了八项属性的员工（v0.33 员工卡折叠）。</summary>
+        private readonly HashSet<int> _expandedStaff = new HashSet<int>();
 
         /// <summary>改名一行：输入框 + 「改名」（同名会被拒绝，原因写进日志）。</summary>
         private VisualElement RenameRow(Team team)
@@ -196,7 +219,7 @@ namespace AnimeStudio.Unity
 
         private static readonly (string, int)[] Columns =
         {
-            ("姓名", 70), ("职种", 70), ("剧", 40), ("演", 40), ("画", 40), ("景", 40), ("音", 40),
+            ("姓名", 70), ("职种", 70), ("主属性", 90), ("", 52),
             ("速度", 54), ("疲劳", 110), ("士气", 50), ("忠诚", 50), ("周薪", 54), ("特质 / 状态", 120), ("加班", 110), ("班长", 80), ("调到", 150),
         };
     }

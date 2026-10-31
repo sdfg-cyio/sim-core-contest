@@ -146,13 +146,13 @@ public class W3Tests
     [Fact]
     public void BlockedInProgressBlocked_EmitsBlockedEventTwice()
     {
-        // 单话事件回 + 仕上暂离（从员工表移出）：
-        // visual Blocked(NoStaff) → 仕上回来后 InProgress →
+        // 单话事件回 + 摄影·CG 暂离（从员工表移出）：
+        // visual Blocked(NoStaff) → 摄影·CG 回来后 InProgress →
         // 进行中再次离开 → 第二次 Blocked。同一工序实例共两次 Blocked 事件。
         // （v0.4.2 下线 ReassignStaff；团队实体 v0.5 引入前用增删员工制造"没人会做"。）
         var state = NewState();
         ScenarioSetup.AddMinimumTeam(state);
-        Employee finisher = state.Employees.Single(e => e.JobId == "finisher");
+        Employee finisher = state.Employees.Single(e => e.JobId == "compositor");
         state.Employees.Remove(finisher);
         var sim = new Simulation(state);
         AnimeWork work = ProductionSetup.CreateWork(state, "再堵塞", 0, "event");
@@ -175,7 +175,7 @@ public class W3Tests
             Assert.True(++guard < 30, "30 周内未出现 visual Blocked(NoStaff)。");
         }
 
-        // 阶段 2：仕上回岗 → visual InProgress（Started 事件出现，尚未完成）。
+        // 阶段 2：摄影·CG 回岗 → visual InProgress（Started 事件出现，尚未完成）。
         state.Employees.Add(finisher);
         while (!events.Any(e => e is ProcessStartedEvent s && s.ProcessId == "visual"))
         {

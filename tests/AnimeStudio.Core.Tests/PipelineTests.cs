@@ -19,7 +19,7 @@ public class PipelineTests
 {
     private static GameData LoadRealData() => TestEnv.LoadRealData();
 
-    /// <summary>W2 数值锚点团队：1 编剧、1 演出、3 原画、2 动画、1 仕上摄影，配音外包。</summary>
+    /// <summary>W2 数值锚点团队：1 编剧、1 演出、3 原画、2 动画、1 摄影·CG，配音外包。</summary>
     private static void AddMinimumTeam(GameState state, bool includeFinisher = true)
     {
         int id = 1;
@@ -35,7 +35,7 @@ public class PipelineTests
         Add("中村", "inbetweener");
         if (includeFinisher)
         {
-            Add("井上", "finisher");
+            Add("井上", "compositor");
         }
     }
 

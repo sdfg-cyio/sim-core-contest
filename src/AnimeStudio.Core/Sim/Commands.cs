@@ -514,6 +514,11 @@ public sealed class MoveEmployeeToTeamCommand : Command
             {
                 throw new ArgumentException($"{target.Name} 只收 {string.Join("、", department.Jobs)}，{employee.Name} 是 {employee.JobId}。");
             }
+
+            if (department is null && TalentSystem.IsSpecialist(state, employee.JobId))
+            {
+                throw new ArgumentException($"{employee.Name} 是专业职种，不能进制作组。");
+            }
         }
 
         Team? source = state.GetTeam(employee.TeamId);
@@ -528,7 +533,7 @@ public sealed class MoveEmployeeToTeamCommand : Command
     }
 }
 
-/// <summary>任命班长（必须是本队成员）。EmployeeId = 0 表示撤销。班长效果（v0.6）：本队作品工序质量向班长最高技能拉动 leaderPull‰。</summary>
+/// <summary>任命班长（必须是本队成员）。EmployeeId = 0 表示撤销。班长效果见 QualitySystem.Pull / LeaderBonus（v0.33：只往上拉 + 超门槛加分）。</summary>
 public sealed class SetTeamLeaderCommand : Command
 {
     public int TeamId { get; set; }

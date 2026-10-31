@@ -8,7 +8,7 @@ namespace AnimeStudio.Core.Sim;
 
 /// <summary>
 /// W3 验收场景（Console / Tools / 测试共用，保证三处跑的是同一份数值）。
-///   最小团队 8 人：1 编剧、1 演出、3 原画、2 动画、1 仕上摄影，配音外包 —— 必须做不完一季。
+///   最小团队 8 人：1 编剧、1 演出、3 原画、2 动画、1 摄影·CG，配音外包 —— 必须做不完一季。
 ///   标准团队 19 人（前置 StandardPreweeks 周）—— 必须刚好做得完（存稿 2～5、0～1 话强行交片）。
 /// </summary>
 public static class ScenarioSetup
@@ -90,14 +90,14 @@ public static class ScenarioSetup
         Add("田中", "key-animator");
         Add("山本", "inbetweener");
         Add("中村", "inbetweener");
-        Add("井上", "finisher");
+        Add("井上", "compositor");
     }
 
     /// <summary>标准团队默认前置周数（v0.4.2 sweep 校准：存稿 5、强行 1）。</summary>
     public const int StandardPreweeks = 10;
 
     /// <summary>
-    /// 标准团队 19 人：编剧 1、演出 1、原画 9、动画 4、仕上 4。
+    /// 标准团队 19 人：编剧 1、演出 1、原画 9、动画 4、画面 4。
     /// v0.4.2 恢复话型负担后 sweep 结论：原 12 人配置在任何前置下都 ≥3 话强行，
     /// 内部团队需扩到约 19 人才能"刚好做得完"；W5 作画外包上线后再评估缩回小团队 + 外包。
     /// </summary>
@@ -122,16 +122,16 @@ public static class ScenarioSetup
         Add("中村", "inbetweener");
         Add("松本", "inbetweener");
         Add("木村", "inbetweener");
-        // v0.13：画面组 4 人 = 美术 1 + 仕上 2 + CG 1（原为仕上 4）。对玩家都是「画面部门」。
-        Add("井上", "finisher");
+        // 画面组 4 人 = 美术 1 + 摄影·CG 3（v0.33 仕上、CG 合并；开局阵容留给统一平衡版再调）。
+        Add("井上", "compositor");
         Add("阿部", "artist");
-        Add("清水", "finisher");
-        Add("林", "cg-artist");
+        Add("清水", "compositor");
+        Add("林", "compositor");
         ScaleForEra(state);
     }
 
     /// <summary>
-    /// 小作坊 6 人（v0.13）：编剧、演出、原画 2、动画 1、仕上 1。靠外包才做得完一季（见 ApplyTinyStudioOutsourcing）。
+    /// 小作坊 6 人（v0.13）：编剧、演出、原画 2、动画 1、摄影·CG 1。靠外包才做得完一季（见 ApplyTinyStudioOutsourcing）。
     /// </summary>
     public static void AddTinyStudio(GameState state)
     {
@@ -144,7 +144,7 @@ public static class ScenarioSetup
         Add("小林", "key-animator");
         Add("田中", "key-animator");
         Add("山本", "inbetweener");
-        Add("井上", "finisher");
+        Add("井上", "compositor");
         ScaleForEra(state);
     }
 
@@ -165,7 +165,7 @@ public static class ScenarioSetup
     public const int VeteranReputation = 2;
 
     /// <summary>
-    /// 中等工作室 8 人（v0.24 新默认，另有 2 人宣传部）：编剧、演出、原画 2、动画 2、美术、仕上。
+    /// 中等工作室 8 人（v0.24 新默认，另有 2 人宣传部）：编剧、演出、原画 2、动画 2、美术、摄影·CG。
     /// 中坚为主（技能 52～64），其中 1 名动画师是新人（38，天赋不低）。员工 Id 1～8。
     /// 自己做不完一季：要外包（ApplyMidStudioOutsourcing）、先做短片、接外单，慢慢招人。
     /// </summary>
@@ -190,12 +190,12 @@ public static class ScenarioSetup
         Add("山本", "inbetweener", 52, 60);
         Add("中村", "inbetweener", 38, 74);
         Add("阿部", "artist", 58, 64);
-        Add("井上", "finisher", 55, 61);
+        Add("井上", "compositor", 55, 61);
         ScaleForEra(state);
     }
 
     /// <summary>年代放大编制的职种（编剧、演出各一人管全局，不跟着加）。</summary>
-    private static readonly string[] EraScaledJobs = { "key-animator", "inbetweener", "artist", "finisher", "cg-artist" };
+    private static readonly string[] EraScaledJobs = { "key-animator", "inbetweener", "artist", "compositor" };
 
     /// <summary>年代加人的姓氏（同名会让测试和界面难认，所以单独一组）。</summary>
     private static readonly string[] EraNames = { "高桥", "斋藤", "森", "池田", "桥本", "石川", "前田", "冈田", "长谷川", "后藤", "近藤", "村上", "远藤", "青木", "坂本", "福田" };
@@ -203,7 +203,7 @@ public static class ScenarioSetup
     /// <summary>
     /// v0.27.8 开局编制随年代工作量放大：预设班底是按 2003 年的张数配的，后期开局同样的「中等工作室」人要多一些，
     /// 不然一开局就做不完（对手每部作品要的人数也同样 × 年代工作量）。
-    /// 原画、动画、美术、仕上、CG 每职种按人数 × (倍率 − 1) 四舍五入加人，复制该职种中间那个人的技能 / 天赋；房间不够就加座。
+    /// 原画、动画、美术、摄影·CG 每职种按人数 × (倍率 − 1) 四舍五入加人，复制该职种中间那个人的技能 / 天赋；房间不够就加座。
     /// 基准年（倍率 1000）什么都不做。
     /// </summary>
     public static void ScaleForEra(GameState state)
@@ -278,7 +278,7 @@ public static class ScenarioSetup
     }
 
     /// <summary>
-    /// 三个专业部门（v0.14）：作画部 3 人（原画）、画面部 2 人（美术 + CG）、音响部 2 人。成员技能 60。
+    /// 三个专业部门（v0.14）：作画部 3 人（原画）、画面部 2 人（美术 + 摄影·CG）、音响部 2 人。成员技能 60。
     /// 员工 Id 从 200 起，避免与团队场景冲突。返回（作画部, 画面部, 音响部）的团队 Id。
     /// </summary>
     public static (int Animation, int Visual, int Sound) AddStandardDepartments(GameState state)
@@ -305,13 +305,13 @@ public static class ScenarioSetup
         Add(animation, "金田", "key-animator");
         Add(animation, "井上俊", "key-animator");
         Add(visual, "小林七", "artist");
-        Add(visual, "荒牧", "cg-artist");
+        Add(visual, "荒牧", "compositor");
         Add(sound, "鹤冈", "sound-engineer");
         Add(sound, "菅野", "sound-engineer");
         return (animation, visual, sound);
     }
 
-    /// <summary>宣传部（v0.23）：开局送 2 名宣传员（技能 55）。返回部门 Id；数据里没有宣传部时返回 0。</summary>
+    /// <summary>宣传部（v0.23）：开局送 2 名宣传营销（交际、管理各 55）。返回部门 Id；数据里没有宣传部时返回 0。</summary>
     public static int AddPromotionDepartment(GameState state, int firstId = 400)
     {
         if (state.Data.GetDepartment("promo-dept") is null)
@@ -324,7 +324,8 @@ public static class ScenarioSetup
         for (int i = 0; i < names.Length; i++)
         {
             Employee e = CreateEmployee(state, firstId + i, names[i], "promoter");
-            e.Skills.Set(Dimensions.Promotion, 55);
+            e.Skills.Set(Dimensions.Social, 55);
+            e.Skills.Set(Dimensions.Management, 55);
             e.TeamId = teamId;
             state.AddEmployee(e);
         }

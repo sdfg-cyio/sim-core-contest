@@ -264,7 +264,7 @@ public class RuleEngineTests
 
         var state = new GameState(2003, Seed, data);
         int id = 1;
-        foreach (string job in new[] { "screenwriter", "director", "key-animator", "finisher" })
+        foreach (string job in new[] { "screenwriter", "director", "key-animator", "compositor" })
         {
             Employee e = ScenarioSetup.CreateEmployee(state, id++, job, job);
             if (job == "key-animator" && trait is not null)

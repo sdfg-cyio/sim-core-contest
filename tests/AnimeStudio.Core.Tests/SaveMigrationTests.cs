@@ -17,6 +17,22 @@ namespace AnimeStudio.Core.Tests;
 public class SaveMigrationTests
 {
     /// <summary>v31（v0.32 质量底座）：作品维度百分比加成、指定精修、已修崩坏处数读回来不变；能继续跑。</summary>
+    /// <summary>v32（v0.33 职种）：摄影·CG、八项属性、交际课程、班长读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV32_Loads_WithCompositorAndAttributes_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v32.json");
+        Assert.Equal(32, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.Contains(state.Employees, e => e.JobId == "compositor");
+        Assert.Contains(state.Employees, e => e.JobId == "promoter" && e.Skills.Social == 55 && e.Skills.Management == 55);
+        Assert.Contains(state.Teams, t => t.Course == Dimensions.Social);
+        Employee leader = state.Employees.Single(e => e.Id == state.GetTeam(Team.StartingTeamId)!.LeaderId);
+        Assert.Equal(72, leader.Skills.Management);
+        Assert.True(QualitySystem.LeaderBonus(state.Data.Balance, leader) > 0);
+        ContinueRunning(LoadFixture("v32.json"), 4);
+    }
+
     [Fact]
     public void FixtureV31_Loads_WithDimensionBonusAndPolishPriority_AndContinuesRunning()
     {
@@ -415,7 +431,7 @@ public class SaveMigrationTests
         PromotionPlan plan = snapshot.Works[0].Promotion!;
         Assert.Equal("yuri", plan.ClaimRelation);
         Assert.Contains(plan.Records, r => r.Kind == "announce");
-        Assert.Contains(snapshot.Employees, e => e.Skills.Promotion > 0);
+        Assert.Contains(snapshot.Employees, e => e.JobId == "promoter" && e.Skills.Social > 0); // v0.33：宣传并入交际
         ContinueRunning(snapshot, 4);
     }
 

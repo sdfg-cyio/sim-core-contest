@@ -265,7 +265,7 @@ internal static partial class Program
             ? Array.ConvertAll(pwList.Split(','), int.Parse)
             : new[] { 8, 10, 12, 14, 16, 18, 20 };
 
-        Console.WriteLine($"=== 季扫描（编剧 1、演出 1、动画 {inbetweeners}、仕上 {finishers}；Delay；种子 {seed}）===");
+        Console.WriteLine($"=== 季扫描（编剧 1、演出 1、动画 {inbetweeners}、摄影·CG {finishers}；Delay；种子 {seed}）===");
         Console.WriteLine("格式：存稿/强行/首落（- 表示未落下）");
         Console.Write($"{"原画\\前置",-10}");
         foreach (int pw in preweekList)
@@ -336,7 +336,7 @@ internal static partial class Program
         Add("director", 1);
         Add("key-animator", keyAnimators);
         Add("inbetweener", inbetweeners);
-        Add("finisher", finishers);
+        Add("compositor", finishers);
 
         AnimeWork work = ScenarioSetup.CreateSeason(state, "扫描", preweeks);
         int banked = -1, firstDrop = 0;

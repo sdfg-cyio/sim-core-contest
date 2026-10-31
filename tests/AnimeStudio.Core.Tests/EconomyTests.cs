@@ -212,13 +212,13 @@ public class EconomyTests
         Assert.NotNull(accept);
         Assert.Equal("staffing", accept.Cause);
         Employee star = accepted.Employees.Find(e => e.Id == accept.EmployeeId)!;
-        Assert.Equal(7, star.WeeklySalary); // 仕上 6 万 × 1.2 = 7.2 → 7
+        Assert.Equal(8, star.WeeklySalary); // 摄影·CG 7 万 × 1.2 = 8.4 → 8（v0.33 前是仕上 6 万 → 7）
         Assert.Equal(600, star.Loyalty);
 
         (GameState refused, AnimeWork _) = RunStandardSeason(null, "refuse");
         PendingIncident refuse = refused.IncidentLog.Find(i => i.IncidentId == "test:salary_demand")!;
         Employee angry = refused.Employees.Find(e => e.Id == refuse.EmployeeId)!;
-        Assert.Equal(6, angry.WeeklySalary);
+        Assert.Equal(7, angry.WeeklySalary);
         Assert.Equal(500 - 150, angry.Loyalty);
 
         // 再被扣一次忠诚跌破 300 → 可能被挖角，追溯到拒绝涨薪那次选择之后的事件。

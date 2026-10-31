@@ -80,6 +80,9 @@ public static class BuiltInAtoms
         "work.adaptation", "work.leadVoiceFame",
         "studio.month", "studio.teams", "studio.presidentFree", "studio.standing", "studio.headcount",
         "employee.careerYears",
+        // v0.33：员工的研究 / 交际 / 管理、是否专业职种（1 / 0）、当班长能给的加分‰；团队班长的加分‰、班长水平（八项最高）
+        "employee.research", "employee.social", "employee.management", "employee.specialist", "employee.leaderBonus",
+        "team.leaderBonus", "team.leaderLevel",
     };
 
     /// <summary>
@@ -205,10 +208,21 @@ public static class BuiltInAtoms
         field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) && Dimensions.IsValid(field.Substring(WorkBonusPrefix.Length));
 
     private static bool IsTeamField(string field, GameData data) =>
-        field.StartsWith(TeamBestPrefix, StringComparison.Ordinal) ? Dimensions.IsValid(field.Substring(TeamBestPrefix.Length))
+        field.StartsWith(TeamBestPrefix, StringComparison.Ordinal) ? Dimensions.IsDepartmentSkill(field.Substring(TeamBestPrefix.Length))
         : field.StartsWith(TeamFreePrefix, StringComparison.Ordinal) ? data.GetJob(field.Substring(TeamFreePrefix.Length)) is not null
         // 特质表在条件校验之后才加载（DataLoader 顺序），这里只查格式，和 employeeTrait 原子一样。
         : field.StartsWith(TeamTraitPrefix, StringComparison.Ordinal) && field.Length > TeamTraitPrefix.Length;
+
+    private static int? TeamLeaderField(RuleContext ctx, Func<Employee, int> read)
+    {
+        if (ctx.TeamId == Team.NoTeam || ctx.State.GetTeam(ctx.TeamId) is null)
+        {
+            return null;
+        }
+
+        Employee? leader = QualitySystem.LeaderOf(ctx.State, ctx.TeamId);
+        return leader is null ? 0 : read(leader);
+    }
 
     /// <summary>v0.28 team.* 字段：ctx.TeamId 团队的在岗成员（在队、未休假）。没有团队 = null（条件不成立）。</summary>
     private static int? TeamField(RuleContext ctx, string field)
@@ -418,6 +432,9 @@ public static class BuiltInAtoms
                 ? null
                 : Content.CommentGenerator.PreviousRegular(w, e) is Episode prev ? e.OverallQuality - prev.OverallQuality : null,
             "episode.viewers" => e is null ? null : ClampToInt(e.Viewers / 10000),
+            // v0.33：班长加分‰ / 班长水平（ctx.TeamId 的团队；没班长 = 0，没团队 = null）
+            "team.leaderBonus" => TeamLeaderField(ctx, l => QualitySystem.LeaderBonus(ctx.State.Data.Balance, l)),
+            "team.leaderLevel" => TeamLeaderField(ctx, QualitySystem.LeaderLevel),
             _ when field.StartsWith(AudiencePrefix, StringComparison.Ordinal) => AudienceShare(ctx, field.Substring(AudiencePrefix.Length)),
             _ when field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) =>
                 w is null ? null : QualitySystem.DimensionPercent(ctx.State.Data.Balance, w, field.Substring(WorkBonusPrefix.Length)),
@@ -439,6 +456,11 @@ public static class BuiltInAtoms
             "employee.salary" => p?.WeeklySalary,
             "employee.skill" => p is null ? null : TopSkill(p),
             "employee.stability" => p?.Stability,
+            "employee.research" => p?.Skills.Research,
+            "employee.social" => p?.Skills.Social,
+            "employee.management" => p?.Skills.Management,
+            "employee.specialist" => p is null ? null : TalentSystem.IsSpecialist(ctx.State, p.JobId) ? 1 : 0,
+            "employee.leaderBonus" => p is null ? null : QualitySystem.LeaderBonus(ctx.State.Data.Balance, p),
             "character.stars" => c is null ? null : StarRatings.Character(ctx.State.Data.Balance, c),
             "character.voiceFame" => VoiceOf(ctx, c) is VoiceActorDef v1 ? VoiceSystem.Fame(ctx.State, v1) : null,
             "character.voiceActing" => VoiceOf(ctx, c) is VoiceActorDef v2 ? VoiceSystem.Acting(ctx.State, v2) : null,

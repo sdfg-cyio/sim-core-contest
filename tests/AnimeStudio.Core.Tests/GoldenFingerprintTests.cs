@@ -85,7 +85,9 @@ public class GoldenFingerprintTests
     //       之后：崩坏扣分改为整话修正（完成度层）、维度合成加底权重（底 1 + 卡上权重 × 2）、配音外包水平 50 → 66 → 只有 snapshot 变。
     // v0.32（质量底座）：SchemaVersion 30 → 31；精修修崩坏改按概率（抽 PipelineRng）。此场景最小团队做不完、没有精修，
     //       PipelineRng 终态不变 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "b0be4052669c9419feb72cd5d5951d6934b68ca0a2c10891fca420bf32670735";
+    // v0.33（职种）：SchemaVersion 31 → 32；仕上 → 摄影·CG（年代系数 2003 年 400‰，画面分降）、员工八项属性、班长只往上拉 + 超门槛加分。
+    //       此场景没有班长、不进人才市场 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "236c46f8bcea166131ee82cc3272049031dad689f8bd05c5c016cc8a4773b72c";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

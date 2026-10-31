@@ -561,6 +561,11 @@ public static partial class DataLoader
             {
                 errors.Add($"{where} skillDimension \"{def.SkillDimension}\" 不合法。");
             }
+
+            if (def.SubDimension.Length > 0 && !Dimensions.IsDepartmentSkill(def.SubDimension))
+            {
+                errors.Add($"{where} subDimension \"{def.SubDimension}\" 不合法。");
+            }
         }
 
         seen.Clear();
@@ -987,6 +992,26 @@ public static partial class DataLoader
                     errors.Add($"{where}({def.Id}) processes 引用了不存在的工序 id：{processId}");
                 }
             }
+
+            // v0.33：主 / 副属性必须是八项之一；年代系数曲线 x 严格递增、y 非负。
+            if (def.Dimension.Length > 0 && !Dimensions.IsDepartmentSkill(def.Dimension))
+            {
+                errors.Add($"{where}({def.Id}) dimension \"{def.Dimension}\" 不合法。");
+            }
+
+            if (def.SubDimension.Length > 0 && !Dimensions.IsDepartmentSkill(def.SubDimension))
+            {
+                errors.Add($"{where}({def.Id}) subDimension \"{def.SubDimension}\" 不合法。");
+            }
+
+            for (int k = 0; k < def.EraCurve.Count; k++)
+            {
+                if (def.EraCurve[k].Y < 0 || (k > 0 && def.EraCurve[k].X <= def.EraCurve[k - 1].X))
+                {
+                    errors.Add($"{where}({def.Id}) eraCurve 需要 x 严格递增、y 非负。");
+                    break;
+                }
+            }
         }
     }
 
@@ -1106,6 +1131,10 @@ public static partial class DataLoader
 
         CheckRange("qualityVariance", balance.QualityVariance, 0, 100);
         CheckRange("leaderPull", balance.LeaderPull, 0, 1000);
+        CheckRange("leaderBonusThreshold", balance.LeaderBonusThreshold, 0, 100);
+        CheckRange("leaderBonusPerPoint", balance.LeaderBonusPerPoint, 0, 100);
+        CheckRange("leaderBonusCap", balance.LeaderBonusCap, 0, 1000);
+        CheckRange("departmentMainPermille", balance.DepartmentMainPermille, 0, 1000);
         CheckRange("outsourcedQuality", balance.OutsourcedQuality, 0, 100);
         CheckRange("godAnimationThreshold", balance.GodAnimationThreshold, 0, 101);
         CheckRange("evaluationKeyWeight", balance.EvaluationKeyWeight, 0, 1000);

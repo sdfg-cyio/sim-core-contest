@@ -60,7 +60,8 @@ namespace AnimeStudio.Unity
         }
 
         private static readonly string[] CourseOptions =
-            { Dimensions.Animation, Dimensions.Direction, Dimensions.Script, Dimensions.Visual, Dimensions.Sound, Dimensions.Promotion, GrowthSystem.Refresher };
+            { Dimensions.Animation, Dimensions.Direction, Dimensions.Script, Dimensions.Visual, Dimensions.Sound,
+              Dimensions.Social, Dimensions.Research, Dimensions.Management, GrowthSystem.Refresher };
 
         /// <summary>
         /// 培养室（v0.24.1）：课程方向、讲师（= 班长）、学员进度。学员不干活、只发一半工资，12 周结业回原团队。

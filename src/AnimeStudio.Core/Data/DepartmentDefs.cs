@@ -18,6 +18,12 @@ public sealed class DepartmentDef
     /// <summary>成员水平按哪个维度的技能算（工程包成功度）。</summary>
     public string SkillDimension { get; set; } = string.Empty;
 
+    /// <summary>
+    /// 副属性（v0.33，宣传部和以后的新部门）：成员水平 = 主 × departmentMainPermille‰ + 副 × (1000 − departmentMainPermille)‰，
+    /// 干活经验也按同样比例分给两项。空 = 只看主维度（作画部 / 画面部 / 音响部）。
+    /// </summary>
+    public string SubDimension { get; set; } = string.Empty;
+
     /// <summary>培养室（v0.24.1）：成员不干活、按团队的课程方向学；班长 = 讲师。</summary>
     public bool Training { get; set; }
 

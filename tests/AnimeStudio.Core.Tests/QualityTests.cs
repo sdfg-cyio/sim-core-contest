@@ -114,7 +114,10 @@ public class QualityTests
         ProcessState process = Process(work.Episodes[0], "animation");
         QualitySystem.Contribute(state, work, process, Def(state, "animation"), e, 100);
         int pulled = 60 + (90 - 60) * state.Data.Balance.LeaderPull / 1000;
-        Assert.Equal(100 * QualitySystem.SkillValue(state.Data.Balance, pulled) / 100, process.Score);
+        // v0.33：班长演出 90 超门槛 30 点 → 加分 = 30 × leaderBonusPerPoint‰（起点 150‰）。
+        int bonus = QualitySystem.LeaderBonus(state.Data.Balance, leader);
+        Assert.Equal(150, bonus);
+        Assert.Equal(100 * QualitySystem.SkillValue(state.Data.Balance, pulled) / 100 * (1000 + bonus) / 1000, process.Score);
     }
 
     /// <summary>climax（演出 2 / 作画 2 / 声音 1）：全部工序完工，各维分 = 基准 × ratio‰。</summary>
