@@ -73,6 +73,16 @@ namespace AnimeStudio.Unity
             Check(Find<Label>(l => l.text == "详细试跑") != null, "企划：展开详细试跑");
             Check(_plan!.Cast.All(m => m.Position != CharacterPosition.Unspecified), "企划：默认角色都有定位");
             Check(Find<Label>(l => l.text.StartsWith("深夜档：")) != null, "企划：播出时段默认深夜档，带说明（v0.22）");
+            // v0.35：题材改下拉，只列研究过的；副题材 2 选上再清掉
+            DropdownField mainGenre = Find<DropdownField>(d => d.name == "main-element")!;
+            Check(mainGenre != null && mainGenre.choices.Count == ResearchSystem.GenresKnown(_session.State) && mainGenre.choices.All(c => c.Contains(" · ")),
+                "企划：主题材下拉只列研究过的题材，带大类（v0.35）");
+            int before = _plan!.Elements.Count;
+            DropdownField sub2 = Find<DropdownField>(d => d.label == "副题材 2")!;
+            sub2.index = 1;
+            Check(_plan.Elements.Count == before + 1 && _plan.Elements.Distinct().Count() == _plan.Elements.Count, "企划：副题材下拉加一个题材，不重复");
+            Find<DropdownField>(d => d.label == "副题材 2")!.index = 0;
+            Check(_plan.Elements.Count == before, "企划：副题材选「（无）」清掉");
 
             // v0.25 制作规格：24 话预设能试跑；整部 / 单话预算档；回到 12 话、第 1 话精良再开工。
             Click("两季度（24 话）");

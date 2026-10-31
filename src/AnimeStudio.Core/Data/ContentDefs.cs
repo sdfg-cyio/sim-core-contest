@@ -2,6 +2,42 @@ using System.Collections.Generic;
 
 namespace AnimeStudio.Core.Data;
 
+/// <summary>题材大类（v0.35，12 类）：id → 中文名。顺序 = 企划页分组顺序。</summary>
+public static class ElementCategories
+{
+    public static readonly IReadOnlyList<(string Id, string Name)> All = new[]
+    {
+        ("life", "生活"), ("sports", "运动"), ("scifi", "科幻"), ("fantasy", "奇幻"), ("horror", "恐怖"), ("history", "历史"),
+        ("military", "军事"), ("adventure", "冒险"), ("suspense", "悬疑"), ("profession", "职业"), ("music", "音乐"), ("hobby", "兴趣"),
+    };
+
+    public static string NameOf(string id)
+    {
+        foreach ((string i, string n) in All)
+        {
+            if (i == id)
+            {
+                return n;
+            }
+        }
+
+        return id;
+    }
+
+    public static bool IsValid(string id)
+    {
+        foreach ((string i, _) in All)
+        {
+            if (i == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
 /// <summary>
 /// 题材元素（elements.json，v0.10）。只存机制属性；可表现的素材（名词、场景、冷知识、粉丝群）在语言文件里，
 /// 键为 element.&lt;id&gt;.noun / scene / trivia / fans。
@@ -12,6 +48,9 @@ public sealed class ElementDef
 
     /// <summary>默认显示名（语言文件 element.&lt;id&gt;.name 优先）。</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>题材大类（v0.35，终版/题材.csv 大类栏；取值见 ElementCategories）。规则原子 elementCategory 读它。</summary>
+    public string Category { get; set; } = string.Empty;
 
     /// <summary>受众 / 调性标签（W11 市场系统用）。稀有 rare / 饱和 saturated 进企划的新鲜度因子（v0.19）。</summary>
     public List<string> Tags { get; set; } = new();

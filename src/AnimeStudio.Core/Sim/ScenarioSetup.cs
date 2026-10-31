@@ -570,12 +570,13 @@ public static class ScenarioSetup
     public static readonly string[] DefaultElements = { "core:jk", "core:dinosaur" };
 
     /// <summary>
-    /// 新局（开研究）企划页的默认题材（v0.34）：开局年份 1995～2015 都自带的两个（恐龙要研究了）。
+    /// 新局（开研究）企划页的默认题材：开局年份 1995～2015 都自带的两个（恐龙要研究了）。
+    /// v0.35 换成校园日常 × 美食：两个都是日常调性，不吃调性冲突（v0.34 的 × 机甲吃 −80‰）。
     /// 黄金场景、批量、测试场景不开研究，仍用 DefaultElements。
     /// </summary>
-    public static readonly string[] NewGameElements = { "core:jk", "core:mecha" };
+    public static readonly string[] NewGameElements = { "core:jk", "core:cooking" };
 
-    public const string NewGameTitle = "放学后，机甲社只剩我一个";
+    public const string NewGameTitle = "放学后的料理研究部";
 
     /// <summary>默认演员表（v0.8）：主角、主要角色各 1，配角 2。原型见 archetypes.json。</summary>
     public static readonly (string Name, string ArchetypeId, CastRole Role)[] DefaultCast =

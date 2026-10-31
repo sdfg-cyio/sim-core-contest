@@ -11,6 +11,7 @@ namespace AnimeStudio.Core.Rules;
 ///
 /// | type | 参数 | 成立条件 |
 /// | element | id | 作品题材含 id |
+/// | elementCategory | id | 作品有题材属于大类 id（v0.35：life / sports / scifi / fantasy / horror / history / military / adventure / suspense / profession / music / hobby） |
 /// | castArchetype | id, role | 作品有定位为 role（lead/main/support/core/any，默认 any）且原型为 id 的演员 |
 /// | featuredArchetype | id | 本话主角色中有原型为 id 的角色 |
 /// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
@@ -131,6 +132,10 @@ public static class BuiltInAtoms
         new Atom("episodeFlag", false,
             (ctx, d) => ctx.Episode is not null && (Flag(ctx.Episode, d.Id) || Position(ctx, d.Id)),
             (d, _) => Contains(EpisodeFlags, d.Id) ? null : $"未知标记 {d.Id}（可用：{string.Join("/", EpisodeFlags)}）"),
+        // v0.35：作品任一题材（主副都算）属于大类 id
+        new Atom("elementCategory", false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.ElementIds.Exists(e => ctx.State.Data.GetElement(e)?.Category == d.Id),
+            (d, _) => ElementCategories.IsValid(d.Id) ? null : $"未知题材大类 {d.Id}"),
         new Atom("workFlag", false,
             (ctx, d) => ctx.Work is not null && d.Id switch
             {

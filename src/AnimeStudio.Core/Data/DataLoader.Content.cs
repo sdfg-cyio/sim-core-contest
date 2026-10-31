@@ -166,6 +166,12 @@ public static partial class DataLoader
                 errors.Add($"{where} 缺少 name。");
             }
 
+            // v0.35：大类可空（Mod 题材不分类），写了就必须是 12 类之一
+            if (def.Category.Length > 0 && !ElementCategories.IsValid(def.Category))
+            {
+                errors.Add($"{where} category \"{def.Category}\" 不合法（可用：life / sports / scifi / fantasy / horror / history / military / adventure / suspense / profession / music / hobby）。");
+            }
+
             foreach (string field in new[] { "noun", "scene" })
             {
                 if (!data.Text.Has($"element.{def.Id}.{field}"))

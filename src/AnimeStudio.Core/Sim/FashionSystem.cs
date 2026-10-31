@@ -61,10 +61,11 @@ public static class FashionSystem
         }
 
         market.FashionHistory.RemoveAll(r => r.WeekIndex < state.WeekIndex - def.HistoryWeeks);
+        // v0.35：潮流只从这一年现实里已经出现的题材里抽（没人做过的题材不会成风口）。
         var pool = new List<string>();
         foreach (ElementDef e in state.Data.Elements)
         {
-            if (!WasFashion(market, e.Id))
+            if (!WasFashion(market, e.Id) && ResearchSystem.RealWorldAvailable(state, e.Id))
             {
                 pool.Add(e.Id);
             }
@@ -75,7 +76,10 @@ public static class FashionSystem
             pool.Clear();
             foreach (ElementDef e in state.Data.Elements)
             {
-                pool.Add(e.Id);
+                if (ResearchSystem.RealWorldAvailable(state, e.Id))
+                {
+                    pool.Add(e.Id);
+                }
             }
         }
 
@@ -89,7 +93,7 @@ public static class FashionSystem
         var coldPool = new List<string>();
         foreach (ElementDef e in state.Data.Elements)
         {
-            if (e.Id != fashion.Explicit && e.Id != fashion.Hidden)
+            if (e.Id != fashion.Explicit && e.Id != fashion.Hidden && ResearchSystem.RealWorldAvailable(state, e.Id))
             {
                 coldPool.Add(e.Id);
             }
@@ -332,8 +336,8 @@ public static class FashionSystem
     public static int Saturation(GameState state, string elementId, int excludeRivalWork = 0, int excludePlayerWork = 0)
     {
         RivalMarket? market = state.Market;
-        int n = state.Data.Elements.Count;
-        if (market is null || n == 0)
+        int n = ResearchSystem.RealWorldCount(state); // v0.35：只摊到这一年已经出现的题材
+        if (market is null || state.Data.Elements.Count == 0)
         {
             return 1000;
         }

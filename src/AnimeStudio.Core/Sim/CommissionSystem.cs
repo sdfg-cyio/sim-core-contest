@@ -152,7 +152,9 @@ public static class CommissionSystem
         }
         else
         {
-            ElementDef element = state.Data.Elements[rng.Next(state.Data.Elements.Count)];
+            // v0.35：委托方只拿现实里已经出现的题材来下单
+            List<ElementDef> existing = state.Data.Elements.FindAll(e => ResearchSystem.RealWorldAvailable(state, e.Id));
+            ElementDef element = existing[rng.Next(existing.Count)];
             c.ElementId = element.Id;
             c.Title = $"{element.Name}企划（暂定）";
         }

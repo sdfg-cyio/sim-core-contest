@@ -391,8 +391,12 @@ internal static partial class Program
             }
         }
 
-        Console.WriteLine("  题材份额（均 / 最低～最高）：" + string.Join("  ", data.Elements.Select(e =>
-            $"{e.Name} {share[e.Id].Average() / 10:F0}%（{share[e.Id].Min() / 10}～{share[e.Id].Max() / 10}）")));
+        // v0.35：83 个题材平均每个才 1.2%，改用 ‰ 才看得出差别；另列从没出现过的题材。
+        Console.WriteLine("  题材份额‰（均 / 最低～最高）：" + string.Join("  ", data.Elements.Select(e =>
+            $"{e.Name} {share[e.Id].Average():F0}（{share[e.Id].Min()}～{share[e.Id].Max()}）")));
+        var never = data.Elements.Where(e => share[e.Id].Max() == 0).Select(e => e.Name).ToList();
+        Console.WriteLine($"  从没出现的题材：{(never.Count == 0 ? "无" : string.Join("、", never))}；"
+            + $"份额最高：{data.Elements.OrderByDescending(e => share[e.Id].Average()).First().Name} {data.Elements.Max(e => share[e.Id].Average()):F0}‰");
         var slotIds = data.Balance.Audience.Slots.Select(s => s.Id).ToList();
         var bands = new List<string>();
         for (int band = 0; band * 5 < years; band++)

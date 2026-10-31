@@ -148,7 +148,7 @@ public static class IncidentCatalog
     public static string Conditions(GameData data, List<ConditionDef> conditions) =>
         string.Join(" 且 ", conditions.ConvertAll(c => Condition(data, c)));
 
-    private static string Condition(GameData data, ConditionDef c)
+    public static string Condition(GameData data, ConditionDef c)
     {
         if (c.All is { Count: > 0 })
         {
@@ -169,6 +169,7 @@ public static class IncidentCatalog
         {
             "compare" => $"{FieldName(data, c.Field)} {Op(c.Op)} {c.Value}",
             "element" => $"题材含{data.GetElement(c.Id)?.Name ?? c.Id}",
+            "elementCategory" => $"题材属于{ElementCategories.NameOf(c.Id)}类",
             "episodeTag" => $"话型带「{c.Tag}」",
             "episodeType" => $"话型是{data.GetEpisodeType(c.Id)?.Name ?? c.Id}",
             "episodeFlag" => $"本话是{FlagName(c.Id)}",

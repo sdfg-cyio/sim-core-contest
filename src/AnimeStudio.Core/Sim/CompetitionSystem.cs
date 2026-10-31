@@ -76,7 +76,8 @@ public static class CompetitionSystem
         }
 
         // 本作的主题材撞上一部作品的「期望权重」≈ 总量 ÷ 题材数；副题材按 subGenreWeight 打折。
-        long perElement = total / state.Data.Elements.Count;
+        // v0.35：分母是这一年已经出现的题材数（对手只做这些）
+        long perElement = total / ResearchSystem.RealWorldCount(state);
         long factor = 1000 + (long)(elementCount - 1) * def.SubGenreWeight;
         return (int)Math.Min(int.MaxValue, perElement * factor / 1000);
     }

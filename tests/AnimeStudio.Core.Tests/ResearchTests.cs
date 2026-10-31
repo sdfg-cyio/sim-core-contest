@@ -35,16 +35,18 @@ public class ResearchTests
     {
         GameState state = NewGameState();
         Assert.True(ResearchSystem.Active(state));
-        foreach (string owned in new[] { "baseball", "football", "mecha", "space", "magical_girl", "yokai", "mystery", "cooking", "monster_taming", "jk" })
+        // v0.35：2003 年常识题材 15 个（原 10 个 + 篮球、格斗、机器人与AI、战争、家庭）。
+        string[] common = { "baseball", "football", "mecha", "space", "magical_girl", "yokai", "mystery", "cooking", "monster_taming", "jk",
+            "basketball", "fighting", "robot_ai", "war", "family" };
+        foreach (string owned in common)
         {
             Assert.True(ResearchSystem.GenreAvailable(state, owned), owned);
         }
 
-        // 常识年空着 / 晚于开局的要研究（随机送 2～3 个，所以只看「没被全送」）。
-        string[] research = { "time_travel", "virtual_world", "superpower", "fantasy_world", "magic_sorcery", "isekai", "wuxia", "xianxia", "horror",
-            "history_chronicle", "court_intrigue", "dinosaur", "workplace", "idol", "band", "pet_animal" };
-        int gifted = research.Count(id => ResearchSystem.GenreAvailable(state, id));
+        // 其余题材要研究：随机送 2～3 个。
+        int gifted = state.Data.Elements.Count(e => !common.Contains(e.Id.Substring(5)) && ResearchSystem.GenreAvailable(state, e.Id));
         Assert.InRange(gifted, state.Data.Balance.Research.StartGiftMin, state.Data.Balance.Research.StartGiftMax);
+        Assert.Equal(15 + gifted, ResearchSystem.GenresKnown(state));
         Assert.False(ResearchSystem.GenreAvailable(state, "xianxia")); // 2005 年前不进研究栏，送不到
         Assert.False(ResearchSystem.GenreAvailable(state, "band")); // 首次 2004：2003 年是先驱，不送
     }
@@ -362,10 +364,10 @@ public class ResearchTests
     // ---- 数据 ----
 
     [Fact]
-    public void Data_EveryElementHasOneGenreItem_46Items()
+    public void Data_EveryElementHasOneGenreItem()
     {
         GameData data = TestEnv.LoadRealData();
-        Assert.Equal(46, data.Research.Count);
+        Assert.Equal(83 + 12 + 5 + 3, data.Research.Count); // v0.35：83 题材 + 12 工艺 + 5 工程 + 3 部门
         Assert.All(data.Elements, e => Assert.NotNull(ResearchSystem.GenreItem(data, e.Id)));
         Assert.Equal(12, data.Research.Count(r => r.Kind == ResearchKinds.Craft));
         Assert.All(data.Research.Where(r => r.Kind is ResearchKinds.Project or ResearchKinds.Department), r => Assert.NotEqual(string.Empty, r.EffectVersion));

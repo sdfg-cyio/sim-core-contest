@@ -35,7 +35,7 @@ public sealed class ResearchDef
     /// <summary>题材：常识年（开局年 ≥ 它 = 开局自带；0 = 不是人人知道，一律要研究）。</summary>
     public int CommonYear { get; set; }
 
-    /// <summary>最早进研究栏的年份（0 = 按门槛算）。网游、修真仙侠这种现实里到某年才可能有的题材用。</summary>
+    /// <summary>最早进研究栏的年份（0 = 按门槛算）。网游、仙侠这种现实里到某年才可能有的题材用。</summary>
     public int MinYear { get; set; }
 
     /// <summary>前代 id（工艺后一代先要前一代）。只看前代，不做科技树。</summary>

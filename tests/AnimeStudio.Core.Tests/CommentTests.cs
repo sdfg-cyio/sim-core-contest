@@ -179,7 +179,7 @@ public class CommentTests
         GameData data = TestEnv.LoadRealData();
         Assert.True(data.Text.Has("element.core:dinosaur.noun"));
         Assert.True(data.Text.Has("template.core:c_collision"));
-        Assert.Equal("恐龙", data.Text.Name("element", "core:dinosaur", "?"));
+        Assert.Equal("史前", data.Text.Name("element", "core:dinosaur", "?")); // v0.35 显示名按终版题材表
 
         string temp = Path.Combine(Path.GetTempPath(), "anime-comments-" + Guid.NewGuid().ToString("N"));
         CopyDir(Path.Combine(TestEnv.FindRepoRoot(), "data"), temp);

@@ -28,11 +28,7 @@ public static class ResearchSystem
         state.Research is not null && state.Research.Done.Contains(researchId);
 
     /// <summary>这个题材的研究项（没有 = 不用研究）。</summary>
-    public static ResearchDef? GenreItem(GameData data, string elementId)
-    {
-        string qualified = ContentIds.Qualify(elementId);
-        return data.Research.Find(r => r.Kind == ResearchKinds.Genre && r.Target == qualified);
-    }
+    public static ResearchDef? GenreItem(GameData data, string elementId) => data.GetGenreResearch(elementId);
 
     /// <summary>题材能不能用来立原创企划：不开研究 / 没有研究项 = 能；否则研究过才能。</summary>
     public static bool GenreAvailable(GameState state, string elementId)
@@ -52,6 +48,18 @@ public static class ResearchSystem
         ResearchDef? item = GenreItem(state.Data, elementId);
         int year = EraSystem.Year(state);
         return item is null || (item.Year <= year && item.MinYear <= year);
+    }
+
+    /// <summary>这一年现实里已经出现的题材数（v0.35：竞争平均撞车、饱和度按它摊，免得还没出现的题材把分母撑大）。至少 1。</summary>
+    public static int RealWorldCount(GameState state)
+    {
+        int n = 0;
+        foreach (ElementDef e in state.Data.Elements)
+        {
+            n += RealWorldAvailable(state, e.Id) ? 1 : 0;
+        }
+
+        return Math.Max(1, n);
     }
 
     // ---- 列表、门槛 ----

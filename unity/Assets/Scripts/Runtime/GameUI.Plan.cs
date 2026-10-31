@@ -197,56 +197,48 @@ namespace AnimeStudio.Unity
             VisualElement info = Panel("作品");
             info.Add(Text("作品名", p.Title, v => p.Title = v));
             // 主题材 = Elements[0]（必选）；副题材最多 MaxSubElements 个。
-            if (p.Elements.Count == 0 && d.Elements.Count > 0) p.Elements.Add(d.Elements[0].Id);
-            // 主题材也用勾选：单选，点已选中的不会取消（必须有一个主题材）。
-            VisualElement mains = Row("wrap");
-            mains.Add(Cell("主题材（选 1 个）", 170, "left", "dim"));
-            foreach (ElementDef element in d.Elements)
+            // v0.35：83 个题材改成下拉（按大类排，名字前带大类）；下拉里只列现在能用的（委托只能选委托方指定的主题材；原创只列研究过的）。
+            var usable = d.Elements.Where(e => commission != null || ResearchSystem.GenreAvailable(s, e.Id))
+                .OrderBy(e => CategoryOrder(e.Category)).ToList();
+            if (p.Elements.Count == 0 && usable.Count > 0) p.Elements.Add(usable[0].Id);
+            var mainChoices = commission != null ? usable.Where(e => e.Id == commission.ElementId).ToList() : usable;
+            int mainIndex = System.Math.Max(0, mainChoices.FindIndex(e => e.Id == p.Elements[0]));
+            DropdownField main = Dropdown("主题材", mainChoices.Select(e => ElementChoice(s, e)).ToList(), mainIndex, k =>
             {
-                string id = element.Id;
-                Toggle t = Toggle(ElementWithTrend(s, element), id == p.Elements[0], on =>
-                {
-                    if (on && id != p.Elements[0])
-                    {
-                        // 原来作为副题材勾着的，升成主题材后从副题材里去掉
-                        p.Elements.Remove(id);
-                        p.Elements[0] = id;
-                        p.Forecast = null;
-                    }
-
-                    Refresh();
-                });
-                t.name = "main-element-" + id;
-                // v0.26：委托指定了主题材；v0.34：原创只能选研究过的题材
-                t.SetEnabled(commission != null ? id == commission.ElementId : ResearchSystem.GenreAvailable(s, id));
-                mains.Add(t);
-            }
-
-            info.Add(mains);
-            VisualElement subs = Row("wrap");
-            subs.Add(Cell($"副题材（最多 {CreateWorkCommand.MaxSubElements} 个）", 170, "left", "dim"));
-            int subCount = p.Elements.Count - 1;
-            foreach (ElementDef element in d.Elements.Where(e => e.Id != p.Elements[0]))
+                string id = mainChoices[k].Id;
+                p.Elements.Remove(id); // 原来是副题材的，升成主题材后从副题材里去掉
+                p.Elements[0] = id;
+                p.Forecast = null;
+                Refresh();
+            });
+            main.name = "main-element";
+            info.Add(main);
+            for (int slot = 1; slot <= CreateWorkCommand.MaxSubElements; slot++)
             {
-                string id = element.Id;
-                bool on0 = p.Elements.Contains(id);
-                Toggle t = Toggle(ElementWithTrend(s, element), on0, on =>
+                int at = slot;
+                string current = at < p.Elements.Count ? p.Elements[at] : "";
+                // 每个副题材格：「（无）」+ 没被别的格选走的题材
+                var choices = usable.Where(e => e.Id == current || !p.Elements.Contains(e.Id)).ToList();
+                var names = new List<string> { "（无）" };
+                names.AddRange(choices.Select(e => ElementChoice(s, e)));
+                int index = current.Length == 0 ? 0 : choices.FindIndex(e => e.Id == current) + 1;
+                DropdownField sub = Dropdown($"副题材 {at}", names, index, k =>
                 {
-                    p.Elements.Remove(id);
-                    if (on) p.Elements.Add(id);
+                    if (at < p.Elements.Count) p.Elements.RemoveAt(at);
+                    if (k > 0) p.Elements.Insert(System.Math.Min(at, p.Elements.Count), choices[k - 1].Id);
                     p.Forecast = null;
                     Refresh();
                 });
-                t.SetEnabled(on0 || (subCount < CreateWorkCommand.MaxSubElements && (commission != null || ResearchSystem.GenreAvailable(s, id))));
-                subs.Add(t);
+                sub.SetEnabled(at <= p.Elements.Count); // 先选副题材 1 才能选副题材 2
+                info.Add(sub);
             }
 
-            info.Add(subs);
             info.Add(Label("主题材决定这部作品「是什么番」，副题材是调味。", "dim", "small"));
-            if (commission == null && ResearchSystem.Active(s) && d.Elements.Any(e => !ResearchSystem.GenreAvailable(s, e.Id)))
+            int locked = d.Elements.Count - usable.Count;
+            if (commission == null && locked > 0)
             {
-                // v0.34：原创企划只能用研究过的题材（灰掉的去研究页研究）
-                info.Add(Label("灰掉的题材还没研究，先在研究页研究。", "dim", "small"));
+                // v0.34：原创企划只能用研究过的题材
+                info.Add(Label($"还有 {locked} 个题材没研究，下拉里没列；去研究页研究。", "dim", "small"));
             }
             // v0.27：题材风向（热 / 冷影响开播期待与企划分，按开播那一刻算）和同季已经官宣的同题材对手。
             info.Add(Label(SeasonRivalsText(s, p.Elements, s.WeekIndex + p.Preweeks + 1), "dim", "small", "wrap-text"));

@@ -78,10 +78,44 @@ public sealed class GameData
     /// <summary>研究项（v0.34，research.json；缺失时为空 = 不开研究，题材全部可用）。按文件顺序。</summary>
     public List<ResearchDef> Research { get; } = new();
 
+    // v0.35：103 项后线性查找进了每周热路径（对手挑题材、委托、竞争），按 id / 题材建索引。
+    // Research 只在 DataLoader 里一次性填好；数量变了就重建（测试里手动改列表时也不会读到旧索引）。
+    private Dictionary<string, ResearchDef>? _researchById;
+    private Dictionary<string, ResearchDef>? _researchByGenre;
+    private int _researchIndexed = -1;
+
+    private void IndexResearch()
+    {
+        if (_researchIndexed == Research.Count)
+        {
+            return;
+        }
+
+        _researchById = new Dictionary<string, ResearchDef>();
+        _researchByGenre = new Dictionary<string, ResearchDef>();
+        foreach (ResearchDef r in Research)
+        {
+            _researchById[r.Id] = r;
+            if (r.Kind == ResearchKinds.Genre && !_researchByGenre.ContainsKey(r.Target))
+            {
+                _researchByGenre[r.Target] = r;
+            }
+        }
+
+        _researchIndexed = Research.Count;
+    }
+
     public ResearchDef? GetResearch(string id)
     {
-        string qualified = ContentIds.Qualify(id);
-        return Research.Find(r => r.Id == qualified);
+        IndexResearch();
+        return _researchById!.TryGetValue(ContentIds.Qualify(id), out ResearchDef? r) ? r : null;
+    }
+
+    /// <summary>这个题材（带不带命名空间都行）的研究项；没有 = 不用研究。</summary>
+    public ResearchDef? GetGenreResearch(string elementId)
+    {
+        IndexResearch();
+        return _researchByGenre!.TryGetValue(ContentIds.Qualify(elementId), out ResearchDef? r) ? r : null;
     }
 
     /// <summary>声优（v0.16）。voice_actors.json 缺失时为空。</summary>

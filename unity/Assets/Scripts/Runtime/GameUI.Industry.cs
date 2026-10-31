@@ -364,6 +364,21 @@ namespace AnimeStudio.Unity
             return mark.Length > 0 ? $"[{mark}]" : "";
         }
 
+        /// <summary>企划页题材下拉的一项（v0.35）：「大类 · 题材名★·风向」。</summary>
+        private static string ElementChoice(GameState s, ElementDef element) =>
+            (element.Category.Length > 0 ? ElementCategories.NameOf(element.Category) + " · " : "") + ElementWithTrend(s, element);
+
+        /// <summary>大类在 ElementCategories.All 里的顺序（没分类的排最后）。</summary>
+        private static int CategoryOrder(string category)
+        {
+            for (int i = 0; i < ElementCategories.All.Count; i++)
+            {
+                if (ElementCategories.All[i].Id == category) return i;
+            }
+
+            return ElementCategories.All.Count;
+        }
+
         /// <summary>题材名 + 熟练度星 + 风向（平的不标，免得满屏字）。</summary>
         private static string ElementWithTrend(GameState s, ElementDef element)
         {

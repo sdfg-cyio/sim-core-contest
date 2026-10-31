@@ -24,7 +24,9 @@ public class GoldenFingerprintTests
     //       → 质量 → 崩坏判定 → rng、snapshot 变；SchemaVersion 27 → 28；curves 不变。
     // v0.28（事件第一批）：正式数据有了 25 个事件 → 每周按候选抽事件随机流（时间刻用稳定哈希，不抽）→ rng 变更；curves 不变。
     // v0.31（累加制）：波动改为每人每周每次分配抽一次 PipelineRng；崩坏改为记贡献时每 10 点按人的状态判一次（也抽 PipelineRng）→ rng 变更；curves 不变。
-    private const string ExpectedRng = "cbd8917ae04cdc09e9947b1f2cf718426b5cc2ba7c26f1a97bb71a823e05a83a";
+    // v0.35（题材 26 → 83）：竞争平均撞车、饱和度改按「这一年已经出现的题材数」摊，对手题材分布变（83 个题材、默认权重 10 → 3）
+    //       → 同季竞品 / 期待 → 质量 → 崩坏判定 → rng、snapshot 变；curves 不变。
+    private const string ExpectedRng = "cfea249758a027d92941798f1e9fbf95a81bc13a94c9f5db391cf11d2f7c646f";
     private const string ExpectedCurves = "4e31451967fc35ffa18da5ce840599b5573f1ca3440ebfebc85553e458d47caa";
     // v0.9：快照新增资金、周薪、作品收支、余裕打磨 → 仅 Snapshot 变更（此场景评价 45 < 50，不触发涨薪，不抽 EventRng；
     //       士气保持默认 500，产能不变）。
@@ -88,7 +90,7 @@ public class GoldenFingerprintTests
     // v0.33（职种）：SchemaVersion 31 → 32；仕上 → 摄影·CG（年代系数 2003 年 400‰，画面分降）、员工八项属性、班长只往上拉 + 超门槛加分。
     //       此场景没有班长、不进人才市场 → rng、curves 不变，只有 snapshot 变。
     // v0.34（研究）：SchemaVersion 32 → 33。此场景 new GameState 不开研究（题材全部可用、工艺不乘），没有业界 → 只有 snapshot 变。
-    private const string ExpectedSnapshot = "3d9b0fa2a63bb5353595136c6a96f6492c1626f85a3986f131812ca02379b691";
+    private const string ExpectedSnapshot = "a8a978ac4e96e16be74e44f96c09b4eabec6f912b163db4c194b6e652984958b";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
