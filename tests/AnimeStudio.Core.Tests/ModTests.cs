@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
@@ -18,7 +19,7 @@ public class ModTests
 
         Assert.Equal(new[] { "core" }, data.Namespaces);
         Assert.All(data.EpisodeTypes, t => Assert.StartsWith("core:", t.Id, StringComparison.Ordinal));
-        Assert.All(data.Archetypes, a => Assert.StartsWith("core:", a.Id, StringComparison.Ordinal));
+        Assert.All(data.CharacterTags, a => Assert.StartsWith("core:", a.Id, StringComparison.Ordinal));
         Assert.All(data.AudienceNotes, n => Assert.StartsWith("core:", n.Id, StringComparison.Ordinal));
         Assert.Same(data.GetEpisodeType("core:intro"), data.GetEpisodeType("intro"));
 
@@ -44,7 +45,7 @@ public class ModTests
         Assert.Equal(core.EpisodeTypes.Count + 1, data.EpisodeTypes.Count);
         Assert.NotNull(data.GetEpisodeType("sample:dinosaur"));
         Assert.Null(data.GetEpisodeType("dinosaur"));
-        Assert.NotNull(data.GetArchetype("sample:paleontologist"));
+        Assert.NotNull(data.GetCharacterTag("sample:paleontologist"));
 
         // 覆盖：同 ID 整条替换，位置不变。
         Assert.Equal("日常（Mod 改）", data.GetEpisodeType("daily")!.Name);
@@ -68,7 +69,7 @@ public class ModTests
         string[] season = (string[])ScenarioSetup.DefaultSeason.Clone();
         season[3] = "sample:dinosaur";
         AnimeWork work = ScenarioSetup.CreateSeason(state, "恐龙", ScenarioSetup.StandardPreweeks, season);
-        Character nerd = state.AddCharacter("考据党", "sample:paleontologist");
+        Character nerd = state.AddCharacter("考据党", ScenarioSetup.Design("core:serious", Gender.Male, new[] { "sample:paleontologist" }));
         ProductionSetup.AddToCast(state, work, nerd.Id, CastRole.Support);
         ProductionSetup.SetFeatured(state, work, work.Episodes[3], nerd.Id);
 
@@ -141,10 +142,21 @@ public class ModTests
                 File.Copy(file, Path.Combine(temp, Path.GetFileName(file)));
             }
 
-            string archetypesPath = Path.Combine(temp, "archetypes.json");
-            var archetypes = JObject.Parse(File.ReadAllText(archetypesPath));
-            archetypes["archetypes"]![0]!["appeal"] = 0;
-            File.WriteAllText(archetypesPath, archetypes.ToString());
+            // v0.38 人物：外貌萌点缺部件槽、偏好人群不存在；适配表的另一方不存在、CP 档不在 cpBase 里。
+            string tagsPath = Path.Combine(temp, "character_tags.json");
+            var tags = JObject.Parse(File.ReadAllText(tagsPath));
+            var tagList = (JArray)tags["characterTags"]!;
+            JToken look = tagList.First(t => (string?)t["kind"] == "look");
+            look["slot"] = "tail";
+            tagList[0]!["audience"] = new JArray("aliens");
+            File.WriteAllText(tagsPath, tags.ToString());
+
+            string fitPath = Path.Combine(temp, "character_fit.json");
+            var fit = JObject.Parse(File.ReadAllText(fitPath));
+            var fitList = (JArray)fit["characterFit"]!;
+            fitList[0]!["other"] = "no-such-tag";
+            fitList.First(t => (string?)t["kind"] == "cp")["tier"] = "ultra";
+            File.WriteAllText(fitPath, fit.ToString());
 
             string notesPath = Path.Combine(temp, "audience_notes.json");
             var notes = JObject.Parse(File.ReadAllText(notesPath));
@@ -158,7 +170,10 @@ public class ModTests
             DataLoadResult result = DataLoader.Load(temp);
 
             Assert.False(result.Ok);
-            Assert.Contains(result.Errors, e => e.Contains("appeal"));
+            Assert.Contains(result.Errors, e => e.Contains("slot"));
+            Assert.Contains(result.Errors, e => e.Contains("偏好人群不存在：aliens"));
+            Assert.Contains(result.Errors, e => e.Contains("core:no-such-tag"));
+            Assert.Contains(result.Errors, e => e.Contains("ultra"));
             Assert.Contains(result.Errors, e => e.Contains("kind \"rumor\""));
             Assert.Contains(result.Errors, e => e.Contains("core:no-such-card"));
             Assert.Contains(result.Errors, e => e.Contains("moonPhase"));

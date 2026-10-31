@@ -57,32 +57,20 @@ public class DemographicTests
         Assert.True(Overseas(later, jk2020) > Overseas(state, jk) * 5);
     }
 
+    /// <summary>v0.38：关系类型是立项声明，播出中不按两人回改写（v0.22 的推断删掉了）。</summary>
     [Fact]
-    public void Relation_IsJudgedFromCastAndAiredRelationshipEpisodes()
+    public void Relation_IsTheDeclaration_AndDoesNotChangeOnAir()
     {
         GameState state = NewState();
+        AnimeWork work = Season(state, "声明");
+        Assert.Equal(ScenarioSetup.DefaultRelation, work.Relation);
+        work.Relation = RelationIds.Harem;
+        foreach (Episode e in work.Episodes)
+        {
+            Air(state, work, e);
+        }
 
-        // 默认演员：两名女主（纪子、学姐）+ 关系回 → 百合；关系回没播之前是群像。
-        AnimeWork yuri = Season(state, "百合");
-        Assert.Equal(RelationIds.Ensemble, DemographicSystem.RelationOf(state, yuri));
-        AirAll(yuri);
-        Assert.Equal(RelationIds.Yuri, DemographicSystem.RelationOf(state, yuri));
-
-        // 一男主 + 三女主，男主和其中两人都有关系回 → 后宫。
-        AnimeWork harem = Custom(state, "后宫", CharacterPosition.MaleLead,
-            new[] { CharacterPosition.FemaleLead, CharacterPosition.FemaleLead, CharacterPosition.FemaleLead });
-        Pair(state, harem, 0, 1, 0, 2);
-        Assert.Equal(RelationIds.Harem, DemographicSystem.RelationOf(state, harem));
-
-        // 一男一女，关系回只给这一对 → 恋爱。
-        AnimeWork romance = Custom(state, "恋爱", CharacterPosition.MaleLead, new[] { CharacterPosition.FemaleLead, CharacterPosition.MaleSupport });
-        Pair(state, romance, 0, 1, 0, 1);
-        Assert.Equal(RelationIds.Romance, DemographicSystem.RelationOf(state, romance));
-
-        // 男男 → BL。
-        AnimeWork bl = Custom(state, "BL", CharacterPosition.MaleLead, new[] { CharacterPosition.MaleLead });
-        Pair(state, bl, 0, 1, 0, 1);
-        Assert.Equal(RelationIds.Bl, DemographicSystem.RelationOf(state, bl));
+        Assert.Equal(RelationIds.Harem, work.Relation);
     }
 
     [Fact]
@@ -139,7 +127,7 @@ public class DemographicTests
         {
             Title = title,
             ElementIds = new[] { "core:dinosaur" },
-            Cast = new[] { new CastSpec { Name = "主角", ArchetypeId = "core:genki", Role = CastRole.Lead, Position = CharacterPosition.MaleLead } },
+            Cast = new[] { new CastSpec { Name = "主角", Role = CastRole.Lead, Design = ScenarioSetup.Design("core:genki", Gender.Male) } },
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = 12,
             SlotId = "daytime",
@@ -188,7 +176,6 @@ public class DemographicTests
         HeatSystem.OnEpisodeAired(state, work, first);
         Assert.Equal((long)state.Data.Balance.Heat.BaseViewers * work.Hype / 1000, work.PremiereViewers);
         Assert.Equal(0, work.PremierePool);
-        Assert.Equal(string.Empty, work.Relation);
         Assert.Equal(1000, DemographicSystem.SpendPermille(state, work));
     }
 
@@ -210,33 +197,4 @@ public class DemographicTests
         }
     }
 
-    /// <summary>主角 + 若干主要角色，季构成全是日常（关系回由 Pair 指定）。</summary>
-    private static AnimeWork Custom(GameState state, string title, CharacterPosition lead, CharacterPosition[] mains)
-    {
-        AnimeWork work = ProductionSetup.CreateWork(state, title, ScenarioSetup.StandardPreweeks + 1, ScenarioSetup.DefaultSeason.Select(_ => EpisodeTypeIds.Daily).ToArray());
-        Character l = state.AddCharacter(title + "主角", "core:genki");
-        l.Position = lead;
-        ProductionSetup.AddToCast(state, work, l.Id, CastRole.Lead);
-        for (int i = 0; i < mains.Length; i++)
-        {
-            Character c = state.AddCharacter(title + i, "core:kuudere");
-            c.Position = mains[i];
-            ProductionSetup.AddToCast(state, work, c.Id, CastRole.Main);
-        }
-
-        return work;
-    }
-
-    /// <summary>把第 2、3… 话改成关系回：参数两两一组是演员表下标。全部标为已播。</summary>
-    private static void Pair(GameState state, AnimeWork work, params int[] castIndexes)
-    {
-        for (int k = 0; k * 2 + 1 < castIndexes.Length; k++)
-        {
-            Episode e = work.Episodes[k + 1];
-            e.EpisodeTypeId = EpisodeTypeIds.Relationship;
-            ProductionSetup.SetFeatured(state, work, e, work.Cast[castIndexes[k * 2]].CharacterId, work.Cast[castIndexes[k * 2 + 1]].CharacterId);
-        }
-
-        AirAll(work);
-    }
 }

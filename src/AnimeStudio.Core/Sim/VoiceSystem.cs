@@ -36,7 +36,10 @@ public sealed class VoiceActorView
 
     public int CooldownUntilWeek { get; set; }
 
-    public List<string> Archetypes { get; } = new();
+    /// <summary>擅长性格（v0.38）。</summary>
+    public List<string> Personalities { get; } = new();
+
+    public Gender Gender { get; set; }
 }
 
 /// <summary>谈判同意概率的一项（面板上逐项显示来源）。</summary>
@@ -62,7 +65,7 @@ public readonly struct ChanceFactor
 /// 别家占用的档期：由 WorldSeed × 声优 × 季派生（不消耗随机数），名气越高越容易被占满。
 /// 效果：
 ///   开播那周（作品第一话正片播出）：有声优的演员关注度 += 声优名气 × firstAirBuzz‰；角色上一部由别的声优配 → 粉丝反弹；
-///   每话播出：人气增量 × 演技曲线‰；声优擅长原型与角色一致时设定魅力 × archetypeMatch‰；角色关注度增量的 fameShare‰ 转为声优名气；
+///   每话播出：人气增量 × 演技曲线‰；声优擅长的性格里有角色的性格时设定魅力 × personalityMatch‰；角色关注度增量的 fameShare‰ 转为声优名气；
 ///   配音质量：本话主角色（没有则主角）声优的平均演技，代替外包默认质量；
 ///   片酬：每播一话正片，按签约价付全体有声优的演员。
 /// 完结：合作关系 +1、履历 +1、年轻声优演技成长；角色记住这次的声优（续作换人时反弹）。
@@ -235,7 +238,8 @@ public static class VoiceSystem
                 Relation = Relation(state, def),
                 CooldownUntilWeek = GetState(state, def.Id, false)?.CooldownUntilWeek ?? 0,
             };
-            view.Archetypes.AddRange(def.Archetypes);
+            view.Personalities.AddRange(def.Personalities);
+            view.Gender = def.Gender;
             views.Add(view);
         }
 
@@ -329,9 +333,9 @@ public static class VoiceSystem
         {
             factors.Add(new("主角", v.LeadBonus));
         }
-        else if (member.Role == CastRole.Support)
+        else if (CastRoles.Weight(member.Role) == CastWeight.Support)
         {
-            factors.Add(new("配角", -v.SupportPenalty));
+            factors.Add(new(CastRoles.Name(member.Role), -v.SupportPenalty));
         }
 
         if (Fame(state, def) >= v.FameGapFame && !state.Works.Exists(w => w.Evaluated && w.Evaluation >= v.FameGapEvaluation))
@@ -482,7 +486,7 @@ public static class VoiceSystem
 
         VoiceBalanceDef v = state.Data.Balance.Voice;
         int acting = v.ActingCurve.Count >= 2 ? Capacity.Interpolate(v.ActingCurve, Acting(state, def)) : 1000;
-        int match = def.Archetypes.Contains(character.ArchetypeId) ? v.ArchetypeMatch : 1000;
+        int match = def.Personalities.Contains(character.Design.PersonalityId) ? v.PersonalityMatch : 1000;
         return (int)((long)acting * match / 1000);
     }
 

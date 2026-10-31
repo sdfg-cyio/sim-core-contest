@@ -46,7 +46,7 @@ namespace AnimeStudio.Unity
 
             VisualElement hdr = Row();
             hdr.style.marginLeft = 24;
-            foreach ((string n, int w) in new[] { ("", 16), ("角色", 150), ("定位 · 人设", 170), ("星级", 90), ("人气", 70), ("关注 / 喜爱", 110), ("主角色回", 80), ("出场", 360) })
+            foreach ((string n, int w) in new[] { ("", 16), ("角色", 150), ("人设", 260), ("星级", 90), ("人气", 70), ("关注 / 喜爱", 110), ("主角色回", 80), ("出场", 300) })
             {
                 hdr.Add(Cell(n, w, "hdr"));
             }
@@ -56,16 +56,16 @@ namespace AnimeStudio.Unity
             {
                 VisualElement row = Row();
                 row.style.marginLeft = 24;
-                row.Add(Swatch(c.Position));
+                row.Add(GenderSwatch(c.Design.Gender));
                 row.Add(Cell(c.Name + (c.FromSource ? "（原作）" : ""), 150, "left"));
-                row.Add(Cell($"{Positions[(int)c.Position].Name} · {s.Data.GetArchetype(c.ArchetypeId)?.Name}", 170, "left"));
+                row.Add(Cell(DesignText(s.Data, c.Design), 260, "left", "small"));
                 row.Add(Cell(Stars(StarRatings.Character(s.Data.Balance, c)), 90));
                 row.Add(Cell(c.Popularity.ToString(), 70));
                 row.Add(Cell($"{c.Attention} / {c.Affection}", 110, "dim"));
                 row.Add(Cell($"{c.FeaturedEpisodes} 话", 80, "dim"));
                 string history = string.Join("；", IpSystem.AppearancesOf(s, c).Select(a =>
-                    $"第 {a.Work.SeasonNo} 部 {RoleNames[(int)a.Role]}" + (a.VoiceActorId == null ? "" : $"（{s.GetVoiceActor(a.VoiceActorId)?.Name}）")));
-                row.Add(Cell(history.Length == 0 ? "还没出场" : history, 360, "left", "small"));
+                    $"第 {a.Work.SeasonNo} 部 {CastRoles.Name(a.Role)}" + (a.VoiceActorId == null ? "" : $"（{s.GetVoiceActor(a.VoiceActorId)?.Name}）")));
+                row.Add(Cell(history.Length == 0 ? "还没出场" : history, 300, "left", "small"));
                 box.Add(row);
             }
 
@@ -151,6 +151,7 @@ namespace AnimeStudio.Unity
                 }
 
                 ips.Add(BuildIpCharacters(s, ip));
+                ips.Add(BuildIpCp(s, ip));
             }
 
             page.Add(ips);
@@ -169,7 +170,7 @@ namespace AnimeStudio.Unity
                 VisualElement info = Col();
                 info.Add(Label($"《{o.Name}》 · {SourceName(o.Source)} · {string.Join(" × ", o.ElementIds.Select(id => s.Data.GetElement(id)?.Name ?? id))}", "panel-title"));
                 info.Add(Label($"原作读者 {ScoreText.Viewers(o.Readers)} · 版权 {o.Price} 万（一部）· 还剩 {System.Math.Max(0, o.ExpiresWeek - s.WeekIndex)} 周", "dim"));
-                info.Add(Label("原作角色：" + string.Join("、", o.Characters.Select(c => $"{c.Name}（{Positions[(int)c.Position].Name} · {s.Data.GetArchetype(c.ArchetypeId)?.Name}）")), "dim", "small", "wrap-text"));
+                info.Add(Label($"原作是{DemographicSystem.RelationName(o.Relation)}向。原作角色：" + string.Join("、", o.Characters.Select(c => $"{c.Name}（{CastRoles.Name(c.Role)} · {DesignText(s.Data, c.Design)}）")), "dim", "small", "wrap-text"));
                 row.Add(info);
                 row.Add(Spacer());
                 Button adapt = Button("改编立项", () => { _plan = PlanDraft.Adapt(target); _plan.Preweeks = NewGame.SuggestedPreweeks(_session.StartType); Go(Page.Plan); });

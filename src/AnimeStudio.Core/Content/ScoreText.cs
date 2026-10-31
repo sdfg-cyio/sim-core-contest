@@ -22,8 +22,6 @@ public static class ScoreText
         [ScoreFactorIds.CleanStructure] = "系列构成完整",
         [ScoreFactorIds.Novelty] = "题材新鲜度",
         [ScoreFactorIds.ToneClash] = "题材调性冲突",
-        [ScoreFactorIds.CastSize] = "角色人数",
-        [ScoreFactorIds.DuplicateArchetype] = "人设重复",
         [ScoreFactorIds.Stability] = "作画稳定度",
         [ScoreFactorIds.BadEnding] = "烂尾",
         [ScoreFactorIds.VoiceFame] = "声优名气",
@@ -77,6 +75,8 @@ public static class ScoreText
         [ScoreFactorIds.WomMechanism] = "技法机制",
         [ScoreFactorIds.WomPlagiarism] = "抄袭被扒",
         [ScoreFactorIds.MechanismEnding] = "结局没接住",
+        // v0.38 人物
+        [ScoreFactorIds.NameCheck] = "名实不符",
     };
 
     private static readonly Dictionary<string, string> Layers = new()

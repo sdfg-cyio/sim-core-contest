@@ -109,7 +109,7 @@ public class MechanismTests
         {
             Title = "机制" + state.Works.Count + types.Length + techniques.Length,
             ElementIds = ScenarioSetup.DefaultElements,
-            Cast = ScenarioSetup.DefaultCast.Select((c, i) => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = ScenarioSetup.DefaultPositions[i] }).ToArray(),
+            Cast = ScenarioSetup.DefaultCastSpecs(),
             EpisodeTypeIds = types,
             AirStartWeekIndex = state.WeekIndex + 11,
             TechniqueIds = techniques,

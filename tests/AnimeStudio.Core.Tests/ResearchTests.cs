@@ -278,7 +278,7 @@ public class ResearchTests
         {
             Title = "恐龙",
             ElementIds = new[] { "core:jk", "core:dinosaur" },
-            Cast = ScenarioSetup.DefaultCast.Select((c, i) => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = ScenarioSetup.DefaultPositions[i] }).ToArray(),
+            Cast = ScenarioSetup.DefaultCastSpecs(),
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = 11,
         };

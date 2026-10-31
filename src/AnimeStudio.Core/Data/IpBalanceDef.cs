@@ -39,7 +39,7 @@ public sealed class IpBalanceDef
     /// <summary>原作读者档位（人，生成时在 [min, max] 里均匀取）与权重。</summary>
     public List<ReaderBandDef> ReaderBands { get; set; } = new();
 
-    /// <summary>原作角色数 [min, max]。</summary>
+    /// <summary>原作角色数 [min, max]（v0.38 收进 0～characters.castMax）。</summary>
     public int CharactersMin { get; set; } = 3;
 
     public int CharactersMax { get; set; } = 4;
@@ -50,10 +50,8 @@ public sealed class IpBalanceDef
     /// <summary>题材 → 作品名用词（题材 ID 不带命名空间也行）。</summary>
     public Dictionary<string, List<string>> TitleWords { get; set; } = new();
 
-    /// <summary>原作角色姓名表。</summary>
+    /// <summary>原作角色的姓（v0.38 名字分男 / 女 / 中性三池，在 balance.characters）。</summary>
     public List<string> Surnames { get; set; } = new();
-
-    public List<string> GivenNames { get; set; } = new();
 
     /// <summary>续作的首话观众（v0.27）：看过前作的人回来多少、没看过的新观众还剩多少。returnCurve 为空 = 旧口径。</summary>
     public SequelAudienceDef Sequel { get; set; } = new();

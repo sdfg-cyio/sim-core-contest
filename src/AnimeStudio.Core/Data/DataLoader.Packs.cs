@@ -337,26 +337,6 @@ public static partial class DataLoader
         }
     }
 
-    private static void ValidateArchetypes(List<ArchetypeDef> defs, List<string> errors)
-    {
-        var seen = new HashSet<string>();
-        for (int i = 0; i < defs.Count; i++)
-        {
-            ArchetypeDef def = defs[i];
-            string where = $"[archetypes[{i}]]({def.Id})";
-            CheckContentId(def.Id, where, "原型", seen, errors);
-            if (string.IsNullOrWhiteSpace(def.Name))
-            {
-                errors.Add($"{where} 缺少 name。");
-            }
-
-            if (def.Appeal is < 1 or > 5000)
-            {
-                errors.Add($"{where} appeal 必须在 [1, 5000]（千分比），当前 {def.Appeal}。");
-            }
-        }
-    }
-
     private static void ValidateAudienceNotes(List<AudienceNoteDef> defs, List<EpisodeTypeDef> episodeTypes, List<string> errors)
     {
         var seen = new HashSet<string>();

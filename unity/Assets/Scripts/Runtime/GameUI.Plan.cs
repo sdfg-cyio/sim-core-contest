@@ -14,14 +14,10 @@ namespace AnimeStudio.Unity
     {
         public string Title = ScenarioSetup.NewGameTitle;
         public List<string> Elements = new List<string>(ScenarioSetup.NewGameElements); // v0.34：开局自带的两个题材
-        public List<CastSpec> Cast = ScenarioSetup.DefaultCast
-            .Select((c, i) => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = DefaultPositions[i % DefaultPositions.Length] }).ToList();
+        public List<CastSpec> Cast = ScenarioSetup.DefaultCastSpecs().ToList();
 
-        /// <summary>默认演员表（纪子 / 黑羽学姐 / 小霸 / 阿绫）对应的定位。</summary>
-        private static readonly CharacterPosition[] DefaultPositions =
-        {
-            CharacterPosition.FemaleLead, CharacterPosition.FemaleLead, CharacterPosition.Mascot, CharacterPosition.FemaleSupport,
-        };
+        /// <summary>v0.38 关系类型声明。空 = 改编取原作自带的、续作取上一部的（命令里补）；原创默认百合（默认演员表）。</summary>
+        public string Relation = ScenarioSetup.DefaultRelation;
 
         public bool ShowForecastDetail;
         public List<string> Episodes = new List<string>(ScenarioSetup.PlayerSeason);
@@ -64,9 +60,10 @@ namespace AnimeStudio.Unity
             SourceIpId = SourceIpId,
             RightsOfferId = RightsOfferId,
             CommissionId = CommissionId,
+            Relation = Relation,
         };
 
-        /// <summary>续作草稿：沿用 IP 的题材，上一部的演员按原戏份出场（原作角色由命令自动加入）。</summary>
+        /// <summary>续作草稿：沿用 IP 的题材和关系类型，上一部的演员按原定位出场（原作角色由命令自动加入）。</summary>
         public static PlanDraft Sequel(GameState s, IpRecord ip)
         {
             List<AnimeWork> works = IpSystem.WorksOf(s, ip.Id);
@@ -78,6 +75,7 @@ namespace AnimeStudio.Unity
                 SourceIpId = ip.Id,
                 Cast = new List<CastSpec>(),
                 SlotId = last?.SlotId ?? string.Empty,
+                Relation = last?.Relation ?? string.Empty,
             };
             if (last != null)
             {
@@ -86,7 +84,7 @@ namespace AnimeStudio.Unity
                     Character? c = s.GetCharacter(m.CharacterId);
                     if (c != null && !c.FromSource)
                     {
-                        draft.Cast.Add(new CastSpec { CharacterId = c.Id, Name = c.Name, ArchetypeId = c.ArchetypeId, Position = c.Position, Role = m.Role });
+                        draft.Cast.Add(new CastSpec { CharacterId = c.Id, Name = c.Name, Design = c.Design, Role = m.Role });
                     }
                 }
             }
@@ -120,13 +118,14 @@ namespace AnimeStudio.Unity
             return draft;
         }
 
-        /// <summary>改编草稿：原作题材、原作角色锁定（命令自动加入），玩家只能加配角。</summary>
+        /// <summary>改编草稿：原作题材、原作角色人设锁定（命令自动加入，定位可改），关系类型默认原作自带的，可以再补原创角色。</summary>
         public static PlanDraft Adapt(RightsOffer offer) => new PlanDraft
         {
             Title = offer.Name,
             Elements = new List<string>(offer.ElementIds),
             RightsOfferId = offer.Id,
             Cast = new List<CastSpec>(),
+            Relation = offer.Relation,
         };
     }
 
@@ -135,22 +134,6 @@ namespace AnimeStudio.Unity
     {
         private PlanDraft? _plan;
         private System.Action? _scheduleHint;
-
-        private static readonly string[] RoleNames = { "主角", "主要角色", "配角" };
-
-        /// <summary>定位显示名与色块颜色（顺序 = CharacterPosition，0 = 未指定）。</summary>
-        private static readonly (string Name, string Color)[] Positions =
-        {
-            ("未指定", "#777777"), ("男主", "#4a90e2"), ("女主", "#e25b8f"), ("男配", "#7fa7d6"),
-            ("女配", "#e0a0bd"), ("吉祥物", "#e2b84a"), ("反派", "#9b59b6"),
-        };
-
-        private static VisualElement Swatch(CharacterPosition position)
-        {
-            VisualElement swatch = El("swatch");
-            swatch.style.backgroundColor = UnityEngine.ColorUtility.TryParseHtmlString(Positions[(int)position].Color, out UnityEngine.Color c) ? c : UnityEngine.Color.gray;
-            return swatch;
-        }
 
         private VisualElement BuildPlan()
         {
@@ -252,56 +235,17 @@ namespace AnimeStudio.Unity
             page.Add(info);
 
             VisualElement cast = Panel("角色");
-            List<string> archetypeNames = d.Archetypes.Select(a => a.Name).ToList();
-            List<string> positionNames = Positions.Skip(1).Select(x => x.Name).ToList();
-            VisualElement castHdr = Row();
-            foreach ((string n, int w) in new[] { ("", 16), ("名字", 160), ("定位", 140), ("人设", 130), ("戏份", 150) })
-            {
-                castHdr.Add(Cell(n, w, "hdr"));
-            }
-
-            cast.Add(castHdr);
+            cast.Add(RelationPicker(p));
             for (int i = 0; i < p.Cast.Count; i++)
             {
-                CastSpec member = p.Cast[i];
-                VisualElement row = Row();
-                row.Add(Swatch(member.Position));
-                TextField name = Text("", member.Name, v => member.Name = v);
-                name.style.width = 160;
-                row.Add(name);
-                DropdownField position = Dropdown("", positionNames, (int)member.Position - 1, k =>
-                {
-                    member.Position = (CharacterPosition)(k + 1);
-                    if (member.Role != CastRole.Lead) member.Role = CastSpec.DefaultRole(member.Position);
-                    Refresh();
-                });
-                position.style.width = 140;
-                row.Add(position);
-                int archetype = d.Archetypes.FindIndex(a => a.Id == member.ArchetypeId);
-                DropdownField arche = Dropdown("", archetypeNames, archetype, k => member.ArchetypeId = d.Archetypes[k].Id);
-                arche.style.width = 130;
-                row.Add(arche);
-                DropdownField role = Dropdown("", RoleNames.ToList(), (int)member.Role, k => { member.Role = (CastRole)k; Refresh(); });
-                role.style.width = 150;
-                row.Add(role);
                 int at = i;
-                row.Add(Button("删除", () => { p.Cast.RemoveAt(at); Refresh(); }));
-                cast.Add(row);
+                cast.Add(CharacterCard(s, p, p.Cast[i], editable: true, lockRole: false, onRemove: () => { p.Cast.RemoveAt(at); Refresh(); }));
             }
 
-            if (p.Cast.Count < 6)
-            {
-                cast.Add(Button("+ 角色", () =>
-                {
-                    p.Cast.Add(new CastSpec { Name = $"角色{p.Cast.Count + 1}", ArchetypeId = d.Archetypes[0].Id, Position = CharacterPosition.FemaleSupport, Role = CastRole.Support });
-                    Refresh();
-                }));
-            }
-
-            int leads = p.Cast.Count(m => m.Role == CastRole.Lead);
-            if (leads != 1) cast.Add(Label($"需要正好 1 名主角（现在 {leads} 名）。", "warn"));
-            cast.Add(Label("定位决定默认戏份：男主 / 女主默认是主要角色，其余是配角；戏份可以手动改。" +
-                "主角和主要角色会轮流拿到角色回，配角不会。人设决定观众喜欢什么、哪位声优演得好。", "dim", "small", "wrap-text"));
+            AddCharacterButton(p, s, cast, p.Cast.Count);
+            CastRules(cast, p.Cast.Count, p.Cast.Count(m => m.Role == CastRole.Lead), p.Cast.Count(m => m.Role == CastRole.Partner));
+            cast.Add(Label("人人魅力相同（1000‰），适配只加不减：性格和萌点 / 外貌 / 种族 / 定位对上了加，反差加得多（一人只算最强一条）。" +
+                "定位决定分量：主角、搭档、伙伴、对手、反派会轮流拿到角色回。0 个角色也能立项。", "dim", "small", "wrap-text"));
             page.Add(cast);
 
             page.Add(BuildSeries(p, d));
@@ -419,66 +363,49 @@ namespace AnimeStudio.Unity
             return panel;
         }
 
-        /// <summary>续作 / 改编的演员表：原作角色锁定；自家角色可选、可改戏份；可以加新角色（改编只能加配角）。</summary>
+        /// <summary>
+        /// 续作 / 改编的演员表（v0.38）：原作角色自动出场、人设锁定，定位可以改（写进 Cast 当覆盖）；
+        /// 自家角色人设锁定（播出过）、可选、可改定位；可以再补原创角色。
+        /// </summary>
         private VisualElement BuildSourceCast(PlanDraft p, GameState s, IpRecord? ip, RightsOffer? offer)
         {
-            GameData d = s.Data;
             VisualElement cast = Panel("角色");
-            bool external = offer != null || (ip != null && ip.IsExternal);
-            int leads = 0;
+            cast.Add(RelationPicker(p));
+            var roles = new List<CastRole>();
+
+            // 原作角色：模板（改编第一部）按名字对上，续作按 Id；在 Cast 里有同名 / 同 Id 的覆盖就用它的定位。
+            var locked = new List<CastSpec>();
             if (offer != null)
             {
                 foreach (RightsCharacter t in offer.Characters)
                 {
-                    cast.Add(Label($"［原作·锁定］{t.Name} · {Positions[(int)t.Position].Name} · {d.GetArchetype(t.ArchetypeId)?.Name} · {RoleNames[(int)t.Role]}"));
-                    leads += t.Role == CastRole.Lead ? 1 : 0;
+                    locked.Add(p.Cast.FirstOrDefault(m => m.CharacterId == 0 && m.Name == t.Name) ?? new CastSpec { Name = t.Name, Design = t.Design, Role = t.Role });
                 }
             }
             else if (ip != null)
             {
                 foreach (Character c in IpSystem.CharactersOf(s, ip.Id).Where(c => c.FromSource))
                 {
-                    CastRole role = IpSystem.SourceRole(s, c);
-                    cast.Add(Label($"［原作·锁定］{c.Name} · {Positions[(int)c.Position].Name} · {d.GetArchetype(c.ArchetypeId)?.Name} · {RoleNames[(int)role]} · 人气 {c.Popularity}"));
-                    leads += role == CastRole.Lead ? 1 : 0;
+                    locked.Add(p.Cast.FirstOrDefault(m => m.CharacterId == c.Id) ?? new CastSpec { CharacterId = c.Id, Name = c.Name, Design = c.Design, Role = IpSystem.SourceRole(s, c) });
                 }
+            }
+
+            foreach (CastSpec member in locked)
+            {
+                if (!p.Cast.Contains(member)) p.Cast.Add(member); // 改定位时要带进命令
+                cast.Add(CharacterCard(s, p, member, editable: false, lockRole: false, onRemove: null, note: "［原作］"));
+                roles.Add(member.Role);
             }
 
             for (int i = 0; i < p.Cast.Count; i++)
             {
                 CastSpec member = p.Cast[i];
+                if (locked.Contains(member)) continue;
                 int at = i;
-                VisualElement row = Row();
-                row.Add(Swatch(member.Position));
-                if (member.CharacterId > 0)
-                {
-                    Character? c = s.GetCharacter(member.CharacterId);
-                    row.Add(Cell($"{member.Name}（人气 {c?.Popularity ?? 0}）", 220, "left"));
-                }
-                else
-                {
-                    TextField name = Text("", member.Name, v => member.Name = v);
-                    name.style.width = 160;
-                    row.Add(name);
-                    DropdownField arche = Dropdown("", d.Archetypes.Select(a => a.Name).ToList(), d.Archetypes.FindIndex(a => a.Id == member.ArchetypeId), k => member.ArchetypeId = d.Archetypes[k].Id);
-                    arche.style.width = 130;
-                    row.Add(arche);
-                }
-
-                if (external)
-                {
-                    row.Add(Cell("配角", 150));
-                }
-                else
-                {
-                    DropdownField role = Dropdown("", RoleNames.ToList(), (int)member.Role, k => { member.Role = (CastRole)k; Refresh(); });
-                    role.style.width = 150;
-                    row.Add(role);
-                }
-
-                row.Add(Button("不出场", () => { p.Cast.RemoveAt(at); Refresh(); }));
-                cast.Add(row);
-                leads += member.Role == CastRole.Lead ? 1 : 0;
+                Character? existing = member.CharacterId > 0 ? s.GetCharacter(member.CharacterId) : null;
+                string? note = existing != null ? $"［人气 {existing.Popularity}］" : null;
+                cast.Add(CharacterCard(s, p, member, editable: existing == null, lockRole: false, onRemove: () => { p.Cast.RemoveAt(at); Refresh(); }, note));
+                roles.Add(member.Role);
             }
 
             if (ip != null)
@@ -489,7 +416,7 @@ namespace AnimeStudio.Unity
                     Character target = c;
                     back.Add(Button($"+ {c.Name}", () =>
                     {
-                        p.Cast.Add(new CastSpec { CharacterId = target.Id, Name = target.Name, ArchetypeId = target.ArchetypeId, Position = target.Position, Role = external ? CastRole.Support : CastSpec.DefaultRole(target.Position) });
+                        p.Cast.Add(new CastSpec { CharacterId = target.Id, Name = target.Name, Design = target.Design, Role = IpSystem.SourceRole(s, target) });
                         Refresh();
                     }));
                 }
@@ -497,15 +424,37 @@ namespace AnimeStudio.Unity
                 if (back.childCount > 0) cast.Add(back);
             }
 
-            cast.Add(Button("+ 新角色", () =>
+            AddCharacterButton(p, s, cast, roles.Count);
+            CastRules(cast, roles.Count, roles.Count(r => r == CastRole.Lead), roles.Count(r => r == CastRole.Partner));
+            cast.Add(Label("原作 / 前作角色人设锁定，定位每部可以重选；可以再补原创角色。换声优粉丝会不满。", "dim", "small", "wrap-text"));
+            return cast;
+        }
+
+        /// <summary>「+ 角色」：人数没到上限时加一个随机人设的配角。</summary>
+        private void AddCharacterButton(PlanDraft p, GameState s, VisualElement cast, int count)
+        {
+            if (count >= s.Data.Balance.Characters.CastMax) return;
+            cast.Add(Button("+ 角色", () =>
             {
-                p.Cast.Add(new CastSpec { Name = $"新角色{p.Cast.Count + 1}", ArchetypeId = d.Archetypes[0].Id, Position = CharacterPosition.FemaleSupport, Role = CastRole.Support });
+                int year = GameClock.GetDate(s.WeekIndex, s.StartYear).Year;
+                var names = p.Cast.Select(m => m.Name).ToList();
+                Gender g = _designRng.Next(2) == 0 ? Gender.Female : Gender.Male;
+                p.Cast.Add(new CastSpec
+                {
+                    Name = CharacterGenerator.RandomName(s.Data, _designRng, g, names),
+                    Design = CharacterGenerator.RandomDesign(s.Data, _designRng, p.Elements, year, g),
+                    Role = CastRole.Support,
+                });
                 Refresh();
             }));
-            if (leads != 1) cast.Add(Label($"需要正好 1 名主角（现在 {leads} 名）。", "warn"));
-            cast.Add(Label(external ? "改编：原作角色锁定出场、戏份不变；新角色只能是配角。" : "续作：前作角色带着人气回来，戏份可以改；换声优粉丝会不满。",
-                "dim", "small", "wrap-text"));
-            return cast;
+        }
+
+        /// <summary>人数、主角、搭档的提示（立项时命令会再校验）。</summary>
+        private static void CastRules(VisualElement cast, int count, int leads, int partners)
+        {
+            if (count > 0 && leads != 1) cast.Add(Label($"需要正好 1 名主角（现在 {leads} 名）。", "warn"));
+            if (partners > 1) cast.Add(Label($"搭档最多 1 名（现在 {partners} 名）。", "warn"));
+            if (count == 0) cast.Add(Label("没有角色：主角魅力、CP、名实检查都跳过。", "dim", "small"));
         }
 
         /// <summary>时段的定性说明（不给数字：人群覆盖要玩家自己摸索）。</summary>

@@ -40,7 +40,7 @@ public class CommissionTests
     {
         Title = title,
         ElementIds = ScenarioSetup.DefaultElements.ToArray(),
-        Cast = ScenarioSetup.DefaultCast.Select(m => new CastSpec { Name = m.Name, ArchetypeId = m.ArchetypeId, Role = m.Role }).ToArray(),
+        Cast = ScenarioSetup.DefaultCastSpecs(),
         EpisodeTypeIds = episodes ?? ScenarioSetup.DefaultSeason,
         AirStartWeekIndex = air,
         CommissionId = c.Id,

@@ -1,0 +1,5 @@
+{
+  "characterTags": [
+    { "id": "paleontologist", "kind": "trait", "name": "古生物考据党", "group": "occupation", "evergreen": true, "audience": [ "otakuM" ] }
+  ]
+}

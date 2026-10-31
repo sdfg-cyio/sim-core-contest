@@ -413,7 +413,7 @@ internal static class Program
         Console.WriteLine("演员：" + string.Join("、", work.Cast.Select(m =>
         {
             Character c = state.GetCharacter(m.CharacterId)!;
-            return $"{c.Name}（{m.Role}，{state.Data.GetArchetype(c.ArchetypeId)?.Name}）";
+            return $"{c.Name}（{CastRoles.Name(m.Role)}，{state.Data.GetCharacterTag(c.Design.PersonalityId)?.Name}）";
         })));
         Console.WriteLine("系列构成：" + string.Join(" ", work.Episodes.Select(e =>
             $"{e.EpisodeNo}{TypeName(state, e.EpisodeTypeId)}" +

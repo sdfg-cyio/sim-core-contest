@@ -30,11 +30,15 @@ public class RuleEngineTests
 
         Assert.True(Eval(ctx, Atom("element", "core:dinosaur")));
         Assert.False(Eval(ctx, Atom("element", "core:mecha")));
-        Assert.True(Eval(ctx, new ConditionDef { Type = "castArchetype", Id = "core:airhead", Role = "lead" }));
-        Assert.False(Eval(ctx, new ConditionDef { Type = "castArchetype", Id = "core:airhead", Role = "main" }));
-        Assert.True(Eval(ctx, new ConditionDef { Type = "castArchetype", Id = "core:kuudere", Role = "core" }));
-        Assert.True(Eval(ctx, Atom("featuredArchetype", "core:airhead")));
-        Assert.True(Eval(ctx, Atom("characterArchetype", "core:airhead")));
+        Assert.True(Eval(ctx, new ConditionDef { Type = "castPersonality", Id = "core:airhead", Role = "lead" }));
+        Assert.False(Eval(ctx, new ConditionDef { Type = "castPersonality", Id = "core:kuudere", Role = "lead" }));
+        Assert.True(Eval(ctx, new ConditionDef { Type = "castPersonality", Id = "core:kuudere", Role = "core" }));
+        Assert.True(Eval(ctx, new ConditionDef { Type = "castPersonality", Id = "core:kuudere", Role = "partner" }));
+        Assert.True(Eval(ctx, Atom("featuredPersonality", "core:airhead")));
+        Assert.True(Eval(ctx, Atom("characterPersonality", "core:airhead")));
+        Assert.True(Eval(ctx, new ConditionDef { Type = "castRole", Role = "mascot" }));
+        Assert.False(Eval(ctx, new ConditionDef { Type = "castRole", Role = "villain" }));
+        Assert.True(Eval(ctx, new ConditionDef { Type = "characterRole", Role = "lead" }));
         Assert.True(Eval(ctx, Atom("episodeType", EpisodeTypeIds.Character)));
         Assert.True(Eval(ctx, new ConditionDef { Type = "episodeTag", Tag = "character-focus" }));
         Assert.True(Eval(ctx, Atom("episodeFlag", "featured")));
@@ -51,7 +55,7 @@ public class RuleEngineTests
             All = new List<ConditionDef>
             {
                 Atom("element", "core:jk"),
-                new() { Any = new List<ConditionDef> { Atom("element", "core:mecha"), Atom("featuredArchetype", "core:airhead") } },
+                new() { Any = new List<ConditionDef> { Atom("element", "core:mecha"), Atom("featuredPersonality", "core:airhead") } },
                 new() { Not = Atom("episodeFlag", "breakdown") },
             },
         };
@@ -70,7 +74,7 @@ public class RuleEngineTests
         GameData data = TestEnv.LoadRealData();
         CommentTemplateDef combo = data.CommentTemplates.Find(t => t.Id == "core:x_jk_dino_airhead_rushed")!;
         Assert.Contains(combo.Conditions, c => c.Type == "element" && c.Id == "core:dinosaur");
-        Assert.Contains(combo.Conditions, c => c.Type == "castArchetype" && c.Id == "core:airhead");
+        Assert.Contains(combo.Conditions, c => c.Type == "castPersonality" && c.Id == "core:airhead");
         // 特质 id 不是内容 ID，不补命名空间（事件在示例包里）。
         Assert.Contains(TestEnv.LoadWithTestIncidents().GetIncident("test:perfectionist_redo")!.Conditions,
             c => c.Type == "employeeTrait" && c.Id == "perfectionist");
@@ -132,7 +136,7 @@ public class RuleEngineTests
         Assert.DoesNotContain(Comments(state, work, ep), c => c.TemplateId == combo);
 
         work.ElementIds.Add("core:dinosaur");
-        state.GetCharacter(work.Cast[0].CharacterId)!.ArchetypeId = "core:genki"; // 女主不是天然呆
+        state.GetCharacter(work.Cast[0].CharacterId)!.Design.PersonalityId = "core:genki"; // 女主不是天然呆
         Assert.DoesNotContain(Comments(state, work, ep), c => c.TemplateId == combo);
     }
 

@@ -137,20 +137,23 @@ public static class VoicePoolSystem
         int acting = Math.Min(100, rng.Next(pool.DebutActingMin, pool.DebutActingMax + 1) + (buzz ? pool.BuzzActing : 0));
         int fame = Math.Min(1000, rng.Next(pool.DebutFameMin, pool.DebutFameMax + 1) + (buzz ? pool.BuzzFame : 0));
 
-        List<string> archetypes = state.Data.Archetypes.ConvertAll(a => a.Id);
+        // v0.38：擅长性格 1～3 个（第 2、3 个各一半概率，抽重了就少一个）、性别男女各半。
+        List<string> personalities = state.Data.CharacterTagsOf(CharacterTagKinds.Personality).ConvertAll(t => t.Id);
         var picks = new List<string>();
-        if (archetypes.Count > 0)
+        if (personalities.Count > 0)
         {
-            picks.Add(rng.Pick(archetypes));
-            if (rng.ChancePermille(500))
+            picks.Add(rng.Pick(personalities));
+            for (int extra = 0; extra < 2 && rng.ChancePermille(500); extra++)
             {
-                string second = rng.Pick(archetypes);
-                if (second != picks[0])
+                string next = rng.Pick(personalities);
+                if (!picks.Contains(next))
                 {
-                    picks.Add(second);
+                    picks.Add(next);
                 }
             }
         }
+
+        Gender gender = rng.Next(2) == 0 ? Gender.Female : Gender.Male;
 
         var def = new VoiceActorDef
         {
@@ -161,8 +164,9 @@ public static class VoicePoolSystem
             Acting = acting,
             Fame = fame,
             Slots = 4,
+            Gender = gender,
         };
-        def.Archetypes.AddRange(picks);
+        def.Personalities.AddRange(picks);
         state.DebutVoiceActors.Add(def);
         state.VoiceActors.Add(new VoiceActorState { VoiceActorId = def.Id, Fame = fame, Acting = acting });
     }

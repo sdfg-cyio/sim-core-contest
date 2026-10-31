@@ -16,6 +16,49 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v36（v0.38 人物）：人物设定、叙事定位、关系类型声明、官方 CP、原作模板的设定读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV36_Loads_WithCharacterDesign_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v36.json");
+        Assert.Equal(36, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Character lead = state.GetCharacter(work.Cast[0].CharacterId)!;
+        Assert.Equal("core:airhead", lead.Design.PersonalityId);
+        Assert.Equal(new[] { "core:ahoge", "core:brown-hair" }, lead.Design.LookIds);
+        Assert.Equal(1224, lead.Design.Birthday);
+        Assert.Equal(new[] { "core:senpai" }, state.GetCharacter(work.Cast[1].CharacterId)!.Design.TraitIds);
+        Assert.Equal(CastRole.Partner, work.Cast[1].Role);
+        Assert.Equal(Gender.Unknown, state.GetCharacter(work.Cast[2].CharacterId)!.Design.Gender);
+        Assert.Equal(RelationIds.Yuri, work.Relation);
+        Assert.Equal((1, 2), (state.GetIp(work.IpId)!.OfficialCpA, state.GetIp(work.IpId)!.OfficialCpB));
+        RightsOffer offer = state.RightsOffers.Last();
+        Assert.Equal("romance", offer.Relation);
+        Assert.Equal("core:elf", offer.Characters[1].Design.RaceId);
+        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        ContinueRunning(LoadFixture("v36.json"), 4);
+    }
+
+    /// <summary>v35 → v36：原型换成性格（可靠前辈 → 包容、吉祥物 → 天然呆），定位换成性别（吉祥物 / 反派 → 不明），旧 Main = 伙伴，新人声优的擅长原型换成性格。</summary>
+    [Fact]
+    public void FixtureV35_MigratesToV36_ArchetypeAndPositionBecomeDesign()
+    {
+        GameSnapshot snapshot = LoadFixture("v35.json");
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        AnimeWork work = state.Works[0];
+        Character lead = state.GetCharacter(work.Cast[0].CharacterId)!;
+        Assert.Equal("core:airhead", lead.Design.PersonalityId);
+        Assert.Equal(Gender.Female, lead.Design.Gender);
+        Assert.Equal(CharacterFitSystem.HumanRaceId, lead.Design.RaceId);
+        Assert.Equal(CastRole.Companion, work.Cast[1].Role); // 旧 Main
+        Character mascot = state.Characters.First(c => c.Name == "小霸");
+        Assert.Equal("core:airhead", mascot.Design.PersonalityId);
+        Assert.Equal(Gender.Unknown, mascot.Design.Gender);
+        Assert.All(state.Characters, c => Assert.NotNull(state.Data.GetCharacterTag(c.Design.PersonalityId)));
+        Assert.Equal(new[] { "core:genki" }, state.DebutVoiceActors[0].Personalities);
+    }
+
     /// <summary>v35（v0.37 看点·机制）：一人原画指定者、赞助费、作品隐形标签、单话专属卡判定读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV35_Loads_WithMechanism_AndContinuesRunning()
@@ -903,7 +946,7 @@ public class SaveMigrationTests
         state.DebutVoiceActors.Add(new VoiceActorDef
         {
             Id = "core:debut-2003-1", Name = "存档 新人", Agency = "星屑事务所", BirthYear = 1983, Acting = 55, Fame = 60, Slots = 4,
-            Archetypes = { "core:genki" },
+            Personalities = { "core:genki" },
         });
         state.VoiceActors.Add(new VoiceActorState { VoiceActorId = "core:debut-2003-1", Fame = 60, Acting = 55 });
         VoiceSystem.GetState(state, "kurosaki-jin", create: true)!.RetiredYear = 2003;
@@ -936,6 +979,22 @@ public class SaveMigrationTests
         judged.MechanismResult = MechanismResults.SmallFail;
         judged.MechanismValue = -80;
         judged.MechanismNote = "存档 判定原因";
+
+        // v36 起：角色带人物设定（默认演员：性别、种族、性格、萌点、外貌、生日），作品声明百合、IP 定了官方 CP，版权池原作带关系类型和人物设定。
+        Character fixtureLead = state.GetCharacter(fixtureWork.Cast[0].CharacterId)!;
+        fixtureLead.Design.Birthday = 1224;
+        IpRecord fixtureIp = state.GetIp(fixtureWork.IpId)!;
+        fixtureIp.OfficialCpA = fixtureWork.Cast[0].CharacterId;
+        fixtureIp.OfficialCpB = fixtureWork.Cast[1].CharacterId;
+        state.RightsOffers.Add(new RightsOffer
+        {
+            Id = state.NextRightsOfferId++, Name = "存档 原作", Source = IpSource.Manga, Readers = 50000, Price = 300, ExpiresWeek = 40, Relation = "romance",
+            Characters =
+            {
+                new RightsCharacter { Name = "存档 男主", Role = CastRole.Lead, Design = ScenarioSetup.Design("core:hot-blooded", Gender.Male, new[] { "core:hero" }, new[] { "core:short-hair", "core:red-hair" }) },
+                new RightsCharacter { Name = "存档 搭档", Role = CastRole.Partner, Design = ScenarioSetup.Design("core:tsundere", Gender.Female, null, new[] { "core:twintails", "core:blonde" }, "core:elf") },
+            },
+        });
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

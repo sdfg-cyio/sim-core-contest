@@ -177,7 +177,7 @@ public class BudgetTests
         {
             Title = "立项" + tier,
             ElementIds = ScenarioSetup.DefaultElements.ToArray(),
-            Cast = ScenarioSetup.DefaultCast.Select(c => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role }).ToArray(),
+            Cast = ScenarioSetup.DefaultCastSpecs(),
             EpisodeTypeIds = ScenarioSetup.ShortFilm,
             AirStartWeekIndex = 12,
             BudgetTier = tier,

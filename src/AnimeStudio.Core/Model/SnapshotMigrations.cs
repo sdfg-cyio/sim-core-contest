@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 35;
+    public const int CurrentVersion = 36;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -142,6 +142,11 @@ public static class SnapshotMigrations
                 case 34:
                     // v0.37 机制组技法：作品新增一人原画指定者、赞助费、隐形标签，话新增专属卡判定（旧档都为空）。快照只改版本号。
                     snapshot.SchemaVersion = 35;
+                    break;
+                case 35:
+                    // v0.38 人物：角色的原型 / 定位在反序列化时就换成了性格 / 性别（Character、RightsCharacter 的旧字段 setter），
+                    // 演员 Role 的数字沿用（旧 Main = 1 → 伙伴），声优擅长原型换成性格。快照只改版本号。
+                    snapshot.SchemaVersion = 36;
                     break;
                 default:
                     throw new InvalidOperationException(

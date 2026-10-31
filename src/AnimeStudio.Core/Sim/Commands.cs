@@ -612,22 +612,17 @@ public sealed class CastSpec
 {
     public string Name { get; set; } = string.Empty;
 
-    public string ArchetypeId { get; set; } = string.Empty;
+    /// <summary>人物设定（v0.38）。已有角色忽略这一项。</summary>
+    public CharacterDesign Design { get; set; } = new();
 
+    /// <summary>叙事定位（v0.38，本作字段）。</summary>
     public CastRole Role { get; set; }
 
-    /// <summary>角色定位（v0.18，展示用）；默认戏份由 DefaultRole 推出，Role 为最终生效值。</summary>
-    public CharacterPosition Position { get; set; }
-
     /// <summary>
-    /// 已有角色（v0.21）：续作 / 改编时从 IP 的角色里选，&gt; 0 时 Name / ArchetypeId / Position 取角色本身的值，只用 Role。
-    /// 0 = 新建角色（归入这部作品的 IP）。
+    /// 已有角色（v0.21）：续作时从 IP 的角色里选，&gt; 0 时 Name / Design 取角色本身的（播出过就锁定），只用 Role。
+    /// 原作角色已自动加入，这里写它的 Id = 改它在本作的定位。0 = 新建角色（归入这部作品的 IP）。
     /// </summary>
     public int CharacterId { get; set; }
-
-    /// <summary>定位 → 默认戏份：男主 / 女主为主要角色（第一名主角由界面指定），其余为配角。</summary>
-    public static CastRole DefaultRole(CharacterPosition position) =>
-        position == CharacterPosition.MaleLead || position == CharacterPosition.FemaleLead ? CastRole.Main : CastRole.Support;
 }
 
 /// <summary>
@@ -652,7 +647,7 @@ public sealed class CreateWorkCommand : Command
     /// <summary>
     /// 企划来源（v0.21）：两者都为 0 = 原创（新建自家 IP）；SourceIpId = 这个 IP 的续作（外部 IP 要按当前价重新买版权）；
     /// RightsOfferId = 买下版权池里的这部原作来改编。续作 / 改编的题材取 IP 的（忽略 ElementIds）；
-    /// 外部原作的原作角色自动出场、戏份锁定，Cast 里只能加配角。版权费立项时扣、计入作品成本，钱不够不能立项。
+    /// 原作角色自动出场、人物设定锁定（定位可以在 Cast 里按名字 / Id 改），可以再补原创角色。版权费立项时扣、计入作品成本，钱不够不能立项。
     /// </summary>
     public int SourceIpId { get; set; }
 
@@ -678,6 +673,12 @@ public sealed class CreateWorkCommand : Command
     /// <summary>v0.36 技法（最多该预算档的栏位数）。使用价立项时付。</summary>
     public string[] TechniqueIds { get; set; } = new string[0];
 
+    /// <summary>
+    /// v0.38 关系类型声明（RelationIds）。空 = 改编取原作自带的、续作取上一部的、原创为无感情线。
+    /// 开播观众按声明算，播出中不变；完结做名实检查（CpSystem.NameCheck）。
+    /// </summary>
+    public string Relation { get; set; } = string.Empty;
+
     public override string Name => "create-work";
 
     /// <summary>副题材上限（v0.18）。</summary>
@@ -687,19 +688,19 @@ public sealed class CreateWorkCommand : Command
     private sealed class Member
     {
         public string Name = string.Empty;
-        public string ArchetypeId = string.Empty;
-        public CharacterPosition Position;
+        public CharacterDesign Design = new();
         public CastRole Role;
         public int CharacterId;
         public bool FromOffer;
     }
 
-    /// <summary>解析来源：题材、最终演员表、版权费。出错返回原因。</summary>
-    private static string? Resolve(GameState state, CreateWorkCommand c, out List<string> elements, out List<Member> cast, out int fee)
+    /// <summary>解析来源：题材、最终演员表、版权费、关系类型声明。出错返回原因。</summary>
+    private static string? Resolve(GameState state, CreateWorkCommand c, out List<string> elements, out List<Member> cast, out int fee, out string relation)
     {
         elements = new List<string>(c.ElementIds);
         cast = new List<Member>();
         fee = 0;
+        relation = c.Relation ?? string.Empty;
         if (c.SourceIpId > 0 && c.RightsOfferId > 0)
         {
             return "续作和改编只能选一个。";
@@ -733,9 +734,10 @@ public sealed class CreateWorkCommand : Command
 
             elements = new List<string>(offer.ElementIds);
             fee = offer.Price;
+            relation = relation.Length > 0 ? relation : offer.Relation;
             foreach (RightsCharacter t in offer.Characters)
             {
-                cast.Add(new Member { Name = t.Name, ArchetypeId = t.ArchetypeId, Position = t.Position, Role = t.Role, FromOffer = true });
+                cast.Add(new Member { Name = t.Name, Design = t.Design, Role = t.Role, FromOffer = true });
             }
         }
         else if (c.SourceIpId > 0)
@@ -753,13 +755,19 @@ public sealed class CreateWorkCommand : Command
 
             elements = new List<string>(ip.ElementIds);
             fee = ip.IsExternal && !ip.RightsHeld ? IpSystem.RightsPrice(state.Data.Balance, ip.Source, ip.TotalFans) : 0;
+            List<AnimeWork> previous = IpSystem.WorksOf(state, ip.Id);
+            relation = relation.Length > 0 ? relation : previous.Count > 0 ? previous[previous.Count - 1].Relation : string.Empty;
             foreach (Character source in IpSystem.CharactersOf(state, ip.Id).Where(x => x.FromSource))
             {
-                cast.Add(new Member { Name = source.Name, ArchetypeId = source.ArchetypeId, Position = source.Position, Role = IpSystem.SourceRole(state, source), CharacterId = source.Id });
+                cast.Add(new Member { Name = source.Name, Design = source.Design, Role = IpSystem.SourceRole(state, source), CharacterId = source.Id });
             }
         }
 
-        bool external = offer is not null || (ip is not null && ip.IsExternal);
+        if (relation.Length == 0)
+        {
+            relation = Data.RelationIds.Ensemble;
+        }
+
         foreach (CastSpec spec in c.Cast)
         {
             if (spec.CharacterId > 0)
@@ -770,21 +778,25 @@ public sealed class CreateWorkCommand : Command
                     return $"角色 {spec.CharacterId} 不属于这个 IP。";
                 }
 
-                if (cast.Any(m => m.CharacterId == existing.Id))
+                Member? auto = cast.Find(m => m.CharacterId == existing.Id);
+                if (auto is not null)
                 {
-                    continue; // 原作角色已自动加入，戏份锁定
+                    auto.Role = spec.Role; // 原作角色自动出场，定位每部可以重选
+                    continue;
                 }
 
-                cast.Add(new Member { Name = existing.Name, ArchetypeId = existing.ArchetypeId, Position = existing.Position, Role = spec.Role, CharacterId = existing.Id });
+                cast.Add(new Member { Name = existing.Name, Design = existing.Design, Role = spec.Role, CharacterId = existing.Id });
                 continue;
             }
 
-            if (external && spec.Role != CastRole.Support)
+            Member? template = cast.Find(m => m.FromOffer && m.Name == spec.Name);
+            if (template is not null)
             {
-                return $"改编作品的原作角色是锁定的，新加的角色只能是配角：{spec.Name}";
+                template.Role = spec.Role; // 改编：原作角色按名字对上，只改定位，人物设定锁定
+                continue;
             }
 
-            cast.Add(new Member { Name = spec.Name, ArchetypeId = spec.ArchetypeId, Position = spec.Position, Role = spec.Role });
+            cast.Add(new Member { Name = spec.Name, Design = spec.Design, Role = spec.Role });
         }
 
         // v0.29：版权费可以用银行额度；超额时不能立项（不管有没有版权费）。
@@ -803,7 +815,7 @@ public sealed class CreateWorkCommand : Command
             return $"已经有一部《{c.Title}》了。";
         }
 
-        string? sourceError = Resolve(state, c, out List<string> resolvedElements, out List<Member> resolvedCast, out int fee);
+        string? sourceError = Resolve(state, c, out List<string> resolvedElements, out List<Member> resolvedCast, out int fee, out string relation);
         if (sourceError is not null)
         {
             return sourceError;
@@ -826,9 +838,26 @@ public sealed class CreateWorkCommand : Command
             }
         }
 
-        if (resolvedCast.Count(m => m.Role == CastRole.Lead) != 1)
+        // v0.38：人数是立项硬限制 0～castMax；有角色时主角正好 1、搭档最多 1。
+        int castMax = state.Data.Balance.Characters.CastMax;
+        if (resolvedCast.Count > castMax)
+        {
+            return $"一部作品最多 {castMax} 个角色。";
+        }
+
+        if (resolvedCast.Count > 0 && resolvedCast.Count(m => m.Role == CastRole.Lead) != 1)
         {
             return "需要正好一名主角。";
+        }
+
+        if (resolvedCast.Count(m => m.Role == CastRole.Partner) > 1)
+        {
+            return "搭档最多一名。";
+        }
+
+        if (!Data.RelationIds.All.Contains(relation))
+        {
+            return $"未知关系类型：{relation}";
         }
 
         if (resolvedCast.Select(m => m.Name).Distinct().Count() != resolvedCast.Count)
@@ -843,9 +872,10 @@ public sealed class CreateWorkCommand : Command
                 return "角色名不能为空。";
             }
 
-            if (state.Data.GetArchetype(m.ArchetypeId) is null)
+            string? designError = m.CharacterId > 0 || m.FromOffer ? null : DesignError(state.Data, m.Design);
+            if (designError is not null)
             {
-                return $"角色原型不存在：{m.ArchetypeId}";
+                return $"{m.Name}：{designError}";
             }
         }
 
@@ -948,7 +978,7 @@ public sealed class CreateWorkCommand : Command
             throw new ArgumentException(error);
         }
 
-        Resolve(state, this, out List<string> elements, out List<Member> cast, out int fee);
+        Resolve(state, this, out List<string> elements, out List<Member> cast, out int fee, out string relation);
         Commission? commission = CommissionId > 0 ? state.Commissions.First(x => x.Id == CommissionId) : null;
         IpRecord ip;
         if (commission?.Source is not null)
@@ -976,6 +1006,7 @@ public sealed class CreateWorkCommand : Command
         work.IpId = ip.Id;
         work.SeasonNo = IpSystem.WorksOf(state, ip.Id).Count;
         work.ElementIds.AddRange(elements);
+        work.Relation = relation; // v0.38：立项声明，播出中不变
         ResearchSystem.MarkWork(state, work); // v0.34：冻结业界工艺代、先驱 / 跟风 / 工艺落后标记
         work.SlotId = SlotId ?? string.Empty;
         if (!string.IsNullOrEmpty(BudgetTier))
@@ -1013,8 +1044,7 @@ public sealed class CreateWorkCommand : Command
             }
             else
             {
-                character = state.AddCharacter(member.Name, member.ArchetypeId);
-                character.Position = member.Position;
+                character = state.AddCharacter(member.Name, member.Design);
                 character.IpId = ip.Id;
             }
 
@@ -1023,6 +1053,72 @@ public sealed class CreateWorkCommand : Command
 
         ScenarioSetup.AssignFeatured(state, work);
     }
+
+    /// <summary>
+    /// 新角色的人物设定校验（v0.38）：性格、种族存在且类对；设定萌点 0～2 个、不重复；外貌每个部件槽最多 1 个；生日 MMDD 合法。
+    /// </summary>
+    public static string? DesignError(Data.GameData data, CharacterDesign d)
+    {
+        if (data.GetCharacterTag(d.PersonalityId)?.Kind != Data.CharacterTagKinds.Personality)
+        {
+            return $"性格不存在：{d.PersonalityId}";
+        }
+
+        if (data.GetCharacterTag(d.RaceId)?.Kind != Data.CharacterTagKinds.Race)
+        {
+            return $"种族不存在：{d.RaceId}";
+        }
+
+        if (d.TraitIds.Count > 2 || d.TraitIds.Distinct().Count() != d.TraitIds.Count)
+        {
+            return "设定萌点最多 2 个，不能重复。";
+        }
+
+        foreach (string id in d.TraitIds)
+        {
+            if (data.GetCharacterTag(id)?.Kind != Data.CharacterTagKinds.Trait)
+            {
+                return $"设定萌点不存在：{id}";
+            }
+        }
+
+        var slots = new List<string>();
+        foreach (string id in d.LookIds)
+        {
+            Data.CharacterTagDef? look = data.GetCharacterTag(id);
+            if (look?.Kind != Data.CharacterTagKinds.Look)
+            {
+                return $"外貌部件不存在：{id}";
+            }
+
+            if (slots.Contains(look.Slot))
+            {
+                return $"同一个部件槽只能选一个：{look.Name}";
+            }
+
+            slots.Add(look.Slot);
+        }
+
+        int month = d.Birthday / 100, day = d.Birthday % 100;
+        if (d.Birthday != 0 && (month is < 1 or > 12 || day is < 1 or > 31))
+        {
+            return $"生日不合法：{d.Birthday}";
+        }
+
+        return null;
+    }
+}
+
+/// <summary>定官方 CP（v0.38，人物界面）：完结后任何时候都能选，定下不能撤销，归 IP。规则见 CpSystem.SetOfficialCp。</summary>
+public sealed class SetOfficialCpCommand : Command
+{
+    public int CharacterA { get; set; }
+
+    public int CharacterB { get; set; }
+
+    public override string Name => "set-official-cp";
+
+    public override void Apply(GameState state) => CpSystem.SetOfficialCp(state, CharacterA, CharacterB);
 }
 
 // v0.31：返工（RetakeCommand）取消——崩坏改由自动精修和质量部的修崩坏包处理（崩坏设计.md §四）。

@@ -262,7 +262,7 @@ public static class IpSystem
     {
         IpBalanceDef ip = state.Data.Balance.Ip;
         List<ElementDef> elements = state.Data.Elements;
-        if (elements.Count == 0 || ip.ReaderBands.Count == 0 || state.Data.Archetypes.Count == 0)
+        if (elements.Count == 0 || ip.ReaderBands.Count == 0 || state.Data.CharacterTags.Count == 0)
         {
             return null;
         }
@@ -311,28 +311,12 @@ public static class IpSystem
         }
 
         offer.Price = RightsPrice(state.Data.Balance, source, readers);
-        int count = ip.CharactersMin + rng.Next(Math.Max(1, ip.CharactersMax - ip.CharactersMin + 1));
-        bool maleLead = rng.Next(2) == 0;
-        var names = new List<string>();
-        for (int i = 0; i < count; i++)
-        {
-            string name = PersonName(ip, rng, names);
-            names.Add(name);
-            CharacterPosition position = i switch
-            {
-                0 => maleLead ? CharacterPosition.MaleLead : CharacterPosition.FemaleLead,
-                1 => maleLead ? CharacterPosition.FemaleLead : CharacterPosition.MaleLead,
-                _ => rng.Next(3) switch { 0 => CharacterPosition.Mascot, 1 => CharacterPosition.Villain, _ => CharacterPosition.FemaleSupport },
-            };
-            offer.Characters.Add(new RightsCharacter
-            {
-                Name = name,
-                ArchetypeId = state.Data.Archetypes[rng.Next(state.Data.Archetypes.Count)].Id,
-                Position = position,
-                Role = i == 0 ? CastRole.Lead : i == 1 ? CastRole.Main : CastSpec.DefaultRole(position),
-            });
-        }
-
+        // v0.38：原作自带关系类型，角色按人物设计.md §八生成（人数收进 0～castMax）。
+        int max = Math.Min(ip.CharactersMax, state.Data.Balance.Characters.CastMax);
+        int min = Math.Max(0, Math.Min(ip.CharactersMin, max));
+        int count = min + rng.Next(Math.Max(1, max - min + 1));
+        offer.Relation = CharacterGenerator.SourceRelation(state, rng);
+        offer.Characters.AddRange(CharacterGenerator.SourceCast(state, rng, offer.Relation, offer.ElementIds, count));
         return offer;
     }
 
@@ -395,22 +379,6 @@ public static class IpSystem
         return element.Name;
     }
 
-    private static string PersonName(IpBalanceDef ip, Rng rng, List<string> taken)
-    {
-        for (int attempt = 0; attempt < 8; attempt++)
-        {
-            string surname = ip.Surnames.Count == 0 ? "" : ip.Surnames[rng.Next(ip.Surnames.Count)];
-            string given = ip.GivenNames.Count == 0 ? $"角色{taken.Count + 1}" : ip.GivenNames[rng.Next(ip.GivenNames.Count)];
-            string name = surname.Length == 0 ? given : $"{surname} {given}";
-            if (!taken.Contains(name))
-            {
-                return name;
-            }
-        }
-
-        return $"角色{taken.Count + 1}";
-    }
-
     /// <summary>买下原作：变成外部 IP（持有一部的改编权）并生成原作角色。不扣钱（立项时随作品扣）。</summary>
     public static IpRecord Acquire(GameState state, RightsOffer offer)
     {
@@ -420,8 +388,7 @@ public static class IpSystem
         record.RightsHeld = true;
         foreach (RightsCharacter template in offer.Characters)
         {
-            Character c = state.AddCharacter(template.Name, template.ArchetypeId);
-            c.Position = template.Position;
+            Character c = state.AddCharacter(template.Name, template.Design.Clone());
             c.IpId = record.Id;
             c.FromSource = true;
         }
@@ -429,12 +396,11 @@ public static class IpSystem
         return record;
     }
 
-    /// <summary>原作角色的默认戏份（第 1 个主角、第 2 个主要，其余按定位）。</summary>
+    /// <summary>原作角色在续作里的默认定位：上一部里的定位（没出场过 = 配角）。定位每部可以重选（人物设计.md §二 B 层）。</summary>
     public static CastRole SourceRole(GameState state, Character character)
     {
-        List<Character> source = CharactersOf(state, character.IpId).FindAll(c => c.FromSource);
-        int index = source.IndexOf(character);
-        return index == 0 ? CastRole.Lead : index == 1 ? CastRole.Main : CastSpec.DefaultRole(character.Position);
+        List<(AnimeWork Work, CastRole Role, string? VoiceActorId)> appearances = AppearancesOf(state, character);
+        return appearances.Count == 0 ? CastRole.Support : appearances[appearances.Count - 1].Role;
     }
 
     private static long Decay(long value, int permille)

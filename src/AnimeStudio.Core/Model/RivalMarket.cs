@@ -105,7 +105,7 @@ public sealed class Fashion
     /// <summary>隐性潮流（不公告，年底揭晓；效果和显性一样）。</summary>
     public string Hidden { get; set; } = string.Empty;
 
-    /// <summary>潮流片类型（RelationIds，不含群像）。</summary>
+    /// <summary>潮流片类型（RelationIds，不含无感情线）。</summary>
     public string Relation { get; set; } = string.Empty;
 
     /// <summary>冷淡题材（这一年没人想看）。</summary>
@@ -284,7 +284,7 @@ public sealed class RivalWork
 
     public bool Finished { get; set; }
 
-    /// <summary>关系类型（v0.27.2，RelationIds；空 = 旧存档，按群像）。</summary>
+    /// <summary>关系类型（v0.27.2，RelationIds；空 = 旧存档，按无感情线）。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public string Relation { get; set; } = string.Empty;
 

@@ -75,8 +75,6 @@ public static class ScoreFactorIds
     public const string CleanStructure = "clean-structure";
     public const string Novelty = "novelty";
     public const string ToneClash = "tone-clash";
-    public const string CastSize = "cast-size";
-    public const string DuplicateArchetype = "duplicate-archetype";
     public const string Stability = "stability";
     public const string BadEnding = "bad-ending";
     public const string VoiceFame = "voice-fame";
@@ -204,4 +202,7 @@ public static class ScoreFactorIds
 
     /// <summary>作品整体修正：终话的卡判败、循环没破局（烂尾）。</summary>
     public const string MechanismEnding = "mechanism-ending";
+
+    /// <summary>v0.38 完结名实检查（作品整体修正）：主角的 CP 和声明的关系类型对不上的那部分。</summary>
+    public const string NameCheck = "name-check";
 }

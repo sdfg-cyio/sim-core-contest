@@ -37,10 +37,10 @@ public static class HeatSystem
                     continue;
                 }
 
-                int weight = member.Role switch
+                int weight = CastRoles.Weight(member.Role) switch
                 {
-                    CastRole.Lead => heat.VoiceLeadWeight,
-                    CastRole.Main => heat.VoiceMainWeight,
+                    CastWeight.Lead => heat.VoiceLeadWeight,
+                    CastWeight.Main => heat.VoiceMainWeight,
                     _ => heat.VoiceSupportWeight,
                 };
                 int value = (int)((long)(Capacity.Interpolate(heat.VoiceFameCurve, VoiceSystem.Fame(state, va)) - CurveOffset) * weight / 1000);

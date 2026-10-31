@@ -13,10 +13,8 @@ public class CreateWorkTests
     {
         Title = "放学后，霸王龙在天台等我",
         ElementIds = ScenarioSetup.DefaultElements,
-        Cast = ScenarioSetup.DefaultCast.Select((c, i) => new CastSpec
-        {
-            Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = ScenarioSetup.DefaultPositions[i],
-        }).ToArray(),
+        Cast = ScenarioSetup.DefaultCastSpecs(),
+        Relation = ScenarioSetup.DefaultRelation,
         EpisodeTypeIds = ScenarioSetup.DefaultSeason,
         AirStartWeekIndex = airStart,
     };

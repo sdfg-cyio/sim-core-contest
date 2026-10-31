@@ -168,7 +168,7 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public string SlotId { get; set; } = string.Empty;
 
-    /// <summary>观众眼中的关系类型（RelationIds，逐话更新，不给玩家明示）。空 = 还看不出来。</summary>
+    /// <summary>关系类型（RelationIds）。v0.38 起是立项声明，播出中不变；空 = 旧档 / 测试直接建的作品（按无感情线算）。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public string Relation { get; set; } = string.Empty;
 

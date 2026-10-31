@@ -59,16 +59,6 @@ public sealed class AudienceBalanceDef
     /// <summary>尺度超过时段上限：这一话打码，口碑 −censorWomPenalty‰。</summary>
     public int CensorWomPenalty { get; set; } = 50;
 
-    /// <summary>后宫 / 逆后宫：异性主要角色至少几名、主角至少和其中几人有关系回。</summary>
-    public int HaremMinPartners { get; set; } = 3;
-
-    public int HaremMinPaired { get; set; } = 2;
-
-    /// <summary>百合 / BL：关系回里同性组合的占比‰ 至少这么多。</summary>
-    public int SameSexShare { get; set; } = 600;
-
-    /// <summary>恋爱：最多的一对男女关系回次数 ≥ 第二对 × N‰。</summary>
-    public int RomanceDominance { get; set; } = 2000;
 
     // ---- v0.27.5 自然经济（全 0 / false = 旧口径）----
 

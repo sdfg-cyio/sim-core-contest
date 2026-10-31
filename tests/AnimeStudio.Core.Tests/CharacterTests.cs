@@ -58,7 +58,7 @@ public class CharacterTests
     public void Attention_DecaysWeekly_AffectionStays()
     {
         GameState state = NewState();
-        Character c = state.AddCharacter("测试", "core:airhead");
+        Character c = state.AddCharacter("测试", ScenarioSetup.Design("core:airhead", Gender.Female));
         c.Attention = 100;
         c.Affection = 40;
 

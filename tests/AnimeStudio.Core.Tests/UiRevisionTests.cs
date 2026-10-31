@@ -77,9 +77,7 @@ public class UiRevisionTests
         var state = new GameState(2003, 7UL, TestEnv.LoadRealData());
         ScenarioSetup.AddStandardTeam(state);
         var sim = new Simulation(state);
-        CastSpec[] cast = ScenarioSetup.DefaultCast
-            .Select(c => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = CharacterPosition.FemaleLead })
-            .ToArray();
+        CastSpec[] cast = ScenarioSetup.DefaultCastSpecs();
         var command = new CreateWorkCommand
         {
             Title = "测试",
@@ -93,9 +91,9 @@ public class UiRevisionTests
         command.ElementIds = command.ElementIds.Take(3).ToArray();
         Assert.Null(sim.TryApplyCommand(command));
         Assert.Equal(command.ElementIds[0], state.Works[0].ElementIds[0]);
-        Assert.All(state.Works[0].Cast, m => Assert.Equal(CharacterPosition.FemaleLead, state.GetCharacter(m.CharacterId)!.Position));
-        Assert.Equal(CastRole.Main, CastSpec.DefaultRole(CharacterPosition.MaleLead));
-        Assert.Equal(CastRole.Support, CastSpec.DefaultRole(CharacterPosition.Mascot));
+        Assert.Equal(cast.Select(c => c.Design.Gender), state.Works[0].Cast.Select(m => state.GetCharacter(m.CharacterId)!.Design.Gender));
+        Assert.Equal(CastWeight.Main, CastRoles.Weight(CastRole.Partner));
+        Assert.Equal(CastWeight.Support, CastRoles.Weight(CastRole.Mascot));
     }
 
     [Fact]

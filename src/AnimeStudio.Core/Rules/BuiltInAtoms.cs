@@ -12,9 +12,11 @@ namespace AnimeStudio.Core.Rules;
 /// | type | 参数 | 成立条件 |
 /// | element | id | 作品题材含 id |
 /// | elementCategory | id | 作品有题材属于大类 id（v0.35：life / sports / scifi / fantasy / horror / history / military / adventure / suspense / profession / music / hobby） |
-/// | castArchetype | id, role | 作品有定位为 role（lead/main/support/core/any，默认 any）且原型为 id 的演员 |
-/// | featuredArchetype | id | 本话主角色中有原型为 id 的角色 |
-/// | characterArchetype | id | 当前角色（ctx.Character）原型为 id |
+/// | castPersonality | id, role | 作品有定位为 role（Roles，默认 any）且性格为 id 的演员（v0.38 取代 castArchetype） |
+/// | featuredPersonality | id | 本话主角色中有性格为 id 的角色 |
+/// | characterPersonality | id | 当前角色（ctx.Character）性格为 id |
+/// | castRole | role | 作品有定位为 role 的演员（v0.38） |
+/// | characterRole | role | 当前角色在本作的定位是 role（v0.38） |
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
 /// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
@@ -25,7 +27,7 @@ namespace AnimeStudio.Core.Rules;
 /// | mechanismResult | id | 本话专属卡判定（v0.37）：success / smallFail / bigFail / running |
 /// | employeeTrait | id | 当前员工有特质 id |
 /// | employeeJob | id | 当前员工职种为 id |
-/// | relation | id | 观众眼中的关系（v0.22：harem / reverseHarem / yuri / bl / romance / ensemble） |
+/// | relation | id | 作品的关系类型（v0.38 立项声明：harem / reverseHarem / yuri / bl / romance / ensemble = 无感情线） |
 /// | mood | id | 观众眼中的调性（v0.22：healing / comedy / passion / heavy） |
 /// | slot | id | 作品的播出时段（v0.22） |
 /// | promoJudgement | id | 宣传定位判定（v0.23）：match / deceivedGood / deceivedBad / none |
@@ -54,7 +56,11 @@ public static class BuiltInAtoms
     /// <summary>v0.24.2：compare 的动态字段前缀：audience.&lt;人群 id&gt; = 本作观众里该人群的占比‰。</summary>
     public const string AudiencePrefix = "audience.";
 
-    public static readonly IReadOnlyList<string> Roles = new[] { "lead", "main", "support", "core", "any" };
+    /// <summary>条件的 role 参数：8 个叙事定位（CastRoles.Id）+ main（分量 Main 的四个定位）/ core（主角 + main）/ any（v0.38）。</summary>
+    public static readonly IReadOnlyList<string> Roles = new[]
+    {
+        "lead", "partner", "companion", "rival", "villain", "mentor", "mascot", "support", "main", "core", "any",
+    };
 
     public static readonly IReadOnlyList<string> Ops = new[] { ">=", ">", "<=", "<", "==", "!=" };
 
@@ -122,15 +128,22 @@ public static class BuiltInAtoms
         new Atom(Element, true,
             (ctx, d) => ctx.Work is not null && ctx.Work.ElementIds.Contains(d.Id),
             (d, data) => data.GetElement(d.Id) is null ? $"题材元素不存在：{d.Id}" : null),
-        new Atom("castArchetype", true,
-            (ctx, d) => ctx.Work is not null && ctx.Work.Cast.Exists(m => RoleMatches(m.Role, d.Role) && ArchetypeOf(ctx, m.CharacterId) == d.Id),
-            (d, data) => ArchetypeError(d, data) ?? RoleError(d)),
-        new Atom("featuredArchetype", true,
-            (ctx, d) => ctx.Episode is not null && ctx.Episode.CharacterIds.Exists(id => ArchetypeOf(ctx, id) == d.Id),
-            ArchetypeError),
-        new Atom("characterArchetype", true,
-            (ctx, d) => ctx.Character is not null && ctx.Character.ArchetypeId == d.Id,
-            ArchetypeError),
+        new Atom("castPersonality", true,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Cast.Exists(m => RoleMatches(m.Role, d.Role) && PersonalityOf(ctx, m.CharacterId) == d.Id),
+            (d, data) => PersonalityError(d, data) ?? RoleError(d)),
+        new Atom("featuredPersonality", true,
+            (ctx, d) => ctx.Episode is not null && ctx.Episode.CharacterIds.Exists(id => PersonalityOf(ctx, id) == d.Id),
+            PersonalityError),
+        new Atom("characterPersonality", true,
+            (ctx, d) => ctx.Character is not null && ctx.Character.Design.PersonalityId == d.Id,
+            PersonalityError),
+        // v0.38：作品里有定位为 role 的演员 / 当前角色在本作的定位是 role（吉祥物、对手不再是性格，改按定位写）。
+        new Atom("castRole", false,
+            (ctx, d) => ctx.Work is not null && ctx.Work.Cast.Exists(m => RoleMatches(m.Role, d.Role)),
+            (d, _) => d.Role.Length == 0 ? "缺少 role" : RoleError(d)),
+        new Atom("characterRole", false,
+            (ctx, d) => ctx.Character is not null && RoleOf(ctx, ctx.Character) is { } r && RoleMatches(r, d.Role),
+            (d, _) => d.Role.Length == 0 ? "缺少 role" : RoleError(d)),
         new Atom("episodeType", true,
             (ctx, d) => ctx.Episode is not null && ctx.Episode.EpisodeTypeId == d.Id,
             (d, data) => data.GetEpisodeType(d.Id) is null ? $"话型卡不存在：{d.Id}" : null),
@@ -224,8 +237,8 @@ public static class BuiltInAtoms
         public string? Validate(ConditionDef def, GameData data) => _validate(def, data);
     }
 
-    private static string? ArchetypeError(ConditionDef d, GameData data) =>
-        data.GetArchetype(d.Id) is null ? $"角色原型不存在：{d.Id}" : null;
+    private static string? PersonalityError(ConditionDef d, GameData data) =>
+        data.GetCharacterTag(d.Id)?.Kind == CharacterTagKinds.Personality ? null : $"性格不存在：{d.Id}";
 
     private static string? RoleError(ConditionDef d) =>
         d.Role.Length == 0 || Contains(Roles, d.Role) ? null : $"未知定位 {d.Role}（可用：{string.Join("/", Roles)}）";
@@ -233,14 +246,15 @@ public static class BuiltInAtoms
     private static bool RoleMatches(CastRole role, string wanted) => wanted switch
     {
         "" or "any" => true,
-        "lead" => role == CastRole.Lead,
-        "main" => role == CastRole.Main,
-        "support" => role == CastRole.Support,
-        "core" => role is CastRole.Lead or CastRole.Main,
-        _ => false,
+        "main" => CastRoles.Weight(role) == CastWeight.Main,
+        "core" => CastRoles.IsCore(role),
+        _ => CastRoles.Id(role) == wanted,
     };
 
-    private static string ArchetypeOf(RuleContext ctx, int characterId) => ctx.State.GetCharacter(characterId)?.ArchetypeId ?? string.Empty;
+    private static string PersonalityOf(RuleContext ctx, int characterId) => ctx.State.GetCharacter(characterId)?.Design.PersonalityId ?? string.Empty;
+
+    /// <summary>这个角色在当前作品里的定位（不在演员表 = null）。</summary>
+    private static CastRole? RoleOf(RuleContext ctx, Character c) => ctx.Work?.Cast.Find(m => m.CharacterId == c.Id)?.Role;
 
     private static bool IsAudienceField(string field, GameData data) =>
         field.StartsWith(AudiencePrefix, StringComparison.Ordinal)

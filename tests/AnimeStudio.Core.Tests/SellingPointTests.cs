@@ -258,7 +258,7 @@ public class SellingPointTests
     {
         Title = "看点测试" + state.Works.Count,
         ElementIds = new[] { "core:baseball", "core:jk" },
-        Cast = ScenarioSetup.DefaultCast.Select((c, i) => new CastSpec { Name = c.Name, ArchetypeId = c.ArchetypeId, Role = c.Role, Position = ScenarioSetup.DefaultPositions[i] }).ToArray(),
+        Cast = ScenarioSetup.DefaultCastSpecs(),
         EpisodeTypeIds = ScenarioSetup.DefaultSeason,
         AirStartWeekIndex = state.WeekIndex + 11,
         ThemeIds = themes,

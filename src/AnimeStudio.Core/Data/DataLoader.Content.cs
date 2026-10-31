@@ -113,9 +113,9 @@ public static partial class DataLoader
             errors.Add($"[balance] audience.defaultSlot 不存在：{audience.DefaultSlot}");
         }
 
-        if (audience.SubElementWeight is < 0 or > 1000 || audience.ModifierMax is < 0 or > 900 || audience.FitWomMax < 0 || audience.SameSexShare is < 1 or > 1000)
+        if (audience.SubElementWeight is < 0 or > 1000 || audience.ModifierMax is < 0 or > 900 || audience.FitWomMax < 0)
         {
-            errors.Add("[balance] audience：subElementWeight ∈ [0, 1000]、modifierMax ∈ [0, 900]、fitWomMax ≥ 0、sameSexShare ∈ [1, 1000]。");
+            errors.Add("[balance] audience：subElementWeight ∈ [0, 1000]、modifierMax ∈ [0, 900]、fitWomMax ≥ 0。");
         }
 
         foreach (ElementDef e in data.Elements)

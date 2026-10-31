@@ -1101,6 +1101,7 @@ public static class CareerSimulation
             Title = c.Source?.Name ?? $"{c.ClientName}委托{index + 1}",
             ElementIds = elements.ToArray(),
             Cast = c.Source is null ? DefaultCast() : new CastSpec[0], // 原作角色自动出场
+            Relation = c.Source is null ? ScenarioSetup.DefaultRelation : string.Empty, // 改编按原作自带的
             EpisodeTypeIds = episodes,
             AirStartWeekIndex = Math.Min(state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1, c.AirByWeek),
             SlotId = c.SlotId,
@@ -1151,6 +1152,7 @@ public static class CareerSimulation
             Title = $"自制{index + 1}",
             ElementIds = elements,
             Cast = DefaultCast(),
+            Relation = ScenarioSetup.DefaultRelation,
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = state.WeekIndex + ScenarioSetup.EraPreweeks(state, strategy.Preweeks) + 1,
         };
@@ -1173,33 +1175,25 @@ public static class CareerSimulation
         EpisodeTypeIds.Daily, EpisodeTypeIds.Climax, EpisodeTypeIds.Character, EpisodeTypeIds.Finale,
     };
 
-    /// <summary>v0.27.5：卖相好的原型（吉祥物、傲娇、三无）。</summary>
-    private static (string Name, string ArchetypeId, CastRole Role)[] CheapCast => new[]
+    /// <summary>v0.27.5 卖相好的阵容；v0.38 换成多命中适配的人设（傲娇 × 双马尾 · 金发、三无 × 银白发、兽耳吉祥物）。</summary>
+    private static CastSpec[] CheapCast() => new[]
     {
-        ("莉莉丝", "core:tsundere", CastRole.Lead),
-        ("零", "core:kuudere", CastRole.Main),
-        ("咕噜", "core:mascot", CastRole.Support),
-        ("米娅", "core:tsundere", CastRole.Support),
+        new CastSpec { Name = "莉莉丝", Role = CastRole.Lead, Design = ScenarioSetup.Design("core:tsundere", Gender.Female, looks: new[] { "core:twintails", "core:blonde", "core:tsurime" }) },
+        new CastSpec { Name = "零", Role = CastRole.Partner, Design = ScenarioSetup.Design("core:kuudere", Gender.Female, looks: new[] { "core:short-hair", "core:silver-hair" }) },
+        new CastSpec { Name = "咕噜", Role = CastRole.Mascot, Design = ScenarioSetup.Design("core:airhead", Gender.Unknown, race: "core:kemonomimi", looks: new[] { "core:short-hair", "core:pink-hair" }) },
+        new CastSpec { Name = "米娅", Role = CastRole.Support, Design = ScenarioSetup.Design("core:tsundere", Gender.Female, looks: new[] { "core:side-ponytail", "core:red-hair" }) },
     };
 
     /// <summary>v0.27.5 测试做法的企划：题材（不带命名空间）、季构成、时段（null = 默认）、全季预算档（null = 默认）、演员（null = 默认）。</summary>
     private static CreateWorkCommand Plan(GameState state, int index, string[] elements, string[] season, string? slot, string? budget,
-        (string Name, string ArchetypeId, CastRole Role)[]? cast, bool keepSellingPoints = false)
+        Func<CastSpec[]>? cast, bool keepSellingPoints = false)
     {
-        CastSpec[] specs = DefaultCast();
-        if (cast is not null)
-        {
-            for (int i = 0; i < specs.Length && i < cast.Length; i++)
-            {
-                specs[i] = new CastSpec { Name = cast[i].Name, ArchetypeId = cast[i].ArchetypeId, Role = cast[i].Role, Position = ScenarioSetup.DefaultPositions[i] };
-            }
-        }
-
         return new CreateWorkCommand
         {
             Title = $"自制{index + 1}",
             ElementIds = elements.Select(e => ContentIds.Qualify(e)).Where(id => state.Data.GetElement(id) is not null).ToArray(),
-            Cast = specs,
+            Cast = cast is null ? ScenarioSetup.DefaultCastSpecs() : cast(),
+            Relation = ScenarioSetup.DefaultRelation,
             EpisodeTypeIds = season,
             SlotId = slot ?? string.Empty,
             // v0.31：整部一档（keepSellingPoints 原来是「卖点话保留标准档」，整部一档后不再区分，省钱就是整部节约）。
@@ -1221,14 +1215,7 @@ public static class CareerSimulation
 
     private static CastSpec[] DefaultCast()
     {
-        var cast = new CastSpec[ScenarioSetup.DefaultCast.Length];
-        for (int i = 0; i < cast.Length; i++)
-        {
-            (string name, string archetypeId, CastRole role) = ScenarioSetup.DefaultCast[i];
-            cast[i] = new CastSpec { Name = name, ArchetypeId = archetypeId, Role = role, Position = ScenarioSetup.DefaultPositions[i] };
-        }
-
-        return cast;
+        return ScenarioSetup.DefaultCastSpecs();
     }
 
     /// <summary>委托指定主角声优：总片酬不超过加分奖金 2 倍（好声优本身也加分）就按要价去谈，谈不成算了。</summary>

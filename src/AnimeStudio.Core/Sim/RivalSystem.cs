@@ -652,7 +652,7 @@ public static class RivalSystem
 
             work.SlotId = PickWeighted(SlotWeights(state, studio, work.ElementIds), rng) ?? "late-night";
             work.Title = Title(state, work.ElementIds, rng);
-            // v0.27.2 关系类型：按本社偏好抽（没有偏好 = 群像）。
+            // v0.27.2 关系类型：按本社偏好抽（没有偏好 = 无感情线）。
             work.Relation = studio.Relations.Count > 0 ? PickWeighted(studio.Relations, rng) ?? RelationIds.Ensemble : RelationIds.Ensemble;
         }
 

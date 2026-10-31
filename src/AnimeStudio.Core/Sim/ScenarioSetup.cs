@@ -533,24 +533,25 @@ public static class ScenarioSetup
     };
 
     /// <summary>
-    /// 按季构成创建 12 话作品；开播周 = preweeks + 1。
-    /// v0.8：数据里有角色原型时同时建立默认演员表（DefaultCast），并按 AssignFeatured 规则给角色回 / 关系回指定主角色。
-    /// </summary>
-    /// <summary>
     /// v0.27.8 自动玩家（批量 / 生涯）的前置周数随年代工作量变长：张数多了，同样的班底要更早开工（向上取整）。
     /// 现实里也是这样：后期的番普遍提前一两年开工。玩家自己定档不受影响。
     /// </summary>
     public static int EraPreweeks(GameState state, int preweeks) =>
         (int)(((long)preweeks * EraSystem.WorkloadFactor(state) + 999) / 1000);
 
+    /// <summary>
+    /// 按季构成创建 12 话作品；开播周 = preweeks + 1。
+    /// 数据里有人物标签时同时建立默认演员表（DefaultCastSpecs，关系类型声明百合），并按 AssignFeatured 规则给角色回 / 关系回指定主角色。
+    /// </summary>
     public static AnimeWork CreateSeason(
         GameState state, string title, int preweeks, string[]? episodeTypeIds = null)
     {
         string[] season = episodeTypeIds ?? DefaultSeason;
         AnimeWork work = ProductionSetup.CreateWork(state, title, preweeks + 1, season);
-        if (state.Data.Archetypes.Count > 0)
+        if (state.Data.CharacterTags.Count > 0)
         {
             AddDefaultCast(state, work);
+            work.Relation = DefaultRelation;
             AssignFeatured(state, work);
         }
 
@@ -578,29 +579,36 @@ public static class ScenarioSetup
 
     public const string NewGameTitle = "放学后的料理研究部";
 
-    /// <summary>默认演员表（v0.8）：主角、主要角色各 1，配角 2。原型见 archetypes.json。</summary>
-    public static readonly (string Name, string ArchetypeId, CastRole Role)[] DefaultCast =
+    /// <summary>默认作品的关系类型声明（v0.38）：纪子 × 学姐是百合向。</summary>
+    public const string DefaultRelation = RelationIds.Yuri;
+
+    /// <summary>
+    /// 默认演员表（v0.38 人物设定）：纪子（主角，天然呆）、黑羽学姐（搭档，三无 · 前辈 · 黑长直）、
+    /// 小霸（吉祥物，天然呆 · 龙人）、阿绫（配角，元气）。核心演员仍是纪子和学姐两人（同 v0.8）。每次调用给新的实例（CastSpec 可以被改）。
+    /// </summary>
+    public static CastSpec[] DefaultCastSpecs() => new[]
     {
-        ("纪子", "core:airhead", CastRole.Lead),
-        ("黑羽学姐", "core:kuudere", CastRole.Main),
-        ("小霸", "core:mascot", CastRole.Support),
-        ("阿绫", "core:genki", CastRole.Support),
+        new CastSpec { Name = "纪子", Role = CastRole.Lead, Design = Design("core:airhead", Gender.Female, looks: new[] { "core:ahoge", "core:brown-hair" }) },
+        new CastSpec { Name = "黑羽学姐", Role = CastRole.Partner, Design = Design("core:kuudere", Gender.Female, new[] { "core:senpai" }, new[] { "core:long-black-straight", "core:black-hair" }) },
+        new CastSpec { Name = "小霸", Role = CastRole.Mascot, Design = Design("core:airhead", Gender.Unknown, race: "core:dragonkin", looks: new[] { "core:short-hair", "core:green-hair" }) },
+        new CastSpec { Name = "阿绫", Role = CastRole.Support, Design = Design("core:genki", Gender.Female, looks: new[] { "core:ponytail", "core:red-hair" }) },
     };
 
-    /// <summary>默认演员的定位（v0.22：关系判定要看性别）。纪子 × 学姐的关系回 → 观众眼中是百合向。</summary>
-    public static readonly CharacterPosition[] DefaultPositions =
+    /// <summary>拼一份人物设定（种族默认人类）。</summary>
+    public static CharacterDesign Design(string personality, Gender gender, string[]? traits = null, string[]? looks = null, string race = CharacterFitSystem.HumanRaceId)
     {
-        CharacterPosition.FemaleLead, CharacterPosition.FemaleLead, CharacterPosition.Mascot, CharacterPosition.FemaleSupport,
-    };
+        var d = new CharacterDesign { PersonalityId = personality, Gender = gender, RaceId = race };
+        d.TraitIds.AddRange(traits ?? new string[0]);
+        d.LookIds.AddRange(looks ?? new string[0]);
+        return d;
+    }
 
     public static void AddDefaultCast(GameState state, AnimeWork work)
     {
-        for (int i = 0; i < DefaultCast.Length; i++)
+        foreach (CastSpec spec in DefaultCastSpecs())
         {
-            (string name, string archetypeId, CastRole role) = DefaultCast[i];
-            Character character = state.AddCharacter(name, archetypeId);
-            character.Position = DefaultPositions[i];
-            ProductionSetup.AddToCast(state, work, character.Id, role);
+            Character character = state.AddCharacter(spec.Name, spec.Design);
+            ProductionSetup.AddToCast(state, work, character.Id, spec.Role);
         }
     }
 

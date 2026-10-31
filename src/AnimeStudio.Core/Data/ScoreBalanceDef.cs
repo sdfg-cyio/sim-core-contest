@@ -103,8 +103,8 @@ public sealed class ScoreBalanceDef
     /// <summary>performanceCurve 的 y 减去这个值才是修正（曲线 y 必须为正，所以整体抬高）。</summary>
     public int PerformanceCurveOffset { get; set; } = 1000;
 
-    /// <summary>声优擅长这个角色的原型时，演技按 +N 算。</summary>
-    public int ArchetypeMatchActing { get; set; } = 10;
+    /// <summary>声优擅长这个角色的性格时，演技按 +N 算。</summary>
+    public int PersonalityMatchActing { get; set; } = 10;
 
     /// <summary>没签声优（无名声优）的演技。</summary>
     public int NamelessActing { get; set; } = 45;
@@ -114,7 +114,7 @@ public sealed class ScoreBalanceDef
     /// <summary>话型卡位置契合规则（如「第 1 话是引入 +」「最终话是日常 −」）。</summary>
     public List<SlotRuleDef> SlotRules { get; set; } = new();
 
-    /// <summary>主角色人设魅力：(魅力 − 1000) × N ÷ 1000（‰）。</summary>
+    /// <summary>主角色魅力：(适配度 − 1000) × N ÷ 1000（‰，v0.38 适配度只加不减，所以 ≥ 0）。</summary>
     public int FeaturedAppealScale { get; set; } = 300;
 
     /// <summary>主题材擅长这个话型 +N‰；副题材减半。</summary>
@@ -135,16 +135,6 @@ public sealed class ScoreBalanceDef
 
     /// <summary>调性冲突表：两个题材分别带有 A、B 调性时 +value‰（通常为负）。</summary>
     public List<ToneClashDef> ToneClashes { get; set; } = new();
-
-    /// <summary>角色数在 [castMin, castMax] 之外 −castSizePenalty‰。</summary>
-    public int CastMin { get; set; } = 3;
-
-    public int CastMax { get; set; } = 6;
-
-    public int CastSizePenalty { get; set; } = 40;
-
-    /// <summary>每多一个重复的人设原型 −N‰。</summary>
-    public int DuplicateArchetypePenalty { get; set; } = 30;
 
     // 完成度层：v0.31 起强行交片 / 未完成版改为「少攒的分 + 缺工作量折算的崩坏」，余裕打磨改为自动精修，这一层暂时没有因子（槽位保留）。
 

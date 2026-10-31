@@ -80,12 +80,19 @@ public static partial class DataLoader
             data.Incidents.AddRange(incidentsFile.Incidents);
         }
 
-        // v0.8：角色原型与观众印象可选（缺文件 = 无原型 / 无印象规则）。
-        ArchetypesFile? archetypesFile = LoadMerged<ArchetypesFile>(
-            packs, "archetypes", "archetypes", required: false, QualifyIdOnly, errors);
-        if (archetypesFile?.Archetypes is not null)
+        // v0.38：人物标签与适配表可选（缺文件 = 不能建角色），观众印象可选。
+        CharacterTagsFile? tagsFile = LoadMerged<CharacterTagsFile>(
+            packs, "character_tags", "characterTags", required: false, QualifyIdOnly, errors);
+        if (tagsFile?.CharacterTags is not null)
         {
-            data.Archetypes.AddRange(archetypesFile.Archetypes);
+            data.CharacterTags.AddRange(tagsFile.CharacterTags);
+        }
+
+        CharacterFitFile? fitFile = LoadMerged<CharacterFitFile>(
+            packs, "character_fit", "characterFit", required: false, QualifyCharacterFit, errors);
+        if (fitFile?.CharacterFit is not null)
+        {
+            data.CharacterFits.AddRange(fitFile.CharacterFit);
         }
 
         AudienceNotesFile? notesFile = LoadMerged<AudienceNotesFile>(
@@ -101,7 +108,6 @@ public static partial class DataLoader
         ValidateBalance(data.Balance, data.Jobs, data.Processes, errors);
         ValidateCrossReferences(data.Processes, data.Jobs, errors);
         ValidateIncidents(data.Incidents, data.Processes, data.EpisodeTypes, errors);
-        ValidateArchetypes(data.Archetypes, errors);
         ValidateAudienceNotes(data.AudienceNotes, data.EpisodeTypes, errors);
 
         // v0.10：题材元素、评论模板、语言文件（内容层；缺文件 = 没有该类内容）。
@@ -134,6 +140,7 @@ public static partial class DataLoader
         }
 
         ValidateSellingPoints(data, errors);
+        ValidateCharacters(data, errors);
 
         LoadText(packs, data.Text, errors);
         ValidateContent(data, errors);
@@ -223,7 +230,7 @@ public static partial class DataLoader
 
         ValidateResearch(data, errors);
 
-        // v0.16：声优（可选）。擅长原型引用 archetypes.json，补命名空间。
+        // v0.16：声优（可选）。擅长性格引用 character_tags.json，补命名空间。
         VoiceActorsFile? voicesFile = LoadMerged<VoiceActorsFile>(packs, "voice_actors", "voiceActors", required: false, QualifyVoiceActor, errors);
         if (voicesFile?.VoiceActors is not null)
         {
@@ -241,11 +248,16 @@ public static partial class DataLoader
                 errors.Add($"{where} 缺少 name，或 acting ∉ [0,100]、fame ∉ [0,1000]、slots < 1、birthYear 无效。");
             }
 
-            foreach (string archetype in v.Archetypes)
+            if (v.Personalities.Count is < 1 or > 3)
             {
-                if (data.GetArchetype(archetype) is null)
+                errors.Add($"{where} personalities 要 1～3 个。");
+            }
+
+            foreach (string personality in v.Personalities)
+            {
+                if (data.GetCharacterTag(personality)?.Kind != CharacterTagKinds.Personality)
                 {
-                    errors.Add($"{where} archetypes 引用了不存在的原型：{archetype}");
+                    errors.Add($"{where} personalities 引用了不存在的性格：{personality}");
                 }
             }
         }
@@ -310,10 +322,6 @@ public static partial class DataLoader
         public List<IncidentDef>? Incidents { get; set; }
     }
 
-    private sealed class ArchetypesFile
-    {
-        public List<ArchetypeDef>? Archetypes { get; set; }
-    }
 
     private sealed class AudienceNotesFile
     {
@@ -527,16 +535,7 @@ public static partial class DataLoader
     private static void QualifyVoiceActor(JObject item, string ns)
     {
         QualifyField(item, "id", ns);
-        if (item["archetypes"] is JArray archetypes)
-        {
-            for (int i = 0; i < archetypes.Count; i++)
-            {
-                if (archetypes[i].Type == JTokenType.String)
-                {
-                    archetypes[i] = ContentIds.Qualify((string?)archetypes[i] ?? string.Empty, ns);
-                }
-            }
-        }
+        QualifyList(item["personalities"], ns);
     }
 
     private sealed class TraitsFile
@@ -1328,7 +1327,7 @@ public static partial class DataLoader
         CheckRange("voice.baseChance", voice.BaseChance, 0, 1000);
         CheckRange("voice.cooldownWeeks", voice.CooldownWeeks, 0, 52);
         CheckRange("voice.counterRaise", voice.CounterRaise, 1000, 3000);
-        CheckRange("voice.archetypeMatch", voice.ArchetypeMatch, 1000, 3000);
+        CheckRange("voice.personalityMatch", voice.PersonalityMatch, 1000, 3000);
         CheckRange("voice.fameShare", voice.FameShare, 0, 1000);
         CheckRange("merchPerStar", balance.MerchPerStar, 0, 100000);
         for (int i = 1; i < balance.CharacterStarThresholds.Count; i++)

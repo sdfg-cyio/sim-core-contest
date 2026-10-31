@@ -50,6 +50,16 @@ public sealed class IpRecord
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool ClientOwned { get; set; }
 
+    /// <summary>
+    /// 官方 CP（v0.38）：一对角色 Id（A &lt; B），0 = 没定。完结后玩家在人物界面选，定下不能撤销；
+    /// 续作、外传、周边、版权合作都认它。见 CharacterFitSystem.SetOfficialCp。
+    /// </summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int OfficialCpA { get; set; }
+
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int OfficialCpB { get; set; }
+
     /// <summary>粉丝总数（人，派生）。</summary>
     [JsonIgnore]
     public long TotalFans => Readers + Fans;
@@ -77,18 +87,33 @@ public sealed class RightsOffer
     /// <summary>到这一周还没人买就被别家买走（下架）。</summary>
     public int ExpiresWeek { get; set; }
 
-    /// <summary>原作角色模板（买下时生成角色，锁定原型、定位、戏份）。</summary>
+    /// <summary>原作角色模板（买下时生成角色，人物设定锁定；定位是改编第一部的默认值）。</summary>
     public List<RightsCharacter> Characters { get; } = new();
+
+    /// <summary>原作自带的关系类型（v0.38，RelationIds）。立项默认声明它，玩家可以声明别的（完结照常名实检查）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public string Relation { get; set; } = string.Empty;
 }
 
-/// <summary>原作角色模板。</summary>
+/// <summary>原作角色模板（v0.38 带完整人物设定，见 IpSystem.Generate）。</summary>
 public sealed class RightsCharacter
 {
     public string Name { get; set; } = string.Empty;
 
-    public string ArchetypeId { get; set; } = string.Empty;
-
-    public CharacterPosition Position { get; set; }
+    public CharacterDesign Design { get; set; } = new();
 
     public CastRole Role { get; set; }
+
+    /// <summary>旧档的原型 / 定位：读档时换成性格 / 性别（同 Character）。</summary>
+    [JsonProperty("ArchetypeId")]
+    private string LegacyArchetypeId
+    {
+        set => Design.PersonalityId = Character.LegacyPersonality(value);
+    }
+
+    [JsonProperty("Position")]
+    private int LegacyPosition
+    {
+        set => Design.Gender = Character.LegacyGender(value, Design.Gender);
+    }
 }

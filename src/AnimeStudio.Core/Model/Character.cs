@@ -3,38 +3,161 @@ using Newtonsoft.Json;
 
 namespace AnimeStudio.Core.Model;
 
-/// <summary>演员定位（机制状态，决定非主角色话里的曝光）。</summary>
+/// <summary>
+/// 叙事定位（v0.38 取代 v0.8 的主角 / 主要 / 配角三档和 v0.18 的 CharacterPosition）。本作字段，同一角色在外传里可以换。
+/// 数值顺序保留旧三档（Lead = 0、旧 Main = 1 → 伙伴、Support = 2），旧档按数字读进来不用迁移。
+/// 定位不进作品评分，只通过分量（曝光、人气增长、开播期待）、性格 × 定位适配、CP 定位档起作用。
+/// </summary>
 public enum CastRole
 {
-    /// <summary>主角。</summary>
-    Lead,
+    /// <summary>主角（正好 1 名）。</summary>
+    Lead = 0,
 
-    /// <summary>主要角色（核心角色，与主角一起受「没有角色回」软规则约束）。</summary>
-    Main,
+    /// <summary>伙伴。</summary>
+    Companion = 1,
 
     /// <summary>配角。</summary>
+    Support = 2,
+
+    /// <summary>搭档（最多 1 名，和主角绑定）。</summary>
+    Partner = 3,
+
+    /// <summary>对手。</summary>
+    Rival = 4,
+
+    /// <summary>反派。</summary>
+    Villain = 5,
+
+    /// <summary>导师。</summary>
+    Mentor = 6,
+
+    /// <summary>吉祥物。</summary>
+    Mascot = 7,
+}
+
+/// <summary>定位的分量档（沿用 v0.8 三档的曝光、声优期待权重）。</summary>
+public enum CastWeight
+{
+    Lead,
+    Main,
     Support,
 }
 
-/// <summary>
-/// 角色定位（v0.18，展示用：性别 + 戏份的直观说法）。立项时由定位推出默认戏份（CastRole），玩家可以覆盖。
-/// Unspecified = v0.18 之前的角色（不写进快照）。
-/// </summary>
-public enum CharacterPosition
+/// <summary>叙事定位的 id、显示名、分量档（数据表 character_fit.json、规则条件 role 用 id）。</summary>
+public static class CastRoles
 {
-    Unspecified,
-    MaleLead,
-    FemaleLead,
-    MaleSupport,
-    FemaleSupport,
-    Mascot,
-    Villain,
+    /// <summary>界面顺序。</summary>
+    public static readonly CastRole[] All =
+    {
+        CastRole.Lead, CastRole.Partner, CastRole.Companion, CastRole.Rival, CastRole.Villain, CastRole.Mentor, CastRole.Mascot, CastRole.Support,
+    };
+
+    public static string Id(CastRole role) => role switch
+    {
+        CastRole.Lead => "lead",
+        CastRole.Partner => "partner",
+        CastRole.Companion => "companion",
+        CastRole.Rival => "rival",
+        CastRole.Villain => "villain",
+        CastRole.Mentor => "mentor",
+        CastRole.Mascot => "mascot",
+        _ => "support",
+    };
+
+    public static string Name(CastRole role) => role switch
+    {
+        CastRole.Lead => "主角",
+        CastRole.Partner => "搭档",
+        CastRole.Companion => "伙伴",
+        CastRole.Rival => "对手",
+        CastRole.Villain => "反派",
+        CastRole.Mentor => "导师",
+        CastRole.Mascot => "吉祥物",
+        _ => "配角",
+    };
+
+    /// <summary>id → 定位；认不出返回 null。</summary>
+    public static CastRole? Parse(string id)
+    {
+        foreach (CastRole role in All)
+        {
+            if (Id(role) == id)
+            {
+                return role;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>分量：主角 Lead；搭档、伙伴、对手、反派 Main；导师、吉祥物、配角 Support（设计稿 §四）。</summary>
+    public static CastWeight Weight(CastRole role) => role switch
+    {
+        CastRole.Lead => CastWeight.Lead,
+        CastRole.Partner or CastRole.Companion or CastRole.Rival or CastRole.Villain => CastWeight.Main,
+        _ => CastWeight.Support,
+    };
+
+    /// <summary>核心演员（分量 Lead / Main）：与主角一起受「没有角色回」软规则约束，默认轮到角色回。</summary>
+    public static bool IsCore(CastRole role) => Weight(role) != CastWeight.Support;
+}
+
+/// <summary>角色性别（v0.38，从旧 CharacterPosition 里拆出来）。None / Unknown 在 CP 里是通配。</summary>
+public enum Gender
+{
+    Female = 0,
+    Male = 1,
+
+    /// <summary>无（机器人、吉祥物式的角色）。</summary>
+    None = 2,
+
+    /// <summary>不明。</summary>
+    Unknown = 3,
+}
+
+/// <summary>
+/// 人物设定（v0.38，设计稿 §二 A 层）：性别、种族、性格、设定萌点、外貌、生日。播出过就锁定。
+/// 角色本体、立项时的 CastSpec、原作角色模板共用这一份。标签 id 都带命名空间（character_tags.json）。
+/// </summary>
+public sealed class CharacterDesign
+{
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public Gender Gender { get; set; }
+
+    /// <summary>种族（kind = race）。</summary>
+    public string RaceId { get; set; } = "core:human";
+
+    /// <summary>性格（kind = personality，正好 1 个）。</summary>
+    public string PersonalityId { get; set; } = string.Empty;
+
+    /// <summary>设定萌点（kind = trait，0～2 个）。</summary>
+    public List<string> TraitIds { get; set; } = new();
+
+    /// <summary>
+    /// 捏人部件（每个部件槽最多 1 个）。v0.38 美术部件还没出，暂时直接存外貌萌点 id（kind = look）；
+    /// 部件出了以后改存部件 id，由部件表读出萌点，机制不变。
+    /// </summary>
+    public List<string> LookIds { get; set; } = new();
+
+    /// <summary>生日 MMDD（0 = 没设）。只是可以选的日期，没有机制。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int Birthday { get; set; }
+
+    public CharacterDesign Clone() => new()
+    {
+        Gender = Gender,
+        RaceId = RaceId,
+        PersonalityId = PersonalityId,
+        TraitIds = new List<string>(TraitIds),
+        LookIds = new List<string>(LookIds),
+        Birthday = Birthday,
+    };
 }
 
 /// <summary>
 /// 角色（v0.8）：长期资产，跨作品保留（续作继承），所以存在 GameState.Characters 而不是作品里。
 /// 人气 = 当前关注度（每周衰减）+ 长期喜爱（累积，不衰减）。
-/// 人气来源 = 设定（原型魅力）× 表现机会（话型卡曝光）× 呈现质量（单话总质量），见 PopularitySystem。
+/// 人气来源 = 适配度 × 市场系数（v0.38，CharacterFitSystem）× 表现机会（话型卡曝光）× 呈现质量，见 PopularitySystem。
 /// </summary>
 public sealed class Character
 {
@@ -43,15 +166,38 @@ public sealed class Character
 
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>角色原型 ID（archetypes.json，带命名空间）。</summary>
-    public string ArchetypeId { get; set; } = string.Empty;
+    /// <summary>人物设定（v0.38）。</summary>
+    public CharacterDesign Design { get; set; } = new();
 
-    /// <summary>角色定位（v0.18）。Unspecified 不写进快照。</summary>
-    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
-    public CharacterPosition Position { get; set; }
+    /// <summary>旧档（v0.37 及以前）的原型：读档时换成性格（LegacyPersonality），不再写出。</summary>
+    [JsonProperty("ArchetypeId")]
+    private string LegacyArchetypeId
+    {
+        set => Design.PersonalityId = LegacyPersonality(value);
+    }
 
-    /// <summary>角色标签（内容层：只定义能被怎么表现，不直接产出人气）。</summary>
-    public List<string> Tags { get; set; } = new();
+    /// <summary>旧档的定位（v0.18 CharacterPosition：1/3 男、2/4 女、5 吉祥物、6 反派）：读档时换成性别，不再写出。</summary>
+    [JsonProperty("Position")]
+    private int LegacyPosition
+    {
+        set => Design.Gender = LegacyGender(value, Design.Gender);
+    }
+
+    public static Gender LegacyGender(int position, Gender current) =>
+        position switch { 1 or 3 => Gender.Male, 2 or 4 => Gender.Female, 5 or 6 => Gender.Unknown, _ => current };
+
+    /// <summary>v0.8 原型 → v0.38 性格（设计稿 §四：天然呆 / 三无 / 傲娇 / 元气保留，可靠前辈 → 包容；吉祥物、劲敌不再是性格，按最近的取）。</summary>
+    public static string LegacyPersonality(string archetypeId) => archetypeId switch
+    {
+        "core:senpai" => "core:tolerant",
+        "core:mascot" => "core:airhead",
+        "core:rival" => "core:domineering",
+        _ => archetypeId,
+    };
+
+    /// <summary>派生标签（v0.38：性格、种族、设定萌点、外貌萌点，不进快照；旧档的 Tags 字段读档时忽略）。</summary>
+    [JsonIgnore]
+    public List<string> Tags => Sim.CharacterFitSystem.TagsOf(Design);
 
     /// <summary>当前关注度（点），每周按 attentionDecay 衰减。</summary>
     public int Attention { get; set; }

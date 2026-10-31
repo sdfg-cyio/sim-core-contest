@@ -71,7 +71,12 @@ namespace AnimeStudio.Unity
             Check(_plan?.Forecast != null && Find<Label>(l => l.text.StartsWith("按这个团队，开播前大约能做完")) != null, "企划：自动给出「开播前大约能做完几话」");
             Click("详细试跑");
             Check(Find<Label>(l => l.text == "详细试跑") != null, "企划：展开详细试跑");
-            Check(_plan!.Cast.All(m => m.Position != CharacterPosition.Unspecified), "企划：默认角色都有定位");
+            // v0.38 人物：捏人卡列出命中的适配；一键随机换人设；关系类型默认百合。
+            Check(_plan!.Cast.All(m => m.Design.PersonalityId.Length > 0) && Find<Label>(l => l.text.StartsWith("适配度 ")) != null, "企划：默认角色有人设，卡面列出命中的适配（v0.38）");
+            Check(Find<DropdownField>(d => d.name == "relation")?.value == "百合", "企划：关系类型声明默认百合（v0.38）");
+            CharacterDesign before0 = _plan.Cast[3].Design;
+            ClickIn(Find<TextField>(t => t.value == _plan.Cast[3].Name)!.parent, "随机");
+            Check(!ReferenceEquals(before0, _plan.Cast[3].Design) && CreateWorkCommand.DesignError(_session.State.Data, _plan.Cast[3].Design) == null, "企划：一键随机换出合法人设（v0.38）");
             Check(Find<Label>(l => l.text.StartsWith("深夜档：")) != null, "企划：播出时段默认深夜档，带说明（v0.22）");
             // v0.35：题材改下拉，只列研究过的；副题材 2 选上再清掉
             DropdownField mainGenre = Find<DropdownField>(d => d.name == "main-element")!;

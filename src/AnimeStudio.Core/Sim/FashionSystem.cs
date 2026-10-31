@@ -254,8 +254,8 @@ public static class FashionSystem
     }
 
     /// <summary>
-    /// 播出中关系显形成潮流片类型（宣传没标它）：口碑一次 +relationBuzz‰。DemographicSystem 更新关系之后调用。
-    /// 第 3 话以后才算（前两话关系还不稳）。
+    /// 声明的关系类型正中潮流片类型（宣传没标它）：口碑一次 +relationBuzz‰。DemographicSystem 逐话更新之后调用。
+    /// 第 3 话以后才算（观众看了几话才认出来）。v0.38 起关系类型是立项声明，不再逐话推断。
     /// </summary>
     public static void OnRelationRevealed(GameState state, AnimeWork work, List<ScoreFactor> factors)
     {

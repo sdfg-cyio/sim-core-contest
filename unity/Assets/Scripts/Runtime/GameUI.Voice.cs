@@ -44,8 +44,8 @@ namespace AnimeStudio.Unity
                 VisualElement row = Row();
                 if (m.CharacterId == _voiceCharacterId) row.AddToClassList("selected");
                 row.Add(Cell(c.Name, 100, "left"));
-                row.Add(Cell(RoleNames[(int)m.Role], 80));
-                row.Add(Cell(s.Data.GetArchetype(c.ArchetypeId)?.Name ?? "", 80));
+                row.Add(Cell(CastRoles.Name(m.Role), 80));
+                row.Add(Cell($"{GenderNames[(int)c.Design.Gender]} · {TagName(s.Data, c.Design.PersonalityId)}", 100));
                 row.Add(Cell(Stars(StarRatings.Character(s.Data.Balance, c)), 90));
                 string va = m.VoiceActorId == null ? "未签" : $"{s.GetVoiceActor(m.VoiceActorId)?.Name}（{m.ContractFee}万/话）";
                 row.Add(Cell(va, 220, "left", m.VoiceActorId == null ? "dim" : "good"));
@@ -99,7 +99,7 @@ namespace AnimeStudio.Unity
                 row.Add(Cell(v.Ask + "万", 70));
                 row.Add(Cell($"{v.Booked}/{v.Slots}", 60, full ? "bad" : v.Booked == 0 ? "good" : ""));
                 row.Add(Cell(v.Relation.ToString(), 46));
-                row.Add(Cell(string.Join("、", v.Archetypes.Select(a => s.Data.GetArchetype(a)?.Name ?? a)), 180, "left", "small"));
+                row.Add(Cell($"{GenderNames[(int)v.Gender]} · " + string.Join("、", v.Personalities.Select(a => TagName(s.Data, a))), 180, "left", "small"));
                 if (v.CooldownUntilWeek > s.WeekIndex)
                 {
                     row.Add(Label($"冷却到 W{v.CooldownUntilWeek}", "warn", "small"));
@@ -133,6 +133,10 @@ namespace AnimeStudio.Unity
             int maxOffer = System.Math.Max(minOffer + 1, ask * MaxOfferPermille / 1000);
             if (_offerFee < minOffer || _offerFee > maxOffer) _offerFee = ask;
             panel.Add(Label($"{def.Name} · 要价 {ask} 万/话", "panel-title"));
+            // v0.38：性别不符也能签（只提示）；擅长性格含角色性格时人气和演技有加成。
+            if (def.Gender != c.Design.Gender && !CpSystem.IsWildcard(c.Design.Gender))
+                panel.Add(Label($"{def.Name}是{GenderNames[(int)def.Gender]}声优，{c.Name}是{GenderNames[(int)c.Design.Gender]}性角色：能签，反串看演技。", "warn", "small"));
+            panel.Add(Label(def.Personalities.Contains(c.Design.PersonalityId) ? $"擅长{TagName(s.Data, c.Design.PersonalityId)}：人气和演技有加成。" : "不擅长这个性格。", "dim", "small"));
             VisualElement live = Col();
             void UpdateLive()
             {

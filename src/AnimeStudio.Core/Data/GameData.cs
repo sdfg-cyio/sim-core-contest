@@ -28,10 +28,97 @@ public sealed class GameData
 
     private readonly Dictionary<string, IncidentDef> _incidentById = new();
 
-    /// <summary>角色原型（v0.8）。archetypes.json 缺失时为空。</summary>
-    public List<ArchetypeDef> Archetypes { get; } = new();
+    /// <summary>人物标签（v0.38，character_tags.json）：性格 / 种族 / 设定萌点 / 外貌萌点。缺失时为空 = 不能建角色。</summary>
+    public List<CharacterTagDef> CharacterTags { get; } = new();
 
-    private readonly Dictionary<string, ArchetypeDef> _archetypeById = new();
+    /// <summary>人物适配表（v0.38，character_fit.json）。</summary>
+    public List<CharacterFitDef> CharacterFits { get; } = new();
+
+    private Dictionary<string, CharacterTagDef>? _characterTagById;
+    private Dictionary<string, string>? _fitTier;        // 「性格|另一方」→ classic / contrast
+    private Dictionary<string, List<string>>? _genreTags; // 题材 → 适配的设定萌点 / 种族
+    private Dictionary<string, string>? _cpTier;         // 「定位|定位」→ high / mid / low（两个方向都登记）
+    private (int Tags, int Fits) _characterIndexed = (-1, -1);
+
+    private void IndexCharacters()
+    {
+        if (_characterIndexed == (CharacterTags.Count, CharacterFits.Count))
+        {
+            return;
+        }
+
+        _characterTagById = new Dictionary<string, CharacterTagDef>();
+        foreach (CharacterTagDef t in CharacterTags)
+        {
+            _characterTagById[t.Id] = t;
+        }
+
+        _fitTier = new Dictionary<string, string>();
+        _genreTags = new Dictionary<string, List<string>>();
+        _cpTier = new Dictionary<string, string>();
+        foreach (CharacterFitDef f in CharacterFits)
+        {
+            switch (f.Kind)
+            {
+                case CharacterFitKinds.Fit:
+                    _fitTier[f.Personality + "|" + f.Other] = f.Tier;
+                    break;
+                case CharacterFitKinds.Genre:
+                    if (!_genreTags.TryGetValue(f.Element, out List<string>? list))
+                    {
+                        list = new List<string>();
+                        _genreTags[f.Element] = list;
+                    }
+
+                    list.Add(f.Tag);
+                    break;
+                case CharacterFitKinds.Cp:
+                    _cpTier[f.RoleA + "|" + f.RoleB] = f.Tier;
+                    _cpTier[f.RoleB + "|" + f.RoleA] = f.Tier;
+                    break;
+            }
+        }
+
+        _characterIndexed = (CharacterTags.Count, CharacterFits.Count);
+    }
+
+    public CharacterTagDef? GetCharacterTag(string id)
+    {
+        IndexCharacters();
+        return _characterTagById!.TryGetValue(ContentIds.Qualify(id), out CharacterTagDef? t) ? t : null;
+    }
+
+    /// <summary>某一类的全部标签（文件顺序）。</summary>
+    public List<CharacterTagDef> CharacterTagsOf(string kind) => CharacterTags.FindAll(t => t.Kind == kind);
+
+    /// <summary>性格 × 另一方（标签 id 或定位 id）的适配档；没列 = 空。</summary>
+    public string FitTier(string personalityId, string other)
+    {
+        IndexCharacters();
+        string key = ContentIds.Qualify(personalityId) + "|" + (Model.CastRoles.Parse(other) is null ? ContentIds.Qualify(other) : other);
+        return _fitTier!.TryGetValue(key, out string? tier) ? tier : string.Empty;
+    }
+
+    /// <summary>设定萌点 / 种族 × 题材是否适配。</summary>
+    public bool GenreFits(string tagId, string elementId)
+    {
+        IndexCharacters();
+        return _genreTags!.TryGetValue(ContentIds.Qualify(elementId), out List<string>? list) && list.Contains(ContentIds.Qualify(tagId));
+    }
+
+    /// <summary>这个题材适配的设定萌点 / 种族（原作生成用）。</summary>
+    public IReadOnlyList<string> GenreTags(string elementId)
+    {
+        IndexCharacters();
+        return _genreTags!.TryGetValue(ContentIds.Qualify(elementId), out List<string>? list) ? list : new List<string>();
+    }
+
+    /// <summary>两个定位的 CP 档（不分先后）；没列 = 空。</summary>
+    public string CpTier(Model.CastRole a, Model.CastRole b)
+    {
+        IndexCharacters();
+        return _cpTier!.TryGetValue(Model.CastRoles.Id(a) + "|" + Model.CastRoles.Id(b), out string? tier) ? tier : string.Empty;
+    }
 
     /// <summary>观众印象 / 期待清单规则（v0.8，文件顺序即判定顺序）。audience_notes.json 缺失时为空。</summary>
     public List<AudienceNoteDef> AudienceNotes { get; } = new();
@@ -230,11 +317,6 @@ public sealed class GameData
             _incidentById[def.Id] = def;
         }
 
-        foreach (ArchetypeDef def in Archetypes)
-        {
-            _archetypeById[def.Id] = def;
-        }
-
         // 评论模板按题材建索引（v0.11）：没有 element 条件的模板对所有作品可用；
         // 带 element 条件的只挂在第一个要求的题材下（其余条件求值时再查）。
         for (int i = 0; i < CommentTemplates.Count; i++)
@@ -291,9 +373,6 @@ public sealed class GameData
 
     public EpisodeTypeDef? GetEpisodeType(string id) =>
         Lookup(_episodeTypeById, EpisodeTypes, ContentIds.Qualify(id), d => d.Id);
-
-    public ArchetypeDef? GetArchetype(string id) =>
-        Lookup(_archetypeById, Archetypes, ContentIds.Qualify(id), d => d.Id);
 
     public ProcessDef? GetProcess(string id) => Lookup(_processById, Processes, id, d => d.Id);
 

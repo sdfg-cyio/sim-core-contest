@@ -62,7 +62,10 @@ public class HeatTests
 
         Episode recap = ProductionSetup.CreateCompletedEpisode(state, state.Data.GetEpisodeType(EpisodeTypeIds.Recap)!, 0);
         HeatSystem.OnEpisodeAired(state, work, recap);
-        Assert.Equal(-state.Data.Balance.Heat.Churn, recap.ViewerChange);
+        // 总集篇没有质量口碑，只有自然流失（v0.38 起声明的关系类型开播就算，调性显形还会带一点「内容对路」）。
+        Assert.DoesNotContain(recap.WomFactors, f => f.Id == ScoreFactorIds.WomQuality);
+        Assert.Equal(-state.Data.Balance.Heat.Churn, recap.WomFactors.Single(f => f.Id == ScoreFactorIds.WomChurn).Value);
+        Assert.True(recap.ViewerChange <= 0);
 
         long before = work.Viewers;
         HeatSystem.OnEpisodeAired(state, work, second); // 同一话只结算一次

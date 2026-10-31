@@ -23,8 +23,19 @@ public sealed class VoiceActorDef
     /// <summary>初始名气 0～1000。</summary>
     public int Fame { get; set; }
 
-    /// <summary>擅长的角色原型（1～2 个，带命名空间）。和角色原型一致时设定魅力加成。</summary>
-    public List<string> Archetypes { get; set; } = new();
+    /// <summary>性别（v0.38）。和角色性别不符也能签，界面给提示。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public Model.Gender Gender { get; set; }
+
+    /// <summary>擅长的性格（v0.38，1～3 个，带命名空间）。含角色性格时人气 × personalityMatch‰、演技 +personalityMatchActing。</summary>
+    public List<string> Personalities { get; set; } = new();
+
+    /// <summary>旧档里新人声优（DebutVoiceActors）的擅长原型：读档时换成性格，不再写出。</summary>
+    [Newtonsoft.Json.JsonProperty("Archetypes")]
+    private List<string> LegacyArchetypes
+    {
+        set => Personalities = value.ConvertAll(Model.Character.LegacyPersonality);
+    }
 
     /// <summary>每季最多接几个角色（别家的番和本社的番合计）。</summary>
     public int Slots { get; set; } = 3;
@@ -86,8 +97,8 @@ public sealed class VoiceBalanceDef
     /// <summary>演技 → 人气呈现倍率‰（v0.29：35 = 无名声优 = 1000，市场上的声优都 ≥ 1000）。</summary>
     public List<CurvePoint> ActingCurve { get; set; } = new();
 
-    /// <summary>声优擅长原型与角色原型一致：设定魅力 × archetypeMatch‰。</summary>
-    public int ArchetypeMatch { get; set; } = 1150;
+    /// <summary>声优擅长性格含角色性格：人气 × personalityMatch‰。</summary>
+    public int PersonalityMatch { get; set; } = 1150;
 
     /// <summary>角色本话关注度增量的 fameShare‰ 转为声优名气。</summary>
     public int FameShare { get; set; } = 300;

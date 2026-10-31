@@ -11,10 +11,10 @@ namespace AnimeStudio.Core.Sim;
 /// 每周（AdvanceWeek 开头）：所有角色当前关注度衰减 attentionDecay‰（&gt; 0 时至少 −1）。
 /// 每播出一话正片（ScheduleSystem 播出时调用 OnEpisodeAired，总集篇跳过）：
 ///   呈现‰   = popularityQualityCurve(单话总质量)，神作画再 × popularityGodAnimationBonus‰；
-///   曝光‰   = 本话主角色 popularityFeaturedExposure，否则按演员定位（主角 / 主要 / 配角）；
-///   设定‰   = 原型 appeal；
+///   曝光‰   = 本话主角色 popularityFeaturedExposure，否则按定位的分量（主角 / Main / Support，CastRoles.Weight）；
+///   设定‰   = 适配度 × 市场系数 ÷ 1000（v0.38，CharacterFitSystem）；
 ///   关注度 += popularityBaseGain × 曝光 × 设定 × 呈现 ÷ 10⁹；长期喜爱 += 关注度增量 × affectionRate ÷ 1000；
-///   关系回：两名主角色的关系热度 += relationshipHeatGain × 呈现 ÷ 1000。
+///   CP 热度：演员表里每一对按 CpSystem.OnEpisodeAired 涨（两人回再加 relationshipHeatGain × 呈现 ÷ 1000）。
 /// 播出后发 PopularityChangedEvent（作品内排名：人气降序、Id 升序）。
 /// </summary>
 public static class PopularitySystem
@@ -51,8 +51,12 @@ public static class PopularitySystem
         int presentation = Presentation(balance, episode);
 
         var gains = new List<int>();
-        foreach (CastMember member in work.Cast)
+        List<int> fits = CharacterFitSystem.CastFit(state, work);
+        Dictionary<string, int> shares = CharacterFitSystem.AudienceShares(state, work);
+        int year = DemographicSystem.AirYear(state, work);
+        for (int i = 0; i < work.Cast.Count; i++)
         {
+            CastMember member = work.Cast[i];
             Character? character = state.GetCharacter(member.CharacterId);
             if (character is null)
             {
@@ -61,7 +65,8 @@ public static class PopularitySystem
             }
 
             bool featured = episode.CharacterIds.Contains(character.Id);
-            int appeal = state.Data.GetArchetype(character.ArchetypeId)?.Appeal ?? 1000;
+            // v0.38：设定 = 适配度 × 市场系数（CharacterFitSystem）。
+            long appeal = (long)fits[i] * CharacterFitSystem.Market(state.Data, character.Design, year, shares) / 1000;
             long raw = (long)balance.PopularityBaseGain * Exposure(balance, member.Role, featured) * appeal / 1000 * presentation / 1_000_000;
             // v0.27.5：福利回让出场的角色更出圈（话型 exposureBonus；出场 = 本话主角色，没指定时全员）。
             int bonus = state.Data.GetEpisodeType(episode.EpisodeTypeId)?.ExposureBonus ?? 0;
@@ -70,7 +75,7 @@ public static class PopularitySystem
                 raw = raw * bonus / 1000;
             }
 
-            // v0.16 声优：演技 × 原型匹配（没有声优时倍率 1000，结果与 v0.15 相同）。
+            // v0.16 声优：演技 × 性格匹配（没有声优时倍率 1000）。
             int voice = VoiceSystem.PopularityModifier(state, member, character);
             if (voice != 1000)
             {
@@ -89,11 +94,7 @@ public static class PopularitySystem
             gains.Add(gain);
         }
 
-        if (episode.CharacterIds.Count == 2)
-        {
-            Relationship relationship = state.GetRelationship(episode.CharacterIds[0], episode.CharacterIds[1], create: true)!;
-            relationship.Heat += (int)((long)balance.RelationshipHeatGain * presentation / 1000);
-        }
+        CpSystem.OnEpisodeAired(state, work, episode, presentation); // v0.38：每一对每话涨，两人回额外加
 
         List<Character> after = RankCast(state, work);
         var entries = new List<PopularityEntry>();
@@ -171,21 +172,21 @@ public static class PopularitySystem
             return balance.PopularityFeaturedExposure;
         }
 
-        return role switch
+        return CastRoles.Weight(role) switch
         {
-            CastRole.Lead => balance.PopularityLeadExposure,
-            CastRole.Main => balance.PopularityMainExposure,
+            CastWeight.Lead => balance.PopularityLeadExposure,
+            CastWeight.Main => balance.PopularityMainExposure,
             _ => balance.PopularitySupportExposure,
         };
     }
 
-    /// <summary>核心演员（主角 + 主要角色），按演员表顺序。</summary>
+    /// <summary>核心演员（分量 Lead / Main：主角、搭档、伙伴、对手、反派），按演员表顺序。</summary>
     public static List<CastMember> CoreCast(AnimeWork work)
     {
         var core = new List<CastMember>();
         foreach (CastMember member in work.Cast)
         {
-            if (member.Role is CastRole.Lead or CastRole.Main)
+            if (CastRoles.IsCore(member.Role))
             {
                 core.Add(member);
             }

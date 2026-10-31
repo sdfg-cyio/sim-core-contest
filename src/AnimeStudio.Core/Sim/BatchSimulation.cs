@@ -260,7 +260,7 @@ public static class BatchSimulation
             ScenarioSetup.ThoughtfulSeason),
         Promo("std-claim-match", "标准 + 中档宣传，定位「搞笑·百合」（对得上）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
             (s, w) => Claim(s, w, RelationIds.Yuri, MoodIds.Comedy)),
-        Promo("std-claim-under", "标准 + 中档宣传，定位「治愈·群像」（骗，但真实的百合更吸引宅男）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
+        Promo("std-claim-under", "标准 + 中档宣传，定位「治愈·无感情线」（骗，但声明的百合更吸引宅男）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
             (s, w) => Claim(s, w, RelationIds.Ensemble, MoodIds.Healing)),
         Promo("std-claim-lie", "标准 + 中档宣传，定位「沉重·后宫」（骗，而且宅男宅女都不吃这套）", ScenarioSetup.AddStandardTeam, PromoTier.Mid,
             (s, w) => Claim(s, w, RelationIds.Harem, MoodIds.Heavy)),

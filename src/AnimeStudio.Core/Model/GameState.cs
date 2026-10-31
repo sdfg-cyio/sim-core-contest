@@ -383,16 +383,24 @@ public sealed class GameState
         return count;
     }
 
-    /// <summary>新建角色（Id = 现有最大 + 1）。原型必须存在于 archetypes.json。</summary>
-    public Character AddCharacter(string name, string archetypeId, params string[] tags)
+    /// <summary>新建角色（Id = 现有最大 + 1）。性格必须存在于 character_tags.json；设定会被复制。</summary>
+    public Character AddCharacter(string name, CharacterDesign design)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("角色名不能为空。", nameof(name));
         }
 
-        ArchetypeDef archetype = Data.GetArchetype(archetypeId)
-            ?? throw new ArgumentException($"未知角色原型：{archetypeId}（archetypes.json 无此条目）。", nameof(archetypeId));
+        if (Data.GetCharacterTag(design.PersonalityId)?.Kind != CharacterTagKinds.Personality)
+        {
+            throw new ArgumentException($"未知性格：{design.PersonalityId}（character_tags.json 无此条目）。", nameof(design));
+        }
+
+        CharacterDesign copy = design.Clone();
+        copy.PersonalityId = ContentIds.Qualify(copy.PersonalityId);
+        copy.RaceId = ContentIds.Qualify(copy.RaceId);
+        copy.TraitIds = copy.TraitIds.ConvertAll(id => ContentIds.Qualify(id));
+        copy.LookIds = copy.LookIds.ConvertAll(id => ContentIds.Qualify(id));
 
         int nextId = 1;
         foreach (Character existing in Characters)
@@ -403,8 +411,7 @@ public sealed class GameState
             }
         }
 
-        var character = new Character { Id = nextId, Name = name, ArchetypeId = archetype.Id };
-        character.Tags.AddRange(tags ?? new string[0]);
+        var character = new Character { Id = nextId, Name = name, Design = copy };
         Characters.Add(character);
         return character;
     }

@@ -258,6 +258,9 @@ public sealed class BalanceDef
     /// <summary>IP 与版权池（v0.21，balance.json 的 ip 段）。</summary>
     public IpBalanceDef Ip { get; set; } = new();
 
+    /// <summary>人物（v0.38，balance.json 的 characters 段）：适配度、市场系数、CP、名实检查、原作角色生成。</summary>
+    public CharacterBalanceDef Characters { get; set; } = new();
+
     /// <summary>受众人群与播出时段（v0.22，balance.json 的 audience 段；groups / slots 为空 = 不启用）。</summary>
     public AudienceBalanceDef Audience { get; set; } = new();
 

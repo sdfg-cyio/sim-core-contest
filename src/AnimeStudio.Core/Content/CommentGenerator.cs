@@ -67,7 +67,7 @@ public static class CommentGenerator
 
         Rng rng = Derive(state, work.Id, episode.EpisodeId, -1);
         IReadOnlyList<string> scenes = state.Data.Text.GetList($"element.{work.ElementIds[rng.Next(work.ElementIds.Count)]}.scene");
-        IReadOnlyList<string> actions = state.Data.Text.GetList($"archetype.{character.ArchetypeId}.action");
+        IReadOnlyList<string> actions = state.Data.Text.GetList($"personality.{character.Design.PersonalityId}.action");
         IReadOnlyList<string> patterns = state.Data.Text.GetList("common.scene_pattern");
         if (scenes.Count == 0 || actions.Count == 0 || patterns.Count == 0)
         {
@@ -827,7 +827,7 @@ public static class CommentGenerator
                 return b.Value.Length > 0 ? b.Value : null;
             case "action":
                 Character? actor = state.GetCharacter(b.Character > 0 ? b.Character : LeadId(ctx.Work));
-                return actor is null ? null : Material(state, $"archetype.{actor.ArchetypeId}.action", rng);
+                return actor is null ? null : Material(state, $"personality.{actor.Design.PersonalityId}.action", rng);
         }
 
         // {elem:<题材>.<字段>}（v0.11）：指定题材的素材，作品没有这个题材时取不到。

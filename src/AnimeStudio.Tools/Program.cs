@@ -1117,7 +1117,7 @@ internal static partial class Program
             GameData data = result.Data!;
             Console.WriteLine(
                 $"数据校验通过（{string.Join(" + ", data.Namespaces)}）：{data.EpisodeTypes.Count} 张话型卡，{data.Processes.Count} 道工序，" +
-                $"{data.Incidents.Count} 个事件，{data.Archetypes.Count} 个角色原型，{data.AudienceNotes.Count} 条观众印象规则。");
+                $"{data.Incidents.Count} 个事件，{data.CharacterTags.Count} 个人物标签，{data.AudienceNotes.Count} 条观众印象规则。");
             return 0;
         }
 

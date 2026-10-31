@@ -76,12 +76,12 @@ public class IpTests
         long funds = state.Funds;
         var sim = new Simulation(state);
 
-        // 新加的角色只能是配角。
+        // 原作已经有主角，再加一名主角不行（v0.38：主角正好 1 名）。
         var bad = new CreateWorkCommand
         {
             Title = "改编",
             RightsOfferId = offer.Id,
-            Cast = new[] { new CastSpec { Name = "新主角", ArchetypeId = "core:genki", Role = CastRole.Lead } },
+            Cast = new[] { new CastSpec { Name = "新主角", Design = ScenarioSetup.Design("core:genki", Gender.Male), Role = CastRole.Lead } },
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = 12,
         };
@@ -92,7 +92,7 @@ public class IpTests
             Title = "改编",
             RightsOfferId = offer.Id,
             ElementIds = new[] { "core:mecha" }, // 被忽略：用原作题材
-            Cast = new[] { new CastSpec { Name = "原创配角", ArchetypeId = "core:genki", Role = CastRole.Support } },
+            Cast = new[] { new CastSpec { Name = "原创配角", Design = ScenarioSetup.Design("core:genki", Gender.Female), Role = CastRole.Support } },
             EpisodeTypeIds = ScenarioSetup.DefaultSeason,
             AirStartWeekIndex = 12,
         });

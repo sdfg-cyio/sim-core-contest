@@ -111,7 +111,8 @@ public static class DemographicSystem
         }
 
         long pool = Population(group, year) * coverage / 1000 * appeal / 1000;
-        int modifier = ClaimActive(work) ? ClaimModifier(state, work, group) : revealed ? Modifier(state, work, group) : 0;
+        // v0.38：没显形时也按声明的关系类型算（开播观众按声明算），调性要播了才显形。
+        int modifier = ClaimActive(work) ? ClaimModifier(state, work, group) : revealed ? Modifier(state, work, group) : DeclaredModifier(state, work, group);
         pool = pool * (1000 + modifier) / 1000;
         pool = pool * PromotionSystem.AwarenessMultiplier(state, work, group.Id) / 1000;
         pool = pool * (1000 + FashionSystem.PoolBonus(state, work)) / 1000; // v0.27.3：风口上本来不看这类题材的人也来看
@@ -133,13 +134,21 @@ public static class DemographicSystem
         return plan is not null && plan.Judgement.Length == 0 && (plan.ClaimRelation.Length > 0 || plan.ClaimMood.Length > 0);
     }
 
-    /// <summary>按宣传定位算的修正‰：关系标签的偏好 + 调性标签按 claimMoodShare 的偏离 × 敏感度。</summary>
+    /// <summary>开播前只看声明的关系类型（v0.38）：这个人群对它的偏好，钳制到 ±modifierMax。</summary>
+    public static int DeclaredModifier(GameState state, AnimeWork work, AudienceGroupDef group)
+    {
+        int max = state.Data.Balance.Audience.ModifierMax;
+        return work.Relation.Length > 0 && group.Relation.TryGetValue(work.Relation, out int pref) ? Math.Max(-max, Math.Min(max, pref)) : 0;
+    }
+
+    /// <summary>按宣传定位算的修正‰：关系标签的偏好（宣传没标关系 = 声明的）+ 调性标签按 claimMoodShare 的偏离 × 敏感度。</summary>
     public static int ClaimModifier(GameState state, AnimeWork work, AudienceGroupDef group)
     {
         AudienceBalanceDef audience = state.Data.Balance.Audience;
         PromotionPlan plan = work.Promotion!;
         long value = 0;
-        if (plan.ClaimRelation.Length > 0 && group.Relation.TryGetValue(plan.ClaimRelation, out int pref))
+        string relation = plan.ClaimRelation.Length > 0 ? plan.ClaimRelation : work.Relation;
+        if (relation.Length > 0 && group.Relation.TryGetValue(relation, out int pref))
         {
             value += pref;
         }
@@ -310,10 +319,10 @@ public static class DemographicSystem
             }
         }
 
-        work.Relation = RelationOf(state, work);
+        // v0.38：关系类型是立项声明（work.Relation 不再按两人回推断），调性照旧逐话显形。
         work.Mood = MoodOf(state, work);
         work.Pool = PoolOf(state, work, revealed: true);
-        FashionSystem.OnRelationRevealed(state, work, factors); // v0.27.2：显形成潮流片类型，口碑一次
+        FashionSystem.OnRelationRevealed(state, work, factors); // v0.27.2：正中潮流片类型，口碑一次
 
         // fit：内容显形后吸引来的人比开播时多（对上了喜欢它的人）→ 口碑 +，少 → −。
         long premiere = Math.Max(1, PremierePoolOf(state, work));
@@ -400,117 +409,6 @@ public static class DemographicSystem
         }
 
         return best;
-    }
-
-    // ---- 关系 ----
-
-    /// <summary>角色性别（由定位推出；吉祥物 / 反派 / 未指定 = 不计）。</summary>
-    public static int Gender(Character? c) => c?.Position switch
-    {
-        CharacterPosition.MaleLead or CharacterPosition.MaleSupport => 1,
-        CharacterPosition.FemaleLead or CharacterPosition.FemaleSupport => 2,
-        _ => 0,
-    };
-
-    /// <summary>按演员表与已播关系回判定（规则见 AudienceBalanceDef）。没有已播关系回 = 群像。</summary>
-    public static string RelationOf(GameState state, AnimeWork work)
-    {
-        AudienceBalanceDef audience = state.Data.Balance.Audience;
-        var pairs = new List<(int A, int B, int Count)>();
-        foreach (Episode e in work.Episodes)
-        {
-            if (e.EpisodeNo <= 0 || e.DeliveryStatus != DeliveryStatus.Aired || e.CharacterIds.Count != 2)
-            {
-                continue;
-            }
-
-            EpisodeTypeDef? type = state.Data.GetEpisodeType(e.EpisodeTypeId);
-            if (type is null || type.RequiredCharacters != 2)
-            {
-                continue;
-            }
-
-            int a = Math.Min(e.CharacterIds[0], e.CharacterIds[1]);
-            int b = Math.Max(e.CharacterIds[0], e.CharacterIds[1]);
-            int index = pairs.FindIndex(p => p.A == a && p.B == b);
-            if (index < 0)
-            {
-                pairs.Add((a, b, 1));
-            }
-            else
-            {
-                pairs[index] = (a, b, pairs[index].Count + 1);
-            }
-        }
-
-        if (pairs.Count == 0)
-        {
-            return RelationIds.Ensemble;
-        }
-
-        // 后宫 / 逆后宫：主角一人，异性主要角色多，主角和其中好几个人都有关系回。
-        CastMember? lead = work.Cast.Find(m => m.Role == CastRole.Lead);
-        int leadGender = lead is null ? 0 : Gender(state.GetCharacter(lead.CharacterId));
-        if (lead is not null && leadGender != 0)
-        {
-            int other = 3 - leadGender;
-            int partners = 0;
-            foreach (CastMember m in work.Cast)
-            {
-                if (m.CharacterId != lead.CharacterId && m.Role != CastRole.Support && Gender(state.GetCharacter(m.CharacterId)) == other)
-                {
-                    partners++;
-                }
-            }
-
-            int paired = 0;
-            foreach ((int a, int b, _) in pairs)
-            {
-                int partner = a == lead.CharacterId ? b : b == lead.CharacterId ? a : 0;
-                if (partner > 0 && Gender(state.GetCharacter(partner)) == other)
-                {
-                    paired++;
-                }
-            }
-
-            if (partners >= audience.HaremMinPartners && paired >= audience.HaremMinPaired)
-            {
-                return leadGender == 1 ? RelationIds.Harem : RelationIds.ReverseHarem;
-            }
-        }
-
-        int total = 0;
-        int ff = 0;
-        int mm = 0;
-        foreach ((int a, int b, int count) in pairs)
-        {
-            int ga = Gender(state.GetCharacter(a));
-            int gb = Gender(state.GetCharacter(b));
-            total += count;
-            ff += ga == 2 && gb == 2 ? count : 0;
-            mm += ga == 1 && gb == 1 ? count : 0;
-        }
-
-        if (ff * 1000 >= total * audience.SameSexShare)
-        {
-            return RelationIds.Yuri;
-        }
-
-        if (mm * 1000 >= total * audience.SameSexShare)
-        {
-            return RelationIds.Bl;
-        }
-
-        // 恋爱：最多的一对是男女，而且明显比第二对多。
-        pairs.Sort((x, y) => y.Count != x.Count ? y.Count.CompareTo(x.Count) : x.A != y.A ? x.A.CompareTo(y.A) : x.B.CompareTo(y.B));
-        (int topA, int topB, int topCount) = pairs[0];
-        int second = pairs.Count > 1 ? pairs[1].Count : 0;
-        if (Gender(state.GetCharacter(topA)) + Gender(state.GetCharacter(topB)) == 3 && (long)topCount * 1000 >= (long)second * audience.RomanceDominance)
-        {
-            return RelationIds.Romance;
-        }
-
-        return RelationIds.Ensemble;
     }
 
     /// <summary>某人群的修正‰ = 关系偏好 + Σ 调性偏离底色 × 敏感度，钳制到 ±modifierMax。</summary>
@@ -619,7 +517,7 @@ public static class DemographicSystem
         RelationIds.Yuri => "百合",
         RelationIds.Bl => "BL",
         RelationIds.Romance => "恋爱",
-        RelationIds.Ensemble => "群像",
+        RelationIds.Ensemble => "无感情线", // v0.38 改名（id 不变）
         _ => id,
     };
 

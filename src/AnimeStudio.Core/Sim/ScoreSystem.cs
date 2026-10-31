@@ -70,15 +70,16 @@ public static class ScoreSystem
 
         Add(into, ScoreFactorIds.SlotFit, ScoreLayers.EpisodePlan, slot);
 
-        // 单话企划：主角色的人设魅力（只有指定了主角色的话：角色回 / 关系回）。
+        // 单话企划：主角色魅力（只有指定了主角色的话：角色回 / 关系回）= (适配度 − 1000) × scale，v0.38 起 ≥ 0。
+        List<int>? fits = episode.CharacterIds.Count > 0 ? CharacterFitSystem.CastFit(state, work) : null;
         foreach (int id in episode.CharacterIds)
         {
             Character? c = state.GetCharacter(id);
-            ArchetypeDef? archetype = c is null ? null : state.Data.GetArchetype(c.ArchetypeId);
-            if (archetype is not null)
+            int index = work.Cast.FindIndex(m => m.CharacterId == id);
+            if (c is not null && index >= 0)
             {
-                int value = (archetype.Appeal - 1000) * score.FeaturedAppealScale / 1000 / Math.Max(1, episode.CharacterIds.Count);
-                Add(into, ScoreFactorIds.FeaturedAppeal, ScoreLayers.EpisodePlan, value, c!.Name);
+                int value = (fits![index] - 1000) * score.FeaturedAppealScale / 1000 / Math.Max(1, episode.CharacterIds.Count);
+                Add(into, ScoreFactorIds.FeaturedAppeal, ScoreLayers.EpisodePlan, value, c.Name);
             }
         }
 
@@ -101,7 +102,7 @@ public static class ScoreSystem
         {
             bool featured = episode.CharacterIds.Count > 0
                 ? episode.CharacterIds.Contains(m.CharacterId)
-                : m.Role == CastRole.Lead || m.Role == CastRole.Main;
+                : CastRoles.IsCore(m.Role);
             if (featured)
             {
                 actors.Add(m);
@@ -113,9 +114,9 @@ public static class ScoreSystem
             Character? c = state.GetCharacter(m.CharacterId);
             VoiceActorDef? va = m.VoiceActorId is null ? null : state.GetVoiceActor(m.VoiceActorId);
             int acting = va is null ? score.NamelessActing : VoiceSystem.Acting(state, va);
-            if (va is not null && c is not null && va.Archetypes.Contains(c.ArchetypeId))
+            if (va is not null && c is not null && va.Personalities.Contains(c.Design.PersonalityId))
             {
-                acting += score.ArchetypeMatchActing;
+                acting += score.PersonalityMatchActing;
             }
 
             int curve = score.PerformanceCurve.Count >= 2 ? Capacity.Interpolate(score.PerformanceCurve, acting) - score.PerformanceCurveOffset : 0;
@@ -241,35 +242,7 @@ public static class ScoreSystem
         // v0.36 看点：题材搭配、内核 × 题材、内核搭配（没选内核、搭配表没登记 = 0）。
         SellingPointSystem.PlanFactors(state, work, into);
 
-        // 作品企划：角色阵容（人数、原型重复）。
-        if (work.Cast.Count > 0 && (work.Cast.Count < score.CastMin || work.Cast.Count > score.CastMax))
-        {
-            Add(into, ScoreFactorIds.CastSize, ScoreLayers.WorkPlan, -score.CastSizePenalty);
-        }
-
-        var archetypes = new List<string>();
-        int duplicates = 0;
-        foreach (CastMember m in work.Cast)
-        {
-            Character? c = state.GetCharacter(m.CharacterId);
-            if (c is null)
-            {
-                continue;
-            }
-
-            if (archetypes.Contains(c.ArchetypeId))
-            {
-                duplicates++;
-            }
-            else
-            {
-                archetypes.Add(c.ArchetypeId);
-            }
-        }
-
-        Add(into, ScoreFactorIds.DuplicateArchetype, ScoreLayers.WorkPlan, -duplicates * score.DuplicateArchetypePenalty);
-
-        // 整体修正：作画稳定度、烂尾（最终话明显低于全季均值）。
+        // 整体修正：作画稳定度、烂尾（最终话明显低于全季均值）、名实检查（v0.38）。
         Add(into, ScoreFactorIds.Stability, ScoreLayers.WorkAdjust, -(100 - stability) * score.VolatilityPerPoint);
         if (scored.Count >= 2)
         {
@@ -284,6 +257,7 @@ public static class ScoreSystem
 
         // v0.37：终话的专属卡判败、选了时间循环却没破局（烂尾）。没选机制组技法 = 0。
         Add(into, ScoreFactorIds.MechanismEnding, ScoreLayers.WorkAdjust, MechanismSystem.EvaluationFactor(state, work));
+        Add(into, ScoreFactorIds.NameCheck, ScoreLayers.WorkAdjust, CpSystem.NameCheck(state, work));
     }
 
     private static long Average(List<Episode> list, int from, int to)
