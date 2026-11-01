@@ -424,7 +424,8 @@ public sealed class RenameTeamCommand : Command
 
 /// <summary>
 /// 下单工程包（v0.14）：部门为作品做一件具体的活。付清预算（同题材有资产时打折）、占用部门成员若干周。
-/// EpisodeIds：episodes 目标的包要指定 1～maxTargets 话；work 目标的包留空。校验见 DepartmentSystem.Validate。
+/// EpisodeIds：episodes 目标的包要指定 1～maxTargets 话；其余留空。CharacterId：character 目标（角色歌）选本作一个角色。
+/// studio 目标的包（音效素材库、工作室品牌）WorkId 填任意作品或 0；ip 目标（粉丝社群运营）取 WorkId 那部作品的 IP。校验见 DepartmentSystem.Validate。
 /// </summary>
 public sealed class StartPackageCommand : Command
 {
@@ -436,10 +437,22 @@ public sealed class StartPackageCommand : Command
 
     public int[] EpisodeIds { get; set; } = new int[0];
 
+    public int CharacterId { get; set; }
+
     public override string Name => "start-package";
 
     public override void Apply(GameState state) =>
-        DepartmentSystem.Start(state, TeamId, PackageId, WorkId, EpisodeIds ?? new int[0]);
+        DepartmentSystem.Start(state, TeamId, PackageId, WorkId, EpisodeIds ?? new int[0], CharacterId);
+}
+
+/// <summary>停掉常驻工程包（v0.39，粉丝社群运营）：成员放回来，不再扣费。</summary>
+public sealed class StopPackageCommand : Command
+{
+    public int JobId { get; set; }
+
+    public override string Name => "stop-package";
+
+    public override void Apply(GameState state) => DepartmentSystem.Stop(state, JobId);
 }
 
 /// <summary>
@@ -482,7 +495,7 @@ public sealed class AcceptOfferCommand : Command
     public override void Apply(GameState state) => DepartmentSystem.AcceptOffer(state, OfferId);
 }
 
-/// <summary>拒绝外单（v0.15）：立刻移除（不影响名声）。</summary>
+/// <summary>拒绝外单（v0.15）：立刻移除（没有后果）。</summary>
 public sealed class DeclineOfferCommand : Command
 {
     public int OfferId { get; set; }
@@ -1269,14 +1282,16 @@ public sealed class ExpandRoomCommand : Command
     public override void Apply(GameState state) => TalentSystem.ExpandRoom(state, TeamId);
 }
 
-/// <summary>建特殊房间（v0.27，rooms.json）：付建造费，之后每周扣维护费。</summary>
-public sealed class BuildRoomCommand : Command
+/// <summary>建部门升级（v0.39，录音棚并入音响部；departments.json 的 upgrades）：付建造费，之后每周扣维护费。</summary>
+public sealed class BuildUpgradeCommand : Command
 {
-    public string RoomId { get; set; } = string.Empty;
+    public int TeamId { get; set; }
 
-    public override string Name => "build-room";
+    public string UpgradeId { get; set; } = string.Empty;
 
-    public override void Apply(GameState state) => RoomSystem.Build(state, RoomId);
+    public override string Name => "build-upgrade";
+
+    public override void Apply(GameState state) => DepartmentSystem.BuildUpgrade(state, TeamId, UpgradeId);
 }
 
 /// <summary>选开局擅长题材（v0.27.2）：直接 1 档熟练度。只能在开局（还没有作品）选一次。</summary>

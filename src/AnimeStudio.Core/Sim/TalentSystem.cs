@@ -493,7 +493,17 @@ public static class TalentSystem
 
     /// <summary>招聘的周薪：要价；加价破例 × premiumOffer。</summary>
     public static int OfferSalary(GameState state, TalentCandidate c, bool premium) =>
-        premium ? (int)((long)c.AskSalary * state.Data.Balance.Talent.PremiumOffer / 1000) : c.AskSalary;
+        premium ? (int)((long)c.AskSalary * PremiumPermille(state) / 1000) : c.AskSalary;
+
+    /// <summary>
+    /// 名气差一档时的加价倍率‰ = premiumOffer，v0.39 工作室品牌每级把加价部分减 brandPremiumCut‰（满级 = 不加价也肯来）。
+    /// </summary>
+    public static int PremiumPermille(GameState state)
+    {
+        int premium = state.Data.Balance.Talent.PremiumOffer;
+        int cut = Math.Min(1000, state.StudioBrand * state.Data.Balance.Department.BrandPremiumCut);
+        return premium - (int)((long)Math.Max(0, premium - 1000) * cut / 1000);
+    }
 
     /// <summary>名气够不够：够 = 0；差一档、可以加价破例 = 1；差太多 = 2。</summary>
     public static int ReputationGap(GameState state, TalentCandidate c)

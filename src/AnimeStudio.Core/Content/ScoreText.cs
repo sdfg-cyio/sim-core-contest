@@ -32,6 +32,8 @@ public static class ScoreText
         // v0.23.2 口碑
         [ScoreFactorIds.WomQuality] = "本话质量",
         [ScoreFactorIds.WomGodAnimation] = "神作画",
+        [ScoreFactorIds.WomGodSong] = "神曲",
+        [ScoreFactorIds.WomSpotlight] = "关键话造势",
         [ScoreFactorIds.WomEarly] = "前三话定去留",
         [ScoreFactorIds.WomDarkHorse] = "黑马",
         [ScoreFactorIds.WomFame] = "名气大不惊喜",

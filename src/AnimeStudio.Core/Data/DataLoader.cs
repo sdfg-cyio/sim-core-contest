@@ -176,34 +176,6 @@ public static partial class DataLoader
             errors.Add($"[balance.incidents] assistOutsourcer 外包公司不存在：{pace.AssistOutsourcer}。");
         }
 
-        // v0.27：特殊房间（可选）。
-        RoomsFile? roomsFile = LoadMerged<RoomsFile>(packs, "rooms", "rooms", required: false, QualifyIdOnly, errors);
-        if (roomsFile?.Rooms is not null)
-        {
-            data.Rooms.AddRange(roomsFile.Rooms);
-        }
-
-        var roomIds = new HashSet<string>();
-        for (int i = 0; i < data.Rooms.Count; i++)
-        {
-            RoomDef r = data.Rooms[i];
-            string where = $"[rooms[{i}]]({r.Id})";
-            CheckContentId(r.Id, where, "房间", roomIds, errors);
-            if (string.IsNullOrWhiteSpace(r.Name) || r.BuildCost < 0 || r.WeeklyUpkeep < 0 || r.SoundSkillBonus is < 0 or > 50)
-            {
-                errors.Add($"{where} 缺少 name，或 buildCost / weeklyUpkeep 为负，或 soundSkillBonus ∉ [0,50]。");
-            }
-
-            foreach (KeyValuePair<string, int> p in r.OutsourceCostPermille)
-            {
-                ProcessDef? process = data.Processes.Find(x => x.Id == p.Key);
-                if (process is null || process.AllowedJobs.Count != 0 || p.Value is < 0 or > 1000)
-                {
-                    errors.Add($"{where} outsourceCostPermille.{p.Key}：必须是纯外包工序，值 ∈ [0,1000]。");
-                }
-            }
-        }
-
         // v0.14：专业部门与工程包（可选）。
         DepartmentsFile? departmentsFile = LoadMerged<DepartmentsFile>(
             packs, "departments", "departments", required: false, QualifyIdOnly, errors);
@@ -229,6 +201,18 @@ public static partial class DataLoader
         }
 
         ValidateResearch(data, errors);
+
+        // v0.39：研究解锁的工程包要引用存在的研究项（研究表缺失时不查：不开研究的数据包看不到这些包）。
+        if (data.Research.Count > 0)
+        {
+            foreach (PackageDef p in data.Packages)
+            {
+                if (p.Research.Length > 0 && data.GetResearch(p.Research) is null)
+                {
+                    errors.Add($"[packages]({p.Id}) research 引用了不存在的研究项：{p.Research}");
+                }
+            }
+        }
 
         // v0.16：声优（可选）。擅长性格引用 character_tags.json，补命名空间。
         VoiceActorsFile? voicesFile = LoadMerged<VoiceActorsFile>(packs, "voice_actors", "voiceActors", required: false, QualifyVoiceActor, errors);
@@ -365,11 +349,6 @@ public static partial class DataLoader
                 errors.Add($"{where} weeklyCapacity 必须为正，quality ∈ [0,100]，stability ∈ [0,1000]，pricePer100Points 不能为负。");
             }
         }
-    }
-
-    private sealed class RoomsFile
-    {
-        public List<RoomDef>? Rooms { get; set; }
     }
 
     /// <summary>对手工作室（v0.27）：性格、维度、题材、时段都要存在；数值在合理范围。</summary>
@@ -688,6 +667,34 @@ public static partial class DataLoader
             {
                 errors.Add($"{where} subDimension \"{def.SubDimension}\" 不合法。");
             }
+
+            // v0.39：升级（录音棚）、外单种类。
+            var local = new HashSet<string>();
+            foreach (DepartmentUpgradeDef u in def.Upgrades)
+            {
+                if (u.Id.Length == 0 || !local.Add(u.Id) || string.IsNullOrWhiteSpace(u.Name) || u.BuildCost < 0 || u.WeeklyUpkeep < 0 || u.SoundSkillBonus is < 0 or > 50)
+                {
+                    errors.Add($"{where} upgrades.{u.Id}：要有不重复的 id、name，buildCost / weeklyUpkeep ≥ 0，soundSkillBonus ∈ [0,50]。");
+                }
+
+                foreach (KeyValuePair<string, int> p in u.OutsourceCostPermille)
+                {
+                    ProcessDef? process = data.Processes.Find(x => x.Id == p.Key);
+                    if (process is null || process.AllowedJobs.Count != 0 || p.Value is < 0 or > 1000)
+                    {
+                        errors.Add($"{where} upgrades.{u.Id}.outsourceCostPermille.{p.Key}：必须是纯外包工序，值 ∈ [0,1000]。");
+                    }
+                }
+            }
+
+            foreach (ExternalJobDef x in def.ExternalJobs)
+            {
+                if (x.Id.Length == 0 || !local.Add(x.Id) || string.IsNullOrWhiteSpace(x.Name) || x.MinStars < 1 || x.MinWeeks < 1
+                    || x.MaxWeeks < x.MinWeeks || x.Staff < 1 || x.PayPerStaffWeek < 0)
+                {
+                    errors.Add($"{where} externalJobs.{x.Id}：要有不重复的 id、name，minStars ≥ 1，1 ≤ minWeeks ≤ maxWeeks，staff ≥ 1，payPerStaffWeek ≥ 0。");
+                }
+            }
         }
 
         seen.Clear();
@@ -742,10 +749,43 @@ public static partial class DataLoader
                 {
                     errors.Add($"{where} 效果 \"{effect}\" 非法：{reason}。");
                 }
+                else if (parsed.Verb is "percent" or "calm")
+                {
+                    if (!ContainsText(Dimensions.All, parsed.ProcessId))
+                    {
+                        errors.Add($"{where} 效果 \"{effect}\" 引用了不存在的维度。");
+                    }
+                }
                 else if (parsed.ProcessId.Length > 0 && !data.Processes.Exists(p => p.Id == parsed.ProcessId))
                 {
                     errors.Add($"{where} 效果 \"{effect}\" 引用了不存在的工序。");
                 }
+            }
+
+            // v0.39：解锁星级、话型限定 / 翻倍、占人到播完、常驻。
+            if (def.MinStars < 1)
+            {
+                errors.Add($"{where} minStars ≥ 1。");
+            }
+
+            var types = new List<string>(def.EpisodeTypes);
+            types.AddRange(def.DoubleOn);
+            foreach (string type in types)
+            {
+                if (data.GetEpisodeType(type) is null)
+                {
+                    errors.Add($"{where} episodeTypes / doubleOn 引用了不存在的话型：{type}");
+                }
+            }
+
+            if ((def.FullSeason || def.Ongoing) && def.Target is not PackageTargets.Work and not PackageTargets.Ip)
+            {
+                errors.Add($"{where} fullSeason / ongoing 只用于 work / ip 目标。");
+            }
+
+            if (def.Ongoing != (def.Target == PackageTargets.Ip))
+            {
+                errors.Add($"{where} ip 目标的包必须是 ongoing（常驻），ongoing 的包必须是 ip 目标。");
             }
         }
     }
@@ -1316,11 +1356,21 @@ public static partial class DataLoader
         CheckRange("externalOfferChance", balance.ExternalOfferChance, 0, 1000);
         CheckRange("busySeasonWeeks", balance.BusySeasonWeeks, 0, 12);
         CheckRange("busySeasonMultiplier", balance.BusySeasonMultiplier, 1000, 5000);
-        CheckRange("externalMarkup", balance.ExternalMarkup, 0, 10000);
-        CheckRange("externalReputationPermille", balance.ExternalReputationPermille, 0, 1000);
         CheckRange("externalOfferWeeks", balance.ExternalOfferWeeks, 1, 12);
         CheckRange("externalFullPayPower", balance.ExternalFullPayPower, 1, 2000);
         CheckRange("externalFailPower", balance.ExternalFailPower, 0, 2000);
+        DepartmentBalanceDef d = balance.Department;
+        CheckRange("department.offerChancePerStar", d.OfferChancePerStar, 0, 1000);
+        CheckRange("department.payPerStar", d.PayPerStar, 0, 5000);
+        CheckRange("department.clientCooldownWeeks", d.ClientCooldownWeeks, 0, 520);
+        CheckRange("department.castingWaiverWeeks", d.CastingWaiverWeeks, 1, 104);
+        CheckRange("department.bdFixPerQuality", d.BdFixPerQuality, 0, 1000);
+        CheckRange("department.godSongThreshold", d.GodSongThreshold, 0, 101);
+        CheckRange("department.godSongSoundtrack", d.GodSongSoundtrack, 0, 1000);
+        CheckRange("department.brandMaxLevel", d.BrandMaxLevel, 0, 10);
+        CheckRange("department.brandDecayWeeks", d.BrandDecayWeeks, 1, 520);
+        CheckRange("department.brandPremiumCut", d.BrandPremiumCut, 0, 1000);
+        CheckRange("department.reminderWeeks", d.ReminderWeeks, 0, 12);
 
         // v0.16 声优与角色星级。
         VoiceBalanceDef voice = balance.Voice;

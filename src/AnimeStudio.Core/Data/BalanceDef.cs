@@ -230,19 +230,16 @@ public sealed class BalanceDef
 
     public int BusySeasonMultiplier { get; set; } = 1000;
 
-    /// <summary>外单报酬 = 工程包预算 × 份数 × externalMarkup‰ × (1000 + 部门名声 × externalReputationPermille ÷ 1000) ÷ 1000。</summary>
-    public int ExternalMarkup { get; set; } = 1000;
-
-    /// <summary>v0.27：部门名声对外单报酬的加成比例‰（默认 1000 = 名声 1000 时报酬翻倍；调低防止长期滚雪球）。</summary>
-    public int ExternalReputationPermille { get; set; } = 1000;
-
     /// <summary>外单有效期（周）：不接就过期。</summary>
     public int ExternalOfferWeeks { get; set; } = 2;
 
-    /// <summary>外单成功度 ≥ 此值拿全额，低于按比例；低于 externalFailPower 时部门名声反扣（委托方不满）。</summary>
+    /// <summary>外单成功度 ≥ 此值拿全额，低于按比例；低于 externalFailPower 时被拒收（不给钱，这种外单 clientCooldownWeeks 周不来）。</summary>
     public int ExternalFullPayPower { get; set; } = 800;
 
     public int ExternalFailPower { get; set; } = 600;
+
+    /// <summary>v0.39 专业部门重修（balance.json 的 department 段）。</summary>
+    public DepartmentBalanceDef Department { get; set; } = new();
 
     // ---- v0.16 声优与角色星级。----
 

@@ -9,7 +9,7 @@ namespace AnimeStudio.Core.Data;
 ///   每条宣传记录对各人群有触达率 r（‰），开播时 知名度 = 1 − (1 − base) × Π(1 − r × 衰减)，渐近 100%（越往后越难涨）。
 ///   盘子(群) × 知名度 ÷ base —— 不宣传时 × 1，全知道时 × 1/base。
 /// 期待：宣传带来的「期待」进 hype 层因子 promotion（PV、声优活动……），走现有期待落差：宣传越响，「该有」质量越高。
-/// 播出中：社交运营 / 声优广播放大口碑（正负都放大）、减少流失；低知名度的番好口碑涨得更快（黑马）。
+/// 播出中：宣传战役 / 声优广播放大口碑（正负都放大）、减少流失；低知名度的番好口碑涨得更快（黑马）。
 /// 破圈：质量 ≥ breakoutQuality 且话题够（宣传 buzz + 观众规模）时破圈度上涨；破圈后大众 / 儿童 / 海外不受时段覆盖限制、吸引度上升。
 /// </summary>
 public sealed class PromotionBalanceDef
@@ -51,7 +51,7 @@ public sealed class PromotionBalanceDef
 
     public int DarkHorseMax { get; set; } = 1500;
 
-    /// <summary>口碑放大（社交运营等）封顶‰；神作画 / 风格突变那一话放大 × specialBuzz‰。</summary>
+    /// <summary>口碑放大（宣传战役等）封顶‰；神作画 / 风格突变那一话放大 × specialBuzz‰。</summary>
     public int AmplifyMax { get; set; } = 600;
 
     public int SpecialBuzz { get; set; } = 1500;
@@ -59,7 +59,7 @@ public sealed class PromotionBalanceDef
     /// <summary>流失减少封顶（‰ 点）。</summary>
     public int ChurnCutMax { get; set; } = 10;
 
-    /// <summary>完结时社交运营还开着：配信长尾 × (1000 + tailBonus)‰。</summary>
+    /// <summary>完结时宣传战役还开着：配信长尾 × (1000 + tailBonus)‰。</summary>
     public int SnsTailBonus { get; set; } = 300;
 
     /// <summary>先行上映会：第 1 话质量 ≥ previewGood 加期待、首话口碑 +previewWom‰；&lt; previewBad 反过来。</summary>
@@ -147,7 +147,7 @@ public sealed class PromoKindDef
     /// <summary>必须签了声优。</summary>
     public bool NeedsVoice { get; set; }
 
-    /// <summary>做完后持续生效几周（社交运营、广播：播出中放大口碑）。0 = 一次性。</summary>
+    /// <summary>做完后持续生效几周（宣传战役、广播：播出中放大口碑）。0 = 一次性。</summary>
     public int ActiveWeeks { get; set; }
 
     /// <summary>持续期间：口碑放大‰、流失减少（‰ 点）。</summary>
@@ -158,8 +158,11 @@ public sealed class PromoKindDef
     /// <summary>附带主推角色预热（主视觉）。</summary>
     public bool Featured { get; set; }
 
-    /// <summary>联名：完结收入按角色星级。</summary>
+    /// <summary>联名：完结收入按角色星级（v0.39 本体不再用：联名咖啡移到市场部「版权合作」；给 mod 留着）。</summary>
     public bool Collab { get; set; }
+
+    /// <summary>v0.39 关键话造势：选中的那一话播出时口碑 × (1 + N‰ × 成功度)。0 = 不是单话宣传。</summary>
+    public int Spotlight { get; set; }
 }
 
 public static class PromoScales

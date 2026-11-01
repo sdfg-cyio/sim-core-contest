@@ -259,6 +259,9 @@ public sealed class EpisodeQualitySettledEvent : GameEvent
 
 	public bool GodAnimation { get; }
 
+	/// <summary>v0.39 神曲。</summary>
+	public bool GodSong { get; set; }
+
 	public EpisodeQualitySettledEvent(
 		int weekIndex, string workTitle, int episodeId, int episodeNo,
 		IReadOnlyList<int> quality, int overallQuality, bool breakdown, bool godAnimation)

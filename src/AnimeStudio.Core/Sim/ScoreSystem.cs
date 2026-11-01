@@ -119,6 +119,8 @@ public static class ScoreSystem
                 acting += score.PersonalityMatchActing;
             }
 
+            acting = (int)((long)acting * (1000 + work.ActingBonusPermille) / 1000); // v0.39 音响监督：声优发挥更足
+
             int curve = score.PerformanceCurve.Count >= 2 ? Capacity.Interpolate(score.PerformanceCurve, acting) - score.PerformanceCurveOffset : 0;
             long value = (long)curve * type.PerformanceWeight / 1000 / actors.Count;
             Add(into, ScoreFactorIds.Voice, ScoreLayers.Performance, (int)value, va?.Name ?? (c?.Name + "（无名声优）"));

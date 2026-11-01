@@ -39,7 +39,6 @@ public class DepartmentTests
         Assert.True(job.Completed);
         Assert.InRange(job.Power, 700, 1300); // 技能 60 ≈ 1000‰，稳定性 500 的波动
         Assert.False(DepartmentSystem.IsBusy(state, job.StaffIds[0]));
-        Assert.True(state.GetTeam(depts.Visual)!.Reputation > 0);
     }
 
     [Fact]
@@ -115,16 +114,26 @@ public class DepartmentTests
         Assert.Equal(0, work.PackageRevenueBonus); // 评价时已并入
         Assert.Equal(150 * ost.Power / 1000, work.SoundtrackPermille); // v0.27：原声碟按比例，不是固定额
 
-        // BD 修正：只能完结后下单；每个崩坏话 +250 × 成功度。
-        work.Episodes.ForEach(e => e.Breakdown = false); // v0.31：缺工作量也会折算崩坏，这里只留指定的两话
-        work.Episodes[2].Breakdown = true;
-        work.Episodes[5].Breakdown = true;
+        // v0.39 BD 修正：只能完结后下单、一部只修一次；有崩坏的话修掉几处，重算 BD 用的质量，BD / 商品收入按平均质量提升加。
+        Episode broken = work.Episodes.First(e => e.EpisodeNo > 0 && e.Quality.Count > 0);
+        ProcessState animation = broken.Processes.Find(p => p.ProcessId == "animation")!;
+        animation.Breakdowns = Math.Max(animation.Breakdowns, 6);
+        broken.BreakdownCount = broken.Processes.Sum(p => p.Breakdowns);
+        broken.ScoreFactors.RemoveAll(f => f.Id == ScoreFactorIds.Breakdown);
+        broken.ScoreFactors.Add(new ScoreFactor { Id = ScoreFactorIds.Breakdown, Layer = ScoreLayers.Finish, Value = -QualitySystem.EpisodeBreakdownPenalty(state.Data.Balance, broken) });
         long total = work.CompletionRevenueTotal;
         new StartPackageCommand { TeamId = depts.Animation, PackageId = "bd-fix", WorkId = work.Id }.Apply(state);
         RunWeeks(state, 4);
         DepartmentJob bd = state.DepartmentJobs.Last();
         Assert.True(bd.Completed);
-        Assert.Equal(total + 2 * (250 * bd.Power / 1000), work.CompletionRevenueTotal);
+        Assert.True(broken.BdQuality >= broken.OverallQuality);
+        Assert.True(work.CompletionRevenueTotal >= total);
+        if (work.Episodes.Any(e => e.BdQuality > e.OverallQuality))
+        {
+            Assert.True(work.CompletionRevenueTotal > total, "修好的话质量更高，BD 收入跟着涨");
+        }
+
+        Assert.NotNull(DepartmentSystem.Validate(state, depts.Animation, "bd-fix", work.Id, Array.Empty<int>())); // 一部只修一次
         RunWeeks(state, 10);
         Assert.Equal(work.CompletionRevenueTotal, work.CompletionRevenuePaid);
 
@@ -213,6 +222,152 @@ public class DepartmentTests
         Assert.DoesNotContain("DepartmentTypeId", json);
         Assert.DoesNotContain("Reputation", json);
         Assert.DoesNotContain("DepartmentJobs", json);
+    }
+
+    // ---- v0.39 专业部门重修 ----
+
+    [Fact]
+    public void WorkPercentPackage_GoesIntoTheDimensionLayer()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        new StartPackageCommand { TeamId = depts.Visual, PackageId = "art-settings", WorkId = work.Id }.Apply(state);
+        RunWeeks(state, 3);
+        DepartmentJob job = state.DepartmentJobs.Single();
+        DimensionBonus bonus = Assert.Single(work.DimensionBonuses, b => b.Source == "core:art-settings");
+        Assert.Equal(Dimensions.Visual, bonus.Dimension);
+        Assert.Equal(60 * job.Power / 1000, bonus.Permille);
+        Assert.All(work.Episodes.SelectMany(e => e.Processes), p => Assert.Equal(0, p.BonusPoints)); // 不再加固定点
+    }
+
+    [Fact]
+    public void Unlocks_StarsAndResearch_AreCheckedOutsideTestScenarios()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        state.IgnorePackageUnlocks = false;
+        state.StudioStars = 1;
+        Assert.Contains("2★", DepartmentSystem.Validate(state, depts.Visual, "art-settings", work.Id, Array.Empty<int>()));
+        Assert.Contains("3★", DepartmentSystem.Validate(state, depts.Animation, "key-animation-support", work.Id, Array.Empty<int>()));
+        state.StudioStars = 2;
+        Assert.Null(DepartmentSystem.Validate(state, depts.Visual, "art-settings", work.Id, Array.Empty<int>()));
+
+        // 研究包：不开研究的局看不到；开了研究要研究完。
+        PackageDef supervision = state.Data.GetPackage("animation-supervision")!;
+        Assert.False(DepartmentSystem.Visible(state, supervision));
+        Assert.Contains("研究", DepartmentSystem.Validate(state, depts.Animation, "animation-supervision", work.Id, Array.Empty<int>()));
+        state.Research = new ResearchState();
+        Assert.True(DepartmentSystem.Visible(state, supervision));
+        state.Research.Done.Add("core:project-animation-supervision");
+        Assert.Null(DepartmentSystem.Validate(state, depts.Animation, "animation-supervision", work.Id, Array.Empty<int>()));
+    }
+
+    [Fact]
+    public void Supervision_AddsStabilityAndPercent_ActionDesignNeedsActionGenre()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        new StartPackageCommand { TeamId = depts.Animation, PackageId = "animation-supervision", WorkId = work.Id }.Apply(state);
+        RunWeeks(state, 8);
+        DepartmentJob job = state.DepartmentJobs.Single();
+        Assert.True(job.Completed);
+        Assert.Equal(15 * job.Power / 1000, work.StabilityBonus);
+        Assert.Contains(work.DimensionBonuses, b => b.Source == "core:animation-supervision" && b.Dimension == Dimensions.Animation);
+
+        // 默认题材 JK × 恐龙不是动作类：动作作画设计不能下。
+        Assert.Contains("题材", DepartmentSystem.Validate(state, depts.Animation, "action-design", work.Id, Array.Empty<int>()));
+        work.ElementIds.Add("core:mecha");
+        Assert.Null(DepartmentSystem.Validate(state, depts.Animation, "action-design", work.Id, Array.Empty<int>()));
+    }
+
+    [Fact]
+    public void InsertSong_DoublesOnClimax_AndMarksTheEpisode()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        Episode climax = work.Episodes.First(e => e.EpisodeTypeId == EpisodeTypeIds.Climax);
+        new StartPackageCommand { TeamId = depts.Sound, PackageId = "insert-song", WorkId = work.Id, EpisodeIds = new[] { climax.EpisodeId } }.Apply(state);
+        RunWeeks(state, 3);
+        DepartmentJob job = state.DepartmentJobs.Single();
+        Assert.True(climax.InsertSong);
+        Assert.Equal(2 * (15 * job.Power / 1000), climax.Processes.Find(p => p.ProcessId == "dubbing")!.BonusPoints);
+    }
+
+    [Fact]
+    public void SoundSupervision_HoldsItsStaffUntilTheWorkIsEvaluated()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        new StartPackageCommand { TeamId = depts.Sound, PackageId = "sound-supervision", WorkId = work.Id }.Apply(state);
+        RunWeeks(state, 4);
+        DepartmentJob job = state.DepartmentJobs.Single();
+        Assert.True(job.Holding);
+        Assert.False(job.Completed);
+        Assert.Equal(100 * job.Power / 1000, work.ActingBonusPermille);
+        Assert.True(DepartmentSystem.IsBusy(state, job.StaffIds[0]));
+        RunToEnd(state, work);
+        RunWeeks(state, 1);
+        Assert.True(job.Completed);
+        Assert.False(DepartmentSystem.IsBusy(state, job.StaffIds[0]));
+    }
+
+    [Fact]
+    public void FanClub_IsOngoing_ChargesEveryCycle_AndCanBeStopped()
+    {
+        (GameState state, AnimeWork work, _) = Setup();
+        int promo = ScenarioSetup.AddPromotionDepartment(state);
+        IpSystem.EnsureIps(state);
+        long funds = state.Funds;
+        new StartPackageCommand { TeamId = promo, PackageId = "fan-club", WorkId = work.Id }.Apply(state);
+        DepartmentJob job = state.DepartmentJobs.Single();
+        Assert.True(job.Ongoing);
+        Assert.Equal(work.IpId, job.IpId);
+        Assert.Equal(0, job.WorkId);
+        Assert.True(job.Power > 0);
+        Assert.Equal(funds - 40, state.Funds);
+        Assert.Equal(500 * job.Power / 1000, DepartmentSystem.FanDecayCut(state, work.IpId));
+        Assert.NotNull(DepartmentSystem.Validate(state, promo, "fan-club", work.Id, Array.Empty<int>())); // 同一个 IP 只开一个
+
+        RunWeeks(state, 4);
+        Assert.False(job.Completed);
+        Assert.Equal(80, job.Cost); // 第二期扣过了
+        new StopPackageCommand { JobId = job.Id }.Apply(state);
+        Assert.True(job.Completed);
+        Assert.Equal(0, DepartmentSystem.FanDecayCut(state, work.IpId));
+        Assert.Throws<ArgumentException>(() => new StopPackageCommand { JobId = job.Id }.Apply(state));
+    }
+
+    [Fact]
+    public void StudioBrand_LevelsUp_AndCutsThePremium_SfxLibraryExpiresWithCraft()
+    {
+        (GameState state, AnimeWork work, var depts) = Setup();
+        int promo = ScenarioSetup.AddPromotionDepartment(state);
+        int premium = TalentSystem.PremiumPermille(state);
+        new StartPackageCommand { TeamId = promo, PackageId = "studio-brand", WorkId = 0 }.Apply(state);
+        new StartPackageCommand { TeamId = depts.Sound, PackageId = "sfx-library", WorkId = 0 }.Apply(state);
+        RunWeeks(state, 6);
+        Assert.Equal(1, state.StudioBrand);
+        Assert.True(TalentSystem.PremiumPermille(state) < premium);
+        Assert.True(DepartmentSystem.SfxLibraryTenths(state) > 0);
+
+        state.SfxLibraryCraft = ResearchSystem.PlayerCraft(state, "dubbing") + 1; // 工艺换代
+        Assert.Equal(0, DepartmentSystem.SfxLibraryTenths(state));
+    }
+
+    [Fact]
+    public void Reminder_FiresOnceWhenNoPackageWasOrdered()
+    {
+        (GameState state, AnimeWork work, _) = Setup();
+        var sim = new Simulation(state);
+        int reminders = 0;
+        for (int i = 0; i < 20 && !work.Evaluated; i++)
+        {
+            while (state.PendingDecisions.Count > 0)
+            {
+                sim.ApplyCommand(new ResolveDeadlineCommand { DecisionId = state.PendingDecisions[0].Id, Option = DropOption.Delay });
+            }
+
+            sim.AdvanceWeek();
+            reminders += state.PendingEvents.OfType<PackageReminderEvent>().Count(e => e.WorkId == work.Id);
+            state.PendingEvents.Clear();
+        }
+
+        Assert.Equal(1, reminders);
     }
 
     // ---- 工具 ----

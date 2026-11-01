@@ -162,6 +162,11 @@ public static class PopularitySystem
             presentation = (int)((long)presentation * balance.PopularityGodAnimationBonus / 1000);
         }
 
+        if (episode.GodSong)
+        {
+            presentation = (int)((long)presentation * balance.PopularityGodAnimationBonus / 1000); // v0.39 神曲：同神作画
+        }
+
         return presentation;
     }
 

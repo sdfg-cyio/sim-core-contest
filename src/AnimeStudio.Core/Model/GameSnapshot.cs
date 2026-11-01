@@ -151,10 +151,31 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeMarket() => Market is not null;
 
-    /// <summary>已建的特殊房间（v0.27）。旧存档没有 = 没建。</summary>
+    /// <summary>已建的特殊房间（v0.27～v0.38，只读旧档）：v0.39 读档时录音棚换成音响部升级或退费（DepartmentSystem.MigrateLegacy）。不再写。</summary>
     public List<string> Rooms { get; set; } = new();
 
-    public bool ShouldSerializeRooms() => Rooms.Count > 0;
+    public bool ShouldSerializeRooms() => false;
+
+    /// <summary>v0.39 外单客户冷却、工作室品牌、音效素材库。旧存档没有 = 都没有。</summary>
+    public List<ExternalCooldown> ExternalCooldowns { get; set; } = new();
+
+    public bool ShouldSerializeExternalCooldowns() => ExternalCooldowns.Count > 0;
+
+    public int StudioBrand { get; set; }
+
+    public bool ShouldSerializeStudioBrand() => StudioBrand != 0;
+
+    public int StudioBrandWeek { get; set; }
+
+    public bool ShouldSerializeStudioBrandWeek() => StudioBrandWeek != 0;
+
+    public int SfxLibraryTenths { get; set; }
+
+    public bool ShouldSerializeSfxLibraryTenths() => SfxLibraryTenths != 0;
+
+    public int SfxLibraryCraft { get; set; }
+
+    public bool ShouldSerializeSfxLibraryCraft() => SfxLibraryCraft != 0;
 
     /// <summary>v0.29 银行：这一局开了银行、连续超额周数、破产。旧存档没有 = 没开银行（资金为负没有后果）。</summary>
     public bool BankEnabled { get; set; }

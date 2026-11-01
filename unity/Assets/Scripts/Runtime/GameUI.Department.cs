@@ -16,6 +16,9 @@ namespace AnimeStudio.Unity
         /// <summary>每个（部门, 工程包）各自的选话草稿，互不串。</summary>
         private readonly Dictionary<(int TeamId, string PackageId), List<int>> _pkgEpisodes = new Dictionary<(int, string), List<int>>();
 
+        /// <summary>角色目标的包（角色歌）各自选中的角色。</summary>
+        private readonly Dictionary<(int TeamId, string PackageId), int> _pkgCharacter = new Dictionary<(int, string), int>();
+
         private List<int> PackageDraft(int teamId, string packageId)
         {
             if (!_pkgEpisodes.TryGetValue((teamId, packageId), out List<int>? list))
@@ -127,7 +130,7 @@ namespace AnimeStudio.Unity
             DepartmentDef? def = s.Data.GetDepartment(team.DepartmentTypeId!);
             List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
             int free = DepartmentSystem.FreeMembers(s, team).Count;
-            VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人（空闲 {free}）· 口碑 {team.Reputation}");
+            VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人（空闲 {free}）");
             panel.Add(RenameRow(team));
             if (def != null)
             {
@@ -140,19 +143,24 @@ namespace AnimeStudio.Unity
                         ? $"音響監督：所有作品的声音维度按本部门最高声音技能 {director} 算（没有音响部时外包给音响公司，固定 {s.Data.Balance.OutsourcedQuality}）。"
                         : $"还没有人：声音维度仍外包给音响公司（固定 {s.Data.Balance.OutsourcedQuality}）。", "small", "wrap-text"));
                 }
+
+                // v0.39：部门升级（录音棚并入音响部）。
+                foreach (DepartmentUpgradeDef up in def.Upgrades)
+                {
+                    panel.Add(BuildUpgradeRow(s, team, up));
+                }
             }
 
             foreach (DepartmentJob job in s.DepartmentJobs.Where(j => j.TeamId == team.Id && !j.Completed))
             {
-                string target = job.IsExternal ? "外单" : $"《{_session.GetWork(job.WorkId)?.Title}》";
-                panel.Add(Label($"▶ {s.Data.GetPackage(job.PackageId)?.Name} → {target}，还剩 {job.WeeksLeft} 周（{job.StaffIds.Count} 人）", "lv-Info"));
+                panel.Add(BuildJobRow(s, team, job));
             }
 
             foreach (ExternalOffer offer in s.ExternalOffers.Where(o => o.TeamId == team.Id))
             {
                 VisualElement row = Row();
-                PackageDef? pkg = s.Data.GetPackage(offer.PackageId);
-                row.Add(Label($"【外单】「{pkg?.Name}」×{offer.Units} 报酬 {offer.Payout}万 · W{offer.ExpiresWeek} 前答复" + (offer.BusySeason ? "（旺季）" : "")));
+                string name = offer.JobId.Length > 0 ? DepartmentSystem.OfferName(s, team, offer.JobId) : s.Data.GetPackage(offer.PackageId)?.Name ?? offer.PackageId;
+                row.Add(Label($"【外单】「{name}」{offer.Staff} 人 × {offer.Weeks} 周 · 报酬 {offer.Payout}万 · W{offer.ExpiresWeek} 前答复" + (offer.BusySeason ? "（旺季）" : "")));
                 int oid = offer.Id;
                 row.Add(Button("接", () => { _session.Apply(new AcceptOfferCommand { OfferId = oid }); Refresh(); }, "primary"));
                 row.Add(Button("拒", () => { _session.Apply(new DeclineOfferCommand { OfferId = oid }); Refresh(); }));
@@ -173,7 +181,7 @@ namespace AnimeStudio.Unity
             }
 
             // v0.23：宣传包（含作画部的 PV、画面部的海报）统一在「宣传」页下单。
-            foreach (PackageDef pkg in s.Data.Packages.Where(p => p.Promo.Length == 0 && s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId))
+            foreach (PackageDef pkg in s.Data.Packages.Where(p => p.Promo.Length == 0 && s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId && DepartmentSystem.Visible(s, p)))
             {
                 panel.Add(BuildPackageRow(s, team, work, pkg));
             }
@@ -186,6 +194,69 @@ namespace AnimeStudio.Unity
             return panel;
         }
 
+        /// <summary>部门升级一行：已建显示效果，没建给按钮（钱不够置灰并说原因）。</summary>
+        private VisualElement BuildUpgradeRow(GameState s, Team team, DepartmentUpgradeDef up)
+        {
+            VisualElement row = Row("wrap");
+            string upkeep = $"每周维护 {EraSystem.Cost(s, up.WeeklyUpkeep)} 万";
+            if (team.Upgrades.Contains(up.Id))
+            {
+                row.Add(Label($"✔ {up.Name}（{upkeep}）：{up.Description}", "small", "wrap-text"));
+                return row;
+            }
+
+            string id = up.Id;
+            int tid = team.Id;
+            string? invalid = DepartmentSystem.ValidateUpgrade(s, tid, id);
+            Button build = Button($"建{up.Name}（{EraSystem.Cost(s, up.BuildCost)} 万）", () =>
+            {
+                _session.Apply(new BuildUpgradeCommand { TeamId = tid, UpgradeId = id });
+                Refresh();
+            });
+            build.name = "build-upgrade-" + id;
+            build.SetEnabled(invalid == null);
+            row.Add(build);
+            row.Add(Label($"{upkeep} · {up.Description}" + (invalid != null ? $"（{invalid}）" : string.Empty), "dim", "small", "wrap-text"));
+            return row;
+        }
+
+        /// <summary>进行中的活一行：外单 / 作品包 / 占到播完（音响监督）/ 持续工作（粉丝会，可停）。</summary>
+        private VisualElement BuildJobRow(GameState s, Team team, DepartmentJob job)
+        {
+            VisualElement row = Row("wrap");
+            PackageDef? pkg = s.Data.GetPackage(job.PackageId);
+            string name = job.ExternalJobId.Length > 0 ? DepartmentSystem.OfferName(s, team, job.ExternalJobId) : pkg?.Name ?? job.PackageId;
+            string target;
+            if (job.IsExternal)
+            {
+                target = "外单";
+            }
+            else if (job.IpId > 0)
+            {
+                target = $"IP「{s.GetIp(job.IpId)?.Name}」";
+            }
+            else if (job.WorkId > 0)
+            {
+                target = $"《{_session.GetWork(job.WorkId)?.Title}》";
+            }
+            else
+            {
+                target = "工作室";
+            }
+
+            string time = job.Holding ? "占到作品播完"
+                : job.Ongoing ? $"{job.WeeksLeft} 周后续费（每 {pkg?.Weeks} 周 {(pkg == null ? 0 : DepartmentSystem.UnitCost(s, pkg))} 万）"
+                : $"还剩 {job.WeeksLeft} 周";
+            row.Add(Label($"▶ {name} → {target}，{time}（{job.StaffIds.Count} 人）", "lv-Info"));
+            if (job.Ongoing)
+            {
+                int jid = job.Id;
+                row.Add(Button("停掉", () => { _session.Apply(new StopPackageCommand { JobId = jid }); Refresh(); }));
+            }
+
+            return row;
+        }
+
         private VisualElement BuildPackageRow(GameState s, Team team, AnimeWork work, PackageDef pkg)
         {
             VisualElement box = Col("package");
@@ -193,11 +264,54 @@ namespace AnimeStudio.Unity
             string phase = pkg.Phase == PackagePhases.PostAir ? "播出后" : "制作期";
             List<int> draft = PackageDraft(team.Id, pkg.Id);
             draft.RemoveAll(id => !work.Episodes.Exists(e => e.EpisodeId == id));
-            string pickInfo = pkg.Target == PackageTargets.Episodes ? $" · 选 1～{pkg.MaxTargets} 话（已选 {draft.Count}）" : " · 整部作品";
+            string pickInfo = pkg.Target switch
+            {
+                PackageTargets.Episodes => $" · 选 1～{pkg.MaxTargets} 话（已选 {draft.Count}）",
+                PackageTargets.Character => " · 选一个角色",
+                PackageTargets.Studio => " · 整个工作室",
+                PackageTargets.Ip => " · 整个 IP（持续）",
+                _ => pkg.FullSeason ? " · 整部作品（人占到播完）" : " · 整部作品",
+            };
             // v0.29：单价随年代成本涨；资产折扣是 ‰。
             long unit = DepartmentSystem.UnitCost(s, pkg);
-            box.Add(Label($"{pkg.Name} · {unit * (1000 - discount) / 1000} 万" + (discount > 0 ? $"（资产减 {discount / 10}%）" : "") +
-                $" · {pkg.Weeks} 周 · {pkg.Staff} 人 · {phase}{pickInfo}", "package-title"));
+            string discountInfo = string.Empty;
+            DepartmentAsset? asset = discount > 0 ? DepartmentSystem.BestAsset(s, team.Id, pkg, work) : null;
+            if (asset != null)
+            {
+                discountInfo = $"（{team.Name}·{s.Data.GetElement(asset.ElementId)?.Name ?? asset.ElementId} {asset.Level} 级，−{discount / 10}%）";
+            }
+
+            string every = pkg.Ongoing ? $"每 {pkg.Weeks} 周" : $"{pkg.Weeks} 周";
+            box.Add(Label($"{pkg.Name} · {unit * (1000 - discount) / 1000} 万{discountInfo} · {every} · {pkg.Staff} 人 · {phase}{pickInfo}", "package-title"));
+            // v0.39：星级 / 研究没到的包照样列出来，告诉玩家差什么。
+            string? locked = DepartmentSystem.Unlock(s, pkg);
+            if (locked != null)
+            {
+                box.Add(Label("🔒 " + locked, "dim", "small"));
+                return box;
+            }
+
+            int characterId = 0;
+            if (pkg.Target == PackageTargets.Character)
+            {
+                var cast = work.Cast.Select(m => s.GetCharacter(m.CharacterId)).Where(c => c != null).ToList();
+                if (cast.Count > 0)
+                {
+                    if (!_pkgCharacter.TryGetValue((team.Id, pkg.Id), out int picked) || !cast.Exists(c => c!.Id == picked))
+                    {
+                        picked = cast[0]!.Id;
+                    }
+
+                    characterId = picked;
+                    int key = team.Id;
+                    string pid = pkg.Id;
+                    box.Add(Dropdown("角色", cast.Select(c => c!.Name).ToList(), cast.FindIndex(c => c!.Id == picked), k =>
+                    {
+                        _pkgCharacter[(key, pid)] = cast[k]!.Id;
+                        Refresh();
+                    }));
+                }
+            }
 
             var episodes = new List<int>();
             if (pkg.Target == PackageTargets.Episodes)
@@ -222,11 +336,11 @@ namespace AnimeStudio.Unity
                 episodes.AddRange(draft);
             }
 
-            string? invalid = DepartmentSystem.Validate(s, team.Id, pkg.Id, work.Id, episodes);
+            string? invalid = DepartmentSystem.Validate(s, team.Id, pkg.Id, work.Id, episodes, characterId);
             VisualElement act = Row();
             Button order = Button("下单", () =>
             {
-                if (_session.Apply(new StartPackageCommand { TeamId = team.Id, PackageId = pkg.Id, WorkId = work.Id, EpisodeIds = episodes.ToArray() }) == null)
+                if (_session.Apply(new StartPackageCommand { TeamId = team.Id, PackageId = pkg.Id, WorkId = work.Id, EpisodeIds = episodes.ToArray(), CharacterId = characterId }) == null)
                 {
                     draft.Clear();
                 }

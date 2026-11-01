@@ -159,12 +159,13 @@ public static class QualitySystem
     /// 维度分 = 工序分 × (1 + 维度百分比) + 软钳(固定加点) 换成分；不低于工序分 × (1 + dimensionPercentFloor‰)（下限硬钳，扣不到 0）。
     /// 崩坏不在这一层（整话修正，见 EpisodeBreakdownPenalty）。
     /// </summary>
-    private static int DimensionValue(BalanceDef balance, AnimeWork work, string? dimension, long score, int bonusPoints, int benchmark)
+    private static int DimensionValue(BalanceDef balance, AnimeWork work, string? dimension, long score, int bonusPoints, int benchmark, int extraTenths = 0)
     {
         ScoreBalanceDef s = balance.Score;
         int percent = dimension is null ? 0 : DimensionPercent(balance, work, dimension);
         // v0.36：工序固定加点（整点）+ 看点定分（作品级，十分之一点）按十分之一点相加，再一起过软界限（界限也 × 10）。
-        long tenths = (long)bonusPoints * 10 + (dimension is null ? 0 : SellingPointSystem.DimensionTenths(work, dimension));
+        // v0.39：extraTenths = 工作室级固定加点（音效素材库，只在单话维度分里加）。
+        long tenths = (long)bonusPoints * 10 + extraTenths + (dimension is null ? 0 : SellingPointSystem.DimensionTenths(work, dimension));
         int clamped = SoftClamp((int)Math.Max(int.MinValue, Math.Min(int.MaxValue, tenths)), s.BonusPointsSoftCap * 10, s.BonusPointsFloor * 10);
         long value = score * (1000 + percent) / 1000 + (long)clamped * benchmark * s.BonusRatioPerPoint / 10000;
         long floor = score * (1000 + s.DimensionPercentFloor) / 1000;
@@ -204,8 +205,10 @@ public static class QualitySystem
         int load = DefaultLoad)
     {
         BalanceDef balance = state.Data.Balance;
-        int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng,
-            DimensionOf(state, process) == Dimensions.Animation ? SellingPointSystem.AnimationNoisePermille(state, work) : 1000));
+        string? dimension = DimensionOf(state, process);
+        int noise = dimension == Dimensions.Animation ? SellingPointSystem.AnimationNoisePermille(state, work) : 1000;
+        noise = dimension is null ? noise : (int)((long)noise * PackageNoisePermille(work, dimension) / 1000);
+        int skill = Math.Max(0, outsourcer.Quality + Noise(balance, outsourcer.Stability, state.PipelineRng, noise));
         int pulled = Pull(state, work, skill, outsourced: true);
         int score = Scale(ScoreOf(balance, points, pulled),
             (int)((long)(1000 + LeaderBonusFor(state, work) / 2) * ResearchSystem.ContributionCraftPermille(state, work, process.ProcessId, outsourced: true) / 1000));
@@ -214,12 +217,17 @@ public static class QualitySystem
         JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
     }
 
-    /// <summary>员工贡献的波动倍率‰：题材熟练度（v0.27.2）× 作画维度的稳定技法（v0.36 统一设计语言）。</summary>
+    /// <summary>员工贡献的波动倍率‰：题材熟练度（v0.27.2）× 作画维度的稳定技法（v0.36 统一设计语言）× 部门包的降波动（v0.39 色彩摄影监修）。</summary>
     private static int NoisePermille(GameState state, AnimeWork work, string dimension)
     {
         int permille = GenreMasterySystem.NoisePermille(state, work);
-        return dimension == Dimensions.Animation ? (int)((long)permille * SellingPointSystem.AnimationNoisePermille(state, work) / 1000) : permille;
+        permille = dimension == Dimensions.Animation ? (int)((long)permille * SellingPointSystem.AnimationNoisePermille(state, work) / 1000) : permille;
+        return (int)((long)permille * PackageNoisePermille(work, dimension) / 1000);
     }
+
+    /// <summary>v0.39 部门包的降波动倍率‰（1000 = 不变）。</summary>
+    private static int PackageNoisePermille(AnimeWork work, string dimension) =>
+        work.NoiseCut.TryGetValue(dimension, out int cut) ? Math.Max(100, 1000 - cut) : 1000;
 
     /// <summary>没传话型负担时按日常回（负担 2，负担系数 ×1.0）。</summary>
     public const int DefaultLoad = 2;
@@ -585,17 +593,15 @@ public static class QualitySystem
 
     /// <summary>
     /// 纯外包工序（没有可参与职种）的水平。声优演技只进表演层（ScoreSystem），声音维度是音响工程：
-    ///   自家有音响部 = 成员（在岗、未休假）的最高声音技能 + 录音棚加成（音響監督由自家出）；没有 = outsourcedQuality + 加成的一半。
+    ///   自家有音响部 = 成员（在岗、未休假）的最高声音技能 + 自建录音棚加成（音響監督由自家出）；没有 = outsourcedQuality。
     /// 不吃班长拉动（v0.27 试玩反馈 F11：编剧班长的剧本技能不该把配音分拉高）。
     /// </summary>
     private static int PureOutsourcedLevel(GameState state, ProcessDef def)
     {
         int level = state.Data.Balance.OutsourcedQuality;
-        if (def.SkillDimension == Dimensions.Sound)
+        if (def.SkillDimension == Dimensions.Sound && SoundDirectorSkill(state) is int director)
         {
-            int bonus = RoomSystem.SoundSkillBonus(state);
-            int? director = SoundDirectorSkill(state);
-            return Math.Min(100, director is int d ? d + bonus : level + bonus / 2);
+            return Math.Min(100, director + DepartmentSystem.SoundSkillBonus(state)); // v0.39：录音棚是音响部的升级
         }
 
         return level;
@@ -991,10 +997,30 @@ public static class QualitySystem
         bool cleanAnimation = animation is null || BreakdownRatio(balance, animation) < s.GodAnimationMaxBreakdownPermille;
         episode.GodAnimation = cleanAnimation && !episode.MajorBreakdown && episode.Quality[animationIndex] >= balance.GodAnimationThreshold
             && BudgetSystem.AllowsGodAnimation(state, work); // v0.25：泡面、节约张数不够，画不出神作画
+        // v0.39 神曲：做了插入曲、配音质量过线（和神作画一样是交片时的标记，不另抽随机数）。
+        episode.GodSong = episode.InsertSong && episode.Quality[IndexOf(Dimensions.Sound)] >= balance.Department.GodSongThreshold;
 
         state.PendingEvents.Add(new EpisodeQualitySettledEvent(
             state.WeekIndex, work.Title, episode.EpisodeId, episode.EpisodeNo,
-            episode.Quality, episode.OverallQuality, episode.Breakdown, episode.GodAnimation));
+            episode.Quality, episode.OverallQuality, episode.Breakdown, episode.GodAnimation) { GodSong = episode.GodSong });
+    }
+
+    /// <summary>
+    /// v0.39 BD 修正后的单话质量：全话崩坏少 fixedSpots 处时的总质量（重算崩坏那一条因子，其余因子照旧）。不改状态、不抽随机数。
+    /// </summary>
+    public static int BdQuality(GameState state, AnimeWork work, Episode episode, int fixedSpots)
+    {
+        BalanceDef balance = state.Data.Balance;
+        (int spots, int checks) = EpisodeBreakdowns(balance, episode);
+        int left = Math.Max(0, spots - fixedSpots);
+        int penalty = left <= 0 ? 0 : Clamp(Capacity.Interpolate(balance.Score.BreakdownPenaltyCurve, (int)Math.Min(1000, (long)left * 1000 / Math.Max(1, checks))), 0, 1000);
+        var factors = new List<ScoreFactor>(episode.ScoreFactors.Count);
+        foreach (ScoreFactor f in episode.ScoreFactors)
+        {
+            factors.Add(f.Id == ScoreFactorIds.Breakdown ? new ScoreFactor { Id = f.Id, Layer = f.Layer, Value = -penalty, Arg = f.Arg } : f);
+        }
+
+        return Math.Max(episode.OverallQuality, RatingOfRatio(balance, ScoreSystem.Apply(balance.Score, episode.CraftScore, factors, ScoreLayers.Episode)));
     }
 
     /// <summary>
@@ -1082,7 +1108,8 @@ public static class QualitySystem
         }
 
         int benchmark = (int)Math.Max(1, Math.Min(int.MaxValue, bench));
-        return (DimensionValue(state.Data.Balance, work, dimension, raw, points, benchmark), benchmark);
+        int extra = dimension == Dimensions.Sound ? DepartmentSystem.SfxLibraryTenths(state) : 0; // v0.39 音效素材库
+        return (DimensionValue(state.Data.Balance, work, dimension, raw, points, benchmark, extra), benchmark);
     }
 
     /// <summary>本话某一维的基准分（该维度各工序基准之和）。精修上限按它算。</summary>

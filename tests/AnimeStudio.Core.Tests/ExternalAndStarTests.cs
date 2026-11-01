@@ -77,20 +77,22 @@ public class ExternalAndStarTests
         }
 
         Assert.NotNull(offer);
-        PackageDef package = state.Data.GetPackage(offer!.PackageId)!;
-        Assert.Equal(state.GetTeam(offer.TeamId)!.DepartmentTypeId, package.Department);
-        Assert.True(offer.Payout > package.Cost * offer.Units, "外单报酬高于工程包预算");
+        Team team = state.GetTeam(offer!.TeamId)!;
+        ExternalJobDef def = state.Data.GetDepartment(team.DepartmentTypeId!)!.ExternalJobs.Single(x => x.Id == offer.JobId);
+        Assert.InRange(offer.Weeks, def.MinWeeks, def.MaxWeeks);
+        Assert.Equal(def.Staff, offer.Staff);
+        Assert.True(offer.Payout >= def.PayPerStaffWeek * def.Staff * offer.Weeks, "报酬 ≥ 每人每周 × 人数 × 周数");
 
         long funds = state.Funds;
-        int reputation = state.GetTeam(offer.TeamId)!.Reputation;
         sim.ApplyCommand(new AcceptOfferCommand { OfferId = offer.Id });
         DepartmentJob job = state.DepartmentJobs.Single(j => j.OfferId == offer.Id);
         Assert.True(job.IsExternal);
+        Assert.Equal(offer.JobId, job.ExternalJobId);
         Assert.Equal(funds, state.Funds); // 接单不付钱
         Assert.DoesNotContain(state.ExternalOffers, o => o.Id == offer.Id);
 
         long paidTotal = 0;
-        for (int i = 0; i < package.Weeks && !job.Completed; i++)
+        for (int i = 0; i < offer.Weeks + 1 && !job.Completed; i++)
         {
             sim.AdvanceWeek();
             paidTotal += state.PendingEvents.OfType<ExternalContractCompletedEvent>().Where(e => e.JobId == job.Id).Sum(e => (long)e.Paid);
@@ -98,13 +100,12 @@ public class ExternalAndStarTests
         }
 
         Assert.True(job.Completed);
-        int expected = job.Power >= 800 ? job.ExternalPayout : job.ExternalPayout * job.Power / 800;
+        int expected = job.Power < 600 ? 0 : job.Power >= 800 ? job.ExternalPayout : job.ExternalPayout * job.Power / 800;
         Assert.Equal(expected, paidTotal);
-        Assert.NotEqual(reputation, state.GetTeam(offer.TeamId)!.Reputation);
     }
 
     [Fact]
-    public void WeakDepartment_GetsPartialPay_AndLosesReputation()
+    public void BotchedOffer_IsRejected_AndThatClientStopsComing()
     {
         (GameState state, var depts) = DepartmentsOnly();
         foreach (Employee e in state.Employees.Where(e => e.TeamId == depts.Animation))
@@ -112,33 +113,47 @@ public class ExternalAndStarTests
             e.Skills.Set(Dimensions.Animation, 25);
         }
 
-        state.GetTeam(depts.Animation)!.Reputation = 200;
-        state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = depts.Animation, PackageId = "core:polish", Units = 2, Payout = 200, ExpiresWeek = 5 });
+        state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = depts.Animation, JobId = "key-animation", Weeks = 2, Staff = 2, Payout = 200, ExpiresWeek = 5 });
         var sim = new Simulation(state);
         sim.ApplyCommand(new AcceptOfferCommand { OfferId = 1 });
         DepartmentJob job = state.DepartmentJobs.Single();
+        long funds = state.Funds;
         sim.AdvanceWeek();
         sim.AdvanceWeek();
+        ExternalContractCompletedEvent done = state.PendingEvents.OfType<ExternalContractCompletedEvent>().Single();
 
         Assert.True(job.Completed);
         Assert.True(job.Power < 600);
-        Assert.True(state.GetTeam(depts.Animation)!.Reputation < 200, "委托方不满，名声下降");
+        Assert.True(done.Rejected);
+        Assert.Equal(0, done.Paid);
+        Assert.Contains(state.ExternalCooldowns, c => c.TeamId == depts.Animation && c.JobId == "key-animation");
+        Assert.DoesNotContain(DepartmentSystem.OfferMenu(state, state.GetTeam(depts.Animation)!), x => x.Id == "key-animation");
+    }
+
+    [Fact]
+    public void GameCg_NeedsThreeStars_AndPaysMoreForMoreStars()
+    {
+        (GameState state, var depts) = DepartmentsOnly();
+        Team visual = state.GetTeam(depts.Visual)!;
+        Assert.DoesNotContain(DepartmentSystem.OfferMenu(state, visual), x => x.Id == "game-cg");
+        state.StudioStars = 3;
+        Assert.Contains(DepartmentSystem.OfferMenu(state, visual), x => x.Id == "game-cg");
     }
 
     [Fact]
     public void Offers_Expire_CanBeDeclined_AndNeedEnoughFreeStaff()
     {
         (GameState state, var depts) = DepartmentsOnly();
-        state.ExternalOffers.Add(new ExternalOffer { Id = 7, TeamId = depts.Animation, PackageId = "core:sakuga-push", Payout = 200, ExpiresWeek = 1 });
-        state.ExternalOffers.Add(new ExternalOffer { Id = 8, TeamId = depts.Sound, PackageId = "core:original-soundtrack", Payout = 300, ExpiresWeek = 9 });
+        state.ExternalOffers.Add(new ExternalOffer { Id = 7, TeamId = depts.Animation, JobId = "key-animation", Weeks = 3, Staff = 3, Payout = 200, ExpiresWeek = 1 });
+        state.ExternalOffers.Add(new ExternalOffer { Id = 8, TeamId = depts.Sound, JobId = "sound-work", Weeks = 2, Staff = 1, Payout = 300, ExpiresWeek = 9 });
         var sim = new Simulation(state);
 
         sim.ApplyCommand(new DeclineOfferCommand { OfferId = 8 });
         Assert.DoesNotContain(state.ExternalOffers, o => o.Id == 8);
         Assert.Throws<ArgumentException>(() => sim.ApplyCommand(new DeclineOfferCommand { OfferId = 8 }));
 
-        // 作画部只有 3 人：先接一单占掉 2 人，名场面冲刺要 3 人就接不了。
-        state.ExternalOffers.Add(new ExternalOffer { Id = 9, TeamId = depts.Animation, PackageId = "core:polish", Payout = 100, ExpiresWeek = 9 });
+        // 作画部只有 3 人：先接一单占掉 2 人，要 3 人的单就接不了。
+        state.ExternalOffers.Add(new ExternalOffer { Id = 9, TeamId = depts.Animation, JobId = "key-animation", Weeks = 2, Staff = 2, Payout = 100, ExpiresWeek = 9 });
         sim.ApplyCommand(new AcceptOfferCommand { OfferId = 9 });
         Assert.Throws<ArgumentException>(() => sim.ApplyCommand(new AcceptOfferCommand { OfferId = 7 }));
 
@@ -181,8 +196,7 @@ public class ExternalAndStarTests
         }
 
         Assert.True(income > 0);
-        Assert.True(state.Teams.Where(t => t.IsDepartment).All(t => t.Reputation > 0));
-        // 部门靠外单能覆盖大部分工资，但不是印钞机（接单是「活下去、攒名声」的手段）。
+        // 部门靠外单能覆盖大部分工资，但不是印钞机（接单是「人闲着时活下去」的手段）。
         long salaries = state.Employees.Sum(e => (long)e.WeeklySalary) * 48;
         Assert.InRange(income, salaries / 3, salaries * 2);
         Assert.NotEqual(start, state.Funds);

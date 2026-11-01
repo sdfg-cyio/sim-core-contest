@@ -149,6 +149,22 @@ public sealed class Episode
     /// <summary>神作画标记：作画 ≥ GodAnimationThreshold 且 0 处崩坏、档位允许。</summary>
     public bool GodAnimation { get; set; }
 
+    /// <summary>v0.39 这一话做了插入曲（音响部单话包）。false 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool InsertSong { get; set; }
+
+    /// <summary>v0.39 神曲：做了插入曲、配音质量 ≥ godSongThreshold（交片时判定）。效果同神作画（人气呈现、口碑），另加原声碟收入。false 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool GodSong { get; set; }
+
+    /// <summary>v0.39 关键话造势：这一话播出时口碑 × (1 + N‰)。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int SpotlightPermille { get; set; }
+
+    /// <summary>v0.39 BD 修正后这一话的质量（只用于 BD 销量；0 = 没修过）。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int BdQuality { get; set; }
+
     /// <summary>质量是否已结算（交片时一次；总集篇 NoQuality 也置 true 但 Quality 为空）。</summary>
     public bool QualitySettled { get; set; }
 

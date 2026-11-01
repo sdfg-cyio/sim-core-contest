@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace AnimeStudio.Core.Model;
 
 /// <summary>
@@ -34,9 +36,10 @@ public sealed class Team
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public string? DepartmentTypeId { get; set; }
 
-    /// <summary>部门名声（v0.14）：完成工程包累积；外单单价与人才吸引在 v0.15 / W10 使用。0 不写进快照。</summary>
-    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
-    public int Reputation { get; set; }
+    /// <summary>升级（v0.39，departments.json 的 upgrades id，例：音响部的自建录音棚）。空不写进快照。</summary>
+    public List<string> Upgrades { get; set; } = new();
+
+    public bool ShouldSerializeUpgrades() => Upgrades.Count > 0;
 
     [Newtonsoft.Json.JsonIgnore]
     public bool IsDepartment => DepartmentTypeId is not null;

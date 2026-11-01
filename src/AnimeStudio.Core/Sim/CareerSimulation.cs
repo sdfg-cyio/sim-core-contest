@@ -376,7 +376,7 @@ public static class CareerSimulation
         },
         // v0.27 试玩反馈 F4：带三部门（7 人）连做，每部下三个工程包、空闲接外单，看资产折扣与部门名声长期能否回本。
         // v0.27 录音棚：开局就建（标准团队、三部门两种），对照 self-std / self-std-dept。
-        new CareerStrategy("self-std-studio", "标准团队 + 开局建录音棚，自主出资",
+        new CareerStrategy("self-std-studio", "标准团队 + 开局建空音响部和录音棚，自主出资",
             ScenarioSetup.AddStandardTeam, FundingPolicy.Self) { Opening = BuildStudio },
         new CareerStrategy("self-std-dept-studio", "标准团队 + 三部门 + 开局建录音棚，自主出资，每部三个工程包、空闲接外单",
             s => { ScenarioSetup.AddStandardTeam(s); ScenarioSetup.AddStandardDepartments(s); }, FundingPolicy.Self)
@@ -593,6 +593,8 @@ public static class CareerSimulation
             strategy.Team(state);
             CommissionSystem.Refresh(state); // 开局第 0 周公告板就挂出第一季的单子（RunWeek 要到第 1 周才跑）
         }
+
+        state.IgnorePackageUnlocks = false; // v0.39：生涯照真实解锁走（送的部门也一样要星级 / 研究）
 
         WeekObserver?.Invoke(state); // 收支测试：开局基线（第 0 周，只记资金 / 房间 / 团队，不记账）
         long startFunds = state.Funds;
@@ -838,8 +840,18 @@ public static class CareerSimulation
     private static bool Produced(AnimeWork work) =>
         work.Episodes.TrueForAll(e => e.DeliveryStatus != DeliveryStatus.InProduction || e.Processes.TrueForAll(p => p.IsCompleted));
 
-    /// <summary>开局建录音棚（v0.27 5.5）。</summary>
-    private static void BuildStudio(GameState state) => new BuildRoomCommand { RoomId = "recording-studio" }.Apply(state);
+    /// <summary>开局建录音棚（v0.27 5.5；v0.39 录音棚是音响部的升级：没有音响部先建一个空的）。</summary>
+    private static void BuildStudio(GameState state)
+    {
+        Team? sound = state.Teams.Find(t => t.IsDepartment && state.Data.GetDepartment(t.DepartmentTypeId!)?.SkillDimension == Dimensions.Sound);
+        if (sound is null)
+        {
+            new CreateDepartmentCommand { DepartmentTypeId = "sound-dept", TeamName = "音响部", RoomCapacity = 2 }.Apply(state);
+            sound = state.Teams[state.Teams.Count - 1];
+        }
+
+        new BuildUpgradeCommand { TeamId = sound.Id, UpgradeId = "recording-studio" }.Apply(state);
+    }
 
     /// <summary>每部下三个标准工程包（同 ScenarioSetup.ApplyStandardPackages）；部门被外单占着人手的那个包就不下。</summary>
     private static void StandardPackagesIfFree(GameState state, AnimeWork work)

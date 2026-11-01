@@ -247,18 +247,20 @@ namespace AnimeStudio.Unity
                 "报表：点观众柱子显示这一话口碑为什么涨跌（v0.23.2）");
             _heatPickEpisodeId = 0;
 
-            // v0.27 特殊房间：工作室页建录音棚（花建造费，之后显示「已建」）。
-            Click("工作室");
+            // v0.39 部门升级：录音棚并入音响部，在音响部面板建（花建造费，之后显示「✔」）。
+            Click("专业部门");
+            Click("+ 音响部", prefix: true);
+            Team sound = _session.State.Teams.Last();
             long fundsBeforeRoom = _session.State.Funds;
-            Button? buildRoom = _root.Query<Button>().ToList().FirstOrDefault(b => b.name == "build-room-core:recording-studio");
-            if (RoomSystem.Validate(_session.State, "recording-studio") == null)
+            Button? buildRoom = _root.Query<Button>().ToList().FirstOrDefault(b => b.name == "build-upgrade-recording-studio");
+            if (DepartmentSystem.ValidateUpgrade(_session.State, sound.Id, "recording-studio") == null)
             {
                 Invoke(buildRoom, "建录音棚");
-                Check(RoomSystem.Has(_session.State, "recording-studio") && _session.State.Funds < fundsBeforeRoom, "特殊房间：工作室页建录音棚，扣建造费");
+                Check(DepartmentSystem.HasUpgrade(_session.State, "recording-studio") && _session.State.Funds < fundsBeforeRoom, "部门升级：音响部面板建录音棚，扣建造费");
             }
             else
             {
-                Check(buildRoom != null && !buildRoom.enabledInHierarchy && !RoomSystem.Has(_session.State, "recording-studio"), "特殊房间：钱不够时建录音棚按钮置灰");
+                Check(buildRoom != null && !buildRoom.enabledInHierarchy && !DepartmentSystem.HasUpgrade(_session.State, "recording-studio"), "部门升级：钱不够时建录音棚按钮置灰");
             }
 
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。

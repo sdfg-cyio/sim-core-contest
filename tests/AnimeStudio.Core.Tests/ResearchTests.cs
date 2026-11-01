@@ -370,7 +370,11 @@ public class ResearchTests
         Assert.Equal(83 + 12 + 5 + 3 + 42 + 56, data.Research.Count); // v0.35：83 题材 + 12 工艺 + 5 工程 + 3 部门；v0.36：42 内核 + 技法（v0.37 去掉未完成画面播出，56）
         Assert.All(data.Elements, e => Assert.NotNull(ResearchSystem.GenreItem(data, e.Id)));
         Assert.Equal(12, data.Research.Count(r => r.Kind == ResearchKinds.Craft));
-        Assert.All(data.Research.Where(r => r.Kind is ResearchKinds.Project or ResearchKinds.Department), r => Assert.NotEqual(string.Empty, r.EffectVersion));
+        // v0.39：解锁工程包的三项研究完有效果（packages.json 的 research 引用它）；其余工程 / 部门项还是「效果以后接」。
+        var unlocks = data.Packages.Where(p => p.Research.Length > 0).Select(p => ContentIds.Qualify(p.Research)).ToHashSet();
+        Assert.Equal(3, unlocks.Count);
+        Assert.All(data.Research.Where(r => r.Kind is ResearchKinds.Project or ResearchKinds.Department),
+            r => Assert.Equal(unlocks.Contains(r.Id), r.EffectVersion.Length == 0));
     }
 
     // ---- 旧档 ----

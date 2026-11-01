@@ -38,7 +38,9 @@ public static class IpSystem
                 continue;
             }
 
-            record.Fans -= Decay(record.Fans, ip.FanDecay);
+            // v0.39 粉丝社群运营：没有新作时粉丝衰减 × (1 − 减少‰)（原作读者不管）。
+            int cut = DepartmentSystem.FanDecayCut(state, record.Id);
+            record.Fans -= Decay(record.Fans, cut == 0 ? ip.FanDecay : ip.FanDecay * (1000 - cut) / 1000);
             record.Readers -= Decay(record.Readers, ip.ReaderDecay);
         }
     }

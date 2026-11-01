@@ -228,18 +228,29 @@ public class VoiceTests
     }
 
     [Fact]
-    public void VoiceCastingPackage_RaisesTheChance_AndCommentsNameTheVoiceActor()
+    public void VoiceCastingPackage_WaivesTopPenalty_AndCommentsNameTheVoiceActor()
     {
         (GameState state, AnimeWork work) = Season();
         var depts = ScenarioSetup.AddStandardDepartments(state);
         int lead = work.Cast[0].CharacterId;
-        int before = VoiceSystem.Chance(state, work.Id, lead, "sakurai-nanami", 10).Chance;
+        // v0.39：选角免掉「一线档期紧」（只对一线声优有用，次数用完 / 过期就没了）。
+        VoiceActorDef top = state.AllVoiceActors().First(v => v.Id != "core:sakurai-nanami" && v.Id != "sakurai-nanami");
+        VoiceSystem.GetState(state, top.Id, create: true)!.Fame = state.Data.Balance.Voice.Pool.TopFame;
+        Assert.True(VoiceSystem.IsTop(state, top));
+        int TopPenalty() => VoiceSystem.Chance(state, work.Id, lead, top.Id, 10).Factors.Where(f => f.Label.StartsWith("一线档期紧")).Sum(f => f.Value);
+        Assert.Equal(-state.Data.Balance.Voice.Pool.TopNegotiationPenalty, TopPenalty());
+        int normal = VoiceSystem.Chance(state, work.Id, lead, "sakurai-nanami", 10).Chance;
         new StartPackageCommand { TeamId = depts.Sound, PackageId = "voice-casting", WorkId = work.Id }.Apply(state);
         var sim = new Simulation(state);
         sim.AdvanceWeek();
         sim.AdvanceWeek();
-        Assert.True(work.VoiceCastingBonus > 0);
-        Assert.True(VoiceSystem.Chance(state, work.Id, lead, "sakurai-nanami", 10).Chance > before);
+        Assert.Equal(3, work.CastingWaivers);
+        Assert.Equal(0, TopPenalty());
+        Assert.Equal(normal, VoiceSystem.Chance(state, work.Id, lead, "sakurai-nanami", 10).Chance);
+        int until = work.CastingWaiverUntil;
+        work.CastingWaiverUntil = state.WeekIndex - 1;
+        Assert.Equal(-state.Data.Balance.Voice.Pool.TopNegotiationPenalty, TopPenalty()); // 过期
+        work.CastingWaiverUntil = until;
 
         SignOne(state, work, lead, "sakurai-nanami");
         Run(state, work);

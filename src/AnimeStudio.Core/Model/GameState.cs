@@ -153,8 +153,18 @@ public sealed class GameState
     /// <summary>最近的评级进度（最多 studioRating.logSize 条，新的在后）。</summary>
     public List<StarGain> StarLog { get; } = new();
 
-    /// <summary>已建的特殊房间 ID（v0.27，rooms.json；每种一间）。</summary>
-    public List<string> Rooms { get; } = new();
+    /// <summary>v0.39 外单客户冷却（做砸被拒收的那种外单，这个部门一段时间不来单）。</summary>
+    public List<ExternalCooldown> ExternalCooldowns { get; } = new();
+
+    /// <summary>v0.39 工作室品牌等级（宣传部「工作室品牌」，0～brandMaxLevel）与上次做的周（brandDecayWeeks 周不续降一级）。</summary>
+    public int StudioBrand { get; set; }
+
+    public int StudioBrandWeek { get; set; }
+
+    /// <summary>v0.39 音效素材库：以后所有作品配音 +N 十分之一点；建库时的配音工艺代（工艺换代后失效）。0 = 没建。</summary>
+    public int SfxLibraryTenths { get; set; }
+
+    public int SfxLibraryCraft { get; set; }
 
     /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
     public RivalMarket? Market { get; set; }
@@ -178,6 +188,12 @@ public sealed class GameState
 
     /// <summary>试跑（ForecastSystem）用：照算利息和超额，但不破产（预估只看排期和钱，不该半路停）。不进快照。</summary>
     public bool NoBankruptcy { get; set; }
+
+    /// <summary>
+    /// v0.39 测试场景（ScenarioSetup 直接送部门）：工程包不看星级 / 研究解锁，批量对照只量机制、不量解锁门槛。
+    /// 生涯模拟、玩家局为 false。不进快照。
+    /// </summary>
+    public bool IgnorePackageUnlocks { get; set; }
 
     /// <summary>连续超出透支额度的周数（回到额度内清零）。</summary>
     public int OverLimitWeeks { get; set; }
@@ -499,7 +515,11 @@ public sealed class GameState
             StarSinceWeek = StarSinceWeek,
             StarLog = StarLog,
             Market = Market,
-            Rooms = Rooms,
+            ExternalCooldowns = ExternalCooldowns,
+            StudioBrand = StudioBrand,
+            StudioBrandWeek = StudioBrandWeek,
+            SfxLibraryTenths = SfxLibraryTenths,
+            SfxLibraryCraft = SfxLibraryCraft,
             GenreMastery = GenreMastery,
             SpecialtyGenre = SpecialtyGenre,
             Research = Research,
@@ -566,7 +586,11 @@ public sealed class GameState
         state.StarSinceWeek = snapshot.StarSinceWeek;
         state.StarLog.AddRange(snapshot.StarLog);
         state.Market = snapshot.Market;
-        state.Rooms.AddRange(snapshot.Rooms);
+        state.ExternalCooldowns.AddRange(snapshot.ExternalCooldowns);
+        state.StudioBrand = snapshot.StudioBrand;
+        state.StudioBrandWeek = snapshot.StudioBrandWeek;
+        state.SfxLibraryTenths = snapshot.SfxLibraryTenths;
+        state.SfxLibraryCraft = snapshot.SfxLibraryCraft;
         state.GenreMastery.AddRange(snapshot.GenreMastery);
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
         state.Research = snapshot.Research;
@@ -590,6 +614,11 @@ public sealed class GameState
         {
             // v0.36：v33 的研究档还没有内核 / 技法研究项：按开局年补常识自带（不随机送）。
             Sim.ResearchSystem.SeedSellingPoints(state, GameClock.GetDate(0, state.StartYear).Year);
+        }
+
+        if (loadedVersion < 37)
+        {
+            Sim.DepartmentSystem.MigrateLegacy(state, snapshot.Rooms); // v0.39：录音棚并入音响部升级（要读 departments.json）
         }
 
         return state;

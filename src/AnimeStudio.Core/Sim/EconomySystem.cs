@@ -112,8 +112,8 @@ public static class EconomySystem
             }
         }
 
-        // v0.27：特殊房间维护费（计入房租一栏，工作室公摊）。
-        long upkeep = RoomSystem.WeeklyUpkeep(state);
+        // v0.39：部门升级（录音棚）维护费（计入房租一栏，工作室公摊）。
+        long upkeep = DepartmentSystem.UpgradeUpkeep(state);
         rent += upkeep;
         studioOverhead += upkeep;
 
@@ -233,9 +233,9 @@ public static class EconomySystem
         {
             if (def.AllowedJobs.Count == 0 && balance.OutsourceCostPerEpisode.TryGetValue(def.Id, out int cost))
             {
-                // v0.24：随年代涨；v0.27：录音棚省掉棚租（RoomSystem.OutsourceCostPermille）；
+                // v0.24：随年代涨；v0.39：音响部的自建录音棚省掉棚租（DepartmentSystem.OutsourceCostPermille）；
                 // v0.36：配音技法改工作量（即兴多录、外行少录）时外包费跟着变（预算档的配音‰ 不进这里，旧口径不变）。
-                outsource += EraSystem.Cost(state, cost) * RoomSystem.OutsourceCostPermille(state, def.Id) / 1000
+                outsource += EraSystem.Cost(state, cost) * DepartmentSystem.OutsourceCostPermille(state, def.Id) / 1000
                     * SellingPointSystem.WorkloadPermille(state, work, def.Id) / 1000;
             }
         }
@@ -273,7 +273,7 @@ public static class EconomySystem
             total = total * spend / 1000;
             total = total * BudgetSystem.RevenuePermille(state, work) / 1000; // v0.31：预算档基本收入（BD 每卷卖多贵）
             tail = tail * spend / 1000 * DemographicSystem.StreamingMultiplier(state, work) / 1000;
-            tail = tail * PromotionSystem.TailMultiplier(state, work) / 1000; // v0.23：完结时社交运营还开着
+            tail = tail * PromotionSystem.TailMultiplier(state, work) / 1000; // v0.23：完结时宣传战役（原社交运营）还开着
         }
         else
         {
@@ -333,7 +333,9 @@ public static class EconomySystem
         }
 
         // v0.27 原声碟：BD / 商品（含周边）× 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
-        total += total * work.SoundtrackPermille / 1000;
+        // v0.39：每首神曲再 + godSongSoundtrack‰。
+        int godSongs = work.Episodes.FindAll(e => e.EpisodeNo > 0 && e.GodSong).Count;
+        total += total * (work.SoundtrackPermille + godSongs * balance.Department.GodSongSoundtrack) / 1000;
 
         // v0.36 看点：见效·长尾（单元剧暗藏主线……）、谜之光（无修 BD）：BD / 商品、配信长尾一起 +‰。
         int techniqueTail = SellingPointSystem.TailPermille(state, work);

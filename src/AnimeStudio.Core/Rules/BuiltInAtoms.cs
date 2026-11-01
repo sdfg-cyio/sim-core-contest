@@ -19,7 +19,7 @@ namespace AnimeStudio.Core.Rules;
 /// | characterRole | role | 当前角色在本作的定位是 role（v0.38） |
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
-/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
+/// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / godSong / insertSong（v0.39）/ recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
 /// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界） |
 /// | sellingPoint | id | 作品选了内核 / 技法 id（v0.36） |
 /// | sellingPointTag | tag | 作品有技法带标签 tag（v0.36，selling_points.json 的 tag：倒叙、出崎、谜之光……） |
@@ -42,7 +42,7 @@ public static class BuiltInAtoms
 
     public static readonly IReadOnlyList<string> EpisodeFlags = new[]
     {
-        "forced", "unfinished", "breakdown", "minorBreakdown", "godAnimation", "recap", "aired", "delivered", "featured", "pair", "swapped",
+        "forced", "unfinished", "breakdown", "minorBreakdown", "godAnimation", "godSong", "insertSong", "recap", "aired", "delivered", "featured", "pair", "swapped",
         "outsourced", "gross", "censored", "moodShift",
         // v0.24.2：话位（按正片话号；总集篇都不算）
         "first", "third", "penultimate", "last",
@@ -433,6 +433,8 @@ public static class BuiltInAtoms
         "breakdown" => e.Breakdown, // v0.31 起 = 大崩坏
         "minorBreakdown" => e.BreakdownCount > 0 && !e.MajorBreakdown, // v0.31：有小崩坏（只给弹幕评论当素材）
         "godAnimation" => e.GodAnimation,
+        "godSong" => e.GodSong, // v0.39
+        "insertSong" => e.InsertSong, // v0.39
         "recap" => e.EpisodeNo == 0,
         "aired" => e.DeliveryStatus == DeliveryStatus.Aired,
         "delivered" => e.DeliveryStatus != DeliveryStatus.InProduction,

@@ -234,7 +234,7 @@ public static class BatchSimulation
 
         // v0.23 宣传：同一支标准团队 + 2 人宣传部，按档次自动下宣传包（PV / 海报外包，没有作画部 / 画面部）。
         Promo("std-promo-none", "标准 + 宣传部，不宣传", ScenarioSetup.AddStandardTeam, PromoTier.None),
-        Promo("std-promo-low", "标准 + 低档宣传（公告、杂志、社交运营）", ScenarioSetup.AddStandardTeam, PromoTier.Low),
+        Promo("std-promo-low", "标准 + 低档宣传（公告、杂志）", ScenarioSetup.AddStandardTeam, PromoTier.Low),
         Promo("std-promo-mid", "标准 + 中档宣传（+ 海报、PV、先行上映会）", ScenarioSetup.AddStandardTeam, PromoTier.Mid),
         Promo("std-promo-top", "标准 + 顶格宣传（+ 电视广告、联名）", ScenarioSetup.AddStandardTeam, PromoTier.Top),
         Promo("allstar-promo-mid", "全明星 + 中档宣传", AddAllStarTeam, PromoTier.Mid),
@@ -538,10 +538,11 @@ public static class BatchSimulation
     private static readonly Dictionary<PromoTier, string[]> TierPackages = new()
     {
         [PromoTier.None] = new string[0],
-        [PromoTier.Low] = new[] { "promo-magazine", "promo-sns" },
-        [PromoTier.Mid] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview" },
-        [PromoTier.MidTv] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad" },
-        [PromoTier.Top] = new[] { "promo-magazine", "promo-sns", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad", "promo-collab", "promo-voice" },
+        // v0.39：社交运营并入宣传战役（原来带 SNS 的中、顶档换成宣传战役；低档用不起，只剩杂志）；联名删掉（移到市场部）。
+        [PromoTier.Low] = new[] { "promo-magazine" },
+        [PromoTier.Mid] = new[] { "promo-magazine", "promo-campaign", "promo-kv-out", "promo-pv-out", "promo-preview" },
+        [PromoTier.MidTv] = new[] { "promo-magazine", "promo-campaign", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad" },
+        [PromoTier.Top] = new[] { "promo-magazine", "promo-campaign", "promo-kv-out", "promo-pv-out", "promo-preview", "promo-tv-ad", "promo-voice" },
     };
 
     private static BatchStrategy Promo(string id, string name, Action<GameState> team, PromoTier tier,
@@ -557,7 +558,7 @@ public static class BatchSimulation
         new SetPromotionPlanCommand { WorkId = work.Id, ClaimRelation = relation, ClaimMood = mood }.Apply(state);
 
     /// <summary>
-    /// 批量用的宣传排期：公告马上发；其余开播前 ≤ 6 周才做（衰减少）；社交运营开播前 1 周开（16 周盖住播出）。
+    /// 批量用的宣传排期：公告马上发；宣传战役立项就开（v0.39）；其余开播前 ≤ 6 周才做（衰减少）。
     /// 能下就下（人手、时机、前置不满足就等下周）。
     /// </summary>
     /// <summary>生涯模拟也用（v0.27.5）：按档自动宣传。</summary>
@@ -590,8 +591,9 @@ public static class BatchSimulation
                 continue;
             }
 
-            bool sns = p.Promo == "sns";
-            if (sns ? weeksToAir > 1 : weeksToAir > 6)
+            // v0.39 宣传战役做 8 周（1 人）、做完后 16 周持续：立项就开工（前置 10 周），另一个人做海报 / PV / 上映会。
+            bool campaign = p.Promo == "campaign";
+            if (!campaign && weeksToAir > 6)
             {
                 continue;
             }

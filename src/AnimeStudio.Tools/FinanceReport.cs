@@ -170,7 +170,7 @@ internal static class FinanceReport
         private bool _started;
         private long _funds;
         private readonly HashSet<GameEvent> _seen = new();
-        private int _rooms;
+        private long _upgrades;
         private readonly Dictionary<int, int> _capacity = new();
         private int _works;
 
@@ -220,9 +220,9 @@ internal static class FinanceReport
                 {
                     case WeeklyFinanceEvent f:
                         SplitSalaries(state, f.Salaries, Out);
-                        long upkeep = RoomSystem.WeeklyUpkeep(state);
+                        long upkeep = DepartmentSystem.UpgradeUpkeep(state);
                         Out("房租", f.Rent - upkeep);
-                        Out("房间维护", upkeep);
+                        Out("升级维护", upkeep);
                         In("完结收益", f.CompletionRevenue);
                         Out("外包·流水线", f.Outsourcing); // 流水线结算时已扣资金，周报只汇总
                         break;
@@ -293,7 +293,7 @@ internal static class FinanceReport
         /// <summary>房间 / 团队座位 / 作品数的基线（资金另记，在算完差额后更新）。</summary>
         private void Snapshot(GameState state)
         {
-            _rooms = state.Rooms.Count;
+            _upgrades = DepartmentSystem.UpgradeValue(state);
             _works = state.Works.Count;
             _capacity.Clear();
             foreach (Team t in state.Teams)
@@ -387,13 +387,13 @@ internal static class FinanceReport
             }
         }
 
-        /// <summary>没有事件的花钱口子：建房间、建部门 / 培养室、扩建、改编版权费（看状态差）。</summary>
+        /// <summary>没有事件的花钱口子：建部门升级、建部门 / 培养室、扩建、改编版权费（看状态差）。</summary>
         private void StateDiffs(GameState state, Action<string, long> output)
         {
-            for (int i = _rooms; i < state.Rooms.Count; i++)
+            long upgrades = DepartmentSystem.UpgradeValue(state);
+            if (upgrades > _upgrades)
             {
-                RoomDef? def = state.Data.GetRoom(state.Rooms[i]);
-                output("建房间", def is null ? 0 : EraSystem.Cost(state, def.BuildCost));
+                output("建部门升级", EraSystem.Cost(state, upgrades - _upgrades)); // v0.39：录音棚并入音响部
             }
 
             int seatsPer = Math.Max(1, state.Data.Balance.Talent.RoomExpandSeats);

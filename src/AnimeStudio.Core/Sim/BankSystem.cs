@@ -69,10 +69,7 @@ public static class BankSystem
             }
         }
 
-        foreach (string id in state.Rooms)
-        {
-            sum += state.Data.GetRoom(id)?.BuildCost ?? 0;
-        }
+        sum += DepartmentSystem.UpgradeValue(state); // v0.39：部门升级（录音棚）
 
         return EraSystem.Cost(state, sum);
     }

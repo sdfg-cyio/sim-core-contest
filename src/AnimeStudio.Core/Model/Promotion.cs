@@ -62,7 +62,7 @@ public sealed class PromoRecord
     /// <summary>话题强度（破圈用）。</summary>
     public int Buzz { get; set; }
 
-    /// <summary>持续到第几周（社交运营 / 广播）。0 = 一次性。</summary>
+    /// <summary>持续到第几周（宣传战役 / 广播）。0 = 一次性。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int ActiveUntil { get; set; }
 

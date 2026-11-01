@@ -186,6 +186,9 @@ public enum AiringFlags
 
     /// <summary>炎上：本话口碑带来的观众变化 ≤ −balance.airing.flamePermille。</summary>
     Flame = 32,
+
+    /// <summary>v0.39 神曲。</summary>
+    GodSong = 64,
 }
 
 /// <summary>资金变动一条（万，正 = 进账）。</summary>

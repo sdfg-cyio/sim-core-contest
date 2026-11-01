@@ -69,9 +69,25 @@ public sealed class AnimeWork
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
     public bool VoiceBuzzApplied { get; set; }
 
-    /// <summary>音响部「声优选角」工程包的谈判加成‰（v0.16）。0 不写进快照。</summary>
+    /// <summary>v0.39 声优选角：还能免几次「一线档期紧」谈判惩罚、到第几周为止。0 不写进快照。</summary>
     [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
-    public int VoiceCastingBonus { get; set; }
+    public int CastingWaivers { get; set; }
+
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int CastingWaiverUntil { get; set; }
+
+    /// <summary>v0.39 作画监修：作画稳定度 +N（0～100 刻度）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int StabilityBonus { get; set; }
+
+    /// <summary>v0.39 音响监督：声优演技读数 × (1 + N‰)。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int ActingBonusPermille { get; set; }
+
+    /// <summary>v0.39 色彩摄影监修等：维度 → 员工贡献波动减少‰（作画维度另有技法的稳定倍率）。空不写进快照。</summary>
+    public Dictionary<string, int> NoiseCut { get; set; } = new();
+
+    public bool ShouldSerializeNoiseCut() => NoiseCut.Count > 0;
 
     /// <summary>外包订单（v0.13）：每道工序最多一张（部门 × 外包公司 × 比例）。</summary>
     public List<OutsourcingOrder> Outsourcing { get; } = new();

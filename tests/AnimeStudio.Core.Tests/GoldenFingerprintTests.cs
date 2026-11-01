@@ -95,7 +95,9 @@ public class GoldenFingerprintTests
     // v0.37（看点·机制）：SchemaVersion 34 → 35。此场景不选技法 → 不判定、不抽 EventRng → rng、curves 不变，只有 snapshot 变。
     // v0.38（人物）：SchemaVersion 35 → 36；角色存人物设定、演员按叙事定位、关系类型声明百合、人气读适配度 × 市场系数、
     //       CP 每对每话涨、删撞型 / 人数扣分。人气和 CP 不抽随机数，此场景不生成原作 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "324bda929e1fb2991c3d765f8242a683393eb408a79ea7eeebbcb22dc3d8446f";
+    // v0.39（专业部门）：SchemaVersion 36 → 37；房间并入部门升级、外单按星级和单子类型、品牌 / 音效库 / 选角豁免等存档字段。
+    //       此场景无部门、不下工程包 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "d57513659055476a1319dd29e6c2c06dcaff30c9f5f5b77a5554ad494fbbecfa";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

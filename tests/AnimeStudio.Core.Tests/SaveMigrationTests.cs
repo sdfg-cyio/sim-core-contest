@@ -16,6 +16,40 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v37（v0.39 专业部门）：部门升级、外单冷却、品牌、音效素材库、作品 / 话的部门效果、常驻和占人到播完的包读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV37_Loads_WithDepartmentRework_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v37.json");
+        Assert.Equal(37, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.True(DepartmentSystem.HasUpgrade(state, "recording-studio"));
+        Assert.Single(state.ExternalCooldowns);
+        Assert.Equal(2, state.StudioBrand);
+        Assert.Equal(20, state.SfxLibraryTenths);
+        AnimeWork work = state.Works[0];
+        Assert.Equal((2, 15, 100, 300), (work.CastingWaivers, work.StabilityBonus, work.ActingBonusPermille, work.NoiseCut["visual"]));
+        Episode song = work.Episodes.First(e => e.EpisodeNo == 2);
+        Assert.True(song.InsertSong && song.GodSong);
+        Assert.Equal((200, 61), (song.SpotlightPermille, song.BdQuality));
+        Assert.Contains(state.DepartmentJobs, j => j.Ongoing && j.IpId == work.IpId);
+        Assert.Contains(state.DepartmentJobs, j => j.Holding);
+        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        ContinueRunning(LoadFixture("v37.json"), 4);
+    }
+
+    /// <summary>v36 → v37：录音棚（特殊房间）换成音响部升级（有音响部）或退建造费（没有）；旧外单邀约清掉；部门名声不再读。</summary>
+    [Fact]
+    public void FixtureV36_MigratesToV37_RoomBecomesUpgrade()
+    {
+        GameSnapshot snapshot = LoadFixture("v36.json");
+        snapshot.Rooms.Add("core:recording-studio");
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.Empty(state.ExternalOffers);
+        Assert.Equal(state.Teams.Exists(t => t.DepartmentTypeId == "core:sound-dept"), DepartmentSystem.HasUpgrade(state, "recording-studio"));
+        Assert.DoesNotContain("\"Rooms\"", JsonConvert.SerializeObject(state.Capture()));
+    }
+
     /// <summary>v36（v0.38 人物）：人物设定、叙事定位、关系类型声明、官方 CP、原作模板的设定读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV36_Loads_WithCharacterDesign_AndContinuesRunning()
@@ -888,7 +922,7 @@ public class SaveMigrationTests
         fixtureStar.Skills.Set(Dimensions.Animation, 88);
         fixtureStar.TeamId = fixtureDepts.Animation;
         state.AddEmployee(fixtureStar);
-        state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = fixtureDepts.Animation, PackageId = "core:polish", Units = 2, Payout = 150, ExpiresWeek = 3 });
+        state.ExternalOffers.Add(new ExternalOffer { Id = 1, TeamId = fixtureDepts.Animation, JobId = "key-animation", Weeks = 2, Staff = 2, Payout = 150, ExpiresWeek = 3 });
         new AcceptOfferCommand { OfferId = 1 }.Apply(state);
 
         // v12 起：fixture 带签约声优（谈判走 EventRng）与声优状态。
@@ -904,7 +938,7 @@ public class SaveMigrationTests
         state.PendingEvents.Clear();
         new Simulation(state).AdvanceWeek();
         new Simulation(state).AdvanceWeek();
-        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-sns", WorkId = fixtureWork.Id }.Apply(state);
+        new StartPackageCommand { TeamId = promoDept, PackageId = "promo-voice", WorkId = fixtureWork.Id }.Apply(state);
 
         // v19 起：fixture 带人才市场候选人、招来的员工（天赋上限）、一张进行中的外单与名气。
         state.Teams[0].RoomCapacity = 20;
@@ -995,6 +1029,27 @@ public class SaveMigrationTests
                 new RightsCharacter { Name = "存档 搭档", Role = CastRole.Partner, Design = ScenarioSetup.Design("core:tsundere", Gender.Female, null, new[] { "core:twintails", "core:blonde" }, "core:elf") },
             },
         });
+
+        // v37 起：音响部建了录音棚（部门升级）、一种外单在冷却、工作室品牌 2 级、音效素材库；作品带选角免除、稳定度 / 演技加成、降波动，
+        // 一话带插入曲 / 神曲 / 关键话造势、一话 BD 修正质量；宣传部开着粉丝社群运营（常驻），音响部一单占人到播完。
+        state.GetTeam(fixtureDepts.Sound)!.Upgrades.Add("recording-studio");
+        state.ExternalCooldowns.Add(new ExternalCooldown { TeamId = fixtureDepts.Visual, JobId = "illustration", UntilWeek = 60 });
+        state.StudioBrand = 2;
+        state.StudioBrandWeek = 18;
+        state.SfxLibraryTenths = 20;
+        state.SfxLibraryCraft = 1;
+        fixtureWork.CastingWaivers = 2;
+        fixtureWork.CastingWaiverUntil = 30;
+        fixtureWork.StabilityBonus = 15;
+        fixtureWork.ActingBonusPermille = 100;
+        fixtureWork.NoiseCut["visual"] = 300;
+        Episode song = fixtureWork.Episodes.First(e => e.EpisodeNo == 2);
+        song.InsertSong = true;
+        song.GodSong = true;
+        song.SpotlightPermille = 200;
+        song.BdQuality = 61;
+        state.DepartmentJobs.Add(new DepartmentJob { Id = 900, PackageId = "core:fan-club", TeamId = promoDept, IpId = fixtureWork.IpId, StartWeek = 18, WeeksLeft = 3, Cost = 40, Power = 900, Ongoing = true });
+        state.DepartmentJobs.Add(new DepartmentJob { Id = 901, PackageId = "core:sound-supervision", TeamId = fixtureDepts.Sound, WorkId = fixtureWork.Id, StartWeek = 16, Cost = 200, Power = 1000, Holding = true });
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

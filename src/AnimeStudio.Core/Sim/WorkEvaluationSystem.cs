@@ -81,7 +81,7 @@ public static class WorkEvaluationSystem
 
         work.SoftRuleIds.Clear();
         work.SoftRuleIds.AddRange(SoftRules(work, regular));
-        work.AnimationStability = AnimationStability(state, work, regular);
+        work.AnimationStability = Math.Min(100, AnimationStability(state, work, regular) + work.StabilityBonus); // v0.39 作画监修
         work.Benchmark = QualitySystem.Benchmark(state, work); // v0.31：恒 1000，各话分已经是相对基准的比值
         work.ScoreFactors.Clear();
         var scored = regular.FindAll(e => e.Quality.Count > 0);

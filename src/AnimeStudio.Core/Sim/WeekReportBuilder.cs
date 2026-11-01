@@ -311,6 +311,7 @@ internal sealed class WeekReportBuilder
             flags |= episode.EpisodeNo == 1 ? AiringFlags.First : AiringFlags.None;
             flags |= episode.EpisodeNo > 0 && episode.AirSlot == lastRegularSlot ? AiringFlags.Final : AiringFlags.None;
             flags |= episode.GodAnimation ? AiringFlags.GodAnimation : AiringFlags.None;
+            flags |= episode.GodSong ? AiringFlags.GodSong : AiringFlags.None;
             flags |= episode.Breakdown ? AiringFlags.Breakdown : AiringFlags.None;
             flags |= airing.ViralPermille > 0 && episode.ViewerChange >= airing.ViralPermille ? AiringFlags.Viral : AiringFlags.None;
             flags |= airing.FlamePermille > 0 && episode.ViewerChange <= -airing.FlamePermille ? AiringFlags.Flame : AiringFlags.None;

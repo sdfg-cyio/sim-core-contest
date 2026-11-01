@@ -217,6 +217,8 @@ public static class IncidentCatalog
         "penultimate" => "倒数第二话",
         "breakdown" => "作画崩坏的话",
         "godAnimation" => "神作画的话",
+        "godSong" => "出了神曲的话",
+        "insertSong" => "有插入曲的话",
         "forced" => "强行交片的话",
         "unfinished" => "未完成版",
         "outsourced" => "有外包的话",

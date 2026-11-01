@@ -99,7 +99,7 @@ public static class EventText
             case EpisodeQualitySettledEvent quality:
                 return Line(quality.Breakdown ? MessageLevel.Warning : quality.GodAnimation ? MessageLevel.Good : MessageLevel.Info,
                     $"第{quality.EpisodeNo}话质量 {quality.OverallQuality}（剧/演/画/景/音 {string.Join("/", quality.Quality)}）" +
-                    (quality.Breakdown ? " 作画崩坏" : quality.GodAnimation ? " ★神作画" : string.Empty));
+                    (quality.Breakdown ? " 作画崩坏" : quality.GodAnimation ? " ★神作画" : string.Empty) + (quality.GodSong ? " ♪神曲" : string.Empty));
             case SpecialBroadcastEvent special:
                 return Line(MessageLevel.Info, $"【播出】特番播出（《{special.WorkTitle}》延期空出的档期）");
             case WorkEvaluatedEvent evaluated:
@@ -144,11 +144,17 @@ public static class EventText
                 return Line(MessageLevel.Info, $"【外单】{offer.DepartmentName} 收到外单「{offer.PackageName}」{offer.Payout}万 / {offer.Weeks}周" +
                     (offer.BusySeason ? "（旺季）" : string.Empty));
             case ExternalContractCompletedEvent contract:
-                return Line(MessageLevel.Good, $"{contract.DepartmentName} 交付外单「{contract.PackageName}」+{contract.Paid}万");
+                return contract.Rejected
+                    ? Line(MessageLevel.Warning, $"{contract.DepartmentName} 的外单「{contract.PackageName}」做砸了，被拒收（这种外单一段时间不会再来）")
+                    : Line(MessageLevel.Good, $"{contract.DepartmentName} 交付外单「{contract.PackageName}」+{contract.Paid}万");
             case PackageStartedEvent package:
                 return Line(MessageLevel.Info, $"{package.DepartmentName} 开始「{package.PackageName}」（{package.Cost}万，{package.Weeks}周）");
             case PackageCompletedEvent package:
-                return Line(MessageLevel.Good, $"{package.DepartmentName} 完成「{package.PackageName}」（《{package.WorkTitle}》）");
+                return Line(MessageLevel.Good, $"{package.DepartmentName} 完成「{package.PackageName}」" + (package.WorkTitle.Length > 0 ? $"（《{package.WorkTitle}》）" : string.Empty));
+            case PackageReminderEvent reminder: // v0.39 防漏单
+                return Line(MessageLevel.Warning, $"【部门】《{reminder.WorkTitle}》{reminder.WeeksToAir} 周后开播，还没下过任何工程包（精修、重点话、插入曲……）");
+            case PackageStoppedEvent stopped:
+                return Line(MessageLevel.Info, $"【部门】「{stopped.PackageName}」停了：{stopped.Reason}");
             // v0.24 人才市场
             case TalentRefreshedEvent talent:
                 return Line(MessageLevel.Info, talent.Spring ? $"【人才市场】新卒季：{talent.Count} 人在找工作" : $"【人才市场】这一季有 {talent.Count} 人在找工作");

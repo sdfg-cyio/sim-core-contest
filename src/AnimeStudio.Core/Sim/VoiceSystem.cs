@@ -345,12 +345,10 @@ public static class VoiceSystem
 
         if (IsTop(state, def) && v.Pool.TopNegotiationPenalty > 0)
         {
-            factors.Add(new("一线档期紧", -v.Pool.TopNegotiationPenalty)); // v0.29：标准价大多谈不下来，要加价
-        }
-
-        if (work.VoiceCastingBonus > 0)
-        {
-            factors.Add(new("音响部选角", work.VoiceCastingBonus));
+            // v0.29：标准价大多谈不下来，要加价；v0.39 音响部「声优选角」有效期内免掉这一条（每谈一次用掉一次）。
+            factors.Add(WaivesTopPenalty(state, work)
+                ? new ChanceFactor("一线档期紧（音响部选角免了）", 0)
+                : new ChanceFactor("一线档期紧", -v.Pool.TopNegotiationPenalty));
         }
 
         int total = 0;
@@ -361,6 +359,10 @@ public static class VoiceSystem
 
         return (Math.Max(0, Math.Min(1000, total)), factors);
     }
+
+    /// <summary>v0.39 声优选角：还有免除次数、在有效期内。</summary>
+    public static bool WaivesTopPenalty(GameState state, AnimeWork work) =>
+        work.CastingWaivers > 0 && state.WeekIndex <= work.CastingWaiverUntil;
 
     /// <summary>谈判（不合法抛 ArgumentException）。返回是否谈成。</summary>
     public static bool Negotiate(GameState state, int workId, int characterId, string voiceActorId, int offerFee)
@@ -375,6 +377,11 @@ public static class VoiceSystem
         VoiceActorDef def = state.GetVoiceActor(voiceActorId)!;
         AnimeWork work = state.Works.Find(w => w.Id == workId)!;
         (int chance, List<ChanceFactor> _) = Chance(state, workId, characterId, voiceActorId, offerFee);
+        if (IsTop(state, def) && v.Pool.TopNegotiationPenalty > 0 && WaivesTopPenalty(state, work))
+        {
+            work.CastingWaivers--; // v0.39 声优选角：谈一次（成不成）用掉一次
+        }
+
         int roll = state.EventRng.Next(1000);
         VoiceActorState s = GetState(state, def.Id, create: true)!;
         if (roll < chance)

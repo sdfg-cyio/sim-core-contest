@@ -192,7 +192,10 @@ public class PromotionTests
     [Fact]
     public void Collab_RevenueFollowsTopCharacterStars()
     {
+        // v0.39：本体删了联名包（移到市场部「版权合作」），联名种类给 mod 留着：这里临时挂一个。
         (GameState s, AnimeWork w, _) = Setup();
+        s.Data.Balance.Promotion.Kinds["collab"] = new PromoKindDef { Collab = true, Window = "any", Buzz = 300 };
+        s.Data.Packages.Add(new PackageDef { Id = "core:promo-collab", Name = "联名（测试）", Department = "core:promo-dept", Promo = "collab", Cost = 400, Weeks = 3, Staff = 2 });
         Done(s, w, "promo-collab");
         Character top = s.GetCharacter(w.Cast[0].CharacterId)!;
         top.Affection = 0;

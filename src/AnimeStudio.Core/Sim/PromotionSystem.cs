@@ -12,7 +12,7 @@ namespace AnimeStudio.Core.Sim;
 ///   开播前期待：HypeFactor（hype 层因子 promotion）；
 ///   首话盘子：AwarenessMultiplier（DemographicSystem.GroupPool 乘上）；
 ///   播出中：ShapeWordOfMouth（黑马 + 口碑放大）、ChurnCut、AfterAired（定位判定、先行上映会、破圈）；
-///   完结：OnWorkEvaluated（联名收入）、TailMultiplier（社交运营延长配信长尾）。
+///   完结：OnWorkEvaluated（联名收入，v0.39 起 core 没有联名包，留给 mod）、TailMultiplier（宣传战役 / 广播还开着时延长配信长尾）。
 /// promotion 段未启用、作品没有宣传计划时，全部返回中性值（与 v0.22.1 完全一致）。
 /// </summary>
 public static class PromotionSystem
@@ -106,8 +106,11 @@ public static class PromotionSystem
 
     // ---- 完成 ----
 
-    /// <summary>宣传包做完（DepartmentSystem.Complete 调用）：按成功度、缩放、目标人群、重复递减记一条宣传记录。</summary>
-    public static void OnPackageCompleted(GameState state, AnimeWork work, PackageDef package, int power)
+    /// <summary>
+    /// 宣传包做完（DepartmentSystem.Complete 调用）：按成功度、缩放、目标人群、重复递减记一条宣传记录。
+    /// v0.39 关键话造势（kind.spotlight）：选中的话（还没播的）口碑 × (1 + spotlight × 成功度)。
+    /// </summary>
+    public static void OnPackageCompleted(GameState state, AnimeWork work, PackageDef package, int power, IReadOnlyList<int>? episodeIds = null)
     {
         PromoKindDef? kind = KindOf(state, package);
         if (kind is null || !Enabled(state))
@@ -118,6 +121,16 @@ public static class PromotionSystem
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
         PromotionPlan plan = PlanOf(work);
         plan.Records.Add(BuildRecord(state, work, package, kind, plan, power, state.WeekIndex));
+        if (kind.Spotlight > 0 && episodeIds is not null)
+        {
+            foreach (Episode ep in work.Episodes)
+            {
+                if (ep.DeliveryStatus != DeliveryStatus.Aired && IndexOf(episodeIds, ep.EpisodeId) >= 0)
+                {
+                    ep.SpotlightPermille += kind.Spotlight * power / 1000;
+                }
+            }
+        }
 
         if (kind.Featured && plan.FeaturedCharacterId > 0 && state.GetCharacter(plan.FeaturedCharacterId) is Character featured)
         {
@@ -427,7 +440,7 @@ public static class PromotionSystem
         return (int)((long)wom * darkHorse / 1000);
     }
 
-    /// <summary>口碑放大（社交运营 / 广播：好番更好、烂番更烂；神作画回加倍）。返回放大后的口碑‰。</summary>
+    /// <summary>口碑放大（宣传战役 / 广播：好番更好、烂番更烂；神作画、神曲回加倍）。返回放大后的口碑‰。</summary>
     public static int Amplify(GameState state, AnimeWork work, Episode episode, int wom)
     {
         if (!Enabled(state))
@@ -437,7 +450,7 @@ public static class PromotionSystem
 
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
         int amplify = ActiveSum(state, work, r => r.Amplify, promo.AmplifyMax);
-        if (episode.GodAnimation)
+        if (episode.GodAnimation || episode.GodSong)
         {
             amplify = amplify * promo.SpecialBuzz / 1000;
         }
@@ -552,7 +565,7 @@ public static class PromotionSystem
 
     // ---- 完结 ----
 
-    /// <summary>作品评价时（EconomySystem 之前）：联名收入按本作最高人气角色的星级。</summary>
+    /// <summary>作品评价时（EconomySystem 之前）：联名收入按本作最高人气角色的星级（v0.39 本体不再有联名包，给 mod 留着）。</summary>
     public static void OnWorkEvaluated(GameState state, AnimeWork work)
     {
         if (!Enabled(state) || work.Promotion is null)
@@ -580,7 +593,7 @@ public static class PromotionSystem
         work.PackageRevenueBonus += (long)(stars - 1) * state.Data.Balance.Promotion.CollabPerStar * collabs / 1000;
     }
 
-    /// <summary>完结时社交运营还开着：配信长尾倍率‰。</summary>
+    /// <summary>完结时宣传战役 / 广播还开着：配信长尾倍率‰。</summary>
     public static int TailMultiplier(GameState state, AnimeWork work)
     {
         if (!Enabled(state) || work.Promotion is null)
@@ -626,7 +639,7 @@ public static class PromotionSystem
         return people > 0 ? (int)(weighted / people) : promo.BaseAwareness;
     }
 
-    /// <summary>现在还在生效的宣传记录（社交运营、广播）之和，封顶 max。</summary>
+    /// <summary>现在还在生效的宣传记录（宣传战役、广播）之和，封顶 max。</summary>
     private static int ActiveSum(GameState state, AnimeWork work, Func<PromoRecord, int> pick, int max)
     {
         if (work.Promotion is null)
@@ -646,7 +659,7 @@ public static class PromotionSystem
         return (int)Math.Min(max, sum);
     }
 
-    /// <summary>话题强度：一次性宣传按开播衰减算，持续宣传（社交运营）在生效期间全额。</summary>
+    /// <summary>话题强度：一次性宣传按开播衰减算，持续宣传（宣传战役）在生效期间全额。</summary>
     private static int ActiveBuzz(GameState state, AnimeWork work)
     {
         PromotionBalanceDef promo = state.Data.Balance.Promotion;
@@ -726,6 +739,19 @@ public static class PromotionSystem
         var ids = new List<string>(MoodIds.All);
         ids.Sort((a, b) => vector[b] != vector[a] ? vector[b].CompareTo(vector[a]) : string.CompareOrdinal(a, b));
         return ids.GetRange(0, Math.Min(n, ids.Count));
+    }
+
+    private static int IndexOf(IReadOnlyList<int> list, int value)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == value)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static Episode? FirstRegular(AnimeWork work)

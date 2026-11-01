@@ -170,7 +170,7 @@ public sealed class ExternalOfferEvent : GameEvent
     }
 }
 
-/// <summary>外单交付（v0.15）：Paid = 实得报酬；ReputationChange 可能为负（委托方不满）。</summary>
+/// <summary>外单交付（v0.15）：Paid = 实得报酬；v0.39 Rejected = 做砸了被拒收（不给钱，这种外单一段时间不来）。</summary>
 public sealed class ExternalContractCompletedEvent : GameEvent
 {
     public int JobId { get; }
@@ -183,9 +183,9 @@ public sealed class ExternalContractCompletedEvent : GameEvent
 
     public int Paid { get; }
 
-    public int ReputationChange { get; }
+    public bool Rejected { get; }
 
-    public ExternalContractCompletedEvent(int weekIndex, int jobId, string departmentName, string packageName, int power, int paid, int reputationChange)
+    public ExternalContractCompletedEvent(int weekIndex, int jobId, string departmentName, string packageName, int power, int paid, bool rejected)
         : base(weekIndex)
     {
         JobId = jobId;
@@ -193,7 +193,43 @@ public sealed class ExternalContractCompletedEvent : GameEvent
         PackageName = packageName;
         Power = power;
         Paid = paid;
-        ReputationChange = reputationChange;
+        Rejected = rejected;
+    }
+}
+
+/// <summary>v0.39 防漏单：开播前 reminderWeeks 周，本作还没下过任何制作类工程包（只提醒，不代下单）。</summary>
+public sealed class PackageReminderEvent : GameEvent
+{
+    public int WorkId { get; }
+
+    public string WorkTitle { get; }
+
+    public int WeeksToAir { get; }
+
+    public PackageReminderEvent(int weekIndex, int workId, string workTitle, int weeksToAir)
+        : base(weekIndex)
+    {
+        WorkId = workId;
+        WorkTitle = workTitle;
+        WeeksToAir = weeksToAir;
+    }
+}
+
+/// <summary>v0.39 常驻工程包（粉丝社群运营）停了：玩家停掉、钱不够扣、或 IP 不在了。</summary>
+public sealed class PackageStoppedEvent : GameEvent
+{
+    public int JobId { get; }
+
+    public string PackageName { get; }
+
+    public string Reason { get; }
+
+    public PackageStoppedEvent(int weekIndex, int jobId, string packageName, string reason)
+        : base(weekIndex)
+    {
+        JobId = jobId;
+        PackageName = packageName;
+        Reason = reason;
     }
 }
 

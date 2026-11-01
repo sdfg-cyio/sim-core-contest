@@ -133,6 +133,12 @@ public static class ScoreFactorIds
     /// <summary>神作画带来的话题。</summary>
     public const string WomGodAnimation = "wom-god-animation";
 
+    /// <summary>v0.39 神曲带来的话题。</summary>
+    public const string WomGodSong = "wom-god-song";
+
+    /// <summary>v0.39 关键话造势（这一话口碑放大）。</summary>
+    public const string WomSpotlight = "wom-spotlight";
+
     /// <summary>三话定律：前几话的口碑放大。</summary>
     public const string WomEarly = "wom-early";
 
@@ -142,7 +148,7 @@ public static class ScoreFactorIds
     /// <summary>期待高 / 名气大：做砸了掉得更狠，做好了也没那么惊喜（v0.20 期待放大 + v0.23 知名度合成一条）。</summary>
     public const string WomFame = "wom-fame";
 
-    /// <summary>宣传放大口碑（社交运营、广播：好番更好、烂番更烂）。</summary>
+    /// <summary>宣传放大口碑（宣传战役、广播：好番更好、烂番更烂）。</summary>
     public const string WomAmplify = "wom-amplify";
 
     /// <summary>自然流失。</summary>

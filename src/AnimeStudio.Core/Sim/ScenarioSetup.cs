@@ -267,6 +267,7 @@ public static class ScenarioSetup
     public static int AddFreeDepartment(GameState state, string type, string name, int capacity)
     {
         Data.DepartmentDef def = state.Data.GetDepartment(type) ?? throw new ArgumentException($"部门类型不存在：{type}");
+        state.IgnorePackageUnlocks = true; // v0.39：送部门的测试场景不看工程包解锁（生涯模拟在 setup 之后关掉）
         Team team = state.AddTeam(name, capacity);
         team.DepartmentTypeId = def.Id;
         if (def.Training)

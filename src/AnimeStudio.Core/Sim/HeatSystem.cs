@@ -212,6 +212,12 @@ public static class HeatSystem
                 AddWom(factors, ScoreFactorIds.WomGodAnimation, heat.GodAnimationBuzz);
             }
 
+            if (episode.GodSong)
+            {
+                wom += heat.GodAnimationBuzz; // v0.39 神曲：话题同神作画
+                AddWom(factors, ScoreFactorIds.WomGodSong, heat.GodAnimationBuzz);
+            }
+
             int order = RegularOrder(work, episode);
             if (order <= heat.EarlyEpisodes)
             {
@@ -251,9 +257,13 @@ public static class HeatSystem
             wom += shrink;
             AddWom(factors, ScoreFactorIds.WomShrink, shrink);
 
-            // v0.23：知名度（宣传做得多 → 好口碑没那么惊喜）× 口碑放大（社交运营）。没有宣传时原样返回。
+            // v0.23：知名度（宣传做得多 → 好口碑没那么惊喜）× 口碑放大（宣传战役）。没有宣传时原样返回。
             wom = Step(factors, ScoreFactorIds.WomFame, wom, PromotionSystem.FameDamping(state, work, wom));
-            Step(factors, ScoreFactorIds.WomAmplify, wom, PromotionSystem.Amplify(state, work, episode, wom));
+            wom = Step(factors, ScoreFactorIds.WomAmplify, wom, PromotionSystem.Amplify(state, work, episode, wom));
+            if (episode.SpotlightPermille != 0)
+            {
+                wom = Step(factors, ScoreFactorIds.WomSpotlight, wom, (int)((long)wom * (1000 + episode.SpotlightPermille) / 1000)); // v0.39 关键话造势
+            }
         }
 
         AddWom(factors, ScoreFactorIds.WomChurnCut, PromotionSystem.ChurnCut(state, work));
