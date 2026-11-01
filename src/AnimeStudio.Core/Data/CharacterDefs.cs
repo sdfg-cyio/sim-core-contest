@@ -153,7 +153,10 @@ public sealed class CharacterBalanceDef
     /// <summary>CP 之争：同一角色有两对占比都 ≥ disputeShare‰。</summary>
     public int DisputeShare { get; set; } = 300;
 
-    /// <summary>定官方 CP 时，落败那几对的另一方长期喜爱 −loserAffectionLoss‰（临时效果，v0.41 市场部接周边后再看）。</summary>
+    /// <summary>
+    /// 定官方 CP 时，落败那几对的另一方长期喜爱 −loserAffectionLoss‰。v0.41 起经人气传到周边（印人物的吸引力读人气），
+    /// 官方 CP 那一对的双人周边另有 pairCpBonus。量级留给 v0.44。
+    /// </summary>
     public int LoserAffectionLoss { get; set; } = 100;
 
     /// <summary>完结名实检查基准（‰，作品整体修正层）：扣 基准 × 主角 CP 里性别组合和声明对不上的占比。</summary>

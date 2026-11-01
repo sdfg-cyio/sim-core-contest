@@ -16,12 +16,12 @@ internal static class FinanceReport
 {
     public const int QuarterWeeks = 12;
 
-    public static readonly string[] IncomeKeys = { "授权费", "配信", "承包制作费", "承包预付", "条款奖惩", "完结收益", "外单", "事件收入" };
+    public static readonly string[] IncomeKeys = { "授权费", "配信", "承包制作费", "承包预付", "条款奖惩", "完结收益", "外单", "周边", "事件收入" };
 
     public static readonly string[] ExpenseKeys =
     {
         "工资·制作班", "工资·部门", "工资·宣传部", "工资·培养室", "工资·待命", "房租", "房间维护",
-        "外包·流水线", "外包·固定（录音等）", "声优片酬", "签约金", "宣传费", "工程包费", "版权费",
+        "外包·流水线", "外包·固定（录音等）", "声优片酬", "签约金", "宣传费", "工程包费", "周边开线", "版权费",
         "建房间", "建部门 / 培养室", "扩建", "遣散费", "事件支出", "其他（招聘费等）",
     };
 
@@ -249,6 +249,12 @@ internal static class FinanceReport
                         break;
                     case ContractCompletedEvent x:
                         In("外单", x.Pay);
+                        break;
+                    case MerchSalesEvent m: // v0.41
+                        In("周边", m.Revenue);
+                        break;
+                    case MerchLineOpenedEvent m:
+                        Out("周边开线", m.Cost);
                         break;
                     case PackageStartedEvent p when p.Cost > 0:
                         bool promo = !string.IsNullOrEmpty(state.Data.GetPackage(p.PackageId)?.Promo);

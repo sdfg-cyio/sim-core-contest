@@ -8,7 +8,7 @@ using static AnimeStudio.Unity.UiKit;
 
 namespace AnimeStudio.Unity
 {
-    public enum Page { Dashboard, Plan, Board, Team, Voice, Department, Cilicili, Report, Library, Promotion, Talent, Industry, Research }
+    public enum Page { Dashboard, Plan, Board, Team, Voice, Department, Cilicili, Report, Library, Promotion, Talent, Industry, Research, Merch }
 
     /// <summary>
     /// W9 原型界面：每次状态变化整页重建（数据量小，够快）。只读 Session.State，改状态一律走 Session.Apply / AdvanceWeek。
@@ -112,6 +112,7 @@ namespace AnimeStudio.Unity
             Page.Talent => BuildTalent(),
             Page.Industry => BuildIndustry(),
             Page.Research => BuildResearch(),
+            Page.Merch => BuildMerch(),
             _ => BuildDashboard(),
         };
 
@@ -183,7 +184,7 @@ namespace AnimeStudio.Unity
             {
                 _timeline.NeedRefresh = false;
                 // 换周时企划 / 声优 / 宣传这类正在填表的页面不重建（会关掉下拉、丢掉输入焦点），只有弹窗才强制重建
-                bool form = _page == Page.Plan || _page == Page.Voice || _page == Page.Promotion;
+                bool form = _page == Page.Plan || _page == Page.Voice || _page == Page.Promotion || _page == Page.Merch;
                 if (!form || _session.NeedsAttention || hadModal) Refresh();
             }
 
@@ -216,7 +217,7 @@ namespace AnimeStudio.Unity
         private static readonly (Page Page, string Name)[] NavItems =
         {
             (Page.Dashboard, "工作室"), (Page.Library, "作品库"), (Page.Plan, "企划"), (Page.Board, "生产看板"), (Page.Team, "团队"), (Page.Talent, "人才市场"),
-            (Page.Voice, "声优"), (Page.Promotion, "宣传"), (Page.Department, "专业部门"), (Page.Research, "研究"), (Page.Industry, "业界"), (Page.Cilicili, "cilicili"), (Page.Report, "报表"),
+            (Page.Voice, "声优"), (Page.Promotion, "宣传"), (Page.Department, "专业部门"), (Page.Merch, "周边"), (Page.Research, "研究"), (Page.Industry, "业界"), (Page.Cilicili, "cilicili"), (Page.Report, "报表"),
         };
 
         private VisualElement BuildNav()

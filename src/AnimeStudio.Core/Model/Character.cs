@@ -216,6 +216,10 @@ public sealed class Character
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public int IpId { get; set; }
 
+    /// <summary>v0.41 角色歌对周边的那一半（工程包效果 merchRecord）：底本作品演员表里有这个角色时，唱片线吸引力 +N‰。0 不写。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int RecordBonus { get; set; }
+
     /// <summary>外部原作的原作角色（v0.21，改编时锁定，不能删、不能改戏份）。false 不写进快照。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool FromSource { get; set; }

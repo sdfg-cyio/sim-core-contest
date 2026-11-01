@@ -103,6 +103,9 @@ public static class BuiltInAtoms
         "work.loopCount", "episode.mechanismStreak",
         // v0.40：质量部 / 人力部覆盖率‰、到了第几档（0～5）
         "studio.qualityCoverage", "studio.qualityTier", "studio.hrCoverage", "studio.hrTier",
+        // v0.41：市场部覆盖率‰ / 档；在售周边线数、适配记录条数；作品所属 IP 的在售周边线数、周边累计利润（万）
+        "studio.marketCoverage", "studio.marketTier", "studio.merchLines", "studio.adaptationRecords",
+        "work.merchLines", "work.merchProfit",
     };
 
     /// <summary>
@@ -533,6 +536,12 @@ public static class BuiltInAtoms
             "studio.qualityTier" => CoverageSystem.Tier(ctx.State, CoverageSystem.Quality),
             "studio.hrCoverage" => CoverageSystem.Permille(ctx.State, CoverageSystem.Hr),
             "studio.hrTier" => CoverageSystem.Tier(ctx.State, CoverageSystem.Hr),
+            "studio.marketCoverage" => CoverageSystem.Permille(ctx.State, CoverageSystem.Market),
+            "studio.marketTier" => CoverageSystem.Tier(ctx.State, CoverageSystem.Market),
+            "studio.merchLines" => MerchSystem.OpenLines(ctx.State).Count,
+            "studio.adaptationRecords" => ctx.State.AdaptationRecords.Count,
+            "work.merchLines" => w is null ? null : MerchSystem.LinesOf(ctx.State, w.IpId).FindAll(l => !l.Closed).Count,
+            "work.merchProfit" => w is null ? null : (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, MerchSystem.IpProfit(ctx.State, w.IpId))),
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),

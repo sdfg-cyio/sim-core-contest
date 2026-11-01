@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 质量部 + 人力部（v0.40，balance.json 的 coverage 段；见 docs/设计稿/新部门设计.md 第一～三节、Sim/CoverageSystem）。
+/// 质量部 + 人力部（v0.40）+ 市场部（v0.41），balance.json 的 coverage 段；见 docs/设计稿/新部门设计.md 第一～四节、Sim/CoverageSystem。
 /// 覆盖率‰ = Σ max(0, 成员读数 − memberFloor) × 1000 ÷ (分母人数 × 每人份额)，封顶 1000。
 /// 数值都是机制版起点，v0.44 统一平衡版再调。
 /// </summary>
@@ -17,6 +17,15 @@ public sealed class CoverageBalanceDef
 
     /// <summary>人力部：每个员工（含人事自己）要的份额。</summary>
     public int HrShare { get; set; } = 10;
+
+    /// <summary>市场部（v0.41）：每个员工要的份额。</summary>
+    public int MarketShare { get; set; } = 10;
+
+    /// <summary>
+    /// 市场部（v0.41）预估区间半宽‰：覆盖率 0（含没有市场部）→ 第一项，满 → 第二项，线性。
+    /// 首话观众预估、周边「这个价预计卖多少件」都用。空 = 不给区间（精确值）。
+    /// </summary>
+    public List<int> EstimateHalfWidth { get; set; } = new();
 
     /// <summary>各档门槛‰（五档，从低到高）。</summary>
     public List<int> Thresholds { get; set; } = new();

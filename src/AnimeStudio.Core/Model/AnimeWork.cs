@@ -274,10 +274,6 @@ public sealed class AnimeWork
 
     public long AftermarketRevenue { get; set; }
 
-    /// <summary>v0.27.5：完结收益里跟着角色走的那部分（人气第一角色 + 角色周边星级，含在 AftermarketRevenue 里）。0 不写。</summary>
-    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
-    public long CharacterRevenue { get; set; }
-
     /// <summary>
     /// v0.27.8 年代工作量倍率‰：立项那年的 EraSystem.WorkloadFactor，冻结在作品上（工作量、工序分、市场基准都读它，跨年不变口径）。
     /// 0 = 旧存档 / 没记，按 1000。0 不写。

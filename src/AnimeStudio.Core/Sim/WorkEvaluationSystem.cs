@@ -67,6 +67,7 @@ public static class WorkEvaluationSystem
         StudioRatingSystem.OnWorkEvaluated(state, work); // v0.27：评级进度（评价 + 自家 IP 评级；读 IpSystem 刚并入的粉丝）
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
         GrowthSystem.OnWorkEvaluated(state, work); // v0.24.1：70 分以上只靠好作品成长
+        MarketSystem.OnWorkEvaluated(state, work); // v0.41：市场部 20% 起记适配记录（没有市场部时什么都不做）
     }
 
     /// <summary>

@@ -199,9 +199,6 @@ public sealed class BalanceDef
     /// <summary>完结收益曲线：作品评价 0～100 → 金额（BD、周边）。为空时为 0。</summary>
     public List<CurvePoint> CompletionRevenueCurve { get; set; } = new();
 
-    /// <summary>完结收益人气加成：本作人气第 1 的角色每点人气 × 此值 ÷ 1000。</summary>
-    public int CompletionRevenuePerPopularity { get; set; }
-
     /// <summary>完结收益分几周到账（≥ 1）。</summary>
     public int CompletionRevenueWeeks { get; set; } = 8;
 
@@ -243,6 +240,9 @@ public sealed class BalanceDef
 
     /// <summary>v0.40 质量部 + 人力部（balance.json 的 coverage 段）。</summary>
     public CoverageBalanceDef Coverage { get; set; } = new();
+
+    /// <summary>v0.41 周边（balance.json 的 merch 段；题材加成另见 merch_genres.json）。</summary>
+    public MerchBalanceDef Merch { get; set; } = new();
 
     // ---- v0.16 声优与角色星级。----
 
@@ -297,8 +297,6 @@ public sealed class BalanceDef
     /// </summary>
     public List<int> CharacterStarThresholds { get; set; } = new();
 
-    /// <summary>周边收益：完结时，每名演员角色每比 1 星多一星，完结收益 +merchPerStar 万。</summary>
-    public int MerchPerStar { get; set; }
 
     /// <summary>工序 → 完成度权重（相对值，建议千分比）。每道工序必须出现且为正。</summary>
     public Dictionary<string, int> ProcessWeights { get; set; } = new();

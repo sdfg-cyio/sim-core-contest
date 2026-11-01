@@ -1340,6 +1340,64 @@ public sealed class CancelHeadhuntCommand : Command
     public override void Apply(GameState state) => CoverageSystem.CancelHeadhunt(state, TeamId);
 }
 
+/// <summary>
+/// 开周边线（v0.41，要市场部）：IP、类、印什么（角色 / 题材 / 底本作品）、数量、售价（日元）。
+/// 一次付清 开线费 + 数量 × 单件成本，锁定 merch.lockWeeks 周。
+/// </summary>
+public sealed class OpenMerchLineCommand : Command
+{
+    public int IpId { get; set; }
+
+    public string Kind { get; set; } = string.Empty;
+
+    public string Target { get; set; } = string.Empty;
+
+    public int[] CharacterIds { get; set; } = Array.Empty<int>();
+
+    public string ElementId { get; set; } = string.Empty;
+
+    public int BaseWorkId { get; set; }
+
+    public int Quantity { get; set; }
+
+    public int Price { get; set; }
+
+    public override string Name => "open-merch-line";
+
+    public MerchLine Draft()
+    {
+        var line = new MerchLine { IpId = IpId, Kind = Kind, Target = Target, ElementId = Data.ContentIds.Qualify(ElementId), BaseWorkId = BaseWorkId, Price = Price };
+        line.CharacterIds.AddRange(CharacterIds);
+        return line;
+    }
+
+    public override void Apply(GameState state) => MerchSystem.Open(state, Draft(), Quantity);
+}
+
+/// <summary>周边线锁定期过后追加数量 / 改价（v0.41；Price = 0 不改价）：付追加件数的成本，再锁一期。</summary>
+public sealed class ChangeMerchLineCommand : Command
+{
+    public int LineId { get; set; }
+
+    public int AddQuantity { get; set; }
+
+    public int Price { get; set; }
+
+    public override string Name => "change-merch-line";
+
+    public override void Apply(GameState state) => MerchSystem.Change(state, LineId, AddQuantity, Price);
+}
+
+/// <summary>关周边线（v0.41，随时可以；没卖完的成本亏掉）。</summary>
+public sealed class CloseMerchLineCommand : Command
+{
+    public int LineId { get; set; }
+
+    public override string Name => "close-merch-line";
+
+    public override void Apply(GameState state) => MerchSystem.Close(state, LineId);
+}
+
 /// <summary>选开局擅长题材（v0.27.2）：直接 1 档熟练度。只能在开局（还没有作品）选一次。</summary>
 public sealed class SetSpecialtyCommand : Command
 {

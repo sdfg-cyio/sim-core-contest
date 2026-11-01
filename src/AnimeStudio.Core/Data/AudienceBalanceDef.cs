@@ -73,9 +73,6 @@ public sealed class AudienceBalanceDef
 
     /// <summary>冲着福利来的人不太挑：作品福利度 1000‰ 时质量敏感度 × (1 − serviceTolerance‰)，按福利度线性。</summary>
     public int ServiceTolerance { get; set; }
-
-    /// <summary>完结收益里跟着角色走的部分（人气、周边）× 观众付费意愿（宅群买手办，大众不买）。</summary>
-    public bool CharacterSpend { get; set; }
 }
 
 /// <summary>一个受众人群：人数随年份变化（纯数据，不抽随机数）。</summary>
@@ -100,7 +97,7 @@ public sealed class AudienceGroupDef
     /// <summary>福利敏感度（v0.27.5）：作品福利度每比常态 serviceNorm 高 1‰，吸引度 + 敏感度 ÷ 1000 ‰（负 = 反感）。</summary>
     public int Service { get; set; }
 
-    /// <summary>周边付费意愿‰（v0.27.5，角色人气 / 周边那部分用）：孩子不买 BD 但买玩具。0 = 同 spend。</summary>
+    /// <summary>周边付费意愿‰（v0.27.5；v0.41 起只给周边线的买家盘子用，MerchSystem）：孩子不买 BD 但买玩具。0 = 同 spend。</summary>
     public int MerchSpend { get; set; }
 
     /// <summary>质量敏感度‰（v0.27.5）：做差了（本话口碑为负）时这群人流失的倍率。大众 / 海外低（下班看爽片），宅群高。</summary>

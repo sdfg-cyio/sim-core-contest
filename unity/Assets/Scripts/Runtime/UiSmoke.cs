@@ -272,6 +272,27 @@ namespace AnimeStudio.Unity
                 Check(buildRoom != null && !buildRoom.enabledInHierarchy && !DepartmentSystem.HasUpgrade(_session.State, "recording-studio"), "部门升级：钱不够时建录音棚按钮置灰");
             }
 
+            // v0.41 市场部 + 周边：没有市场部时周边页提示；记市场部已研究、建市场部、调一个人进去，周边页能开线。
+            Click("周边");
+            Check(_page == Page.Merch && Find<Label>(l => l.text.StartsWith("出周边要先有市场部")) != null, "周边：没有市场部时提示要先建（v0.41）");
+            Click("专业部门");
+            _session.State.Research!.Done.Add(_session.State.Data.Research.First(r => r.Kind == ResearchKinds.Department && r.Target.EndsWith("market-dept")).Id);
+            Refresh();
+            Click("+ 市场部", prefix: true);
+            Team marketTeam = _session.State.Teams.Last();
+            Employee marketer = _session.State.Employees.First(e => e.TeamId == Team.StartingTeamId);
+            _session.Apply(new MoveEmployeeToTeamCommand { EmployeeId = marketer.Id, TeamId = marketTeam.Id });
+            Refresh();
+            Check(CoverageSystem.IsKind(_session.State, marketTeam, CoverageSystem.Market) && Find<Button>(b => b.name == "go-merch") != null, "市场部：建造后显示覆盖率条和周边入口（v0.41）");
+            Invoke(Find<Button>(b => b.name == "go-merch"), "去周边页");
+            Button openLine = Find<Button>(b => b.name == "open-merch-line");
+            Check(_page == Page.Merch && openLine != null && Find<Label>(l => l.text.StartsWith("售价 ")) != null, "周边：开线面板给成本和预计销量区间（v0.41）");
+            if (openLine!.enabledInHierarchy)
+            {
+                Invoke(openLine, "开线");
+                Check(_session.State.MerchLines.Count == 1, "周边：开一条线（v0.41）");
+            }
+
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。
             Click("业界");
             Check(_page == Page.Industry && Find<Label>(l => l.text.EndsWith("（我们）")) != null

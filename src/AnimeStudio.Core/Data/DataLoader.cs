@@ -140,6 +140,15 @@ public static partial class DataLoader
         }
 
         ValidateSellingPoints(data, errors);
+
+        // v0.41 题材周边（可选；要在题材之后）。
+        MerchGenresFile? merchFile = LoadMerged<MerchGenresFile>(packs, "merch_genres", "merchGenres", required: false, (item, ns) => QualifyField(item, "element", ns), errors);
+        if (merchFile?.MerchGenres is not null)
+        {
+            data.MerchGenres.AddRange(merchFile.MerchGenres);
+        }
+
+        ValidateMerch(data, errors);
         ValidateCharacters(data, errors);
 
         LoadText(packs, data.Text, errors);
@@ -669,9 +678,9 @@ public static partial class DataLoader
             }
 
             // v0.40：覆盖率部门（质量部 / 人力部）。
-            if (def.Coverage.Length > 0 && def.Coverage != Sim.CoverageSystem.Quality && def.Coverage != Sim.CoverageSystem.Hr)
+            if (def.Coverage.Length > 0 && !((IList<string>)Sim.CoverageSystem.Kinds).Contains(def.Coverage))
             {
-                errors.Add($"{where} coverage \"{def.Coverage}\" 不合法（quality / hr）。");
+                errors.Add($"{where} coverage \"{def.Coverage}\" 不合法（{string.Join(" / ", Sim.CoverageSystem.Kinds)}）。");
             }
 
             // v0.39：升级（录音棚）、外单种类。
@@ -1338,7 +1347,6 @@ public static partial class DataLoader
         CheckRange("overtimePayMultiplier", balance.OvertimePayMultiplier, 1000, 5000);
         CheckRange("rentPerSeat", balance.RentPerSeat, 0, 10000);
         CheckRange("licenseFeeBase", balance.LicenseFeeBase, 0, 100000);
-        CheckRange("completionRevenuePerPopularity", balance.CompletionRevenuePerPopularity, 0, 1000000);
         CheckRange("completionRevenueWeeks", balance.CompletionRevenueWeeks, 1, 52);
         foreach (KeyValuePair<string, int> pair in balance.BaseWeeklySalary)
         {
@@ -1381,6 +1389,16 @@ public static partial class DataLoader
         CheckRange("coverage.memberFloor", cov.MemberFloor, 0, 100);
         CheckRange("coverage.qualityShare", cov.QualityShare, 1, 1000);
         CheckRange("coverage.hrShare", cov.HrShare, 1, 1000);
+        CheckRange("coverage.marketShare", cov.MarketShare, 1, 1000);
+        if (cov.EstimateHalfWidth.Count is not (0 or 2))
+        {
+            errors.Add("[balance] coverage.estimateHalfWidth 要么不写，要么两项（覆盖率 0 / 满时的半宽‰）。");
+        }
+
+        foreach (int half in cov.EstimateHalfWidth)
+        {
+            CheckRange("coverage.estimateHalfWidth[]", half, 0, 1000);
+        }
         if (cov.Thresholds.Count is not (0 or 5))
         {
             errors.Add("[balance] coverage.thresholds 要么不写（部门没有档位功能），要么正好 5 档。");
@@ -1429,7 +1447,6 @@ public static partial class DataLoader
         CheckRange("voice.counterRaise", voice.CounterRaise, 1000, 3000);
         CheckRange("voice.personalityMatch", voice.PersonalityMatch, 1000, 3000);
         CheckRange("voice.fameShare", voice.FameShare, 0, 1000);
-        CheckRange("merchPerStar", balance.MerchPerStar, 0, 100000);
         for (int i = 1; i < balance.CharacterStarThresholds.Count; i++)
         {
             if (balance.CharacterStarThresholds[i] <= balance.CharacterStarThresholds[i - 1])

@@ -96,6 +96,12 @@ namespace AnimeStudio.Unity
                 page.Add(BuildReleaseTable(s, now + 1, $"下季已定档：{FashionSystem.SeasonName(s, now + 1)}季"));
             }
 
+            // v0.41 市场部 80%：对手下下季及以后已立项的企划。
+            foreach (int season in MarketSystem.RivalPlans(s, now + 2).Select(w => FashionSystem.BelongSeason(w.AirStartWeek)).Distinct())
+            {
+                page.Add(BuildReleaseTable(s, season, $"市场部打听到：{FashionSystem.SeasonName(s, season)}季的企划"));
+            }
+
             // 本年潮流 + 题材饱和。
             VisualElement trends = Panel("潮流与饱和");
             Fashion? f = s.Market.Fashion;
@@ -103,7 +109,9 @@ namespace AnimeStudio.Unity
             {
                 string reshaped = f.ReshapedBy.Length > 0 ? $"（被《{f.ReshapedBy}》带起来的）" : "";
                 trends.Add(Label($"{f.Year}年潮流：「{ElementName(s, f.Explicit)}」{reshaped}、{DemographicSystem.RelationName(f.Relation)}番；" +
-                    $"{(f.Cold.Length > 0 ? $"「{ElementName(s, f.Cold)}」遇冷。" : "")}据说还有一个没人注意到的风口，年底见分晓。", "wrap-text"));
+                    $"{(f.Cold.Length > 0 ? $"「{ElementName(s, f.Cold)}」遇冷。" : "")}" +
+                    // v0.41 市场部 100%：年初就知道隐性潮流。
+                    (MarketSystem.HiddenTrend(s) is { Length: > 0 } hidden ? $"市场部打听到：今年真正的风口是「{ElementName(s, hidden)}」。" : "据说还有一个没人注意到的风口，年底见分晓。"), "wrap-text"));
                 trends.Add(Label("潮流题材开播期待 +8%、观众盘子 +20%（本来不看这类题材的人也来看；副题材减半），冷淡题材期待 −8%；" +
                     "去年的潮流在新年头半年还有余热（从七成慢慢退掉）。宣传标了潮流片类型 +6%，没标但播出来正好是 → 口碑一次。" +
                     "饱和 = 最近一年开播的同题材比平均多：只放大评价偏离——做得好的更好、做得差的更差。季初（每季第 1～2 周）开播有新番导视 +5%，错季开播撞车少。",

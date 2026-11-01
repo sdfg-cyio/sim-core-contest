@@ -180,6 +180,7 @@ namespace AnimeStudio.Unity
                 page.Add(BuildSourceCast(p, s, sourceIp, offer));
                 page.Add(BuildSeries(p, d));
                 page.Add(BuildSellingPoints(p, s));
+                page.Add(BuildMarketIntel(p, s)); // v0.41
                 page.Add(BuildSchedule(p, s));
                 return page;
             }
@@ -250,6 +251,7 @@ namespace AnimeStudio.Unity
 
             page.Add(BuildSeries(p, d));
             page.Add(BuildSellingPoints(p, s));
+            page.Add(BuildMarketIntel(p, s)); // v0.41
             page.Add(BuildSchedule(p, s));
             return page;
         }
@@ -611,6 +613,13 @@ namespace AnimeStudio.Unity
                 // v0.40：质量部覆盖率 40% 起给精确值，否则 ±1 话的区间。
                 string range = CoverageSystem.ExactForecast(_session.State) ? $"能做完 {banked} 话" : $"大约能做完 {System.Math.Max(0, banked - 1)}～{banked + 1} 话";
                 hint.text = $"按这个团队，开播前{range}" + (risky ? "，播出途中可能赶不上" : "，节奏宽裕");
+                // v0.41 首话观众预估（市场部覆盖率越高越窄；按现在的宣传、声优估）。
+                if (p.Forecast.PremiereMax > 0)
+                {
+                    hint.text += p.Forecast.PremiereMin == p.Forecast.PremiereMax
+                        ? $"；首话约 {ScoreText.Viewers(p.Forecast.PremiereMin)}"
+                        : $"；首话约 {ScoreText.Viewers(p.Forecast.PremiereMin).Replace("人", "")}～{ScoreText.Viewers(p.Forecast.PremiereMax)}";
+                }
                 hint.AddToClassList(risky ? "warn" : "good");
             }
 

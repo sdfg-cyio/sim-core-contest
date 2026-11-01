@@ -42,6 +42,11 @@ public sealed class ScheduleForecast
 
     /// <summary>试跑期间资金最低点（&lt; 0 = 会出现资金缺口）。</summary>
     public long LowestFunds { get; set; }
+
+    /// <summary>v0.41 立项时的首话观众预估区间（人；市场部覆盖率越高越窄，见 MarketSystem.PremiereRange）。没开热度 = 0。</summary>
+    public long PremiereMin { get; set; }
+
+    public long PremiereMax { get; set; }
 }
 
 /// <summary>
@@ -67,6 +72,7 @@ public static class ForecastSystem
             ?? throw new ArgumentException($"作品不存在：{workId}");
         var sim = new Simulation(copy);
         var forecast = new ScheduleForecast { WorkId = workId };
+        (forecast.PremiereMin, forecast.PremiereMax) = MarketSystem.PremiereRange(copy, work); // 按现在的状态（宣传、声优还没做）估
 
         ResolveDecisions(sim, copy, work, onDrop, forecast);
         if (copy.WeekIndex == work.AirStartWeekIndex)

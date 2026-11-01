@@ -948,6 +948,19 @@ public static class DepartmentSystem
                 return 1;
             }
 
+            case "merchRecord":
+            {
+                // v0.41 角色歌对周边的那一半：记在角色身上（跨续作），唱片线读底本作品演员表里的角色（MerchSystem.Attraction）。
+                Character? c = state.GetCharacter(job.CharacterId);
+                if (c is null || value <= 0)
+                {
+                    return 0;
+                }
+
+                c.RecordBonus += (int)value;
+                return 1;
+            }
+
             case "revenue":
                 AddRevenue(work, value);
                 return value > 0 ? 1 : 0;

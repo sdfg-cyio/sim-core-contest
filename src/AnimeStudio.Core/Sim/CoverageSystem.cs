@@ -17,13 +17,18 @@ namespace AnimeStudio.Core.Sim;
 /// 人力部：20% 候选人天赋上限区间 / 40% 忠诚准确值（以下只给三档）/ 60% 事件扣忠诚 × loyaltyLossPermille、涨薪门槛 raiseGapHr /
 ///   80% 签约金和招聘费 × signingPermille / 100% 解雇士气打击 × fireMoralePermille；猎头（Team.HeadhuntJob）；
 ///   培训班（training-room）开研究的局要有人力部，学员总数 ≤ 人事人数 × traineesPerHr。
-/// 解锁：两个部门要研究（research.json kind=department，target = 部门 id）；IgnorePackageUnlocks 的测试场景不看。
+/// 市场部（v0.41）：分母 = 员工总数（× marketShare）；五档功能和周边在 MarketSystem / MerchSystem。
+/// 解锁：三个部门要研究（research.json kind=department，target = 部门 id）；IgnorePackageUnlocks 的测试场景不看。
 /// 随机数：挂靠修崩坏、猎头用本地 Rng(WorldSeed ^ 周 ^ 团队)，不消耗三路随机流；没有这两个部门时什么都不做。
 /// </summary>
 public static class CoverageSystem
 {
     public const string Quality = "quality";
     public const string Hr = "hr";
+    public const string Market = "market";
+
+    /// <summary>覆盖率部门的种类（departments.json 的 coverage 只能写这些）。</summary>
+    public static readonly IReadOnlyList<string> Kinds = new[] { Quality, Hr, Market };
 
     /// <summary>潜力课的课程 id（只有名师档）。</summary>
     public const string PotentialCourse = "potential";
@@ -70,7 +75,7 @@ public static class CoverageSystem
         }
 
         int heads = kind == Quality ? production : state.Employees.Count;
-        int share = kind == Quality ? b.QualityShare : b.HrShare;
+        int share = Share(b, kind);
         if (heads <= 0)
         {
             return sum > 0 ? 1000 : 0;
@@ -78,6 +83,14 @@ public static class CoverageSystem
 
         return (int)Math.Min(1000, sum * 1000 / ((long)heads * Math.Max(1, share)));
     }
+
+    /// <summary>每个分母人头要的份额：质量部 = 制作组人数，人力部 / 市场部 = 员工总数。</summary>
+    public static int Share(CoverageBalanceDef b, string kind) => kind switch
+    {
+        Quality => b.QualityShare,
+        Market => b.MarketShare,
+        _ => b.HrShare,
+    };
 
     /// <summary>到了第几档（0 = 一档都没到，5 = 满）。</summary>
     public static int Tier(GameState state, string kind)

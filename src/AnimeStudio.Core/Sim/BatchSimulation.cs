@@ -273,6 +273,10 @@ public static class BatchSimulation
         new BatchStrategy("std-quality", "标准团队 + 质量部 2 名检查（读数 60）挂靠本作", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.AddQualityDepartment(s, 2, 60, w.Id)),
 
+        // v0.41 市场部 + 周边：标准团队 + 2 名中坚市场（读数 60），播到一半给人气第一的角色开一条谷子（参考价，量 = 锁定期预计销量）。
+        new BatchStrategy("std-market", "标准团队 + 市场部 2 名市场（读数 60），播到一半开谷子线", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.AddMarketDepartment(s, 2, 60)) { Weekly = OpenGoodsOnAir },
+
         // v0.24 人才市场与开局：中等工作室（8 人 + 2 人宣传部）、资金开局（1 亿，从市场招）。
         new BatchStrategy("mid-careful", "中等工作室 + 海外外包（作画 60%、画面 50%），懂行企划", ScenarioSetup.MidPreweeks, MidTeam,
             setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason),
@@ -652,6 +656,32 @@ public static class BatchSimulation
             int k = rng.Next(pool.Count);
             work.ElementIds.Add(pool[k]);
             pool.RemoveAt(k);
+        }
+    }
+
+    /// <summary>std-market：本作播到一半（角色人气起来了）给人气第一的角色开一条谷子线，按参考价、量 = 锁定期预计销量。</summary>
+    private static void OpenGoodsOnAir(GameState state, Simulation sim, AnimeWork work)
+    {
+        MerchKindDef? goods = state.Data.GetMerchKind("goods");
+        int regular = work.Episodes.FindAll(e => e.EpisodeNo > 0).Count;
+        int aired = work.Episodes.FindAll(e => e.EpisodeNo > 0 && e.DeliveryStatus == DeliveryStatus.Aired).Count;
+        if (goods is null || aired * 2 < regular || state.MerchLines.Exists(l => l.IpId == work.IpId))
+        {
+            return;
+        }
+
+        List<Character> ranked = PopularitySystem.RankCast(state, work);
+        if (ranked.Count == 0)
+        {
+            return;
+        }
+
+        var cmd = new OpenMerchLineCommand { IpId = work.IpId, Kind = goods.Id, Target = MerchTargets.Character, CharacterIds = new[] { ranked[0].Id }, Price = MerchSystem.ReferencePrice(state, goods) };
+        int quantity = Math.Max(1, MerchSystem.ForecastUnits(state, cmd.Draft(), state.Data.Balance.Merch.MaxQuantity));
+        cmd.Quantity = quantity;
+        if (MerchSystem.ValidateOpen(state, cmd.Draft(), quantity) is null)
+        {
+            sim.ApplyCommand(cmd);
         }
     }
 

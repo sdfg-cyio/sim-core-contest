@@ -386,6 +386,9 @@ internal sealed class WeekReportBuilder
                 case ExternalContractCompletedEvent external:
                     Add(FinanceKinds.Package, external.Paid);
                     break;
+                case MerchSalesEvent merch:
+                    Add(FinanceKinds.Merch, merch.Revenue);
+                    break;
             }
         }
 

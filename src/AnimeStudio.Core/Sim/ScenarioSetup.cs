@@ -335,6 +335,22 @@ public static class ScenarioSetup
         return team;
     }
 
+    /// <summary>市场部（v0.41）：开局送 count 名市场（交际、研究各 skill）。返回部门 Id。</summary>
+    public static int AddMarketDepartment(GameState state, int count, int skill)
+    {
+        int team = AddFreeDepartment(state, "market-dept", "市场部", Math.Max(4, count));
+        for (int i = 0; i < count; i++)
+        {
+            Employee e = CreateEmployee(state, 420 + i, $"市场{i + 1}", "marketer");
+            e.TeamId = team;
+            e.Skills.Set(Dimensions.Social, skill);
+            e.Skills.Set(Dimensions.Research, skill);
+            state.AddEmployee(e);
+        }
+
+        return team;
+    }
+
     /// <summary>宣传部（v0.23）：开局送 2 名宣传营销（交际、管理各 55）。返回部门 Id；数据里没有宣传部时返回 0。</summary>
     public static int AddPromotionDepartment(GameState state, int firstId = 400)
     {

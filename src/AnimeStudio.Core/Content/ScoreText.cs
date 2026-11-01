@@ -129,6 +129,13 @@ public static class ScoreText
     /// <summary>观众（人）→「30.4万人」（v0.20）。</summary>
     public static string Viewers(long people) => $"{people / 10000}.{people % 10000 / 1000}万人";
 
+    /// <summary>v0.41 首话观众预估：「约 20.1万～26.5万人」（市场部覆盖率越高越窄；区间收成一个数时只给一个数）。</summary>
+    public static string PremiereRange(GameState state, AnimeWork work)
+    {
+        (long min, long max) = MarketSystem.PremiereRange(state, work);
+        return min == max ? Viewers(min) : $"约 {Viewers(min).Replace("人", "")}～{Viewers(max)}";
+    }
+
     /// <summary>作品热度一行（v0.20）：「期待 +14% · 首话 30.4万人 → 现在 26.1万人（最高 31.0万人）」；没开播时给预计首话。</summary>
     public static string Heat(GameState state, AnimeWork work)
     {
@@ -140,7 +147,7 @@ public static class ScoreText
         if (work.Hype <= 0)
         {
             int hype = HeatSystem.Hype(state.Data.Balance.Heat, HeatSystem.HypeFactors(state, work));
-            return $"开播前期待 {Pct(hype - 1000)} · 预计首话 {Viewers(HeatSystem.PreviewPremiere(state, work))}";
+            return $"开播前期待 {Pct(hype - 1000)} · 预计首话 {PremiereRange(state, work)}";
         }
 
         // v0.22.1：work.Viewers 是「下一话预计」，完结后没有下一话了，显示最后一话的实际观众（以前会出现「现在」比「最高」还高）。

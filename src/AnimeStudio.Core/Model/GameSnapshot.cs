@@ -177,6 +177,19 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeSfxLibraryCraft() => SfxLibraryCraft != 0;
 
+    /// <summary>v0.41 周边商品线、适配记录。旧存档没有 = 都没有。</summary>
+    public List<MerchLine> MerchLines { get; set; } = new();
+
+    public bool ShouldSerializeMerchLines() => MerchLines.Count > 0;
+
+    public int NextMerchLineId { get; set; } = 1;
+
+    public bool ShouldSerializeNextMerchLineId() => NextMerchLineId != 1;
+
+    public List<AdaptationRecord> AdaptationRecords { get; set; } = new();
+
+    public bool ShouldSerializeAdaptationRecords() => AdaptationRecords.Count > 0;
+
     /// <summary>v0.29 银行：这一局开了银行、连续超额周数、破产。旧存档没有 = 没开银行（资金为负没有后果）。</summary>
     public bool BankEnabled { get; set; }
 

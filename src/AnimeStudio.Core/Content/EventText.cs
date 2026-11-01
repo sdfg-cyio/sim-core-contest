@@ -190,6 +190,16 @@ public static class EventText
                 return Line(MessageLevel.Good, $"【猎头】找到了一名{Sim.TalentSystem.TierName(state, found.TierId)}{state.Data.GetJob(found.JobId)?.Name}：{found.Name}，只给我们留 {found.Weeks} 周，去人才市场看看");
             case QualityRepairEvent repair:
                 return Line(MessageLevel.Good, $"【质量部】《{repair.WorkTitle}》修掉 {repair.Repaired} 处崩坏");
+            // v0.41 周边（占位文本）
+            case MerchLineOpenedEvent opened:
+                return Line(MessageLevel.Info, $"【周边】「{opened.IpName}」开了一条线：{opened.LineName}，{opened.Quantity} 件、每件 {opened.Price} 日元，花了 {opened.Cost}万");
+            case MerchSalesEvent sales:
+                return Line(MessageLevel.Info, $"【周边】本周卖出 {sales.Units} 件，收入 {sales.Revenue}万");
+            case MerchSoldOutEvent soldOut:
+                return Line(MessageLevel.Good, $"【周边】「{soldOut.IpName}」{soldOut.LineName} 卖断货了" + (soldOut.Locked ? "（还在锁定期，补不了货）" : "，可以追加"));
+            case MerchLineClosedEvent closed:
+                return Line(closed.Profit >= 0 ? MessageLevel.Info : MessageLevel.Warning,
+                    $"【周边】「{closed.IpName}」{closed.LineName} 关线" + (closed.Unsold > 0 ? $"，{closed.Unsold} 件没卖掉" : "") + $"，累计利润 {closed.Profit}万");
             case GrowthNoteEvent note:
                 return note.Kind switch
                 {

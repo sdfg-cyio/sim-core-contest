@@ -214,5 +214,8 @@ public static class FinanceKinds
     public const string Signing = "signing";
     public const string Package = "package";
     public const string Contract = "contract";
+
+    /// <summary>v0.41 周边销售。</summary>
+    public const string Merch = "merch";
     public const string Other = "other";
 }

@@ -16,6 +16,35 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v39（v0.41 市场部 + 周边）：在售 / 已关的周边线、日元零头、适配记录、角色歌唱片加成读回来不变；能继续跑（在售线照常卖）。</summary>
+    [Fact]
+    public void FixtureV39_Loads_WithMerchAndAdaptation_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v39.json");
+        Assert.Equal(39, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Assert.Single(state.Teams, t => CoverageSystem.IsKind(state, t, CoverageSystem.Market));
+        Assert.Equal(2, state.MerchLines.Count);
+        MerchLine goods = state.MerchLines.Single(l => !l.Closed);
+        Assert.Equal((1234, 800L, 28), (goods.Sold, goods.YenCarry, goods.LockedUntilWeek));
+        Assert.Single(state.MerchLines, l => l.Closed && l.BaseWorkId == state.Works[0].Id);
+        Assert.Equal(3, state.NextMerchLineId);
+        Assert.Equal(2, state.AdaptationRecords.Count);
+        Assert.Contains(state.Characters, c => c.RecordBonus == 150);
+        AssertRoundTrip(snapshot, state);
+        ContinueRunning(LoadFixture("v39.json"), 4);
+    }
+
+    /// <summary>v38 → v39：只改版本号，周边 / 适配记录为空，作品没有角色收入字段也照常读。</summary>
+    [Fact]
+    public void FixtureV38_MigratesToV39_NoMerch()
+    {
+        var state = GameState.Restore(LoadFixture("v38.json"), TestEnv.LoadRealData());
+        Assert.Empty(state.MerchLines);
+        Assert.Empty(state.AdaptationRecords);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, state.Capture().SchemaVersion);
+    }
+
     /// <summary>v38（v0.40 质量部 + 人力部）：挂靠、修复点、猎头单、专属候选人、潜力课次数读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV38_Loads_WithCoverageDepartments_AndContinuesRunning()
@@ -1102,6 +1131,23 @@ public class SaveMigrationTests
         state.Research.Done.Add("core:dept-hr");
         state.Candidates[0].Exclusive = true;
         fixtureTrainee.PotentialClasses = 1;
+
+        // v39 起：市场部（已研究）、一条在售谷子线（卖过、带日元零头、还在锁定期）、一条已关的唱片线、两条适配记录、主角有角色歌的唱片加成。
+        ScenarioSetup.AddMarketDepartment(state, 1, 60);
+        state.Research.Done.Add("core:dept-market");
+        state.MerchLines.Add(new MerchLine
+        {
+            Id = state.NextMerchLineId++, IpId = fixtureWork.IpId, Kind = "goods", Target = MerchTargets.Character, CharacterIds = { fixtureLead.Id },
+            Price = 1200, Produced = 3000, Sold = 1234, OpenedWeek = 15, LockedUntilWeek = 28, Revenue = 148, Cost = 170, YenCarry = 800,
+        });
+        state.MerchLines.Add(new MerchLine
+        {
+            Id = state.NextMerchLineId++, IpId = fixtureWork.IpId, Kind = "record", Target = MerchTargets.Work, BaseWorkId = fixtureWork.Id,
+            Price = 3000, Produced = 500, Sold = 420, OpenedWeek = 10, LockedUntilWeek = 23, Revenue = 126, Cost = 140, Closed = true,
+        });
+        state.AdaptationRecords.Add(new AdaptationRecord { Kind = AdaptationKinds.GenreGenre, A = "core:jk", B = "core:dinosaur", Tier = 2, WorkId = fixtureWork.Id, WorkTitle = fixtureWork.Title, Evaluation = 58, Viewers = 90000, Times = 2, Week = 12 });
+        state.AdaptationRecords.Add(new AdaptationRecord { Kind = AdaptationKinds.GenreGroup, A = "core:jk", B = "otakuM", Tier = 700, WorkId = fixtureWork.Id, WorkTitle = fixtureWork.Title, Evaluation = 58, Viewers = 40000, Week = 12 });
+        fixtureLead.RecordBonus = 150;
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

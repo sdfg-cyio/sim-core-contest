@@ -231,15 +231,26 @@ namespace AnimeStudio.Unity
             "解雇时同组士气打击减半",
         };
 
+        private static readonly string[] MarketTierText =
+        {
+            "开始积累适配记录（作品完结时记下组合和观众反应）",
+            "企划时显示各人群盘子大小",
+            "企划时标出题材匹配",
+            "匹配区分 +1 / +2；看到对手更远的企划题材",
+            "年初就知道当年的隐性潮流",
+        };
+
         /// <summary>
-        /// v0.40 覆盖率部门：覆盖率条 + 五档门槛和功能；质量部可挂靠一部作品修崩坏；人力部下猎头单、管培训名额。
+        /// v0.40 覆盖率部门：覆盖率条 + 五档门槛和功能；质量部可挂靠一部作品修崩坏；人力部下猎头单、管培训名额；
+        /// v0.41 市场部：周边线名额，开线在「周边」页。
         /// </summary>
         private VisualElement BuildCoveragePanel(GameState s, Team team, DepartmentDef def, List<Employee> members)
         {
             bool quality = def.Coverage == CoverageSystem.Quality;
+            bool market = def.Coverage == CoverageSystem.Market;
             VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人");
             panel.Add(RenameRow(team));
-            panel.Add(Label($"谁都能进（检查 / 人事只能进这里）。读数 = {TalentSystem.DimensionName(def.SkillDimension)} 70% + {TalentSystem.DimensionName(def.SubDimension)} 30%。", "dim", "small", "wrap-text"));
+            panel.Add(Label($"谁都能进（检查 / 人事 / 市场只能进对应部门）。读数 = {TalentSystem.DimensionName(def.SkillDimension)} 70% + {TalentSystem.DimensionName(def.SubDimension)} 30%。", "dim", "small", "wrap-text"));
 
             int permille = CoverageSystem.Permille(s, def.Coverage);
             int tier = CoverageSystem.Tier(s, def.Coverage);
@@ -248,10 +259,9 @@ namespace AnimeStudio.Unity
             bar.Add(Label($"覆盖率 {permille / 10}%", "small"));
             bar.Add(Bar(permille, 240, tier >= 5 ? "fill-good" : tier > 0 ? "fill-warn" : "fill-bad"));
             panel.Add(bar);
-            panel.Add(Label(quality
-                ? $"分母：制作组人数 × {b.QualityShare}；每人贡献 = 读数 − {b.MemberFloor}。工作室扩大或有人休假，覆盖率会掉。"
-                : $"分母：员工总数 × {b.HrShare}；每人贡献 = 读数 − {b.MemberFloor}。工作室扩大或有人休假，覆盖率会掉。", "dim", "small", "wrap-text"));
-            string[] texts = quality ? QualityTierText : HrTierText;
+            string heads = quality ? "制作组人数" : "员工总数";
+            panel.Add(Label($"分母：{heads} × {CoverageSystem.Share(b, def.Coverage)}；每人贡献 = 读数 − {b.MemberFloor}。工作室扩大或有人休假，覆盖率会掉。", "dim", "small", "wrap-text"));
+            string[] texts = quality ? QualityTierText : market ? MarketTierText : HrTierText;
             for (int i = 0; i < texts.Length && i < b.Thresholds.Count; i++)
             {
                 bool on = tier > i;
@@ -261,6 +271,16 @@ namespace AnimeStudio.Unity
             if (quality)
             {
                 BuildAttachRow(s, team, panel);
+            }
+            else if (market)
+            {
+                VisualElement row = Row("wrap");
+                row.Add(Label($"在售周边线 {MerchSystem.OpenLines(s).Count}/{MerchSystem.LineCap(s)}（每名在岗市场管 {s.Data.Balance.Merch.LinesPerMarketer} 条）· 适配记录 {s.AdaptationRecords.Count} 条", "small"));
+                Button go = Button("去周边页", () => Go(Page.Merch));
+                go.name = "go-merch";
+                row.Add(go);
+                panel.Add(row);
+                panel.Add(Label("预估区间（首话观众、周边销量）随覆盖率变窄。市场部只提前看见市场，不改变潮流。", "dim", "small", "wrap-text"));
             }
             else
             {

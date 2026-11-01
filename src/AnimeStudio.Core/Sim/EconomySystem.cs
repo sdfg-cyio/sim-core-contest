@@ -17,9 +17,10 @@ namespace AnimeStudio.Core.Sim;
 ///   完结收益：已评价作品按剩余周数分期到账（剩余 ÷ 剩余周数）。
 /// 每话正片播出时（ScheduleSystem 调用 OnEpisodeAired）：授权费 = licenseFeeBase × licenseQualityCurve(总质量)；
 ///   外包工序费用（配音）在这时一起结算。总集篇没有授权费，也不付外包费。
-/// 作品评价后（OnWorkEvaluated）：完结收益总额 = completionRevenueCurve(评价) + 人气第 1 角色人气 × completionRevenuePerPopularity ÷ 1000。
+/// 作品评价后（OnWorkEvaluated）：完结收益总额 = completionRevenueCurve(评价)（heat 段关掉时的旧口径）。
 /// v0.20（heat 段启用）：三个渠道——授权（每话，× 期待曲线，不再加声优名气）、配信（每话按本话观众，完结后长尾）、
-///   完结（BD、商品化 = 核心粉丝 × aftermarketPerFan，取代 completionRevenueCurve；人气加成、周边、工程包收益照旧）。
+///   完结（BD、商品化 = 核心粉丝 × aftermarketPerFan，取代 completionRevenueCurve；工程包收益照旧）。
+/// v0.41：完结收益里跟着角色走的那块（人气第 1 角色、角色星级周边、角色付费意愿）删掉，由周边商品线（MerchSystem，要市场部）接手。
 ///   分渠道金额记在 AnimeWork.LicenseRevenue / StreamingRevenue / AftermarketRevenue。
 /// 资金允许为负：从 ≥ 0 跌到 &lt; 0 时发 FundsNegativeEvent。
 ///
@@ -282,14 +283,7 @@ public static class EconomySystem
                 : 0;
         }
 
-        // v0.27.5：character = 跟着角色走的那部分（人气第一角色 + 角色周边），单独记下来（拆账），并可 × 付费意愿。
-        long character = 0;
-        List<Character> ranked = PopularitySystem.RankCast(state, work);
-        if (ranked.Count > 0)
-        {
-            character = (long)ranked[0].Popularity * balance.CompletionRevenuePerPopularity / 1000;
-            total += character;
-        }
+        // v0.41：完结收益里跟着角色走的那部分（人气第一角色、角色星级周边、× 周边付费意愿）删掉，由周边商品线接手（MerchSystem）。
 
         // v0.13：按正片话数折算（曲线按 12 话季番标定；3 话短片只有 3/12）。12 话时与 v0.12 完全相同。
         // v0.14：工程包的额外收益（原声带等）在折算之后并入，不折算。
@@ -302,37 +296,15 @@ public static class EconomySystem
         if (regular > 0 && regular < StandardSeasonEpisodes)
         {
             total = total * regular / StandardSeasonEpisodes;
-            character = character * regular / StandardSeasonEpisodes;
         }
         else if (regular > StandardSeasonEpisodes)
         {
             // v0.25：2 季度番 BD 拆成更多卷，单卷销量下降——超过 12 话的部分按 longSeriesRevenuePermille 折算（0 = 不加，旧口径）。
             long extra = balance.Budget.LongSeriesRevenuePermille;
             total += total * (regular - StandardSeasonEpisodes) * extra / StandardSeasonEpisodes / 1000;
-            character += character * (regular - StandardSeasonEpisodes) * extra / StandardSeasonEpisodes / 1000;
         }
 
-        // v0.16 周边：每名演员角色每比 1 星多一星，+merchPerStar 万（角色要红到一定程度才出得了周边）。
-        foreach (CastMember member in work.Cast)
-        {
-            Character? c = state.GetCharacter(member.CharacterId);
-            if (c is not null)
-            {
-                long merch = (long)(StarRatings.Character(balance, c) - 1) * balance.MerchPerStar;
-                character += merch;
-                total += merch;
-            }
-        }
-
-        // v0.27.5：角色部分（人气、周边）× 观众付费意愿（宅群买手办，大众不买）。characterSpend 关掉 = 旧口径。
-        if (heat.Enabled && balance.Audience.CharacterSpend)
-        {
-            long scaled = character * DemographicSystem.SpendPermille(state, work, merch: true) / 1000;
-            total += scaled - character;
-            character = scaled;
-        }
-
-        // v0.27 原声碟：BD / 商品（含周边）× 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
+        // v0.27 原声碟：BD / 商品 × 原创配乐的比例，跟着核心粉丝走；承包时同样归委员会分成。
         // v0.39：每首神曲再 + godSongSoundtrack‰。
         int godSongs = work.Episodes.FindAll(e => e.EpisodeNo > 0 && e.GodSong).Count;
         total += total * (work.SoundtrackPermille + godSongs * balance.Department.GodSongSoundtrack) / 1000;
@@ -349,11 +321,9 @@ public static class EconomySystem
             // v0.27：参股的单子按 sharePermille 分回一部分。
             total = total * work.Commission.SharePermille / 1000;
             tail = tail * work.Commission.SharePermille / 1000;
-            character = character * work.Commission.SharePermille / 1000;
         }
 
         work.AftermarketRevenue = total;
-        work.CharacterRevenue = character;
         work.StreamingRevenue += tail;
         total += tail;
         work.CompletionRevenueTotal = total;

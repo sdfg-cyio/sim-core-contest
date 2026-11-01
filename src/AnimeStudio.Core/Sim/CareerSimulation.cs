@@ -198,7 +198,8 @@ public sealed class CareerWork
 
     public long DiscRevenue { get; set; }
 
-    public long CharacterRevenue { get; set; }
+    /// <summary>v0.41 周边收入（底本是这部 / 开线时这部是 IP 最新作的商品线，万）。生涯 bot 不开研究，一般为 0。</summary>
+    public long MerchRevenue { get; set; }
 
     public int Service { get; set; }
 
@@ -1304,8 +1305,8 @@ public static class CareerSimulation
         record.SeasonNo = Math.Max(1, work.SeasonNo);
         record.LicenseRevenue = work.LicenseRevenue;
         record.StreamingRevenue = work.StreamingRevenue;
-        record.CharacterRevenue = work.CharacterRevenue;
-        record.DiscRevenue = work.AftermarketRevenue - work.CharacterRevenue;
+        record.DiscRevenue = work.AftermarketRevenue;
+        record.MerchRevenue = MerchSystem.WorkRevenue(state, work);
         record.Service = DemographicSystem.ServiceLevel(state, work);
         record.SlotId = work.SlotId ?? string.Empty;
         record.WorkNote = string.Join(" ", work.ScoreFactors.Where(f => f.Layer == ScoreLayers.WorkAdjust).Select(f => $"{f.Id}{(f.Value >= 0 ? "+" : "")}{f.Value}"));

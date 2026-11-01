@@ -112,12 +112,12 @@ internal static partial class Program
             Console.WriteLine();
             Console.WriteLine("每部作品（按立项年，全部种子平均，万）：");
             Console.WriteLine();
-            Console.WriteLine("| 立项年 | 部数 | 评价 | 首话观众（万） | 授权 | 配信（含长尾） | BD / 商品 | 角色 | 作品收入 | 作品成本 |");
+            Console.WriteLine("| 立项年 | 部数 | 评价 | 首话观众（万） | 授权 | 配信（含长尾） | BD / 商品 | 周边 | 作品收入 | 作品成本 |");
             Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
             foreach (var g in works.GroupBy(w => w.GreenlitWeek / GameClock.WeeksPerYear + 1).OrderBy(g => g.Key))
             {
                 Console.WriteLine($"| {g.Key} | {g.Count()} | {g.Average(w => w.Evaluation):F0} | {g.Average(w => w.PremiereViewers) / 10000:F0} | {g.Average(w => w.LicenseRevenue):F0} " +
-                    $"| {g.Average(w => w.StreamingRevenue):F0} | {g.Average(w => w.DiscRevenue):F0} | {g.Average(w => w.CharacterRevenue):F0} | {g.Average(w => w.WorkRevenue):F0} | {g.Average(w => w.WorkCost):F0} |");
+                    $"| {g.Average(w => w.StreamingRevenue):F0} | {g.Average(w => w.DiscRevenue):F0} | {g.Average(w => w.MerchRevenue):F0} | {g.Average(w => w.WorkRevenue):F0} | {g.Average(w => w.WorkCost):F0} |");
             }
         }
 

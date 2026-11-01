@@ -206,6 +206,17 @@ public sealed class GameData
     /// <summary>搭配表（v0.36，pairings.json）。</summary>
     public List<PairingDef> Pairings { get; } = new();
 
+    /// <summary>题材周边（v0.41，merch_genres.json）：缺失时为空 = 没有题材加成。</summary>
+    public List<MerchGenreDef> MerchGenres { get; } = new();
+
+    public MerchGenreDef? GetMerchGenre(string elementId)
+    {
+        string qualified = ContentIds.Qualify(elementId);
+        return MerchGenres.Find(g => g.Element == qualified);
+    }
+
+    public MerchKindDef? GetMerchKind(string id) => Balance.Merch.Kinds.Find(k => k.Id == id);
+
     private Dictionary<string, SellingPointDef>? _sellingPointById;
     private Dictionary<string, int>? _pairingTier; // 「类|A|B」→ 半档（两个方向都登记）
     private (int SellingPoints, int Pairings) _sellingPointIndexed = (-1, -1);

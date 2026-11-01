@@ -99,7 +99,9 @@ public class GoldenFingerprintTests
     //       此场景无部门、不下工程包 → rng、curves 不变，只有 snapshot 变。
     // v0.40（质量部 + 人力部）：SchemaVersion 37 → 38；检查 / 人事进人才市场（候选人变）、取消 70 封顶（成长变）。
     //       此场景无部门、不进人才市场招人 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "c492402418660f65961bc63193a08a5ec3c4bf9124413132211a086873110d24";
+    // v0.41（市场部 + 周边）：SchemaVersion 38 → 39；完结收入删掉人气第 1 角色 / 角色星级周边 / 角色付费意愿那一块（作品收入、资金变），
+    //       不再记 CharacterRevenue。此场景不抽随机数的地方变了、rng 序列不变 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "8e5c5fd97c3d554a1e53e8e020dd2508330524f4592f0cf3030070549d8854c0";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

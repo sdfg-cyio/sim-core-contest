@@ -123,8 +123,7 @@ public static class TalentSystem
         }
 
         // 每道制作工序至少有一名中坚可招（不至于整季招不到编剧 / 演出，一个职种卡死整部作品）。
-        // v0.33：有部门收、又在 jobWeights 里的专业职种也保证有人（职种重修.md §五）：宣传营销、研究员，v0.40 起检查、人事；
-        // 研究部什么职种都收，所以市场等 v0.41 市场部上线时再加进 jobWeights 才上市场。
+        // v0.33：有部门收、又在 jobWeights 里的专业职种也保证有人（职种重修.md §五）：宣传营销、研究员，v0.40 起检查、人事，v0.41 起市场。
         TalentTierDef? regular = talent.Tiers.Find(t => t.Id == talent.GuaranteeTier);
         if (regular is not null)
         {

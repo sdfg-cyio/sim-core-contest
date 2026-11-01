@@ -153,15 +153,14 @@ public class JobRevisionTests
     }
 
     [Fact]
-    public void FutureSpecialists_DefinedButNotOnMarket_UntilTheirDepartmentExists()
+    public void SpecialistsWithDepartments_AreOnMarket()
     {
         GameData data = TestEnv.LoadRealData();
-        // v0.34 研究部上线后研究员上市场；检查 / 人事 v0.40 质量部 / 人力部上线时进 jobWeights，市场 v0.41 才进。
-        // 研究部什么职种都收（研究设计.md），所以它们已经「有部门」，挡住它们上市场的是 jobWeights。
+        // v0.34 研究部上线后研究员上市场；检查 / 人事 v0.40 质量部 / 人力部上线时进 jobWeights，市场 v0.41 市场部上线时进。
         foreach (string job in new[] { "inspector", "hr", "marketer" })
         {
             Assert.True(data.GetJob(job)!.IsSpecialist);
-            Assert.Equal(job != "marketer", data.Balance.Talent.JobWeights.ContainsKey(job));
+            Assert.True(data.Balance.Talent.JobWeights.ContainsKey(job));
         }
 
         Assert.True(TalentSystem.HasDepartmentFor(data, "promoter"));
@@ -174,7 +173,8 @@ public class JobRevisionTests
     {
         GameState state = NewState();
         TalentSystem.Refresh(state);
-        TalentCandidate c = state.Candidates.First(x => x.Employee.JobId == "promoter");
+        // 每季保证一名中坚（随机抽到的可能是新人，所以按档次找）。
+        TalentCandidate c = state.Candidates.First(x => x.Employee.JobId == "promoter" && x.TierId == "regular");
         Employee e = c.Employee;
         Assert.True(e.Skills.Social >= state.Data.Balance.Talent.Tiers.Find(t => t.Id == "regular")!.SkillMin);
         Assert.All(Dimensions.All, d => Assert.InRange(e.Skills.Get(d), 0, state.Data.Balance.Talent.SpecialistProductionMax));

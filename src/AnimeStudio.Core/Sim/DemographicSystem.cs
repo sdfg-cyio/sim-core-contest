@@ -166,22 +166,34 @@ public static class DemographicSystem
     /// <summary>还没立项时估算盘子（企划页、挑原作用）：这组题材放在这个时段、这一年，未显形。</summary>
     public static long EstimatePool(GameData data, IReadOnlyList<string> elementIds, string? slotId, int year)
     {
+        long total = 0;
+        foreach ((AudienceGroupDef _, long people) in EstimateGroups(data, elementIds, slotId, year))
+        {
+            total += people;
+        }
+
+        return total;
+    }
+
+    /// <summary>同 EstimatePool，按人群拆开（v0.41 市场部 40%：企划页显示各人群盘子）。</summary>
+    public static List<(AudienceGroupDef Group, long People)> EstimateGroups(GameData data, IReadOnlyList<string> elementIds, string? slotId, int year)
+    {
+        var list = new List<(AudienceGroupDef, long)>();
         BroadcastSlotDef? slot = GetSlot(data, slotId);
         if (slot is null)
         {
-            return 0;
+            return list;
         }
 
-        long total = 0;
         foreach (AudienceGroupDef group in data.Balance.Audience.Groups)
         {
             if (slot.Coverage.TryGetValue(group.Id, out int coverage))
             {
-                total += Population(group, year) * coverage / 1000 * BaseAppeal(data, elementIds, group.Id) / 1000;
+                list.Add((group, Population(group, year) * coverage / 1000 * BaseAppeal(data, elementIds, group.Id) / 1000));
             }
         }
 
-        return total;
+        return list;
     }
 
     public static long PoolOf(GameState state, AnimeWork work, bool revealed, bool withBreakout = true)

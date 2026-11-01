@@ -166,6 +166,14 @@ public sealed class GameState
 
     public int SfxLibraryCraft { get; set; }
 
+    /// <summary>v0.41 周边商品线（含已关的记录），按 Id 升序。</summary>
+    public List<MerchLine> MerchLines { get; } = new();
+
+    public int NextMerchLineId { get; set; } = 1;
+
+    /// <summary>v0.41 市场部适配记录（覆盖率 20% 起完结时记，永久保留）。</summary>
+    public List<AdaptationRecord> AdaptationRecords { get; } = new();
+
     /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
     public RivalMarket? Market { get; set; }
 
@@ -520,6 +528,9 @@ public sealed class GameState
             StudioBrandWeek = StudioBrandWeek,
             SfxLibraryTenths = SfxLibraryTenths,
             SfxLibraryCraft = SfxLibraryCraft,
+            MerchLines = MerchLines,
+            NextMerchLineId = NextMerchLineId,
+            AdaptationRecords = AdaptationRecords,
             GenreMastery = GenreMastery,
             SpecialtyGenre = SpecialtyGenre,
             Research = Research,
@@ -591,6 +602,9 @@ public sealed class GameState
         state.StudioBrandWeek = snapshot.StudioBrandWeek;
         state.SfxLibraryTenths = snapshot.SfxLibraryTenths;
         state.SfxLibraryCraft = snapshot.SfxLibraryCraft;
+        state.MerchLines.AddRange(snapshot.MerchLines);
+        state.NextMerchLineId = snapshot.NextMerchLineId;
+        state.AdaptationRecords.AddRange(snapshot.AdaptationRecords);
         state.GenreMastery.AddRange(snapshot.GenreMastery);
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
         state.Research = snapshot.Research;

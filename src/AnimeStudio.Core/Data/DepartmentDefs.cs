@@ -206,13 +206,14 @@ public static class PackageTargets
 ///   revenue:+N            完结收益 +N 万（固定额，给 mod 留着；本体不再用）；未评价则评价时一起到账
 ///   soundtrack:+N         原声碟：完结时 BD / 商品收入 × N‰ 另算收入（v0.27，按核心粉丝走）
 ///   breakdownFix:+N       v0.39 BD 修正：各崩坏话修掉 N 处，重算 BD 用的质量，BD / 商品收入按质量提升 × bdFixPerQuality‰ 加
+///   merchRecord:+N        v0.41 角色歌对周边的那一半：目标角色 RecordBonus +N‰（底本作品演员表里有他的唱片线吸引力 +N‰，见 MerchSystem）
 /// </summary>
 public static class PackageEffects
 {
     public static readonly IReadOnlyList<string> Verbs = new[]
     {
         "workload", "quality", "percent", "calm", "stability", "acting", "castingWaiver", "insertSong", "affection",
-        "sfxLibrary", "brand", "fanDecay", "revenue", "soundtrack", "breakdownFix",
+        "sfxLibrary", "brand", "fanDecay", "revenue", "soundtrack", "breakdownFix", "merchRecord",
     };
 
     /// <summary>要带「维度或工序」的动词。</summary>
