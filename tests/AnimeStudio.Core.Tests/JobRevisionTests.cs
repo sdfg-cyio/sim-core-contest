@@ -156,12 +156,12 @@ public class JobRevisionTests
     public void FutureSpecialists_DefinedButNotOnMarket_UntilTheirDepartmentExists()
     {
         GameData data = TestEnv.LoadRealData();
-        // v0.34 研究部上线后研究员上市场；检查 / 人事 / 市场等 v0.40～v0.41 才进 jobWeights。
+        // v0.34 研究部上线后研究员上市场；检查 / 人事 v0.40 质量部 / 人力部上线时进 jobWeights，市场 v0.41 才进。
         // 研究部什么职种都收（研究设计.md），所以它们已经「有部门」，挡住它们上市场的是 jobWeights。
         foreach (string job in new[] { "inspector", "hr", "marketer" })
         {
             Assert.True(data.GetJob(job)!.IsSpecialist);
-            Assert.False(data.Balance.Talent.JobWeights.ContainsKey(job));
+            Assert.Equal(job != "marketer", data.Balance.Talent.JobWeights.ContainsKey(job));
         }
 
         Assert.True(TalentSystem.HasDepartmentFor(data, "promoter"));
@@ -206,15 +206,6 @@ public class JobRevisionTests
         DepartmentDef anim = state.Data.GetDepartment("animation-dept")!;
         e.Skills.Animation = 66;
         Assert.Equal(66, DepartmentSystem.MemberSkill(state, anim, e));
-    }
-
-    [Fact]
-    public void Attributes_NotCappedAt70_ProductionIs()
-    {
-        TalentBalanceDef t = TestEnv.LoadRealData().Balance.Talent;
-        Assert.Equal(t.GrowthCap, GrowthSystem.CapFor(t, Dimensions.Animation));
-        Assert.Equal(int.MaxValue, GrowthSystem.CapFor(t, Dimensions.Social));
-        Assert.Equal(int.MaxValue, GrowthSystem.CapFor(t, Dimensions.Research));
     }
 
     [Fact]

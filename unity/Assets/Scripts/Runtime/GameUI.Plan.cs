@@ -608,7 +608,9 @@ namespace AnimeStudio.Unity
 
                 int banked = System.Math.Max(0, p.Forecast.BankedAtAirStart);
                 bool risky = p.Forecast.DroppedEpisodeNos.Count > 0 || p.Forecast.ForcedEpisodeNos.Count > 0;
-                hint.text = $"按这个团队，开播前大约能做完 {System.Math.Max(0, banked - 1)}～{banked + 1} 话" + (risky ? "，播出途中可能赶不上" : "，节奏宽裕");
+                // v0.40：质量部覆盖率 40% 起给精确值，否则 ±1 话的区间。
+                string range = CoverageSystem.ExactForecast(_session.State) ? $"能做完 {banked} 话" : $"大约能做完 {System.Math.Max(0, banked - 1)}～{banked + 1} 话";
+                hint.text = $"按这个团队，开播前{range}" + (risky ? "，播出途中可能赶不上" : "，节奏宽裕");
                 hint.AddToClassList(risky ? "warn" : "good");
             }
 

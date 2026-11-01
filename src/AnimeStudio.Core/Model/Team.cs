@@ -51,4 +51,23 @@ public sealed class Team
     /// <summary>培养室的档次（v0.27.4，talent.trainingTiers 的 id；null = 第一档）。null 不写进快照。</summary>
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public string? CourseTier { get; set; }
+
+    /// <summary>质量部挂靠的作品（v0.40，0 = 没挂；作品评价后自动解除）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int AttachedWorkId { get; set; }
+
+    /// <summary>质量部挂靠修崩坏攒下的修复点零头（v0.40）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int RepairPoints { get; set; }
+
+    /// <summary>人力部进行中的猎头单（v0.40）：要的职种、人才档次 id。null = 没有。</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? HeadhuntJob { get; set; }
+
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? HeadhuntTier { get; set; }
+
+    /// <summary>猎头单已经找了几周（v0.40）。0 不写进快照。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int HeadhuntWeeks { get; set; }
 }

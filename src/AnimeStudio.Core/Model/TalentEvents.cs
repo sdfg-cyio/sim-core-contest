@@ -101,6 +101,49 @@ public sealed class GrowthNoteEvent : GameEvent
     }
 }
 
+/// <summary>猎头找到人了（v0.40）：人才市场多一名只给本工作室的候选人。</summary>
+public sealed class HeadhuntFoundEvent : GameEvent
+{
+    public int CandidateId { get; }
+
+    public string Name { get; }
+
+    public string JobId { get; }
+
+    public string TierId { get; }
+
+    public int Weeks { get; }
+
+    public HeadhuntFoundEvent(int weekIndex, int candidateId, string name, string jobId, string tierId, int weeks) : base(weekIndex)
+    {
+        CandidateId = candidateId;
+        Name = name;
+        JobId = jobId;
+        TierId = tierId;
+        Weeks = weeks;
+    }
+}
+
+/// <summary>质量部挂靠修崩坏（v0.40）：这周在挂靠作品上修掉了几处。</summary>
+public sealed class QualityRepairEvent : GameEvent
+{
+    public int TeamId { get; }
+
+    public int WorkId { get; }
+
+    public string WorkTitle { get; }
+
+    public int Repaired { get; }
+
+    public QualityRepairEvent(int weekIndex, int teamId, int workId, string workTitle, int repaired) : base(weekIndex)
+    {
+        TeamId = teamId;
+        WorkId = workId;
+        WorkTitle = workTitle;
+        Repaired = repaired;
+    }
+}
+
 /// <summary>外单做完结算（v0.24）。</summary>
 public sealed class ContractCompletedEvent : GameEvent
 {

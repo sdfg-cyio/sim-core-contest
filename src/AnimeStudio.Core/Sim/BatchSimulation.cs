@@ -269,6 +269,10 @@ public static class BatchSimulation
         new BatchStrategy("dept-ext", "std-dept + 空闲时自动接外单", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.ApplyStandardPackages(s, w, ScenarioSetup.AddStandardDepartments(s))) { AcceptOffers = true },
 
+        // v0.40 质量部：标准团队 + 2 名中坚检查（读数 60），挂靠本作（修崩坏；覆盖率约 2～3 档，外包崩坏少判）。
+        new BatchStrategy("std-quality", "标准团队 + 质量部 2 名检查（读数 60）挂靠本作", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
+            setup: (s, w) => ScenarioSetup.AddQualityDepartment(s, 2, 60, w.Id)),
+
         // v0.24 人才市场与开局：中等工作室（8 人 + 2 人宣传部）、资金开局（1 亿，从市场招）。
         new BatchStrategy("mid-careful", "中等工作室 + 海外外包（作画 60%、画面 50%），懂行企划", ScenarioSetup.MidPreweeks, MidTeam,
             setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason),

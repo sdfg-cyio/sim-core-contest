@@ -104,7 +104,8 @@ namespace AnimeStudio.Unity
                 fatigue.Add(Cell((e.Fatigue / 10).ToString(), 36, e.Fatigue > 700 ? "bad" : ""));
                 row.Add(fatigue);
                 row.Add(Cell(e.Morale.ToString(), 50, e.Morale < 30 ? "bad" : ""));
-                row.Add(Cell((e.Loyalty / 10).ToString(), 50, e.Loyalty < 300 ? "bad" : ""));
+                // v0.40：忠诚默认只给低 / 中 / 高，人力部覆盖率 40% 起显示准确数。
+                row.Add(Cell(CoverageSystem.LoyaltyText(s, e), 50, e.Loyalty < s.Data.Balance.Coverage.LoyaltyLow ? "bad" : ""));
                 row.Add(Cell(e.WeeklySalary + "万", 54));
                 string status = e.LeaveWeeks > 0 ? $"休假{e.LeaveWeeks}周"
                     : TalentSystem.IsOnContract(s, e.Id) ? "外单中"

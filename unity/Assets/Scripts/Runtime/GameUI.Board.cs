@@ -298,7 +298,7 @@ namespace AnimeStudio.Unity
             List<Episode> regular = work.Episodes.Where(e => e.EpisodeNo > 0).OrderBy(e => e.AirSlot).ThenBy(e => e.EpisodeNo).ToList();
             int fit = ScoreSystem.SlotFitPreview(s, ep.EpisodeTypeId, regular.FindIndex(e => e.EpisodeId == ep.EpisodeId), regular.Count);
             if (fit != 0) parts.Add($"放在这个位置 {ScoreText.Pct(fit)}");
-            if (OverSlotLimit(s.Data, work.SlotId, type)) parts.Add($"{DemographicSystem.GetSlot(s.Data, work.SlotId)!.Name}会打码，下一话口碑 −{s.Data.Balance.Audience.CensorWomPenalty / 10}%");
+            if (OverSlotLimit(s.Data, work.SlotId, type)) parts.Add($"{DemographicSystem.GetSlot(s.Data, work.SlotId)!.Name}会打码，下一话口碑 −{CoverageSystem.CensorPenalty(s, s.Data.Balance.Audience.CensorWomPenalty) / 10.0:0.#}%"); // v0.40 质量部 80% 减半
             return string.Join(" · ", parts);
         }
 

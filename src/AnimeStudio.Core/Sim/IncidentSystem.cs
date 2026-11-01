@@ -535,7 +535,7 @@ public sealed class IncidentSystem
     private List<PendingIncident> SkillGrowthCandidates()
     {
         var result = new List<PendingIncident>();
-        int gap = _state.Data.Balance.Talent.RaiseGap;
+        int gap = CoverageSystem.RaiseGap(_state); // v0.40：人力部 60% 起涨薪要求变少
         if (!GrowthSystem.Enabled(_state) || gap <= 0)
         {
             return result;
@@ -1370,7 +1370,7 @@ public sealed class IncidentSystem
                     e.Morale = MoraleSystem.Clamp(state, e.Morale + effect.Value);
                     break;
                 case "loyalty":
-                    e.Loyalty = Clamp(e.Loyalty + effect.Value, 0, 1000);
+                    e.Loyalty = Clamp(e.Loyalty + CoverageSystem.LoyaltyDelta(state, effect.Value), 0, 1000); // v0.40：人力部 60% 起扣得少
                     break;
                 case "fatigue":
                     e.Fatigue = Clamp(e.Fatigue + effect.Value, 0, maxFatigue);

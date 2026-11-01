@@ -52,12 +52,21 @@ namespace AnimeStudio.Unity
             Click("招聘", enabledOnly: true);
             Check(_session.State.Employees.Count == 20, "人才市场：招聘一名候选人");
 
-            // v0.24.1 培养室：在专业部门页建，带课程选择。
+            // v0.40：质量部 / 人力部要研究，培训班要先有人力部（按钮带锁）。测试直接记人力部已研究，建人力部后再开培训班。
             Click("专业部门");
+            Check(Find<Button>(b => b.text.StartsWith("未解锁 培训班"))?.enabledSelf == false && Find<Button>(b => b.text.StartsWith("未解锁 质量部")) != null,
+                "专业部门：质量部要研究、培训班要先有人力部（v0.40）");
+            _session.State.Research!.Done.Add(_session.State.Data.Research.First(r => r.Kind == ResearchKinds.Department && r.Target.EndsWith("hr-dept")).Id);
+            Refresh();
+            Click("+ 人力部", prefix: true);
+            Check(_session.State.Teams.Exists(t => CoverageSystem.IsKind(_session.State, t, CoverageSystem.Hr)) && Find<Label>(l => l.text.StartsWith("覆盖率 ")) != null
+                && Find<Button>(b => b.name == "start-headhunt") != null, "人力部：建造后显示覆盖率条和猎头（v0.40）");
+
+            // v0.24.1 培养室（v0.40 培训班）：在专业部门页建，带课程选择。
             long fundsBefore = _session.State.Funds;
-            Click("+ 培养室", prefix: true);
+            Click("+ 培训班", prefix: true);
             Check(_session.State.Teams.Exists(t => GrowthSystem.IsTrainingRoom(_session.State, t)) && _session.State.Funds < fundsBefore
-                && Find<DropdownField>(d => d.label == "课程") != null, "培养室：建造（花建造费）并显示课程选择（v0.24.1）");
+                && Find<DropdownField>(d => d.label == "课程") != null, "培训班：建造（花建造费）并显示课程选择（v0.24.1）");
 
             // v0.34 研究：专业部门页建研究部；研究页开始研究一项，进队列第一项。
             Click("+ 研究部", prefix: true);

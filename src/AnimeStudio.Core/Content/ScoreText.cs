@@ -42,6 +42,7 @@ public static class ScoreText
         [ScoreFactorIds.WomChurnCut] = "宣传留住观众",
         [ScoreFactorIds.WomMoodShift] = "风格突变",
         [ScoreFactorIds.WomCensor] = "打码",
+        [ScoreFactorIds.WomResearch] = "考证",
         [ScoreFactorIds.WomFit] = "内容对路",
         [ScoreFactorIds.WomPreview] = "先行上映会",
         [ScoreFactorIds.WomJudgement] = "宣传定位",

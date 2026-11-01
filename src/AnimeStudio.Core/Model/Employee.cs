@@ -128,4 +128,8 @@ public sealed class Employee
 
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool PlateauNoted { get; set; }
+
+    /// <summary>上过几次潜力课（v0.40，每多上一次抬得越少）。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public int PotentialClasses { get; set; }
 }

@@ -24,8 +24,11 @@ public sealed class DepartmentDef
     /// </summary>
     public string SubDimension { get; set; } = string.Empty;
 
-    /// <summary>培养室（v0.24.1）：成员不干活、按团队的课程方向学；班长 = 讲师。</summary>
+    /// <summary>培养室 / 培训班（v0.24.1）：成员不干活、按团队的课程方向学（v0.27.4 起没有讲师）。v0.40 开研究的局并进人力部（Sim/CoverageSystem）。</summary>
     public bool Training { get; set; }
+
+    /// <summary>覆盖率部门（v0.40）："quality" 质量部 / "hr" 人力部；空 = 不是（见 Sim/CoverageSystem）。</summary>
+    public string Coverage { get; set; } = string.Empty;
 
     /// <summary>研究部（v0.34）：成员每周出研究点（ResearchSystem），不做工程包、不接外单；不限职种。</summary>
     public bool Research { get; set; }

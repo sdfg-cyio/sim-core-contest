@@ -43,11 +43,19 @@ namespace AnimeStudio.Unity
                 string id = def.Id;
                 string name = def.Name;
                 long cost = EraSystem.Cost(s, def.BuildCost);
-                row.Add(Button(cost > 0 ? $"+ {name}（{cost} 万）" : $"+ {name}", () =>
+                string? locked = CoverageSystem.Unlock(s, def); // v0.40：质量部 / 人力部要研究；培训班要先有人力部
+                Button add = Button((locked != null ? "未解锁 " : "+ ") + (cost > 0 ? $"{name}（{cost} 万）" : name), () =>
                 {
                     _session.Apply(new CreateDepartmentCommand { DepartmentTypeId = id, TeamName = RenameTeamCommand.NextFreeName(s, name), RoomCapacity = 6 });
                     Refresh();
-                }));
+                });
+                add.SetEnabled(locked == null);
+                if (locked != null)
+                {
+                    add.tooltip = locked;
+                }
+
+                row.Add(add);
             }
 
             create.Add(row);
@@ -64,11 +72,11 @@ namespace AnimeStudio.Unity
 
         private static readonly string[] CourseOptions =
             { Dimensions.Animation, Dimensions.Direction, Dimensions.Script, Dimensions.Visual, Dimensions.Sound,
-              Dimensions.Social, Dimensions.Research, Dimensions.Management, GrowthSystem.Refresher };
+              Dimensions.Social, Dimensions.Research, Dimensions.Management, GrowthSystem.Refresher, CoverageSystem.PotentialCourse };
 
         /// <summary>
-        /// 培养室（v0.24.1）：课程方向、讲师（= 班长）、学员进度。学员不干活、只发一半工资，12 周结业回原团队。
-        /// 能练到多少不显示（天赋上限隐藏），结业时只报「作画 41 → 52」。
+        /// 培养室 / 培训班（v0.24.1；v0.40 开研究的局归人力部管）：课程方向、档次、学员进度。学员不干活、只发一半工资，一期结业回原团队。
+        /// 能练到多少不显示（天赋上限隐藏），结业时只报「作画 41 → 52」；潜力课不报数。
         /// </summary>
         private VisualElement BuildTrainingPanel(GameState s, Team team)
         {
@@ -103,16 +111,22 @@ namespace AnimeStudio.Unity
             {
                 panel.Add(Label($"进修：入行 {t.RefresherYears} 年以上的老手每进修 {t.RefresherWeeks} 周，抵消一年「手生」。不涨技能。", "dim", "small", "wrap-text"));
             }
+            else if (course == CoverageSystem.PotentialCourse)
+            {
+                panel.Add(Label("潜力课（只有名师班）：结业时主技能的天赋上限往上抬一截，同一个人每多上一次抬得越少。不涨技能。", "dim", "small", "wrap-text"));
+            }
 
             foreach (Employee e in members)
             {
-                string skill = course == GrowthSystem.Refresher ? $"入行 {GrowthSystem.CareerYears(s, e)} 年" : $"{TalentSystem.DimensionName(course)} {e.TrainingStartSkill} → {e.Skills.Get(course)}";
+                string skill = course == GrowthSystem.Refresher ? $"入行 {GrowthSystem.CareerYears(s, e)} 年"
+                    : course == CoverageSystem.PotentialCourse ? $"上过 {e.PotentialClasses} 次"
+                    : $"{TalentSystem.DimensionName(course)} {e.TrainingStartSkill} → {e.Skills.Get(course)}";
                 panel.Add(Label($"· {e.Name}（{s.Data.GetJob(e.JobId)?.Name}）{skill} · 第 {e.TrainingWeeks}/{weeks} 周", "small"));
             }
 
             if (members.Count == 0)
             {
-                panel.Add(Label("还没有学员。在「团队」页把人调进来，或在「人才市场」直接招进培养室。", "dim"));
+                panel.Add(Label("还没有学员。在「团队」页把人调进来，或在「人才市场」直接招进培训班。", "dim"));
             }
 
             panel.Add(Label($"学员不做本社作品、工资只发 {t.TrainingPay / 10}%，另按档次交学费；{weeks} 周后结业回原来的团队（忠诚 +）。" +
@@ -129,6 +143,11 @@ namespace AnimeStudio.Unity
 
             DepartmentDef? def = s.Data.GetDepartment(team.DepartmentTypeId!);
             List<Employee> members = s.Employees.Where(e => e.TeamId == team.Id).ToList();
+            if (def != null && def.Coverage.Length > 0)
+            {
+                return BuildCoveragePanel(s, team, def, members); // v0.40 质量部 / 人力部
+            }
+
             int free = DepartmentSystem.FreeMembers(s, team).Count;
             VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人（空闲 {free}）");
             panel.Add(RenameRow(team));
@@ -193,6 +212,129 @@ namespace AnimeStudio.Unity
 
             return panel;
         }
+
+        private static readonly string[] QualityTierText =
+        {
+            "每话剩几处崩坏显示准确数",
+            "企划时「开播能存几话」给精确值",
+            "外包的崩坏判定少四成",
+            "打码的口碑扣罚减半",
+            "全工作室崩坏判定少一成",
+        };
+
+        private static readonly string[] HrTierText =
+        {
+            "候选人显示天赋上限区间",
+            "忠诚显示准确数字",
+            "事件扣忠诚减半、涨薪要求变少",
+            "签约金和招聘费打八折",
+            "解雇时同组士气打击减半",
+        };
+
+        /// <summary>
+        /// v0.40 覆盖率部门：覆盖率条 + 五档门槛和功能；质量部可挂靠一部作品修崩坏；人力部下猎头单、管培训名额。
+        /// </summary>
+        private VisualElement BuildCoveragePanel(GameState s, Team team, DepartmentDef def, List<Employee> members)
+        {
+            bool quality = def.Coverage == CoverageSystem.Quality;
+            VisualElement panel = Panel($"{team.Name} · {members.Count}/{team.RoomCapacity} 人");
+            panel.Add(RenameRow(team));
+            panel.Add(Label($"谁都能进（检查 / 人事只能进这里）。读数 = {TalentSystem.DimensionName(def.SkillDimension)} 70% + {TalentSystem.DimensionName(def.SubDimension)} 30%。", "dim", "small", "wrap-text"));
+
+            int permille = CoverageSystem.Permille(s, def.Coverage);
+            int tier = CoverageSystem.Tier(s, def.Coverage);
+            CoverageBalanceDef b = s.Data.Balance.Coverage;
+            VisualElement bar = Row();
+            bar.Add(Label($"覆盖率 {permille / 10}%", "small"));
+            bar.Add(Bar(permille, 240, tier >= 5 ? "fill-good" : tier > 0 ? "fill-warn" : "fill-bad"));
+            panel.Add(bar);
+            panel.Add(Label(quality
+                ? $"分母：制作组人数 × {b.QualityShare}；每人贡献 = 读数 − {b.MemberFloor}。工作室扩大或有人休假，覆盖率会掉。"
+                : $"分母：员工总数 × {b.HrShare}；每人贡献 = 读数 − {b.MemberFloor}。工作室扩大或有人休假，覆盖率会掉。", "dim", "small", "wrap-text"));
+            string[] texts = quality ? QualityTierText : HrTierText;
+            for (int i = 0; i < texts.Length && i < b.Thresholds.Count; i++)
+            {
+                bool on = tier > i;
+                panel.Add(Label($"{(on ? "✔" : "·")} {b.Thresholds[i] / 10}%：{texts[i]}", on ? "small" : "dim", "small"));
+            }
+
+            if (quality)
+            {
+                BuildAttachRow(s, team, panel);
+            }
+            else
+            {
+                BuildHeadhuntRow(s, team, panel);
+                int cap = CoverageSystem.TraineeCap(s);
+                if (cap >= 0)
+                {
+                    int trainees = s.Employees.Count(e => GrowthSystem.InTraining(s, e));
+                    panel.Add(Label($"培训名额：{trainees}/{cap}（每名人事带 {b.TraineesPerHr} 个学员）。开班在上面「+ 培训班」。", "small"));
+                }
+            }
+
+            return panel;
+        }
+
+        /// <summary>质量部挂靠：选一部在制作品，修已完工未交片各话的崩坏；历史 / 军事 / 职业题材另有考证口碑。</summary>
+        private void BuildAttachRow(GameState s, Team team, VisualElement panel)
+        {
+            List<AnimeWork> works = s.Works.Where(w => !w.Evaluated).ToList();
+            var names = new List<string> { "不挂靠" };
+            names.AddRange(works.Select(w => $"《{w.Title}》"));
+            int index = works.FindIndex(w => w.Id == team.AttachedWorkId) + 1;
+            int tid = team.Id;
+            DropdownField pick = Dropdown("挂靠", names, index, k =>
+            {
+                _session.Apply(new AttachQualityCommand { TeamId = tid, WorkId = k == 0 ? 0 : works[k - 1].Id });
+                Refresh();
+            });
+            pick.name = "attach-quality";
+            panel.Add(pick);
+            int weekly = s.Data.Balance.Coverage.AttachRepairPoints * CoverageSystem.Permille(s, CoverageSystem.Quality) / 1000;
+            panel.Add(Label($"挂靠后每周 {weekly} 点修复量，修这部已完工、还没交片各话的崩坏（只减少已有的，不影响新出的）；" +
+                $"题材属于历史 / 军事 / 职业时考证，每话口碑 +{s.Data.Balance.Coverage.ResearchWom / 10.0:0.#}%。同时只挂一部，作品完结自动解除。", "dim", "small", "wrap-text"));
+        }
+
+        /// <summary>人力部猎头：指定职种和档次，付费后每周判一次，找到的人只给本工作室留几周。</summary>
+        private void BuildHeadhuntRow(GameState s, Team team, VisualElement panel)
+        {
+            int tid = team.Id;
+            if (team.HeadhuntJob != null)
+            {
+                VisualElement row = Row("wrap");
+                row.Add(Label($"猎头在找：{TalentSystem.TierName(s, team.HeadhuntTier ?? "")}{s.Data.GetJob(team.HeadhuntJob)?.Name} · 已找 {team.HeadhuntWeeks} 周 · 每周约 {CoverageSystem.HeadhuntChance(s, team) / 10}% 找到", "small"));
+                row.Add(Button("撤单（费用不退）", () => { _session.Apply(new CancelHeadhuntCommand { TeamId = tid }); Refresh(); }));
+                panel.Add(row);
+                return;
+            }
+
+            List<JobDef> jobs = s.Data.Jobs.Where(j => s.Data.Balance.Talent.JobWeights.ContainsKey(j.Id)).ToList();
+            List<HeadhuntTierDef> tiers = s.Data.Balance.Coverage.HeadhuntTiers;
+            if (jobs.Count == 0 || tiers.Count == 0)
+            {
+                return;
+            }
+
+            _headhuntJob = System.Math.Min(_headhuntJob, jobs.Count - 1);
+            _headhuntTier = System.Math.Min(_headhuntTier, tiers.Count - 1);
+            VisualElement pickRow = Row("wrap");
+            pickRow.Add(Dropdown("猎头·职种", jobs.Select(j => j.Name).ToList(), _headhuntJob, k => { _headhuntJob = k; Refresh(); }));
+            pickRow.Add(Dropdown("档次", tiers.Select(x => $"{TalentSystem.TierName(s, x.Tier)}（{EraSystem.Cost(s, x.Cost)} 万）").ToList(), _headhuntTier, k => { _headhuntTier = k; Refresh(); }));
+            string job = jobs[_headhuntJob].Id;
+            string tierId = tiers[_headhuntTier].Tier;
+            string? invalid = CoverageSystem.ValidateHeadhunt(s, tid, job, tierId);
+            Button go = Button("下单", () => { _session.Apply(new StartHeadhuntCommand { TeamId = tid, JobId = job, Tier = tierId }); Refresh(); }, "primary");
+            go.name = "start-headhunt";
+            go.SetEnabled(invalid == null);
+            pickRow.Add(go);
+            panel.Add(pickRow);
+            panel.Add(Label((invalid != null ? $"（{invalid}）" : string.Empty) +
+                $"付费后每周判一次，成功率看人事的平均读数；找到的人只给我们留 {s.Data.Balance.Coverage.HeadhuntListedWeeks} 周，签不签照旧看签约金和名气。", "dim", "small", "wrap-text"));
+        }
+
+        private int _headhuntJob;
+        private int _headhuntTier;
 
         /// <summary>部门升级一行：已建显示效果，没建给按钮（钱不够置灰并说原因）。</summary>
         private VisualElement BuildUpgradeRow(GameState s, Team team, DepartmentUpgradeDef up)
@@ -287,7 +429,7 @@ namespace AnimeStudio.Unity
             string? locked = DepartmentSystem.Unlock(s, pkg);
             if (locked != null)
             {
-                box.Add(Label("🔒 " + locked, "dim", "small"));
+                box.Add(Label("未解锁：" + locked, "dim", "small"));
                 return box;
             }
 

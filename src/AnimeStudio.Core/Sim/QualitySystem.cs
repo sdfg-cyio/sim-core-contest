@@ -197,7 +197,8 @@ public static class QualitySystem
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
         int chance = BreakdownChance(balance, pulled, employee.Stability, employee.Fatigue, overtime, load);
         int styleBreak = MechanismSystem.BreakdownPermille(state, work, def.SkillDimension); // v0.37：画风断层之后崩坏变多
-        JudgeBreakdowns(state, process, styleBreak == 1000 ? chance : (int)Math.Min(1_000_000, (long)chance * styleBreak / 1000));
+        chance = styleBreak == 1000 ? chance : (int)Math.Min(1_000_000, (long)chance * styleBreak / 1000);
+        JudgeBreakdowns(state, process, chance > 0 ? (int)((long)chance * CoverageSystem.BreakdownPermille(state, outsourced: false) / 1000) : 0); // v0.40 质量部 100%
     }
 
     /// <summary>外包公司本周做了 points 点（整话外包、作品订单、事件 assist）。会消耗 PipelineRng。崩坏按公司质量和稳定性判（不算疲劳、加班）。</summary>
@@ -214,7 +215,8 @@ public static class QualitySystem
             (int)((long)(1000 + LeaderBonusFor(state, work) / 2) * ResearchSystem.ContributionCraftPermille(state, work, process.ProcessId, outsourced: true) / 1000));
         AddContribution(process, 0, outsourcer.Id, points, score);
         process.Score = (int)Math.Min(int.MaxValue, (long)process.Score + score);
-        JudgeBreakdowns(state, process, BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load));
+        int chance = BreakdownChance(balance, pulled, outsourcer.Stability, 0, false, load);
+        JudgeBreakdowns(state, process, chance > 0 ? (int)((long)chance * CoverageSystem.BreakdownPermille(state, outsourced: true) / 1000) : 0); // v0.40 质量部 60% / 100%
     }
 
     /// <summary>员工贡献的波动倍率‰：题材熟练度（v0.27.2）× 作画维度的稳定技法（v0.36 统一设计语言）× 部门包的降波动（v0.39 色彩摄影监修）。</summary>
@@ -458,7 +460,7 @@ public static class QualitySystem
     }
 
     /// <summary>工序质量 = Rating(这道工序过维度加成层后的分, 基准)。不含崩坏（整话修正）。</summary>
-    private static void RefreshQuality(GameState state, AnimeWork work, ProcessState process)
+    internal static void RefreshQuality(GameState state, AnimeWork work, ProcessState process)
     {
         int bench = ProcessBenchmark(state, work, process);
         process.Quality = Rating(state.Data.Balance, DimensionValue(state.Data.Balance, work, DimensionOf(state, process), process.Score, process.BonusPoints, bench), bench);
@@ -495,11 +497,8 @@ public static class QualitySystem
         return TierOf(balance.Score, spots, checks);
     }
 
-    /// <summary>
-    /// 玩家能不能看到每话剩几处崩坏的准确数（崩坏设计.md §五：质量部覆盖率 ≥ 20%）。
-    /// （占位：质量部 v0.40 才有，现在恒为 false，玩家界面只给 BreakdownTier 四档；测试工具不受影响）
-    /// </summary>
-    public static bool BreakdownCountVisible(GameState state) => false;
+    /// <summary>玩家能不能看到每话剩几处崩坏的准确数（崩坏设计.md §五：v0.40 质量部覆盖率 ≥ 20%；不够只给 BreakdownTier 四档）。</summary>
+    public static bool BreakdownCountVisible(GameState state) => CoverageSystem.BreakdownCountVisible(state);
 
     /// <summary>
     /// 整话崩坏扣分‰（完成度层）：全话崩坏处数 ÷ 全话判定次数，查 breakdownPenaltyCurve。

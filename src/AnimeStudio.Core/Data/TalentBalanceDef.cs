@@ -118,9 +118,9 @@ public sealed class TalentBalanceDef
 
     public int NearCapFactor { get; set; } = 2000;
 
-    /// <summary>边干边学和培养室都只能练到这里；再往上只靠好作品（每部 +workBonus，评价 ≥ workBonusEvaluation）。</summary>
-    public int GrowthCap { get; set; } = 70;
-
+    /// <summary>
+    /// 好作品额外加速（v0.40 取消 70 封顶后）：评价 ≥ workBonusEvaluation 的作品完结，本作出过力的人那一维 +workBonus（不超过天赋上限）。
+    /// </summary>
     public int WorkBonus { get; set; } = 1;
 
     public int WorkBonusEvaluation { get; set; } = 60;
@@ -144,7 +144,8 @@ public sealed class TalentBalanceDef
 
     /// <summary>
     /// （v0.27.4）培养档次：花钱买时间。每名学员每周交 fee 万（随年代涨），经验 × exp‰，weeks 周结业；
-    /// 一直练到天赋上限（不受 growthCap 限制），没有讲师。第一档是默认。为空 = 旧口径（12 周、×2500‰、不收费）。
+    /// 一直练到天赋上限，没有讲师。第一档是默认。为空 = 旧口径（12 周、×2500‰、不收费）。
+    /// v0.40：名师档（id = master）另有潜力课（CoverageSystem.PotentialCourse）。
     /// </summary>
     public List<TrainingTierDef> TrainingTiers { get; set; } = new();
 

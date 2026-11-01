@@ -279,7 +279,7 @@ public static class DemographicSystem
 
     /// <summary>
     /// 一话播出后（HeatSystem 记下本话观众之后调用）：更新调性突变、打码、关系、调性、盘子；
-    /// 下一话的口碑修正加进 factors（wom-mood-shift / wom-censor / wom-fit）。
+    /// 下一话的口碑修正加进 factors（wom-mood-shift / wom-censor / wom-research / wom-fit）。
     /// </summary>
     public static void OnEpisodeAired(GameState state, AnimeWork work, Episode episode, List<ScoreFactor> factors)
     {
@@ -315,7 +315,14 @@ public static class DemographicSystem
             if (slot is not null && type.Intensity > slot.IntensityLimit)
             {
                 episode.Censored = true;
-                HeatSystem.AddWom(factors, ScoreFactorIds.WomCensor, -audience.CensorWomPenalty);
+                HeatSystem.AddWom(factors, ScoreFactorIds.WomCensor, -CoverageSystem.CensorPenalty(state, audience.CensorWomPenalty)); // v0.40 质量部 80% 减半
+            }
+
+            // v0.40 考证：质量部挂靠的作品，题材属于历史 / 军事 / 职业时每话口碑小加。
+            int research = CoverageSystem.ResearchWom(state, work);
+            if (research > 0)
+            {
+                HeatSystem.AddWom(factors, ScoreFactorIds.WomResearch, research);
             }
         }
 

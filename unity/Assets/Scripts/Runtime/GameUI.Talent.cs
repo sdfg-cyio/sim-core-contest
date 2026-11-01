@@ -97,7 +97,9 @@ namespace AnimeStudio.Unity
 
                 row.Add(act);
                 panel.Add(row);
-                string notes = string.Join(" · ", new[] { e.Credits.Count > 0 ? "履历：" + string.Join("、", e.Credits) : "", c.Hint }.Where(x => x.Length > 0));
+                // v0.40：人力部覆盖率 20% 起显示天赋上限区间；猎头找来的标「专属」。
+                string range = CoverageSystem.PotentialRange(s, c) is (int pmin, int pmax) ? $"天赋上限约 {pmin}～{pmax}" : "";
+                string notes = string.Join(" · ", new[] { c.Exclusive ? "猎头专属" : "", range, e.Credits.Count > 0 ? "履历：" + string.Join("、", e.Credits) : "", c.Hint }.Where(x => x.Length > 0));
                 if (notes.Length > 0) panel.Add(Label("　　" + notes, "dim", "small"));
             }
 

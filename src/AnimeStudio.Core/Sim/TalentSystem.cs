@@ -95,7 +95,7 @@ public static class TalentSystem
 
         bool first = state.TalentPeriod < 0;
         state.TalentPeriod = period;
-        state.Candidates.Clear();
+        state.Candidates.RemoveAll(c => !c.Exclusive); // v0.40：猎头找来的专属候选人留到自己的期限
         TalentBalanceDef talent = state.Data.Balance.Talent;
         var rng = new Rng(state.WorldSeed ^ ((ulong)(uint)period * 0xD1B54A32D192ED03UL), 9301);
         int nextRefresh = NextRefreshWeek(state);
@@ -123,8 +123,8 @@ public static class TalentSystem
         }
 
         // 每道制作工序至少有一名中坚可招（不至于整季招不到编剧 / 演出，一个职种卡死整部作品）。
-        // v0.33：有部门收、又在 jobWeights 里的专业职种也保证有人（职种重修.md §五）。v0.34 起是宣传营销、研究员；
-        // 研究部什么职种都收，所以检查 / 人事 / 市场等它们的部门上线（v0.40～v0.41）时再加进 jobWeights 才上市场。
+        // v0.33：有部门收、又在 jobWeights 里的专业职种也保证有人（职种重修.md §五）：宣传营销、研究员，v0.40 起检查、人事；
+        // 研究部什么职种都收，所以市场等 v0.41 市场部上线时再加进 jobWeights 才上市场。
         TalentTierDef? regular = talent.Tiers.Find(t => t.Id == talent.GuaranteeTier);
         if (regular is not null)
         {
@@ -133,7 +133,7 @@ public static class TalentSystem
                 // 「有人」= 名气 0 也招得到（骨干以上要名气，不算）。
                 bool needed = job.Processes.Count > 0 || (job.IsSpecialist && HasDepartmentFor(state.Data, job.Id));
                 if (needed && talent.JobWeights.ContainsKey(job.Id)
-                    && !state.Candidates.Exists(c => c.Employee.JobId == job.Id && c.MinReputation <= regular.MinReputation))
+                    && !state.Candidates.Exists(c => !c.Exclusive && c.Employee.JobId == job.Id && c.MinReputation <= regular.MinReputation))
                 {
                     state.Candidates.Add(Generate(state, rng, regular, nextRefresh, job.Id));
                 }
@@ -167,6 +167,14 @@ public static class TalentSystem
 
     /// <summary>专业职种（v0.33）：只能进新部门、宣传部（和培养室），不能进制作组。</summary>
     public static bool IsSpecialist(GameState state, string jobId) => state.Data.GetJob(jobId)?.IsSpecialist == true;
+
+    /// <summary>人才档次的显示名（新人 / 中坚 / 骨干 / 大佬 / 传说）。</summary>
+    public static string TierName(GameState state, string tierId) =>
+        state.Data.Balance.Talent.Tiers.Find(t => t.Id == tierId)?.Name ?? tierId;
+
+    /// <summary>生成一名指定档次、职种的候选人（v0.40 猎头用，不加进市场）。</summary>
+    internal static TalentCandidate GenerateCandidate(GameState state, Rng rng, TalentTierDef tier, int expires, string jobId) =>
+        Generate(state, rng, tier, expires, jobId);
 
     private static TalentCandidate Generate(GameState state, Rng rng, TalentTierDef tier, int nextRefresh, string? fixedJob = null)
     {
@@ -272,6 +280,7 @@ public static class TalentSystem
         Dimensions.Social => "交际",
         Dimensions.Management => "管理",
         GrowthSystem.Refresher => "进修",
+        CoverageSystem.PotentialCourse => "潜力",
         _ => dim,
     };
 
@@ -543,6 +552,11 @@ public static class TalentSystem
             return $"{state.Data.GetJob(c.Employee.JobId)?.Name}是专业职种，只能进对应的部门。";
         }
 
+        if (CoverageSystem.ValidateTrainee(state, team) is string trainee)
+        {
+            return trainee; // v0.40：培训名额看人事人数
+        }
+
         int gap = ReputationGap(state, c);
         if (gap == 2 || (gap == 1 && !premium))
         {
@@ -566,7 +580,7 @@ public static class TalentSystem
     public static int RecruitFee(GameState state, TalentCandidate c, bool premium)
     {
         TalentTierDef? tier = state.Data.Balance.Talent.Tiers.Find(t => t.Id == c.TierId);
-        return tier is null ? 0 : OfferSalary(state, c, premium) * tier.RecruitFeeWeeks;
+        return tier is null ? 0 : CoverageSystem.SigningFee(state, OfferSalary(state, c, premium) * tier.RecruitFeeWeeks); // v0.40 人力部 80% 打折
     }
 
     public static Employee Hire(GameState state, int candidateId, int teamId, bool premium)
@@ -632,11 +646,12 @@ public static class TalentSystem
         Employee e = state.Employees.Find(x => x.Id == employeeId)!;
         long severance = (long)e.WeeklySalary * talent.SeveranceWeeks;
         state.Funds -= severance;
+        int hit = CoverageSystem.FireMoraleHit(state, talent.FireMoraleHit); // v0.40：人力部满覆盖减半
         foreach (Employee peer in state.Employees)
         {
             if (peer.Id != e.Id && peer.TeamId == e.TeamId && e.TeamId != Team.NoTeam)
             {
-                peer.Morale = Math.Max(0, peer.Morale - talent.FireMoraleHit);
+                peer.Morale = Math.Max(0, peer.Morale - hit);
             }
         }
 

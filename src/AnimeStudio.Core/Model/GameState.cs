@@ -621,6 +621,11 @@ public sealed class GameState
             Sim.DepartmentSystem.MigrateLegacy(state, snapshot.Rooms); // v0.39：录音棚并入音响部升级（要读 departments.json）
         }
 
+        if (loadedVersion < 38)
+        {
+            Sim.CoverageSystem.MigrateLegacy(state); // v0.40：开研究的局已建培养室 → 人力部已研究、补建人力部
+        }
+
         return state;
     }
 }

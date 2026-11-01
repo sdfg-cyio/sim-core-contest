@@ -97,7 +97,9 @@ public class GoldenFingerprintTests
     //       CP 每对每话涨、删撞型 / 人数扣分。人气和 CP 不抽随机数，此场景不生成原作 → rng、curves 不变，只有 snapshot 变。
     // v0.39（专业部门）：SchemaVersion 36 → 37；房间并入部门升级、外单按星级和单子类型、品牌 / 音效库 / 选角豁免等存档字段。
     //       此场景无部门、不下工程包 → rng、curves 不变，只有 snapshot 变。
-    private const string ExpectedSnapshot = "d57513659055476a1319dd29e6c2c06dcaff30c9f5f5b77a5554ad494fbbecfa";
+    // v0.40（质量部 + 人力部）：SchemaVersion 37 → 38；检查 / 人事进人才市场（候选人变）、取消 70 封顶（成长变）。
+    //       此场景无部门、不进人才市场招人 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "c492402418660f65961bc63193a08a5ec3c4bf9124413132211a086873110d24";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

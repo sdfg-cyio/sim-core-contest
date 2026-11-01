@@ -52,7 +52,8 @@ public static class TraitSystem
             }
         }
 
-        return (int)((long)premium * balance.SigningWeeks * (1000 + (long)stars * balance.StarSigningEscalation) / 1000);
+        // v0.40：人力部覆盖率 80% 起签约金打折。
+        return CoverageSystem.SigningFee(state, (int)((long)premium * balance.SigningWeeks * (1000 + (long)stars * balance.StarSigningEscalation) / 1000));
     }
 
     /// <summary>带任一「自动获得」特质的员工 = 明星。</summary>

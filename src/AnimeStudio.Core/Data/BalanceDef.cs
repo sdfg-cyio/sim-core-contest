@@ -241,6 +241,9 @@ public sealed class BalanceDef
     /// <summary>v0.39 专业部门重修（balance.json 的 department 段）。</summary>
     public DepartmentBalanceDef Department { get; set; } = new();
 
+    /// <summary>v0.40 质量部 + 人力部（balance.json 的 coverage 段）。</summary>
+    public CoverageBalanceDef Coverage { get; set; } = new();
+
     // ---- v0.16 声优与角色星级。----
 
     /// <summary>声优相关参数（balance.json 的 voice 段）。</summary>

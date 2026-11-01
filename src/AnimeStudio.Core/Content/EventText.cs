@@ -180,9 +180,16 @@ public static class EventText
                     _ => null,
                 };
             case TrainingFinishedEvent trained:
-                return Line(MessageLevel.Good, trained.Course == Sim.GrowthSystem.Refresher
-                    ? $"【培养室】{trained.Name} 进修结业" + (trained.Unassigned ? "（原团队满了，先待命）" : "")
-                    : $"【培养室】{trained.Name} 结业：{Sim.TalentSystem.DimensionName(trained.Course)} {trained.Before} → {trained.After}" + (trained.Unassigned ? "（原团队满了，先待命）" : ""));
+                return Line(MessageLevel.Good, trained.Course switch
+                {
+                    Sim.GrowthSystem.Refresher => $"【培训】{trained.Name} 进修结业",
+                    Sim.CoverageSystem.PotentialCourse => $"【培训】{trained.Name} 潜力课结业：感觉还能再往上走一截", // v0.40：上限隐藏，不报数
+                    _ => $"【培训】{trained.Name} 结业：{Sim.TalentSystem.DimensionName(trained.Course)} {trained.Before} → {trained.After}",
+                } + (trained.Unassigned ? "（原团队满了，先待命）" : ""));
+            case HeadhuntFoundEvent found:
+                return Line(MessageLevel.Good, $"【猎头】找到了一名{Sim.TalentSystem.TierName(state, found.TierId)}{state.Data.GetJob(found.JobId)?.Name}：{found.Name}，只给我们留 {found.Weeks} 周，去人才市场看看");
+            case QualityRepairEvent repair:
+                return Line(MessageLevel.Good, $"【质量部】《{repair.WorkTitle}》修掉 {repair.Repaired} 处崩坏");
             case GrowthNoteEvent note:
                 return note.Kind switch
                 {

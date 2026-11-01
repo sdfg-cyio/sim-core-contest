@@ -281,6 +281,11 @@ public sealed class CreateDepartmentCommand : Command
     {
         Data.DepartmentDef def = state.Data.GetDepartment(DepartmentTypeId)
             ?? throw new ArgumentException($"部门类型不存在：{DepartmentTypeId}");
+        if (CoverageSystem.Unlock(state, def) is string locked)
+        {
+            throw new ArgumentException(locked); // v0.40：质量部 / 人力部要研究；开研究的局培训班要先有人力部
+        }
+
         long cost = EraSystem.Cost(state, def.BuildCost); // v0.24.1：培养室要建造费
         string? error = BankSystem.CanSpend(state, cost, $"建{def.Name}"); // v0.29：可以用银行额度
         if (error is not null)
@@ -579,6 +584,11 @@ public sealed class MoveEmployeeToTeamCommand : Command
             if (department is null && TalentSystem.IsSpecialist(state, employee.JobId))
             {
                 throw new ArgumentException($"{employee.Name} 是专业职种，不能进制作组。");
+            }
+
+            if (!GrowthSystem.InTraining(state, employee) && CoverageSystem.ValidateTrainee(state, target, employee.Id) is string trainee)
+            {
+                throw new ArgumentException(trainee); // v0.40：培训名额看人事人数
             }
         }
 
@@ -1292,6 +1302,42 @@ public sealed class BuildUpgradeCommand : Command
     public override string Name => "build-upgrade";
 
     public override void Apply(GameState state) => DepartmentSystem.BuildUpgrade(state, TeamId, UpgradeId);
+}
+
+/// <summary>质量部挂靠一部作品（v0.40；WorkId = 0 = 解除）：修这部已完工未交片各话的崩坏，元素属于历史 / 军事 / 职业时考证加口碑。</summary>
+public sealed class AttachQualityCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public int WorkId { get; set; }
+
+    public override string Name => "attach-quality";
+
+    public override void Apply(GameState state) => CoverageSystem.Attach(state, TeamId, WorkId);
+}
+
+/// <summary>人力部下猎头单（v0.40）：指定职种和人才档次，费用当场付清，之后每周判一次找没找到。</summary>
+public sealed class StartHeadhuntCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public string JobId { get; set; } = string.Empty;
+
+    public string Tier { get; set; } = string.Empty;
+
+    public override string Name => "start-headhunt";
+
+    public override void Apply(GameState state) => CoverageSystem.StartHeadhunt(state, TeamId, JobId, Tier);
+}
+
+/// <summary>撤掉猎头单（v0.40，费用不退）。</summary>
+public sealed class CancelHeadhuntCommand : Command
+{
+    public int TeamId { get; set; }
+
+    public override string Name => "cancel-headhunt";
+
+    public override void Apply(GameState state) => CoverageSystem.CancelHeadhunt(state, TeamId);
 }
 
 /// <summary>选开局擅长题材（v0.27.2）：直接 1 档熟练度。只能在开局（还没有作品）选一次。</summary>

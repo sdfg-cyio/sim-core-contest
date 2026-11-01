@@ -20,7 +20,7 @@ namespace AnimeStudio.Core.Rules;
 /// | episodeType | id | 本话话型卡为 id |
 /// | episodeTag | tag | 本话话型卡带 tag |
 /// | episodeFlag | id | 本话标记：forced / unfinished / breakdown（大崩坏）/ minorBreakdown（有小崩坏）/ godAnimation / godSong / insertSong（v0.39）/ recap / aired / delivered / featured / pair / swapped / outsourced / gross / censored / moodShift / first / third / penultimate / last / repaired（精修修掉过崩坏）/ polished（精修加过分）/ polishPriority（玩家指定优先精修） |
-/// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界） |
+/// | workFlag | id | 作品标记（v0.34）：pioneer（先驱题材）/ trendFollow（跟风）/ behindCraft（立项时工艺落后业界）/ qualityAttached（v0.40 质量部挂靠着） |
 /// | sellingPoint | id | 作品选了内核 / 技法 id（v0.36） |
 /// | sellingPointTag | tag | 作品有技法带标签 tag（v0.36，selling_points.json 的 tag：倒叙、出崎、谜之光……） |
 /// | workTag | tag | 作品隐形标签（v0.37）：style-break / solo-style / plagiarism / loop-unbroken，或专属卡 id + -success / -fail |
@@ -101,10 +101,15 @@ public static class BuiltInAtoms
         "work.techniqueCount", "work.themeCount", "work.pairingBonus",
         // v0.37：这一季的循环回张数；本话往前连着几张同一张卡（含本话）
         "work.loopCount", "episode.mechanismStreak",
+        // v0.40：质量部 / 人力部覆盖率‰、到了第几档（0～5）
+        "studio.qualityCoverage", "studio.qualityTier", "studio.hrCoverage", "studio.hrTier",
     };
 
-    /// <summary>v0.34 作品标记（workFlag 原子）：pioneer 先驱题材 / trendFollow 跟风 / behindCraft 立项时工艺落后业界。</summary>
-    public static readonly IReadOnlyList<string> WorkFlags = new[] { "pioneer", "trendFollow", "behindCraft" };
+    /// <summary>
+    /// 作品标记（workFlag 原子）：v0.34 pioneer 先驱题材 / trendFollow 跟风 / behindCraft 立项时工艺落后业界；
+    /// v0.40 qualityAttached 质量部挂靠着。
+    /// </summary>
+    public static readonly IReadOnlyList<string> WorkFlags = new[] { "pioneer", "trendFollow", "behindCraft", "qualityAttached" };
 
     /// <summary>
     /// v0.28：compare 的团队动态字段（ctx.TeamId 的团队，在岗 = 在队、未休假）：
@@ -163,6 +168,7 @@ public static class BuiltInAtoms
                 "pioneer" => ctx.Work.Pioneer,
                 "trendFollow" => ctx.Work.TrendFollow,
                 "behindCraft" => ctx.Work.BehindCraft,
+                "qualityAttached" => CoverageSystem.Attached(ctx.State, ctx.Work),
                 _ => false,
             },
             (d, _) => Contains(WorkFlags, d.Id) ? null : $"未知作品标记 {d.Id}（可用：{string.Join("/", WorkFlags)}）"),
@@ -523,6 +529,10 @@ public static class BuiltInAtoms
             "studio.craftLowest" => ResearchSystem.LowestCraft(ctx.State),
             "studio.craftIndustry" => ResearchSystem.IndustryCraft(ctx.State, EraSystem.Year(ctx.State)),
             "studio.researchPoints" => ctx.State.Research?.LastWeekPoints ?? 0,
+            "studio.qualityCoverage" => CoverageSystem.Permille(ctx.State, CoverageSystem.Quality),
+            "studio.qualityTier" => CoverageSystem.Tier(ctx.State, CoverageSystem.Quality),
+            "studio.hrCoverage" => CoverageSystem.Permille(ctx.State, CoverageSystem.Hr),
+            "studio.hrTier" => CoverageSystem.Tier(ctx.State, CoverageSystem.Hr),
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),

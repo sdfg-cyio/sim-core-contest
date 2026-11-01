@@ -163,6 +163,9 @@ public static class ScoreFactorIds
     /// <summary>超尺度打码。</summary>
     public const string WomCensor = "wom-censor";
 
+    /// <summary>考证（v0.40）：质量部挂靠、题材属于历史 / 军事 / 职业。</summary>
+    public const string WomResearch = "wom-research";
+
     /// <summary>内容对路：内容显形后吸引的人比开播时多（+）或少（−）。</summary>
     public const string WomFit = "wom-fit";
 

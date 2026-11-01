@@ -13,7 +13,13 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class GrowthTests
 {
-    private static GameState Mid(ulong seed = 1) => NewGame.Create(TestEnv.LoadWithTestIncidents(), seed, 2003, StartType.Mid);
+    /// <summary>v0.40：培养室归人力部管的规则在 CoverageTests 里测，这里不看解锁（培养室照旧独立）。</summary>
+    private static GameState Mid(ulong seed = 1)
+    {
+        GameState s = NewGame.Create(TestEnv.LoadWithTestIncidents(), seed, 2003, StartType.Mid);
+        s.IgnorePackageUnlocks = true;
+        return s;
+    }
 
     private static void Run(GameState s, Simulation sim, int weeks)
     {
@@ -59,19 +65,22 @@ public class GrowthTests
         var e = ScenarioSetup.CreateEmployee(s, 0, "x", "inbetweener");
         e.Skills.Animation = 40;
         e.Potential.Animation = 80;
-        int far = GrowthSystem.Gain(s, e, Dimensions.Animation, 5000, t.GrowthCap);
+        int far = GrowthSystem.Gain(s, e, Dimensions.Animation, 5000, int.MaxValue);
         Assert.True(far >= 3);
 
         var near = ScenarioSetup.CreateEmployee(s, 0, "y", "inbetweener");
         near.Skills.Animation = 40;
         near.Potential.Animation = 42; // 离上限 2 → 所需经验翻倍
-        int slow = GrowthSystem.Gain(s, near, Dimensions.Animation, 5000, t.GrowthCap);
+        int slow = GrowthSystem.Gain(s, near, Dimensions.Animation, 5000, int.MaxValue);
         Assert.True(slow < far && near.Skills.Animation <= 42);
 
+        // v0.40 取消 70 封顶：70 以上照样涨，但每点比 40 时贵得多（growthCost 曲线）。
         var high = ScenarioSetup.CreateEmployee(s, 0, "z", "key-animator");
         high.Skills.Animation = 70;
         high.Potential.Animation = 90;
-        Assert.Equal(0, GrowthSystem.Gain(s, high, Dimensions.Animation, 100000, t.GrowthCap)); // 70 以上边干边学不涨
+        int above = GrowthSystem.Gain(s, high, Dimensions.Animation, 5000, int.MaxValue);
+        Assert.True(above >= 1 && above < far, $"70 起 5000 经验涨 {above}，40 起涨 {far}");
+        Assert.True(t.GrowthCost.Count > 0);
     }
 
     [Fact]
@@ -141,22 +150,21 @@ public class GrowthTests
     }
 
     [Fact]
-    public void TrainingRoom_GrowsPastGrowthCap_UpToPotential()
+    public void TrainingRoom_GrowsPast70_UpToPotential()
     {
         GameState s = Mid(2);
-        TalentBalanceDef t = s.Data.Balance.Talent;
         new CreateDepartmentCommand { DepartmentTypeId = "training-room", TeamName = "培养室", RoomCapacity = 5 }.Apply(s);
         Team room = s.Teams.Last();
         Employee vet = s.Employees.First(e => e.Name == "小林");
-        vet.Skills.Set(Dimensions.Animation, t.GrowthCap);
-        vet.Potential.Set(Dimensions.Animation, t.GrowthCap + 3);
+        vet.Skills.Set(Dimensions.Animation, 70);
+        vet.Potential.Set(Dimensions.Animation, 73);
         new MoveEmployeeToTeamCommand { EmployeeId = vet.Id, TeamId = room.Id }.Apply(s);
         for (int i = 0; i < 40; i++)
         {
             GrowthSystem.Gain(s, vet, Dimensions.Animation, 100_000, int.MaxValue);
         }
 
-        Assert.Equal(t.GrowthCap + 3, vet.Skills.Animation); // 培养不受 growthCap 限制，但到天赋上限为止
+        Assert.Equal(73, vet.Skills.Animation); // 到天赋上限为止
     }
 
     [Fact]
@@ -182,7 +190,7 @@ public class GrowthTests
     }
 
     [Fact]
-    public void AboveSeventy_OnlyGoodWorksHelp()
+    public void GoodWorks_GiveExtraPoint()
     {
         GameState s = Mid();
         AnimeWork w = ScenarioSetup.CreateSeason(s, "x", 4, ScenarioSetup.ThoughtfulSeason);
@@ -202,6 +210,10 @@ public class GrowthTests
         vet.Skills.Animation = 80;
         GrowthSystem.OnWorkEvaluated(s, w);
         Assert.Equal(80, vet.Skills.Animation); // 到天赋上限了
+
+        vet.Skills.Animation = 40; // v0.40：70 以下也加（额外加速，不再是 70 以上的唯一途径）
+        GrowthSystem.OnWorkEvaluated(s, w);
+        Assert.Equal(41, vet.Skills.Animation);
     }
 
     [Fact]

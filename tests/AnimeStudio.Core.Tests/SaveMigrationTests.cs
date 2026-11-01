@@ -16,6 +16,32 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v38（v0.40 质量部 + 人力部）：挂靠、修复点、猎头单、专属候选人、潜力课次数读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV38_Loads_WithCoverageDepartments_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v38.json");
+        Assert.Equal(38, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        Team quality = state.Teams.Single(t => CoverageSystem.IsKind(state, t, CoverageSystem.Quality));
+        Assert.Equal((state.Works[0].Id, 7), (quality.AttachedWorkId, quality.RepairPoints));
+        Team hr = state.Teams.Single(t => CoverageSystem.IsKind(state, t, CoverageSystem.Hr));
+        Assert.Equal(("artist", "regular", 3), (hr.HeadhuntJob, hr.HeadhuntTier, hr.HeadhuntWeeks));
+        Assert.Single(state.Candidates, c => c.Exclusive);
+        Assert.Single(state.Employees, e => e.PotentialClasses == 1);
+        AssertRoundTrip(snapshot, state);
+        ContinueRunning(LoadFixture("v38.json"), 4);
+    }
+
+    /// <summary>v37 → v38：开研究、建过培养室的旧档 → 人力部已研究，补建一个空人力部。</summary>
+    [Fact]
+    public void FixtureV37_MigratesToV38_TrainingRoomJoinsHr()
+    {
+        var state = GameState.Restore(LoadFixture("v37.json"), TestEnv.LoadRealData());
+        Assert.Contains("core:dept-hr", state.Research!.Done);
+        Assert.Single(state.Teams, t => CoverageSystem.IsKind(state, t, CoverageSystem.Hr));
+    }
+
     /// <summary>v37（v0.39 专业部门）：部门升级、外单冷却、品牌、音效素材库、作品 / 话的部门效果、常驻和占人到播完的包读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV37_Loads_WithDepartmentRework_AndContinuesRunning()
@@ -34,8 +60,21 @@ public class SaveMigrationTests
         Assert.Equal((200, 61), (song.SpotlightPermille, song.BdQuality));
         Assert.Contains(state.DepartmentJobs, j => j.Ongoing && j.IpId == work.IpId);
         Assert.Contains(state.DepartmentJobs, j => j.Holding);
-        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        AssertRoundTrip(snapshot, state); // 读写一致
         ContinueRunning(LoadFixture("v37.json"), 4);
+    }
+
+    /// <summary>
+    /// 读写一致：除了 v0.40 迁移补建的人力部（开研究、建过培养室的旧档），读回来再存应和原快照逐字节一样。
+    /// </summary>
+    private static void AssertRoundTrip(GameSnapshot snapshot, GameState state)
+    {
+        GameSnapshot captured = state.Capture();
+        var known = new HashSet<int>(snapshot.Teams.Select(t => t.Id));
+        List<Team> added = captured.Teams.Where(t => !known.Contains(t.Id)).ToList();
+        Assert.All(added, t => Assert.True(CoverageSystem.IsKind(state, t, CoverageSystem.Hr), $"读档多出了团队 {t.Name}"));
+        captured.Teams = captured.Teams.Where(t => known.Contains(t.Id)).ToList();
+        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(captured));
     }
 
     /// <summary>v36 → v37：录音棚（特殊房间）换成音响部升级（有音响部）或退建造费（没有）；旧外单邀约清掉；部门名声不再读。</summary>
@@ -70,7 +109,7 @@ public class SaveMigrationTests
         RightsOffer offer = state.RightsOffers.Last();
         Assert.Equal("romance", offer.Relation);
         Assert.Equal("core:elf", offer.Characters[1].Design.RaceId);
-        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        AssertRoundTrip(snapshot, state); // 读写一致
         ContinueRunning(LoadFixture("v36.json"), 4);
     }
 
@@ -107,7 +146,7 @@ public class SaveMigrationTests
         Episode first = work.Episodes.First(e => e.EpisodeNo == 1);
         Assert.Equal(MechanismResults.SmallFail, first.MechanismResult);
         Assert.Equal(-80, first.MechanismValue);
-        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        AssertRoundTrip(snapshot, state); // 读写一致
         ContinueRunning(LoadFixture("v35.json"), 4);
     }
 
@@ -134,7 +173,7 @@ public class SaveMigrationTests
         Assert.Contains(work.DimensionBonuses, b => b.Source == "core:dezaki" && b.Permille > 0);
         Assert.True(work.SellingPointCost > 0);
         Assert.True(SellingPointSystem.WorkloadPermille(state, work, "animation") < 1000);
-        Assert.Equal(JsonConvert.SerializeObject(snapshot), JsonConvert.SerializeObject(state.Capture())); // 读写一致
+        AssertRoundTrip(snapshot, state); // 读写一致
         ContinueRunning(LoadFixture("v34.json"), 4);
     }
 
@@ -1050,6 +1089,19 @@ public class SaveMigrationTests
         song.BdQuality = 61;
         state.DepartmentJobs.Add(new DepartmentJob { Id = 900, PackageId = "core:fan-club", TeamId = promoDept, IpId = fixtureWork.IpId, StartWeek = 18, WeeksLeft = 3, Cost = 40, Power = 900, Ongoing = true });
         state.DepartmentJobs.Add(new DepartmentJob { Id = 901, PackageId = "core:sound-supervision", TeamId = fixtureDepts.Sound, WorkId = fixtureWork.Id, StartWeek = 16, Cost = 200, Power = 1000, Holding = true });
+
+        // v38 起：质量部挂靠本作（带修复点零头）、人力部有一张进行中的猎头单、市场上有一名专属候选人、一名员工上过潜力课；人力部已研究。
+        int fixtureQuality = ScenarioSetup.AddQualityDepartment(state, 1, 60);
+        state.GetTeam(fixtureQuality)!.AttachedWorkId = fixtureWork.Id;
+        state.GetTeam(fixtureQuality)!.RepairPoints = 7;
+        int fixtureHr = ScenarioSetup.AddFreeDepartment(state, "hr-dept", "人力部", 4);
+        Team hrTeam = state.GetTeam(fixtureHr)!;
+        hrTeam.HeadhuntJob = "artist";
+        hrTeam.HeadhuntTier = "regular";
+        hrTeam.HeadhuntWeeks = 3;
+        state.Research.Done.Add("core:dept-hr");
+        state.Candidates[0].Exclusive = true;
+        fixtureTrainee.PotentialClasses = 1;
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

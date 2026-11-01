@@ -668,6 +668,12 @@ public static partial class DataLoader
                 errors.Add($"{where} subDimension \"{def.SubDimension}\" 不合法。");
             }
 
+            // v0.40：覆盖率部门（质量部 / 人力部）。
+            if (def.Coverage.Length > 0 && def.Coverage != Sim.CoverageSystem.Quality && def.Coverage != Sim.CoverageSystem.Hr)
+            {
+                errors.Add($"{where} coverage \"{def.Coverage}\" 不合法（quality / hr）。");
+            }
+
             // v0.39：升级（录音棚）、外单种类。
             var local = new HashSet<string>();
             foreach (DepartmentUpgradeDef u in def.Upgrades)
@@ -1371,6 +1377,50 @@ public static partial class DataLoader
         CheckRange("department.brandDecayWeeks", d.BrandDecayWeeks, 1, 520);
         CheckRange("department.brandPremiumCut", d.BrandPremiumCut, 0, 1000);
         CheckRange("department.reminderWeeks", d.ReminderWeeks, 0, 12);
+        CoverageBalanceDef cov = balance.Coverage; // v0.40 质量部 + 人力部
+        CheckRange("coverage.memberFloor", cov.MemberFloor, 0, 100);
+        CheckRange("coverage.qualityShare", cov.QualityShare, 1, 1000);
+        CheckRange("coverage.hrShare", cov.HrShare, 1, 1000);
+        if (cov.Thresholds.Count is not (0 or 5))
+        {
+            errors.Add("[balance] coverage.thresholds 要么不写（部门没有档位功能），要么正好 5 档。");
+        }
+
+        for (int i = 0; i < cov.Thresholds.Count; i++)
+        {
+            CheckRange($"coverage.thresholds[{i}]", cov.Thresholds[i], i == 0 ? 0 : cov.Thresholds[i - 1], 1000);
+        }
+
+        CheckRange("coverage.outsourceBreakdownPermille", cov.OutsourceBreakdownPermille, 0, 1000);
+        CheckRange("coverage.censorPenaltyPermille", cov.CensorPenaltyPermille, 0, 1000);
+        CheckRange("coverage.studioBreakdownPermille", cov.StudioBreakdownPermille, 0, 1000);
+        CheckRange("coverage.attachRepairPoints", cov.AttachRepairPoints, 0, 1000);
+        CheckRange("coverage.researchWom", cov.ResearchWom, 0, 1000);
+        CheckRange("coverage.potentialRangeHalfWidth", cov.PotentialRangeHalfWidth, 0, 50);
+        CheckRange("coverage.loyaltyLow", cov.LoyaltyLow, 0, 1000);
+        CheckRange("coverage.loyaltyHigh", cov.LoyaltyHigh, cov.LoyaltyLow, 1000);
+        CheckRange("coverage.loyaltyLossPermille", cov.LoyaltyLossPermille, 0, 1000);
+        CheckRange("coverage.raiseGapHr", cov.RaiseGapHr, 1, 100);
+        CheckRange("coverage.signingPermille", cov.SigningPermille, 0, 1000);
+        CheckRange("coverage.fireMoralePermille", cov.FireMoralePermille, 0, 1000);
+        CheckRange("coverage.traineesPerHr", cov.TraineesPerHr, 1, 50);
+        CheckRange("coverage.headhuntListedWeeks", cov.HeadhuntListedWeeks, 1, 52);
+        CheckRange("coverage.headhuntBaseSkill", cov.HeadhuntBaseSkill, 1, 100);
+        foreach (int gain in cov.PotentialGains)
+        {
+            CheckRange("coverage.potentialGains[]", gain, 0, 50);
+        }
+
+        foreach (HeadhuntTierDef h in cov.HeadhuntTiers)
+        {
+            if (!balance.Talent.Tiers.Exists(x => x.Id == h.Tier))
+            {
+                errors.Add($"[balance] coverage.headhuntTiers：没有这个人才档次（{h.Tier}）。");
+            }
+
+            CheckRange($"coverage.headhuntTiers[{h.Tier}].cost", h.Cost, 0, 100000);
+            CheckRange($"coverage.headhuntTiers[{h.Tier}].chance", h.Chance, 0, 1000);
+        }
 
         // v0.16 声优与角色星级。
         VoiceBalanceDef voice = balance.Voice;

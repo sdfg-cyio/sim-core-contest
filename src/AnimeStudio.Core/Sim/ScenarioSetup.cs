@@ -312,6 +312,29 @@ public static class ScenarioSetup
         return (animation, visual, sound);
     }
 
+    /// <summary>
+    /// 质量部（v0.40）：开局送 count 名检查（管理、研究各 skill）。返回部门 Id。workId &gt; 0 时同时挂靠这部作品。
+    /// </summary>
+    public static int AddQualityDepartment(GameState state, int count, int skill, int workId = 0)
+    {
+        int team = AddFreeDepartment(state, "quality-dept", "质量部", Math.Max(4, count));
+        for (int i = 0; i < count; i++)
+        {
+            Employee e = CreateEmployee(state, 400 + i, $"检查{i + 1}", "inspector");
+            e.TeamId = team;
+            e.Skills.Set(Dimensions.Management, skill);
+            e.Skills.Set(Dimensions.Research, skill);
+            state.AddEmployee(e);
+        }
+
+        if (workId > 0)
+        {
+            CoverageSystem.Attach(state, team, workId);
+        }
+
+        return team;
+    }
+
     /// <summary>宣传部（v0.23）：开局送 2 名宣传营销（交际、管理各 55）。返回部门 Id；数据里没有宣传部时返回 0。</summary>
     public static int AddPromotionDepartment(GameState state, int firstId = 400)
     {

@@ -36,6 +36,10 @@ public sealed class TalentCandidate
     /// <summary>天赋暗示（「学东西很快」…；空 = 没看出什么）。</summary>
     [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
     public string Hint { get; set; } = string.Empty;
+
+    /// <summary>猎头找来的（v0.40）：只给本工作室，刷新人才市场时不清掉，到 ExpiresWeek 才走。</summary>
+    [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+    public bool Exclusive { get; set; }
 }
 
 /// <summary>别家工作室发来的整话外包单（グロス請け，v0.24）：派 Staff 人做 Weeks 周，按完成质量结算。</summary>

@@ -6,14 +6,15 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 员工成长（v0.24.1，全程整数，不抽随机数）。三条硬约束防止练满：
-///   1. 天赋上限（Employee.Potential，隐藏）：技能永远不超过；离上限 ≤ nearCapGap 时所需经验翻倍。
-///   2. growthCap（70）以上：边干边学不再涨，只有参与评价 ≥ workBonusEvaluation 的作品完结时 +workBonus，或者花钱进培养室。
-///      v0.33：研究、交际、管理不受 growthCap 限制（只到天赋上限），只在部门干活、培养室练时涨，制作组里干活不涨。
-///   3. 衰退：入行满 declineYears 年后，每年第一周所有维度 −1（技能和上限一起）；进修可以抵消。
+/// 员工成长（v0.24.1，全程整数，不抽随机数）。两条硬约束防止练满：
+///   1. 天赋上限（Employee.Potential，隐藏）：技能永远不超过；每点所需经验按 growthCost 曲线越往上越贵，离上限 ≤ nearCapGap 时再翻倍。
+///      v0.40 取消 70 封顶：边干边学八项都练到天赋上限；评价 ≥ workBonusEvaluation 的作品完结，出过力的人那一维 +workBonus（额外加速）。
+///      研究、交际、管理只在部门干活、培养室练时涨，制作组里干活不涨（v0.33）。
+///   2. 衰退：入行满 declineYears 年后，每年第一周所有维度 −1（技能和上限一起）；进修可以抵消。
 /// 边干边学：本周在某一维干了活（工序贡献 / 工程包 / 外单）→ 经验 += growthExp × 带教倍率；攒满 growthCost(技能) 技能 +1。
-/// 培养室（部门 Training，v0.27.4 改）：成员不干活，按团队课程 + 档次学（花钱买时间：学费、经验倍率、周数），
-/// 一直练到天赋上限（不受 growthCap 限制），没有讲师；一期结业回原团队，忠诚 +。
+/// 培养室 / 培训班（部门 Training，v0.27.4 改）：成员不干活，按团队课程 + 档次学（花钱买时间：学费、经验倍率、周数），
+/// 一直练到天赋上限，没有讲师；一期结业回原团队，忠诚 +。v0.40 开研究的局归人力部管（名额、潜力课见 CoverageSystem）：
+/// 潜力课只有名师档，结业时主维度天赋上限 + potentialGains[已上次数]，每多上一次抬得越少；不涨技能。
 /// growthExp ≤ 0 时整个系统不做任何事。
 /// </summary>
 public static class GrowthSystem
@@ -145,7 +146,7 @@ public static class GrowthSystem
                 exp = exp * Math.Min(1000, share) / 1000;
             }
 
-            Gain(state, e, dim, exp, CapFor(t, dim));
+            Gain(state, e, dim, exp, int.MaxValue);
         }
 
         // 制作班有作品在做、但这周轮不到自己那道工序的人（编剧、演出常见）：在现场看着也学一点（idleExp‰）。
@@ -167,7 +168,7 @@ public static class GrowthSystem
                 }
 
                 string dim = TalentSystem.MainDimension(state, e.JobId);
-                Gain(state, e, dim, (long)t.GrowthExp * t.IdleExp / 1000 * MentorFactor(state, e, dim) / 1000, CapFor(t, dim));
+                Gain(state, e, dim, (long)t.GrowthExp * t.IdleExp / 1000 * MentorFactor(state, e, dim) / 1000, int.MaxValue);
             }
         }
 
@@ -182,9 +183,6 @@ public static class GrowthSystem
             Report(state);
         }
     }
-
-    /// <summary>边干边学的封顶：五项制作技能 growthCap；研究、交际、管理（v0.33）只到天赋上限。</summary>
-    public static int CapFor(TalentBalanceDef t, string dim) => Dimensions.IsAttribute(dim) ? int.MaxValue : t.GrowthCap;
 
     /// <summary>
     /// 攒经验：技能到 cap（或天赋上限）就不再加。返回涨了几点。
@@ -279,7 +277,7 @@ public static class GrowthSystem
                         }
                     }
                 }
-                else
+                else if (team.Course != CoverageSystem.PotentialCourse) // v0.40 潜力课不涨技能，结业时抬上限
                 {
                     // v0.27.4：档次定经验倍率；一直练到天赋上限（Gain 里封顶），不再看讲师。
                     Gain(state, e, team.Course, (long)t.GrowthExp * (tier?.Exp ?? 2500) / 1000, int.MaxValue);
@@ -298,8 +296,19 @@ public static class GrowthSystem
         TalentBalanceDef t = state.Data.Balance.Talent;
         int to = state.GetTeam(e.TrainingFrom) is Team back && !IsTrainingRoom(state, back) && state.CountMembers(back.Id) < back.RoomCapacity ? back.Id : Team.NoTeam;
         string course = room.Course ?? string.Empty;
+        if (course == CoverageSystem.PotentialCourse)
+        {
+            // v0.40 潜力课：主维度天赋上限 + potentialGains[已上次数]（超出按最后一项），封顶 100。上限隐藏，结业报告不报数。
+            List<int> gains = state.Data.Balance.Coverage.PotentialGains;
+            string main = TalentSystem.MainDimension(state, e.JobId);
+            int gain = gains.Count == 0 ? 0 : gains[Math.Min(e.PotentialClasses, gains.Count - 1)];
+            e.Potential.Set(main, Math.Min(100, e.Potential.Get(main) + gain));
+            e.PotentialClasses++;
+            e.PlateauNoted = false;
+        }
+
         int before = e.TrainingStartSkill;
-        int after = course == Refresher ? 0 : e.Skills.Get(course);
+        int after = course is Refresher or CoverageSystem.PotentialCourse ? 0 : e.Skills.Get(course);
         e.TeamId = to;
         e.Loyalty = Math.Min(1000, e.Loyalty + t.TrainingLoyalty);
         e.TrainingFrom = 0;
@@ -318,7 +327,7 @@ public static class GrowthSystem
             {
                 e.TrainingFrom = fromTeamId;
                 e.TrainingWeeks = 0;
-                e.TrainingStartSkill = to!.Course is string c && c != Refresher ? e.Skills.Get(c) : 0;
+                e.TrainingStartSkill = to!.Course is string c && Dimensions.IsDepartmentSkill(c) ? e.Skills.Get(c) : 0;
             }
 
             return;
@@ -343,6 +352,11 @@ public static class GrowthSystem
             throw new ArgumentException($"没有这个培养档次：{tierId}");
         }
 
+        if (team.Course == CoverageSystem.PotentialCourse && tierId != CoverageSystem.MasterTier)
+        {
+            throw new ArgumentException("潜力课只有名师班，先换课程。");
+        }
+
         team.CourseTier = tierId;
     }
 
@@ -354,9 +368,15 @@ public static class GrowthSystem
             throw new ArgumentException($"{team.Name} 不是培养室。");
         }
 
-        if (course != Refresher && !Dimensions.IsDepartmentSkill(course))
+        bool potential = course == CoverageSystem.PotentialCourse;
+        if (course != Refresher && !potential && !Dimensions.IsDepartmentSkill(course))
         {
             throw new ArgumentException($"没有这个课程：{course}");
+        }
+
+        if (potential && !state.Data.Balance.Talent.TrainingTiers.Exists(x => x.Id == CoverageSystem.MasterTier))
+        {
+            throw new ArgumentException("没有名师班，开不了潜力课。");
         }
 
         if (team.Course == course)
@@ -365,19 +385,24 @@ public static class GrowthSystem
         }
 
         team.Course = course;
+        if (potential)
+        {
+            team.CourseTier = CoverageSystem.MasterTier; // v0.40：潜力课只有名师班
+        }
+
         foreach (Employee e in state.Employees)
         {
             if (e.TeamId == team.Id)
             {
                 e.TrainingWeeks = 0; // 换课程 = 重新开一期
-                e.TrainingStartSkill = course == Refresher ? 0 : e.Skills.Get(course);
+                e.TrainingStartSkill = Dimensions.IsDepartmentSkill(course) ? e.Skills.Get(course) : 0;
             }
         }
     }
 
     // ---- 好作品、衰退 ----
 
-    /// <summary>作品完结（WorkEvaluationSystem 调用）：评价 ≥ workBonusEvaluation → 本作出过力、技能已过 growthCap 的人那一维 +workBonus（不超过天赋上限）。</summary>
+    /// <summary>作品完结（WorkEvaluationSystem 调用）：评价 ≥ workBonusEvaluation → 本作出过力的人那一维 +workBonus（不超过天赋上限；v0.40 起不限 70 以上）。</summary>
     public static void OnWorkEvaluated(GameState state, AnimeWork work)
     {
         TalentBalanceDef t = state.Data.Balance.Talent;
@@ -413,7 +438,7 @@ public static class GrowthSystem
         {
             Employee? e = state.Employees.Find(x => x.Id == id);
             int skill = e?.Skills.Get(dim) ?? 0;
-            if (e is not null && skill >= t.GrowthCap && skill < e.Potential.Get(dim))
+            if (e is not null && skill < e.Potential.Get(dim))
             {
                 e.Skills.Set(dim, Math.Min(e.Potential.Get(dim), skill + t.WorkBonus));
             }
@@ -473,7 +498,7 @@ public static class GrowthSystem
             {
                 state.PendingEvents.Add(new GrowthNoteEvent(state.WeekIndex, e.Id, e.Name, GrowthNoteEvent.Grew, dim, skill - e.ReportedSkill));
             }
-            else if (!e.PlateauNoted && e.Potential.Get(dim) - skill <= t.NearCapGap && skill < CapFor(t, dim))
+            else if (!e.PlateauNoted && e.Potential.Get(dim) - skill <= t.NearCapGap)
             {
                 e.PlateauNoted = true;
                 state.PendingEvents.Add(new GrowthNoteEvent(state.WeekIndex, e.Id, e.Name, GrowthNoteEvent.Plateau, dim, 0));

@@ -14,7 +14,7 @@ namespace AnimeStudio.Core.Model;
 public static class SnapshotMigrations
 {
     /// <summary>当前快照结构版本。</summary>
-    public const int CurrentVersion = 37;
+    public const int CurrentVersion = 38;
 
     /// <summary>把快照迁移到当前版本（原地修改）。版本高于当前说明快照来自更新的游戏，直接拒绝。</summary>
     public static void Migrate(GameSnapshot snapshot)
@@ -154,6 +154,12 @@ public static class SnapshotMigrations
                     // 旧外单邀约（买工程包的那种）接不了了，清掉；已经接下的照旧算完。
                     snapshot.ExternalOffers.Clear();
                     snapshot.SchemaVersion = 37;
+                    break;
+                case 37:
+                    // v0.40 质量部 + 人力部：团队新增挂靠作品 / 修复点 / 猎头单，候选人新增专属，员工新增潜力课次数（旧档都为空）。
+                    // 开研究的局「已建培养室 → 人力部已研究 + 补建人力部」要读 departments.json / research.json，在 GameState.Restore 里做
+                    // （CoverageSystem.MigrateLegacy）。快照只改版本号。
+                    snapshot.SchemaVersion = 38;
                     break;
                 default:
                     throw new InvalidOperationException(

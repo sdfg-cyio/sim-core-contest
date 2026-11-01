@@ -68,6 +68,7 @@ public sealed class Simulation
         EconomySystem.RunWeek(State);
         ResearchSystem.RunWeek(State); // v0.34：研究部出研究点（发工资之后；不开研究的局什么都不做）
         GrowthSystem.RunWeek(State); // v0.24.1：边干边学、培养室、衰退（工程包结算之前，本周在做的包也算干活）
+        CoverageSystem.RunWeek(State); // v0.40：质量部挂靠修崩坏、人力部猎头（本地 Rng；没有这两个部门时什么都不做）
         _incidents.RunWeek();
         // v0.14：工程包放在最后结算（下周的流水线与交片就能看到效果）；没有订单时不做任何事、不抽随机数。
         DepartmentSystem.RunWeek(State);
