@@ -389,6 +389,12 @@ internal sealed class WeekReportBuilder
                 case MerchSalesEvent merch:
                     Add(FinanceKinds.Merch, merch.Revenue);
                     break;
+                case CollabSignedEvent signed:
+                    Add(FinanceKinds.Collab, signed.Fee);
+                    break;
+                case CollabShareEvent share:
+                    Add(FinanceKinds.Collab, share.Revenue);
+                    break;
             }
         }
 

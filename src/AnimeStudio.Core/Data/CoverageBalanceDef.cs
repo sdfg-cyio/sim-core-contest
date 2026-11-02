@@ -5,7 +5,7 @@ namespace AnimeStudio.Core.Data;
 /// <summary>
 /// 质量部 + 人力部（v0.40）+ 市场部（v0.41），balance.json 的 coverage 段；见 docs/设计稿/新部门设计.md 第一～四节、Sim/CoverageSystem。
 /// 覆盖率‰ = Σ max(0, 成员读数 − memberFloor) × 1000 ÷ (分母人数 × 每人份额)，封顶 1000。
-/// 数值都是机制版起点，v0.44 统一平衡版再调。
+/// 数值都是机制版起点，v0.45 统一平衡版再调。
 /// </summary>
 public sealed class CoverageBalanceDef
 {

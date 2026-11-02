@@ -174,6 +174,19 @@ public sealed class GameState
     /// <summary>v0.41 市场部适配记录（覆盖率 20% 起完结时记，永久保留）。</summary>
     public List<AdaptationRecord> AdaptationRecords { get; } = new();
 
+    /// <summary>v0.42 版权合作：挂着的邀约、签下的合约（含到期的记录），按 Id 升序。</summary>
+    public List<CollabDeal> CollabOffers { get; } = new();
+
+    public List<CollabDeal> CollabDeals { get; } = new();
+
+    public int NextCollabId { get; set; } = 1;
+
+    /// <summary>邀约已刷到第几季（同 CommissionSeason）。</summary>
+    public int CollabSeason { get; set; }
+
+    /// <summary>商务拓展（市场部工程包）有效到这一周（不含）。</summary>
+    public int BizDevUntilWeek { get; set; }
+
     /// <summary>业界（v0.27 对手工作室模拟）。null = 还没初始化（rivals.json 缺失、或旧存档读档后第一次推进前）。玩家数值不读它。</summary>
     public RivalMarket? Market { get; set; }
 
@@ -531,6 +544,11 @@ public sealed class GameState
             MerchLines = MerchLines,
             NextMerchLineId = NextMerchLineId,
             AdaptationRecords = AdaptationRecords,
+            CollabOffers = CollabOffers,
+            CollabDeals = CollabDeals,
+            NextCollabId = NextCollabId,
+            CollabSeason = CollabSeason,
+            BizDevUntilWeek = BizDevUntilWeek,
             GenreMastery = GenreMastery,
             SpecialtyGenre = SpecialtyGenre,
             Research = Research,
@@ -605,6 +623,11 @@ public sealed class GameState
         state.MerchLines.AddRange(snapshot.MerchLines);
         state.NextMerchLineId = snapshot.NextMerchLineId;
         state.AdaptationRecords.AddRange(snapshot.AdaptationRecords);
+        state.CollabOffers.AddRange(snapshot.CollabOffers);
+        state.CollabDeals.AddRange(snapshot.CollabDeals);
+        state.NextCollabId = snapshot.NextCollabId;
+        state.CollabSeason = snapshot.CollabSeason;
+        state.BizDevUntilWeek = snapshot.BizDevUntilWeek;
         state.GenreMastery.AddRange(snapshot.GenreMastery);
         state.SpecialtyGenre = snapshot.SpecialtyGenre ?? string.Empty;
         state.Research = snapshot.Research;

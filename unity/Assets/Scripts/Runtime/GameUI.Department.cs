@@ -281,6 +281,7 @@ namespace AnimeStudio.Unity
                 row.Add(go);
                 panel.Add(row);
                 panel.Add(Label("预估区间（首话观众、周边销量）随覆盖率变窄。市场部只提前看见市场，不改变潮流。", "dim", "small", "wrap-text"));
+                BuildBizDevRow(s, team, panel); // v0.42
             }
             else
             {
@@ -355,6 +356,34 @@ namespace AnimeStudio.Unity
 
         private int _headhuntJob;
         private int _headhuntTier;
+
+        /// <summary>v0.42 市场部的工作室级工程包（商务拓展）：在做的显示进度，没做的给下单按钮。</summary>
+        private void BuildBizDevRow(GameState s, Team team, VisualElement panel)
+        {
+            foreach (DepartmentJob job in s.DepartmentJobs.Where(j => j.TeamId == team.Id && !j.Completed))
+            {
+                panel.Add(BuildJobRow(s, team, job));
+            }
+
+            foreach (PackageDef pkg in s.Data.Packages.Where(p => s.Data.GetDepartment(p.Department)?.Id == team.DepartmentTypeId && p.Target == PackageTargets.Studio && DepartmentSystem.Visible(s, p)))
+            {
+                VisualElement row = Row("wrap");
+                string id = pkg.Id;
+                int tid = team.Id;
+                string? invalid = DepartmentSystem.Validate(s, tid, id, 0, System.Array.Empty<int>());
+                Button go = Button($"{pkg.Name}（{DepartmentSystem.UnitCost(s, pkg)} 万 · {pkg.Weeks} 周 · {pkg.Staff} 人）", () =>
+                {
+                    _session.Apply(new StartPackageCommand { TeamId = tid, PackageId = id, WorkId = 0 });
+                    Refresh();
+                });
+                go.name = "start-" + pkg.Id.Replace("core:", "");
+                go.SetEnabled(invalid == null);
+                row.Add(go);
+                string effect = CollabSystem.BizDevActive(s) ? $"现在有效到 W{s.BizDevUntilWeek}" : "做完后一年内";
+                row.Add(Label($"{effect}：版权合作邀约更多、报价更高" + (invalid != null ? $"（{invalid}）" : ""), "dim", "small", "wrap-text"));
+                panel.Add(row);
+            }
+        }
 
         /// <summary>部门升级一行：已建显示效果，没建给按钮（钱不够置灰并说原因）。</summary>
         private VisualElement BuildUpgradeRow(GameState s, Team team, DepartmentUpgradeDef up)

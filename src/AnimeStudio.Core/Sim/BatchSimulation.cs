@@ -277,6 +277,12 @@ public static class BatchSimulation
         new BatchStrategy("std-market", "标准团队 + 市场部 2 名市场（读数 60），播到一半开谷子线", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam,
             setup: (s, w) => ScenarioSetup.AddMarketDepartment(s, 2, 60)) { Weekly = OpenGoodsOnAir },
 
+        // v0.42 版权合作：标准团队，来什么签什么 / 只签大厂。利润只算到本作完结（之后的分成不计）。
+        new BatchStrategy("std-collab", "标准团队，版权合作来什么签什么", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam)
+            { Weekly = (s, sim, w) => SignCollabs(s, sim, majorOnly: false) },
+        new BatchStrategy("std-collab-major", "标准团队，版权合作只签大厂", ScenarioSetup.StandardPreweeks, ScenarioSetup.AddStandardTeam)
+            { Weekly = (s, sim, w) => SignCollabs(s, sim, majorOnly: true) },
+
         // v0.24 人才市场与开局：中等工作室（8 人 + 2 人宣传部）、资金开局（1 亿，从市场招）。
         new BatchStrategy("mid-careful", "中等工作室 + 海外外包（作画 60%、画面 50%），懂行企划", ScenarioSetup.MidPreweeks, MidTeam,
             setup: ScenarioSetup.ApplyMidStudioOutsourcing, season: ScenarioSetup.ThoughtfulSeason),
@@ -682,6 +688,18 @@ public static class BatchSimulation
         if (MerchSystem.ValidateOpen(state, cmd.Draft(), quantity) is null)
         {
             sim.ApplyCommand(cmd);
+        }
+    }
+
+    /// <summary>std-collab：挂着的邀约能签就签（majorOnly = 只签大厂）。</summary>
+    private static void SignCollabs(GameState state, Simulation sim, bool majorOnly)
+    {
+        foreach (CollabDeal offer in new List<CollabDeal>(state.CollabOffers))
+        {
+            if ((!majorOnly || offer.Tier == "major") && CollabSystem.ValidateAccept(state, offer.Id) is null)
+            {
+                sim.ApplyCommand(new AcceptCollabOfferCommand { OfferId = offer.Id });
+            }
         }
     }
 

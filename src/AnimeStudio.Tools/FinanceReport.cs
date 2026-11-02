@@ -256,6 +256,12 @@ internal static class FinanceReport
                     case MerchLineOpenedEvent m:
                         Out("周边开线", m.Cost);
                         break;
+                    case CollabSignedEvent c: // v0.42
+                        In("版权合作", c.Fee);
+                        break;
+                    case CollabShareEvent c:
+                        In("版权合作", c.Revenue);
+                        break;
                     case PackageStartedEvent p when p.Cost > 0:
                         bool promo = !string.IsNullOrEmpty(state.Data.GetPackage(p.PackageId)?.Promo);
                         Out(promo ? "宣传费" : "工程包费", p.Cost);

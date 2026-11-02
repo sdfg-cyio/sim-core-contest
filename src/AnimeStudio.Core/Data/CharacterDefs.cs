@@ -116,7 +116,7 @@ public sealed class CharacterFitDef
 }
 
 /// <summary>
-/// 人物（v0.38，balance.json 的 characters 段）。具体数值是起点，v0.44 统一平衡再调。见 CharacterFitSystem。
+/// 人物（v0.38，balance.json 的 characters 段）。具体数值是起点，v0.45 统一平衡再调。见 CharacterFitSystem。
 /// </summary>
 public sealed class CharacterBalanceDef
 {
@@ -155,7 +155,7 @@ public sealed class CharacterBalanceDef
 
     /// <summary>
     /// 定官方 CP 时，落败那几对的另一方长期喜爱 −loserAffectionLoss‰。v0.41 起经人气传到周边（印人物的吸引力读人气），
-    /// 官方 CP 那一对的双人周边另有 pairCpBonus。量级留给 v0.44。
+    /// 官方 CP 那一对的双人周边另有 pairCpBonus。量级留给 v0.45。
     /// </summary>
     public int LoserAffectionLoss { get; set; } = 100;
 

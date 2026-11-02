@@ -244,6 +244,9 @@ public sealed class BalanceDef
     /// <summary>v0.41 周边（balance.json 的 merch 段；题材加成另见 merch_genres.json）。</summary>
     public MerchBalanceDef Merch { get; set; } = new();
 
+    /// <summary>v0.42 版权合作（balance.json 的 collab 段）。</summary>
+    public CollabBalanceDef Collab { get; set; } = new();
+
     // ---- v0.16 声优与角色星级。----
 
     /// <summary>声优相关参数（balance.json 的 voice 段）。</summary>

@@ -200,6 +200,17 @@ public static class EventText
             case MerchLineClosedEvent closed:
                 return Line(closed.Profit >= 0 ? MessageLevel.Info : MessageLevel.Warning,
                     $"【周边】「{closed.IpName}」{closed.LineName} 关线" + (closed.Unsold > 0 ? $"，{closed.Unsold} 件没卖掉" : "") + $"，累计利润 {closed.Profit}万");
+            case CollabOffersEvent offers:
+                return Line(MessageLevel.Info, $"【版权合作】这一季来了 {offers.Count} 份合作邀约（周边页查看）");
+            case CollabSignedEvent signed:
+                return Line(signed.FansLost > 0 ? MessageLevel.Warning : MessageLevel.Info,
+                    $"【版权合作】「{signed.IpName}」和{signed.Partner}签了{signed.KindName}，授权金 {signed.Fee}万到账" + (signed.FansLost > 0 ? $"；合作签太多，掉了 {signed.FansLost} 名粉丝" : ""));
+            case CollabShareEvent share:
+                return Line(MessageLevel.Info, $"【版权合作】{share.Deals} 份合约分成到账 {share.Revenue}万" + (share.FansGained > 0 ? $"；圣地巡礼带来 {share.FansGained} 名新粉丝" : ""));
+            case CollabFlopEvent flop:
+                return Line(MessageLevel.Warning, $"【版权合作】{flop.Partner}的{flop.KindName}翻车了，「{flop.IpName}」掉了 {flop.FansLost} 名粉丝，之后分成也少了");
+            case CollabEndedEvent ended:
+                return Line(MessageLevel.Info, $"【版权合作】「{ended.IpName}」和{ended.Partner}的{ended.KindName}到期，一共拿到 {ended.Revenue}万");
             case GrowthNoteEvent note:
                 return note.Kind switch
                 {

@@ -190,7 +190,7 @@ public static class PackageTargets
 }
 
 /// <summary>
-/// 工程包效果，格式 verb:维度或工序:N 或 verb:N。N × 成功度 ÷ 1000 后生效（castingWaiver、brand 不乘）。
+/// 工程包效果，格式 verb:维度或工序:N 或 verb:N。N × 成功度 ÷ 1000 后生效（castingWaiver、brand、bizDev 不乘）。
 ///   workload:&lt;工序&gt;:−N   尚未开工的话，该工序工作量 −N‰（最多 −500）
 ///   quality:&lt;工序&gt;:+N    目标话（work 目标 = 本作所有制作中的话）该工序固定加点 +N；未完工时完工再加
 ///   percent:&lt;维度&gt;:+N    v0.39 全作包：作品该维度 +N‰（进维度加成层，和看点一起软钳）；已交片的话拿不到
@@ -207,13 +207,14 @@ public static class PackageTargets
 ///   soundtrack:+N         原声碟：完结时 BD / 商品收入 × N‰ 另算收入（v0.27，按核心粉丝走）
 ///   breakdownFix:+N       v0.39 BD 修正：各崩坏话修掉 N 处，重算 BD 用的质量，BD / 商品收入按质量提升 × bdFixPerQuality‰ 加
 ///   merchRecord:+N        v0.41 角色歌对周边的那一半：目标角色 RecordBonus +N‰（底本作品演员表里有他的唱片线吸引力 +N‰，见 MerchSystem）
+///   bizDev:+N             v0.42 商务拓展：之后 N 周内版权合作邀约更多、报价更高（不乘成功度，做成了就有；见 CollabSystem）
 /// </summary>
 public static class PackageEffects
 {
     public static readonly IReadOnlyList<string> Verbs = new[]
     {
         "workload", "quality", "percent", "calm", "stability", "acting", "castingWaiver", "insertSong", "affection",
-        "sfxLibrary", "brand", "fanDecay", "revenue", "soundtrack", "breakdownFix", "merchRecord",
+        "sfxLibrary", "brand", "fanDecay", "revenue", "soundtrack", "breakdownFix", "merchRecord", "bizDev",
     };
 
     /// <summary>要带「维度或工序」的动词。</summary>

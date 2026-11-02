@@ -190,6 +190,27 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeAdaptationRecords() => AdaptationRecords.Count > 0;
 
+    /// <summary>v0.42 版权合作邀约、合约、商务拓展。旧存档没有 = 都没有。</summary>
+    public List<CollabDeal> CollabOffers { get; set; } = new();
+
+    public bool ShouldSerializeCollabOffers() => CollabOffers.Count > 0;
+
+    public List<CollabDeal> CollabDeals { get; set; } = new();
+
+    public bool ShouldSerializeCollabDeals() => CollabDeals.Count > 0;
+
+    public int NextCollabId { get; set; } = 1;
+
+    public bool ShouldSerializeNextCollabId() => NextCollabId != 1;
+
+    public int CollabSeason { get; set; }
+
+    public bool ShouldSerializeCollabSeason() => CollabSeason != 0;
+
+    public int BizDevUntilWeek { get; set; }
+
+    public bool ShouldSerializeBizDevUntilWeek() => BizDevUntilWeek != 0;
+
     /// <summary>v0.29 银行：这一局开了银行、连续超额周数、破产。旧存档没有 = 没开银行（资金为负没有后果）。</summary>
     public bool BankEnabled { get; set; }
 

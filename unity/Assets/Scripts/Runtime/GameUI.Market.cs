@@ -98,11 +98,14 @@ namespace AnimeStudio.Unity
             if (!MerchSystem.HasMarketDepartment(s))
             {
                 page.Add(Label("出周边要先有市场部（研究「市场部」后在专业部门页建）。", "warn"));
-                return page;
+            }
+            else
+            {
+                page.Add(BuildMerchLines(s));
+                page.Add(BuildMerchOpen(s));
             }
 
-            page.Add(BuildMerchLines(s));
-            page.Add(BuildMerchOpen(s));
+            page.Add(BuildCollab(s)); // v0.42 版权合作（没有市场部也有人上门）
             return page;
         }
 

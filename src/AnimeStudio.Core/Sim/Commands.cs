@@ -1398,6 +1398,26 @@ public sealed class CloseMerchLineCommand : Command
     public override void Apply(GameState state) => MerchSystem.Close(state, LineId);
 }
 
+/// <summary>签下一份版权合作邀约（v0.42）：授权金当场到账，之后每期分成。</summary>
+public sealed class AcceptCollabOfferCommand : Command
+{
+    public int OfferId { get; set; }
+
+    public override string Name => "accept-collab";
+
+    public override void Apply(GameState state) => CollabSystem.Accept(state, OfferId);
+}
+
+/// <summary>拒绝一份版权合作邀约（v0.42）：从列表里拿掉。</summary>
+public sealed class DeclineCollabOfferCommand : Command
+{
+    public int OfferId { get; set; }
+
+    public override string Name => "decline-collab";
+
+    public override void Apply(GameState state) => CollabSystem.Decline(state, OfferId);
+}
+
 /// <summary>选开局擅长题材（v0.27.2）：直接 1 档熟练度。只能在开局（还没有作品）选一次。</summary>
 public sealed class SetSpecialtyCommand : Command
 {

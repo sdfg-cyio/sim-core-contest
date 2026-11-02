@@ -284,6 +284,7 @@ namespace AnimeStudio.Unity
             _session.Apply(new MoveEmployeeToTeamCommand { EmployeeId = marketer.Id, TeamId = marketTeam.Id });
             Refresh();
             Check(CoverageSystem.IsKind(_session.State, marketTeam, CoverageSystem.Market) && Find<Button>(b => b.name == "go-merch") != null, "市场部：建造后显示覆盖率条和周边入口（v0.41）");
+            Check(Find<Button>(b => b.name == "start-biz-dev") != null, "市场部：商务拓展下单按钮（v0.42）");
             Invoke(Find<Button>(b => b.name == "go-merch"), "去周边页");
             Button openLine = Find<Button>(b => b.name == "open-merch-line");
             Check(_page == Page.Merch && openLine != null && Find<Label>(l => l.text.StartsWith("售价 ")) != null, "周边：开线面板给成本和预计销量区间（v0.41）");
@@ -291,6 +292,28 @@ namespace AnimeStudio.Unity
             {
                 Invoke(openLine, "开线");
                 Check(_session.State.MerchLines.Count == 1, "周边：开一条线（v0.41）");
+            }
+
+            // v0.42 版权合作：周边页有合作面板；有能收邀约的 IP 时（这一季没来就手工挂一份）签下一份，授权金到账。
+            Check(Find<VisualElement>(v => v.name == "collab") != null, "周边：版权合作面板（v0.42）");
+            IpRecord? collabIp = MerchSystem.EligibleIps(_session.State).FirstOrDefault();
+            if (collabIp != null)
+            {
+                if (_session.State.CollabOffers.Count == 0)
+                {
+                    _session.State.CollabOffers.Add(new CollabDeal
+                    {
+                        Id = _session.State.NextCollabId++, IpId = collabIp.Id, Kind = "novel", Partner = "冒烟测试文库", Tier = "mid", Fee = 30, SharePermille = 50,
+                        TermWeeks = 52, ExpiresWeek = _session.State.WeekIndex + 4,
+                    });
+                }
+
+                Refresh();
+                int deals = _session.State.CollabDeals.Count;
+                long funds = _session.State.Funds;
+                long fee = _session.State.CollabOffers[0].Fee;
+                Invoke(Find<Button>(b => b.name == "accept-collab" && b.enabledInHierarchy), "签");
+                Check(_session.State.CollabDeals.Count == deals + 1 && _session.State.Funds == funds + fee, "版权合作：签下邀约，授权金到账（v0.42）");
             }
 
             // v0.27 业界：对手工作室排名里有我们自己，本季有对手新番。

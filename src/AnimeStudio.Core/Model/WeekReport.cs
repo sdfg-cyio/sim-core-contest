@@ -217,5 +217,8 @@ public static class FinanceKinds
 
     /// <summary>v0.41 周边销售。</summary>
     public const string Merch = "merch";
+
+    /// <summary>v0.42 版权合作（授权金 + 分成）。</summary>
+    public const string Collab = "collab";
     public const string Other = "other";
 }

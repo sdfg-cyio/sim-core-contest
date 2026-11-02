@@ -847,6 +847,16 @@ public static class DepartmentSystem
 
             case "fanDecay":
                 return 1; // 常驻：IpSystem 每周读 FanDecayCut
+
+            case "bizDev":
+                // v0.42 商务拓展：有效期不乘成功度（做成了就有），续做从现在起算、不叠加。
+                if (job.Power <= 0)
+                {
+                    return 0;
+                }
+
+                state.BizDevUntilWeek = Math.Max(state.BizDevUntilWeek, state.WeekIndex + effect.Value);
+                return 1;
         }
 
         if (work is null)

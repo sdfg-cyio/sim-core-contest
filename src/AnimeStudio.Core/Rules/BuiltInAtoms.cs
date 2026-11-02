@@ -106,6 +106,9 @@ public static class BuiltInAtoms
         // v0.41：市场部覆盖率‰ / 档；在售周边线数、适配记录条数；作品所属 IP 的在售周边线数、周边累计利润（万）
         "studio.marketCoverage", "studio.marketTier", "studio.merchLines", "studio.adaptationRecords",
         "work.merchLines", "work.merchProfit",
+        // v0.42：在约版权合作数、挂着的邀约数、商务拓展是否有效；作品所属 IP 的在约合作数、合作累计收入（万）、翻车次数
+        "studio.collabDeals", "studio.collabOffers", "studio.bizDev",
+        "work.collabDeals", "work.collabRevenue", "work.collabFlops",
     };
 
     /// <summary>
@@ -542,6 +545,12 @@ public static class BuiltInAtoms
             "studio.adaptationRecords" => ctx.State.AdaptationRecords.Count,
             "work.merchLines" => w is null ? null : MerchSystem.LinesOf(ctx.State, w.IpId).FindAll(l => !l.Closed).Count,
             "work.merchProfit" => w is null ? null : (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, MerchSystem.IpProfit(ctx.State, w.IpId))),
+            "studio.collabDeals" => CollabSystem.ActiveDeals(ctx.State).Count,
+            "studio.collabOffers" => ctx.State.CollabOffers.Count,
+            "studio.bizDev" => CollabSystem.BizDevActive(ctx.State) ? 1 : 0,
+            "work.collabDeals" => w is null ? null : CollabSystem.ActiveCount(ctx.State, w.IpId),
+            "work.collabRevenue" => w is null ? null : (int)Math.Min(int.MaxValue, CollabSystem.IpRevenue(ctx.State, w.IpId)),
+            "work.collabFlops" => w is null ? null : CollabSystem.DealsOf(ctx.State, w.IpId).FindAll(d => d.Flopped).Count,
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),

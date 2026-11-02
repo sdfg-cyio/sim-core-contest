@@ -16,6 +16,35 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v40（v0.42 版权合作）：邀约、在约 / 到期的合约（含不显示的翻车率、分成口径、翻车周）、商务拓展有效期读回来不变；能继续跑。</summary>
+    [Fact]
+    public void FixtureV40_Loads_WithCollab_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v40.json");
+        Assert.Equal(40, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        CollabDeal offer = Assert.Single(state.CollabOffers);
+        Assert.True(offer.Exclusive);
+        Assert.Equal(2, state.CollabDeals.Count);
+        CollabDeal game = state.CollabDeals.Single(d => d.Active);
+        Assert.Equal((500, 30, 1100, 26L, 900L), (game.ShareBasisPermille, game.FlopWeek, game.Performance, game.ShareRevenue, game.FansLost));
+        Assert.Single(state.CollabDeals, d => d.Ended && d.FansGained == 450);
+        Assert.Equal((60, 1, 4), (state.BizDevUntilWeek, state.CollabSeason, state.NextCollabId));
+        AssertRoundTrip(snapshot, state);
+        ContinueRunning(LoadFixture("v40.json"), 4);
+    }
+
+    /// <summary>v39 → v40：只改版本号，没有邀约 / 合约，商务拓展没开。</summary>
+    [Fact]
+    public void FixtureV39_MigratesToV40_NoCollab()
+    {
+        var state = GameState.Restore(LoadFixture("v39.json"), TestEnv.LoadRealData());
+        Assert.Empty(state.CollabOffers);
+        Assert.Empty(state.CollabDeals);
+        Assert.Equal(0, state.BizDevUntilWeek);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, state.Capture().SchemaVersion);
+    }
+
     /// <summary>v39（v0.41 市场部 + 周边）：在售 / 已关的周边线、日元零头、适配记录、角色歌唱片加成读回来不变；能继续跑（在售线照常卖）。</summary>
     [Fact]
     public void FixtureV39_Loads_WithMerchAndAdaptation_AndContinuesRunning()
@@ -1148,6 +1177,28 @@ public class SaveMigrationTests
         state.AdaptationRecords.Add(new AdaptationRecord { Kind = AdaptationKinds.GenreGenre, A = "core:jk", B = "core:dinosaur", Tier = 2, WorkId = fixtureWork.Id, WorkTitle = fixtureWork.Title, Evaluation = 58, Viewers = 90000, Times = 2, Week = 12 });
         state.AdaptationRecords.Add(new AdaptationRecord { Kind = AdaptationKinds.GenreGroup, A = "core:jk", B = "otakuM", Tier = 700, WorkId = fixtureWork.Id, WorkTitle = fixtureWork.Title, Evaluation = 58, Viewers = 40000, Week = 12 });
         fixtureLead.RecordBonus = 150;
+
+        // v40 起：一份挂着的独占邀约、一份在约的游戏联动（已定下翻车周、分成过一期、签太多掉过粉）、一份到期的地方旅游（涨过粉）、商务拓展有效期、邀约刷到的季。
+        state.CollabOffers.Clear();
+        state.CollabDeals.Clear();
+        state.NextCollabId = 1;
+        state.CollabOffers.Add(new CollabDeal
+        {
+            Id = state.NextCollabId++, IpId = fixtureWork.IpId, Kind = "cafe", Partner = "存档 咖啡", Tier = "small", Fee = 40, SharePermille = 120, Exclusive = true,
+            TermWeeks = 52, ExpiresWeek = 23, FlopChance = 216, FlopFanPermille = 30,
+        });
+        state.CollabDeals.Add(new CollabDeal
+        {
+            Id = state.NextCollabId++, IpId = fixtureWork.IpId, Kind = "game", Partner = "存档 游戏", Tier = "mid", Fee = 180, SharePermille = 80, TermWeeks = 52, ExpiresWeek = 10,
+            FlopChance = 300, ShareBasisPermille = 500, FlopFanPermille = 120, SignedWeek = 6, Performance = 1100, SignHeat = 1200, FlopWeek = 30, ShareRevenue = 26, FansLost = 900,
+        });
+        state.CollabDeals.Add(new CollabDeal
+        {
+            Id = state.NextCollabId++, IpId = fixtureWork.IpId, Kind = "tourism", Partner = "存档 观光", Tier = "major", Fee = 60, TermWeeks = 13, ExpiresWeek = 5,
+            SignedWeek = 3, Performance = 800, SignHeat = 1000, FansGained = 450, Ended = true,
+        });
+        state.BizDevUntilWeek = 60;
+        state.CollabSeason = 1;
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

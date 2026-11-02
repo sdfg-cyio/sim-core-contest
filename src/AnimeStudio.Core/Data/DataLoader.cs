@@ -149,6 +149,7 @@ public static partial class DataLoader
         }
 
         ValidateMerch(data, errors);
+        ValidateCollab(data, errors);
         ValidateCharacters(data, errors);
 
         LoadText(packs, data.Text, errors);

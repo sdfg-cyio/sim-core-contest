@@ -2,7 +2,7 @@ namespace AnimeStudio.Core.Data;
 
 /// <summary>
 /// 专业部门重修（v0.39，balance.json 的 department 段；见 docs/设计稿/专业部门工程重修.md、Sim/DepartmentSystem）。
-/// 数值都是机制版起点，v0.44 统一平衡版再调。
+/// 数值都是机制版起点，v0.45 统一平衡版再调。
 /// </summary>
 public sealed class DepartmentBalanceDef
 {
