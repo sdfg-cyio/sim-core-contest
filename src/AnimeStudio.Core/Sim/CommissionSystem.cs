@@ -22,7 +22,8 @@ namespace AnimeStudio.Core.Sim;
 ///   委托书 = 硬性要求（原作 / 主题材、时段、话数、最晚开播、预算档下限、名气门槛）+ 制作费 + 条款。
 /// 条款（数据驱动，判定统一走规则引擎）：
 ///   bonus：做到就多拿钱（完结时判）——指定主角声优、再加一个题材、作画稳定……
-///   kpi：对赌——首话观众（开播时判）/ 完结评价（完结时判）；达成拿奖金，没达成扣钱。
+///   kpi：对赌——首话观众 / 完结评价；达成拿奖金，没达成扣钱。
+///   v0.43 起所有条款都在完结时判；模板可以直接写 conditions（任意规则条件，见 BuiltInAtoms.Monitors）。
 ///   floor（v0.27）：每张委托书隐含的交付底线（完结评价 ≥ floorEvaluation），没达到扣钱。
 ///   完结时对赌、底线全部达成、没有落下 → 外单信誉 +repGain + 每条达成的对赌 repPerKpi；否则 −repLoss（名气来源之一）。
 /// 制作费（v0.27）按实绩报价：最近几部完结作品的平均评价决定一个‰（见 TrackPermille）。
@@ -261,7 +262,7 @@ public static class CommissionSystem
 
         var clause = new CommissionClause
         {
-            TemplateId = "floor", Kind = CommissionKinds.Floor, Timing = CommissionKinds.Evaluation,
+            TemplateId = "floor", Kind = CommissionKinds.Floor,
             Text = $"完结评价至少 {def.FloorEvaluation}（交付底线）",
             Penalty = c.Fee * def.FloorPenaltyPermille / 1000 / 10 * 10,
         };
@@ -294,11 +295,17 @@ public static class CommissionSystem
     /// <summary>把模板定死成一条条款：阈值按档次取，声优 / 题材当场抽。</summary>
     private static CommissionClause? Instantiate(GameState state, Rng rng, Commission c, CommissionClauseDef t)
     {
-        var clause = new CommissionClause { TemplateId = t.Id, Kind = t.Kind, Timing = t.Timing };
+        var clause = new CommissionClause { TemplateId = t.Id, Kind = t.Kind };
         string text = t.Text;
         int value = ByGrade(t.Thresholds, c.Grade);
-        switch (t.Param)
+        switch (t.Conditions.Count > 0 ? "conditions" : t.Param)
         {
+            case "conditions":
+                // v0.43：模板直接写条件。深拷贝一份挂到条款上（存档里的条款不和数据共用对象）。
+                clause.Conditions.AddRange(Newtonsoft.Json.Linq.JToken.FromObject(t.Conditions).ToObject<List<ConditionDef>>()!);
+                break;
+
+
             case "voice":
             {
                 int fame = ByGrade(t.VoiceFame, c.Grade);
@@ -440,16 +447,7 @@ public static class CommissionSystem
         return each;
     }
 
-    /// <summary>首话播出后（EconomySystem 记完账之后）：判开播时的条款。</summary>
-    public static void AfterEpisodeAired(GameState state, AnimeWork work)
-    {
-        if (work.Commission is not null && work.Commission.PaidEpisodes == 1)
-        {
-            SettleClauses(state, work, CommissionKinds.Premiere);
-        }
-    }
-
-    /// <summary>完结（EconomySystem.OnWorkEvaluated 之后）：判剩下的条款，按对赌结果改外单信誉。</summary>
+    /// <summary>完结（EconomySystem.OnWorkEvaluated 之后）：判全部条款（v0.43 起只在这里判），按对赌结果改外单信誉。</summary>
     public static void OnWorkEvaluated(GameState state, AnimeWork work)
     {
         Commission? c = work.Commission;
@@ -458,7 +456,7 @@ public static class CommissionSystem
             return;
         }
 
-        SettleClauses(state, work, null);
+        SettleClauses(state, work);
         c.Settled = true;
         bool kept = !work.Episodes.Exists(e => e.EpisodeNo > 0 && e.Unfinished);
         int kpiMet = 0;
@@ -479,15 +477,15 @@ public static class CommissionSystem
         state.PendingEvents.Add(new CommissionEvent(state.WeekIndex, work.Title, c.ClientName, "settled", c.Paid + c.ClauseNet, string.Empty, kept));
     }
 
-    /// <summary>判还没判过的条款（timing = null：全部）。</summary>
-    private static void SettleClauses(GameState state, AnimeWork work, string? timing)
+    /// <summary>判还没判过的条款。</summary>
+    private static void SettleClauses(GameState state, AnimeWork work)
     {
         Commission c = work.Commission!;
         var ctx = new RuleContext(state) { Work = work };
         long before = state.Funds;
         foreach (CommissionClause clause in c.Clauses)
         {
-            if (clause.Result != 0 || (timing is not null && clause.Timing != timing))
+            if (clause.Result != 0)
             {
                 continue;
             }
@@ -598,7 +596,7 @@ public static class CommissionSystem
     {
         > 0 => clause.Reward > 0 ? $"✓ 达成 +{clause.Reward}万" : "✓ 达成",
         < 0 => clause.Penalty > 0 ? $"✗ 没达成 −{clause.Penalty}万" : "✗ 没达成",
-        _ => clause.Timing == CommissionKinds.Premiere ? "首话播出时判" : "完结时判",
+        _ => "完结时判",
     };
 
     /// <summary>批量 / 测试用：按公式（不抖动）造一张委托并直接签给这部作品。</summary>
@@ -647,11 +645,11 @@ public static class CommissionSystem
     }
 
     /// <summary>批量 / 测试用：一条对赌（Reward / Penalty 先填 ‰，AttachSynthetic 换算成万）。</summary>
-    public static CommissionClause Kpi(string field, int value, int rewardPermille, int penaltyPermille, string timing = CommissionKinds.Evaluation)
+    public static CommissionClause Kpi(string field, int value, int rewardPermille, int penaltyPermille)
     {
         var clause = new CommissionClause
         {
-            TemplateId = "synthetic", Kind = CommissionKinds.Kpi, Timing = timing,
+            TemplateId = "synthetic", Kind = CommissionKinds.Kpi,
             Text = $"{field} ≥ {value}", Reward = rewardPermille, Penalty = penaltyPermille,
         };
         clause.Conditions.Add(new ConditionDef { Type = "compare", Field = field, Op = ">=", Value = value });

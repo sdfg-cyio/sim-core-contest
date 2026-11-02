@@ -93,7 +93,12 @@ public static partial class DataLoader
 
             if (listKey is null)
             {
-                merged = merged is JObject target && root is JObject incoming ? MergeObject(target, incoming) : root;
+                if (qualify is not null && root is JObject rootObj)
+                {
+                    qualify(rootObj, pack.Namespace); // 单对象文件（balance）：整个根交给 qualify
+                }
+
+                merged =merged is JObject target && root is JObject incoming ? MergeObject(target, incoming) : root;
                 continue;
             }
 
@@ -294,6 +299,18 @@ public static partial class DataLoader
         QualifyConditions(item["conditions"], ns);
     }
 
+    /// <summary>v0.43：balance 里委托条款模板的 conditions 补命名空间。</summary>
+    private static void QualifyBalance(JObject root, string ns)
+    {
+        if (root["commission"]?["clauses"] is JArray clauses)
+        {
+            foreach (JToken clause in clauses)
+            {
+                QualifyConditions(clause["conditions"], ns);
+            }
+        }
+    }
+
     /// <summary>规则引擎条件（v0.11）：原子条件的 id 若是内容 ID（题材、原型、话型卡）则补命名空间，递归处理 all / any / not。</summary>
     internal static void QualifyConditions(JToken? token, string ns)
     {
@@ -315,6 +332,7 @@ public static partial class DataLoader
         QualifyConditions(obj["all"], ns);
         QualifyConditions(obj["any"], ns);
         QualifyConditions(obj["not"], ns);
+        QualifyConditions(obj["where"], ns); // v0.43 计数器 / topCp 的子条件
         if (obj["type"] is JValue type && type.Type == JTokenType.String && Rules.BuiltInAtoms.QualifiesId((string?)type ?? string.Empty))
         {
             QualifyField(obj, "id", ns);

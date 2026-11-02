@@ -33,8 +33,9 @@ namespace AnimeStudio.Core.Rules;
 /// | promoJudgement | id | 宣传定位判定（v0.23）：match / deceivedGood / deceivedBad / none |
 /// | castVoice | id, role | 作品里定位为 role 的演员由声优 id 配音（v0.26 委托条款） |
 /// | compare | field, op, value | 数值比较（字段见 CompareFields） |
+/// v0.43 委托判定（人物全字段、计数器、作品级小原子）见 BuiltInAtoms.Monitors.cs。
 /// </summary>
-public static class BuiltInAtoms
+public static partial class BuiltInAtoms
 {
     public const string Element = "element";
 
@@ -109,6 +110,8 @@ public static class BuiltInAtoms
         // v0.42：在约版权合作数、挂着的邀约数、商务拓展是否有效；作品所属 IP 的在约合作数、合作累计收入（万）、翻车次数
         "studio.collabDeals", "studio.collabOffers", "studio.bizDev",
         "work.collabDeals", "work.collabRevenue", "work.collabFlops",
+        // v0.43 委托判定：完播 / 峰值观众（万人）、赞助（万）、变调次数、有没有烂尾扣分（1 / 0）、开播月、办没办先行上映会（1 / 0）
+        "work.finalViewers", "work.peakViewers", "work.sponsorFee", "work.moodShifts", "work.badEnding", "work.airMonth", "work.preview",
     };
 
     /// <summary>
@@ -134,7 +137,18 @@ public static class BuiltInAtoms
         return id is null ? null : ctx.State.GetVoiceActor(id);
     }
 
-    public static readonly IReadOnlyList<IConditionAtom> All = new IConditionAtom[]
+    /// <summary>全部原子（v0.43 起 = 基础原子 + 委托判定原子；后者用方法取，不依赖分部类的静态字段初始化顺序）。</summary>
+    public static readonly IReadOnlyList<IConditionAtom> All = Concat(BaseAtoms(), MonitorAtoms());
+
+    private static IConditionAtom[] Concat(IConditionAtom[] a, IConditionAtom[] b)
+    {
+        var all = new IConditionAtom[a.Length + b.Length];
+        a.CopyTo(all, 0);
+        b.CopyTo(all, a.Length);
+        return all;
+    }
+
+    private static IConditionAtom[] BaseAtoms() => new IConditionAtom[]
     {
         new Atom(Element, true,
             (ctx, d) => ctx.Work is not null && ctx.Work.ElementIds.Contains(d.Id),
@@ -219,8 +233,10 @@ public static class BuiltInAtoms
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
             (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data) && !IsTeamField(d.Field, data) && !IsWorkBonusField(d.Field)
+                         && !IsQualityField(d.Field)
                     ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>、" +
-                      $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>、{WorkBonusPrefix}<维度>）"
+                      $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>、{WorkBonusPrefix}<维度>、" +
+                      $"{EpisodeQualityPrefix}<维度>、{WorkQualityMinPrefix}<维度>、{WorkQualityAvgPrefix}<维度>）"
                 : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
     };
 
@@ -508,6 +524,7 @@ public static class BuiltInAtoms
             _ when field.StartsWith(AudiencePrefix, StringComparison.Ordinal) => AudienceShare(ctx, field.Substring(AudiencePrefix.Length)),
             _ when field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) =>
                 w is null ? null : QualitySystem.DimensionPercent(ctx.State.Data.Balance, w, field.Substring(WorkBonusPrefix.Length)),
+            _ when IsQualityField(field) => QualityField(ctx, field), // v0.43 单话五维 / 全季最低 / 平均
             _ when field.StartsWith("team.", StringComparison.Ordinal) => TeamField(ctx, field),
             _ when field.StartsWith("process.", StringComparison.Ordinal) => ProcessField(ctx, field),
             "episode.weeksLeft" => WeeksLeft(ctx, e),
@@ -551,6 +568,13 @@ public static class BuiltInAtoms
             "work.collabDeals" => w is null ? null : CollabSystem.ActiveCount(ctx.State, w.IpId),
             "work.collabRevenue" => w is null ? null : (int)Math.Min(int.MaxValue, CollabSystem.IpRevenue(ctx.State, w.IpId)),
             "work.collabFlops" => w is null ? null : CollabSystem.DealsOf(ctx.State, w.IpId).FindAll(d => d.Flopped).Count,
+            "work.finalViewers" => w is null ? null : ClampToInt(w.Viewers / 10000),
+            "work.peakViewers" => w is null ? null : ClampToInt(w.PeakViewers / 10000),
+            "work.sponsorFee" => w?.SponsorFee,
+            "work.moodShifts" => w?.MoodShifts,
+            "work.badEnding" => w is null ? null : w.ScoreFactors.Exists(f => f.Id == ScoreFactorIds.BadEnding) ? 1 : 0,
+            "work.airMonth" => w is null || w.AirStartWeekIndex < 0 ? null : GameClock.GetDate(w.AirStartWeekIndex, ctx.State.StartYear).Month,
+            "work.preview" => w is null ? null : w.Promotion?.Records.Exists(r => r.Kind == "preview") == true ? 1 : 0,
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),

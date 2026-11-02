@@ -44,7 +44,7 @@ public static partial class DataLoader
         JobsFile? jobsFile = LoadMerged<JobsFile>(
             packs, "jobs", "jobs", required: true, null, errors);
         BalanceDef? balance = LoadMerged<BalanceDef>(
-            packs, "balance", null, required: true, null, errors);
+            packs, "balance", null, required: true, QualifyBalance, errors);
 
         var data = new GameData();
         foreach (Pack pack in packs)
@@ -1601,16 +1601,13 @@ public static partial class DataLoader
                     errors.Add($"[balance] commission.clauses({clause.Id}).kind：只能是 bonus / kpi。");
                 }
 
-                if (clause.Timing != "premiere" && clause.Timing != "evaluation")
-                {
-                    errors.Add($"[balance] commission.clauses({clause.Id}).timing：只能是 premiere / evaluation。");
-                }
-
-                if (Array.IndexOf(clauseFields, clause.Param) < 0)
+                // v0.43：直接写 conditions 的模板不读 param / field（条件等内容加载完再校验，见 DataLoader.Content）。
+                bool direct = clause.Conditions.Count > 0;
+                if (!direct && Array.IndexOf(clauseFields, clause.Param) < 0)
                 {
                     errors.Add($"[balance] commission.clauses({clause.Id}).param：只能是空 / voice / element。");
                 }
-                else if (clause.Param.Length == 0
+                else if (!direct && clause.Param.Length == 0
                     && (!System.Linq.Enumerable.Contains(Rules.BuiltInAtoms.CompareFields, clause.Field)
                         || !System.Linq.Enumerable.Contains(Rules.BuiltInAtoms.Ops, clause.Op) || clause.Thresholds.Count == 0))
                 {

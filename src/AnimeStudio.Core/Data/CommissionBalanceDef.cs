@@ -172,8 +172,11 @@ public sealed class CommissionClauseDef
 
     public string Kind { get; set; } = string.Empty;
 
-    /// <summary>premiere = 首话播出时判；evaluation = 完结评价时判。</summary>
-    public string Timing { get; set; } = "evaluation";
+    /// <summary>
+    /// v0.43：直接写的成立条件（规则引擎，加载时补命名空间、校验）。非空时用它，param / field 不读；
+    /// 文字里的 {value} 取 values 按档次的值（没写 = 0）。
+    /// </summary>
+    public List<Rules.ConditionDef> Conditions { get; set; } = new();
 
     /// <summary>空 / voice / element。</summary>
     public string Param { get; set; } = string.Empty;

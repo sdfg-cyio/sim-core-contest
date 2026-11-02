@@ -252,7 +252,6 @@ public static class EconomySystem
             CommissionFee = commission,
         });
         CheckNegative(state, before);
-        CommissionSystem.AfterEpisodeAired(state, work); // 首话播出：判开播时的对赌
     }
 
     /// <summary>作品评价后确定完结收益总额，下周起分 completionRevenueWeeks 周到账。</summary>

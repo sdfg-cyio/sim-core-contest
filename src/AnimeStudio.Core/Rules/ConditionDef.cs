@@ -8,7 +8,7 @@ namespace AnimeStudio.Core.Rules;
 ///   { "any": [ … ] }   任一成立
 ///   { "not": { … } }   取反
 ///   { "type": "element", "id": "dinosaur" }   原子条件（见 BuiltInAtoms）
-/// 原子条件的参数统一用这几个字段，含义随 type 变化：id / role / tag / field / op / value。
+/// 原子条件的参数统一用这几个字段，含义随 type 变化：id / role / tag / field / op / value / where。
 /// 评论模板、事件、观众印象都有可选的 conditions 字段（数组 = all）。
 /// </summary>
 public sealed class ConditionDef
@@ -36,4 +36,11 @@ public sealed class ConditionDef
     public string Op { get; set; } = string.Empty;
 
     public int Value { get; set; }
+
+    /// <summary>
+    /// v0.43 子条件（数组 = all）：castCount / episodeCount 在每个角色 / 每话上求它，topCp 在头号 CP 对象上求它。
+    /// 其他原子不读。null 不写进存档（旧档里的条款没有这个字段）。
+    /// </summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public List<ConditionDef>? Where { get; set; }
 }

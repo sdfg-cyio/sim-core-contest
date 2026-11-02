@@ -82,16 +82,16 @@ public sealed class Commission
     public bool Settled { get; set; }
 }
 
-/// <summary>委托书上的一条条款（生成时就把阈值、声优、题材定死，判定统一走规则引擎）。</summary>
+/// <summary>
+/// 委托书上的一条条款（生成时就把阈值、声优、题材定死，判定统一走规则引擎）。
+/// v0.43 起全部在完结时判（旧档的 Timing 字段读档时忽略；旧档里还没判的首话条款也到完结时判）。
+/// </summary>
 public sealed class CommissionClause
 {
     public string TemplateId { get; set; } = string.Empty;
 
     /// <summary>bonus / kpi。</summary>
     public string Kind { get; set; } = string.Empty;
-
-    /// <summary>premiere / evaluation。</summary>
-    public string Timing { get; set; } = string.Empty;
 
     /// <summary>委托书上的那句话（生成时填好）。</summary>
     public string Text { get; set; } = string.Empty;
@@ -118,9 +118,6 @@ public static class CommissionKinds
 
     /// <summary>v0.27 交付底线（每张委托书隐含一条）：达到不加钱，没达到扣钱、算没守约，但不算对赌。</summary>
     public const string Floor = "floor";
-
-    public const string Premiere = "premiere";
-    public const string Evaluation = "evaluation";
 }
 
 /// <summary>委托事件：签约（预付）、一条条款判定、完结结算。</summary>

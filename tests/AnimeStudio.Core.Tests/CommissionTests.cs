@@ -231,7 +231,7 @@ public class CommissionTests
             Commission c = CommissionSystem.AttachSynthetic(s, w, 0, clauses);
             if (floor)
             {
-                var f = new CommissionClause { Kind = CommissionKinds.Floor, Timing = CommissionKinds.Evaluation, Penalty = 100 };
+                var f = new CommissionClause { Kind = CommissionKinds.Floor, Penalty = 100 };
                 f.Conditions.Add(new Rules.ConditionDef { Type = "compare", Field = "work.evaluation", Op = ">=", Value = def.FloorEvaluation });
                 c.Clauses.Add(f);
             }

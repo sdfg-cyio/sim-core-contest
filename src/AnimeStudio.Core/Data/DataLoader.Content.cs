@@ -271,6 +271,12 @@ public static partial class DataLoader
         {
             Rules.RuleEngine.Validate(data.AudienceNotes[i].Conditions, data, $"[audience_notes[{i}]]({data.AudienceNotes[i].Id})", errors);
         }
+
+        // v0.43：委托条款模板直接写的条件。
+        foreach (CommissionClauseDef clause in data.Balance.Commission.Clauses)
+        {
+            Rules.RuleEngine.Validate(clause.Conditions, data, $"[balance] commission.clauses({clause.Id})", errors);
+        }
     }
 
     private static readonly string[] ElementFields = { "name", "noun", "scene", "trivia", "fans" };

@@ -1002,7 +1002,7 @@ public class SaveMigrationTests
 
         // v22 起：fixture 是承包作品（档次 1，一条首话观众对赌 + 一条完结评价对赌），公告板带委托书。
         CommissionSystem.AttachSynthetic(state, fixtureWork, 1,
-            CommissionSystem.Kpi("work.premiereViewers", 20, 80, 80, CommissionKinds.Premiere),
+            CommissionSystem.Kpi("work.premiereViewers", 20, 80, 80),
             CommissionSystem.Kpi("work.evaluation", 50, 100, 100));
         CommissionSystem.RunWeek(state);
 

@@ -136,7 +136,8 @@ public static class RuleEngine
             return min == int.MaxValue ? 0 : min;
         }
 
-        return def.Not is not null ? Specificity(def.Not) : 1;
+        // v0.43：带 where 的原子 = 1 + 子条件的具体度。
+        return def.Not is not null ? Specificity(def.Not) : 1 + Specificity(def.Where);
     }
 
     /// <summary>必须满足的题材（顶层 all 链上的 element 原子条件），用于按题材建索引。</summary>
@@ -201,6 +202,19 @@ public static class RuleEngine
         }
 
         lines.Add($"{indent}{mark} {Describe(def)}");
+
+        // v0.43：计数器 / topCp 逐个对象列出 where 成不成立。
+        if (def.Where is not null)
+        {
+            foreach ((string label, RuleContext sub) in BuiltInAtoms.WhereScopes(ctx, def))
+            {
+                lines.Add($"{indent}  {(Evaluate(sub, def.Where) ? "✓" : "✗")} {label}");
+                foreach (ConditionDef c in def.Where)
+                {
+                    Explain(sub, c, depth + 2, lines);
+                }
+            }
+        }
     }
 
     public static string Describe(ConditionDef def)
@@ -224,6 +238,15 @@ public static class RuleEngine
         if (def.Field.Length > 0)
         {
             parts.Add($"{def.Field} {def.Op} {def.Value}");
+        }
+        else if (def.Op.Length > 0)
+        {
+            parts.Add($"{def.Op} {def.Value}"); // v0.43 计数器：个数 op value
+        }
+
+        if (def.Where is not null)
+        {
+            parts.Add($"where[{string.Join("; ", def.Where.ConvertAll(Describe))}]");
         }
 
         return string.Join(" ", parts);
@@ -277,5 +300,13 @@ public static class RuleEngine
         {
             errors.Add($"{where} 条件 {Describe(def)}：{error}");
         }
+
+        // v0.43：where 只给计数器 / topCp 用，其他原子写了是笔误。
+        if (def.Where is not null && !BuiltInAtoms.UsesWhere(def.Type))
+        {
+            errors.Add($"{where} 条件 {Describe(def)}：{def.Type} 不读 where（只有 {string.Join(" / ", BuiltInAtoms.WhereAtoms)} 读）。");
+        }
+
+        Validate(def.Where, data, where, errors);
     }
 }
