@@ -119,6 +119,9 @@ public class RivalTests
         GameSnapshot sa = with.Capture();
         GameSnapshot sb = without.Capture();
         sa.Market = null;
+        // v0.44：大事记里对手 / 题材的条目属于业界（和 Market 一起去掉）；本社的条目两边必须一样。
+        sa.Chronicle.RemoveAll(e => e.StudioId != 0 || e.RivalWorkId != 0 || e.Type.StartsWith("market.", System.StringComparison.Ordinal));
+        Assert.NotEmpty(sb.Chronicle);
         Assert.Equal(JsonConvert.SerializeObject(sb), JsonConvert.SerializeObject(sa));
     }
 

@@ -115,6 +115,7 @@ public static class StudioRatingSystem
         int next = Bar(state);
         state.StarProgress = next <= 0 ? 0 : Math.Min(next - 1, (int)((long)over * def.CarryPermille / 1000));
         state.PendingEvents.Add(new StudioStarEvent(state.WeekIndex, state.StudioStars, Name(state)));
+        ChronicleSystem.RecordStudio(state, ChronicleTypes.StarUp, state.StudioStars); // v0.44 大事记
     }
 
     /// <summary>作品完结（CommissionSystem / IpSystem 之后）：评价点数（承包打折）+ 自家 IP 评级点数。</summary>

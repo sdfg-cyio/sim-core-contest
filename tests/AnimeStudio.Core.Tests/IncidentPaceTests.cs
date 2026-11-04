@@ -21,7 +21,7 @@ public class IncidentPaceTests
     public void RealIncidents_HaveTitleArtBodyTimeAndSafeDefaults()
     {
         GameData data = TestEnv.LoadRealData();
-        Assert.Equal(27, data.Incidents.Count); // v0.37 +2：戏仿致敬的版权事件（单张 / 连着放）
+        Assert.Equal(29, data.Incidents.Count); // v0.37 +2：戏仿致敬的版权事件（单张 / 连着放）；v0.44 +2：原作者发声、匿名爆料（炎上占位）
         Assert.Equal(9, data.Incidents.Count(i => i.OncePerGame)); // 风味事件（开发者 2026-10-23：一局一次）
         foreach (IncidentDef def in data.Incidents)
         {

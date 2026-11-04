@@ -255,6 +255,7 @@ public static class RivalSystem
         work.Evaluation = (int)Math.Max(5, Math.Min(98, b.EvaluationBase + delta));
         work.Viewers = Viewers(state, work);
         work.RevenueViewers = RevenueViewers(state, work);
+        ChronicleSystem.RecordRival(state, ChronicleTypes.Premiere, studio, work, work.Evaluation); // v0.44 大事记
     }
 
     /// <summary>
@@ -451,6 +452,7 @@ public static class RivalSystem
     {
         RivalBalanceDef b = state.Data.Rivals.Balance;
         work.Finished = true;
+        ChronicleSystem.RecordRival(state, ChronicleTypes.Finale, studio, work, work.Evaluation); // v0.44 大事记
         Earn(studio, work, work.Revenue * Capacity.Interpolate(b.AftermarketCurve, work.Evaluation) / 1000);
         studio.Reputation = (studio.Reputation * (1000 - b.ReputationWeight) + work.Evaluation * b.ReputationWeight) / 1000;
         studio.WorksDone++;
@@ -672,6 +674,10 @@ public static class RivalSystem
         }
 
         market.Works.Add(work);
+        if (paid)
+        {
+            ChronicleSystem.RecordRival(state, ChronicleTypes.Greenlit, studio, work, work.Episodes); // v0.44：开局排好的那批不记
+        }
     }
 
     /// <summary>续作候选：本社已完结、评价 ≥ sequelMinEvaluation、还没有续作的作品里评价最高的。</summary>
@@ -852,7 +858,9 @@ public static class RivalSystem
         {
             if (def.Founded <= year && !market.Studios.Exists(s => s.DefId == def.Id))
             {
-                News(state, $"新工作室「{Open(state, def, rng).Name}」成立");
+                RivalStudio opened = Open(state, def, rng);
+                News(state, $"新工作室「{opened.Name}」成立");
+                ChronicleSystem.RecordRivalStudio(state, ChronicleTypes.RivalFounded, opened); // v0.44 大事记
             }
         }
 
@@ -861,6 +869,7 @@ public static class RivalSystem
         {
             RivalStudio spawned = Spawn(state, rng, null, null);
             News(state, $"新工作室「{spawned.Name}」成立");
+            ChronicleSystem.RecordRivalStudio(state, ChronicleTypes.RivalFounded, spawned);
         }
 
         SettleTrends(state, rng);
@@ -872,6 +881,7 @@ public static class RivalSystem
 
         int keepFrom = state.WeekIndex - b.KeepWorkYears * GameClock.WeeksPerYear;
         market.Works.RemoveAll(w => w.Finished && w.AirEndWeek < keepFrom && !market.Works.Exists(x => x.SequelOf == w.Id && !x.Finished));
+        ChronicleSystem.PruneRivalWorks(state); // v0.44：清掉的旧作品，大事记里也跟着删
         SettleValues(state);
     }
 
@@ -911,6 +921,7 @@ public static class RivalSystem
             }
         }
 
+        var before = new Dictionary<string, int>(market.Trends); // v0.44 大事记：结算前后比，跨线才记
         int n = Math.Max(1, state.Data.Elements.Count);
         long homeSum = 0;
         foreach (ElementDef element in state.Data.Elements)
@@ -943,6 +954,21 @@ public static class RivalSystem
             ElementDef boom = state.Data.Elements[rng.Next(0, state.Data.Elements.Count)];
             market.Trends[boom.Id] = Math.Min(b.TrendMax, market.Trends[boom.Id] + b.TrendBoom);
             News(state, $"「{boom.Name}」题材突然流行起来");
+        }
+
+        ChronicleBalanceDef line = state.Data.Balance.Chronicle;
+        foreach (ElementDef element in state.Data.Elements) // 按数据顺序，结果稳定
+        {
+            int now = market.Trends[element.Id];
+            int was = before.TryGetValue(element.Id, out int w) ? w : HomeTrend(b, element);
+            if (was < line.TrendHot && now >= line.TrendHot)
+            {
+                ChronicleSystem.RecordMarket(state, ChronicleTypes.TrendRise, element.Id, now);
+            }
+            else if (was > line.TrendCold && now <= line.TrendCold)
+            {
+                ChronicleSystem.RecordMarket(state, ChronicleTypes.TrendFall, element.Id, now);
+            }
         }
     }
 
@@ -1063,6 +1089,7 @@ public static class RivalSystem
         parent.Staff -= Math.Max(0, moved);
         Bump(state, parent, dim, -2);
         News(state, $"{parent.Name}的{TalentSystem.DimensionName(dim)}骨干出走，成立「{child.Name}」");
+        ChronicleSystem.RecordRivalStudio(state, ChronicleTypes.RivalSpinoff, child, parent.Id, parent.Name); // v0.44 大事记
     }
 
     /// <summary>
@@ -1119,6 +1146,7 @@ public static class RivalSystem
         target.AcquiredBy = buyer.Id;
         target.MarketValue = 0;
         News(state, $"「{target.Name}」被{buyer.Name}收购");
+        ChronicleSystem.RecordRivalStudio(state, ChronicleTypes.RivalAcquired, target, buyer.Id, buyer.Name); // v0.44 大事记
     }
 
     private static void Close(GameState state, RivalStudio studio)
@@ -1128,6 +1156,7 @@ public static class RivalSystem
         studio.MarketValue = 0;
         state.Market!.Works.RemoveAll(w => w.StudioId == studio.Id && !w.Aired);
         News(state, $"「{studio.Name}」资金链断裂，宣布解散");
+        ChronicleSystem.RecordRivalStudio(state, ChronicleTypes.RivalClosed, studio); // v0.44 大事记
     }
 
     /// <summary>

@@ -190,6 +190,11 @@ public sealed class GameSnapshot
 
     public bool ShouldSerializeAdaptationRecords() => AdaptationRecords.Count > 0;
 
+    /// <summary>v0.44 大事记。旧存档没有 = 空。</summary>
+    public List<ChronicleEntry> Chronicle { get; set; } = new();
+
+    public bool ShouldSerializeChronicle() => Chronicle.Count > 0;
+
     /// <summary>v0.42 版权合作邀约、合约、商务拓展。旧存档没有 = 都没有。</summary>
     public List<CollabDeal> CollabOffers { get; set; } = new();
 

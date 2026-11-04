@@ -5,7 +5,7 @@ namespace AnimeStudio.Core.Data;
 /// <summary>
 /// 周边（v0.41，balance.json 的 merch 段；见 docs/设计稿/新部门设计.md 第五节、Sim/MerchSystem）。
 /// 一条商品线 = 一个 IP 的一类周边印一个对象；开线定数量和售价，一次付清开线费 + 数量 × 单件成本，锁定 lockWeeks 周。
-/// 数值都是机制版起点，v0.45 统一平衡版再调。
+/// 数值都是机制版起点，v0.46 统一平衡版再调。
 /// </summary>
 public sealed class MerchBalanceDef
 {

@@ -247,6 +247,9 @@ public sealed class BalanceDef
     /// <summary>v0.42 版权合作（balance.json 的 collab 段）。</summary>
     public CollabBalanceDef Collab { get; set; } = new();
 
+    /// <summary>v0.44 大事记（balance.json 的 chronicle 段）。</summary>
+    public ChronicleBalanceDef Chronicle { get; set; } = new();
+
     // ---- v0.16 声优与角色星级。----
 
     /// <summary>声优相关参数（balance.json 的 voice 段）。</summary>

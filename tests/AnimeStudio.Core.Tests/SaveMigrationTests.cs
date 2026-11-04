@@ -16,6 +16,33 @@ namespace AnimeStudio.Core.Tests;
 /// </summary>
 public class SaveMigrationTests
 {
+    /// <summary>v41（v0.44 大事记）：本作 / 对手 / 题材的条目（当事员工、社名、参数）读回来不变；能继续跑、继续往后记。</summary>
+    [Fact]
+    public void FixtureV41_Loads_WithChronicle_AndContinuesRunning()
+    {
+        GameSnapshot snapshot = LoadFixture("v41.json");
+        Assert.Equal(41, snapshot.SchemaVersion);
+        var state = GameState.Restore(snapshot, TestEnv.LoadRealData());
+        ChronicleEntry major = state.Chronicle.Single(e => e.Type == ChronicleTypes.MajorBreakdown);
+        Assert.Equal((state.Works[0].Id, 300, 3, "2"), (major.WorkId, major.EmployeeId, major.Value, major.Arg));
+        ChronicleEntry rival = state.Chronicle.Single(e => e.RivalWorkId == 9001);
+        Assert.Equal((7, "存档 对手社", 55), (rival.StudioId, rival.StudioName, rival.Value));
+        Assert.Single(state.Chronicle, e => e.Type == ChronicleTypes.TrendRise && e.Arg == "core:mecha");
+        Assert.Contains(state.Chronicle, e => e.Type == ChronicleTypes.Delay && e.WorkId == state.Works[0].Id); // 跑到第 20 周自然记下的
+        Assert.Contains(state.Chronicle, e => e.Type == ChronicleTypes.Greenlit && e.RivalWorkId > 0);
+        AssertRoundTrip(snapshot, state);
+        ContinueRunning(LoadFixture("v41.json"), 4);
+    }
+
+    /// <summary>v40 → v41：只改版本号，大事记为空（旧的开播 / 霸权不补记），读档后接着往后记。</summary>
+    [Fact]
+    public void FixtureV40_MigratesToV41_EmptyChronicle()
+    {
+        var state = GameState.Restore(LoadFixture("v40.json"), TestEnv.LoadRealData());
+        Assert.Empty(state.Chronicle);
+        Assert.Equal(SnapshotMigrations.CurrentVersion, state.Capture().SchemaVersion);
+    }
+
     /// <summary>v40（v0.42 版权合作）：邀约、在约 / 到期的合约（含不显示的翻车率、分成口径、翻车周）、商务拓展有效期读回来不变；能继续跑。</summary>
     [Fact]
     public void FixtureV40_Loads_WithCollab_AndContinuesRunning()
@@ -1199,6 +1226,11 @@ public class SaveMigrationTests
         });
         state.BizDevUntilWeek = 60;
         state.CollabSeason = 1;
+
+        // v41 起：大事记（跑到第 20 周自然记下的之外，补三条各字段都有的：本作大崩坏带当事员工、对手开播带社名、题材升温）。
+        state.Chronicle.Add(new ChronicleEntry { Week = 20, Type = ChronicleTypes.MajorBreakdown, WorkId = fixtureWork.Id, Title = fixtureWork.Title, EmployeeId = fixtureStar.Id, Value = 3, Arg = "2" });
+        state.Chronicle.Add(new ChronicleEntry { Week = 20, Type = ChronicleTypes.Premiere, RivalWorkId = 9001, StudioId = 7, Title = "存档 对手作品", StudioName = "存档 对手社", Value = 55 });
+        state.Chronicle.Add(new ChronicleEntry { Week = 20, Type = ChronicleTypes.TrendRise, Value = 720, Arg = "core:mecha" });
         GameSnapshot output = state.Capture();
         output.Funds = overdrawn;
 

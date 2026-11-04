@@ -178,13 +178,23 @@ public static class CpSystem
 
         Character x = state.GetCharacter(a)!, y = state.GetCharacter(b)!;
         var losers = new List<int>();
+        int loserHeat = 0; // v0.44 大事记：落败的那几对里最热的一对
         foreach ((Character c, int partner) in new[] { (x, b), (y, a) })
         {
+            List<(int Other, int Heat, int Share)> shares = SharesOf(state, c.Id);
             foreach (int other in DisputeRivals(state, c))
             {
                 if (other != partner && !losers.Contains(other))
                 {
                     losers.Add(other);
+                }
+
+                if (other != partner)
+                {
+                    foreach ((int o, int heat, _) in shares)
+                    {
+                        loserHeat = o == other ? Math.Max(loserHeat, heat) : loserHeat;
+                    }
                 }
             }
         }
@@ -201,6 +211,18 @@ public static class CpSystem
         IpRecord ip = state.GetIp(x.IpId)!;
         ip.OfficialCpA = Math.Min(a, b);
         ip.OfficialCpB = Math.Max(a, b);
+
+        // v0.44 大事记：有落败方 = 拆 CP，挂在该 IP 最新的一部作品上（Arg = 落败角色数）。
+        AnimeWork? latest = null;
+        foreach (AnimeWork w in state.Works)
+        {
+            latest = w.IpId == ip.Id && (latest is null || w.Id > latest.Id) ? w : latest;
+        }
+
+        if (losers.Count > 0 && latest is not null)
+        {
+            ChronicleSystem.Record(state, ChronicleTypes.CpSplit, latest, loserHeat, losers.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
     }
 
     // ---- 完结名实检查 ----

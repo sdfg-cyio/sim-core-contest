@@ -43,4 +43,18 @@ public sealed class ConditionDef
     /// </summary>
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public List<ConditionDef>? Where { get; set; }
+
+    /// <summary>v0.44 chronicleCount / incidentCount：work = 当前作品 / studio = 本社（默认）/ all（只 chronicleCount）。空不写进存档。</summary>
+    public string Scope { get; set; } = string.Empty;
+
+    public bool ShouldSerializeScope() => Scope.Length > 0;
+
+    /// <summary>v0.44 chronicleCount / incidentCount：只数最近 N 周（含本周）；0 = 整局。0 不写。</summary>
+    [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Ignore)]
+    public int Weeks { get; set; }
+
+    /// <summary>v0.44 incidentCount：只数选了这个选项的（已处理的）。空不写。</summary>
+    public string Choice { get; set; } = string.Empty;
+
+    public bool ShouldSerializeChoice() => Choice.Length > 0;
 }

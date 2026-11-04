@@ -197,9 +197,17 @@ public static class IncidentCatalog
                 "match" => "宣传定位对得上",
                 _ => "没做宣传定位",
             },
+            // v0.44 大事记 / 事件计数
+            "chronicleCount" => $"{CountScope(c.Scope, c.Weeks)}大事记「{c.Id}」条数 {Op(c.Op)} {c.Value}",
+            "incidentCount" => $"{CountScope(c.Scope, c.Weeks)}事件「{data.GetIncident(c.Id)?.Title ?? c.Id}」"
+                + (c.Choice.Length > 0 ? $"选了「{data.GetIncident(c.Id)?.Choices.Find(x => x.Id == c.Choice)?.Text ?? c.Choice}」" : "发生")
+                + $"的次数 {Op(c.Op)} {c.Value}",
             _ => $"{c.Type}({c.Id}{c.Tag})",
         };
     }
+
+    private static string CountScope(string scope, int weeks) =>
+        (scope == "work" ? "本作" : scope == "all" ? "全业界" : "本社") + (weeks > 0 ? $"最近 {weeks} 周" : "整局");
 
     private static string Op(string op) => op switch
     {
@@ -243,6 +251,12 @@ public static class IncidentCatalog
             return $"作品{DimensionName(field.Substring(BuiltInAtoms.WorkBonusPrefix.Length))}百分比加成‰";
         }
 
+        if (field.StartsWith(BuiltInAtoms.MarketTrendPrefix, System.StringComparison.Ordinal))
+        {
+            string element = ContentIds.Qualify(field.Substring(BuiltInAtoms.MarketTrendPrefix.Length));
+            return $"「{data.GetElement(element)?.Name ?? element}」题材热度";
+        }
+
         if (field.StartsWith(BuiltInAtoms.TeamFreePrefix, System.StringComparison.Ordinal))
         {
             string job = field.Substring(BuiltInAtoms.TeamFreePrefix.Length);
@@ -257,6 +271,8 @@ public static class IncidentCatalog
 
         return field switch
         {
+            "work.hype" => "开播期待‰",
+            "work.saveTechniques" => "作品用的省工技法项数（炎上白名单）",
             "studio.funds" => "资金（万）",
             "studio.month" => "月份",
             "studio.headcount" => "在职人数",

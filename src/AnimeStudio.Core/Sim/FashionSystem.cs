@@ -508,6 +508,16 @@ public static class FashionSystem
         }
 
         market.Hegemons.Add(hegemon);
+        // v0.44 大事记：本社作品挂 WorkId；对手作品挂 RivalWorkId（霸权条目不随旧作品清掉）。
+        if (top.StudioId == 0 && state.Works.Find(w => w.Id == top.WorkId) is AnimeWork own)
+        {
+            ChronicleSystem.Record(state, ChronicleTypes.Hegemon, own, season);
+        }
+        else if (studio is not null && market.Works.Find(w => w.Id == top.WorkId) is RivalWork rival)
+        {
+            ChronicleSystem.RecordRival(state, ChronicleTypes.Hegemon, studio, rival, season);
+        }
+
         if (market.Hegemons.Count > 40)
         {
             market.Hegemons.RemoveAt(0);
@@ -551,6 +561,12 @@ public static class FashionSystem
                     Viewers = e.Viewers,
                     Evaluation = e.Evaluation,
                 });
+
+                // v0.44 大事记：只记本社上榜作品（对手的季榜搜索直接读 SeasonCharts）。
+                if (e.StudioId == 0 && state.Works.Find(w => w.Id == e.WorkId) is AnimeWork own)
+                {
+                    ChronicleSystem.Record(state, ChronicleTypes.SeasonChart, own, i + 1, season.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
         }
 

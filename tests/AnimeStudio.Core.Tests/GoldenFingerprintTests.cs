@@ -103,7 +103,8 @@ public class GoldenFingerprintTests
     //       不再记 CharacterRevenue。此场景不抽随机数的地方变了、rng 序列不变 → rng、curves 不变，只有 snapshot 变。
     // v0.42（版权合作）：SchemaVersion 39 → 40；快照多记邀约刷到的季、邀约编号（播出中来过邀约，没签、已过期）。邀约用本地 Rng → rng、curves 不变，只有 snapshot 变。
     // v0.43（委托判定层）：条款不再存 Timing（全部完结时判）→ 公告板委托书少一个字段 → 只有 snapshot 变；rng、curves 不变，schema 不升。
-    private const string ExpectedSnapshot = "86f15dc6e5a0b6e90a4ee6d866680004dda7083f2b047735a0980d2068370c16";
+    // v0.44（大事记）：SchemaVersion 40 → 41；快照多一份大事记（本作开播 / 完结、对手立项 / 开播 / 完结等）。记录不抽随机数 → rng、curves 不变，只有 snapshot 变。
+    private const string ExpectedSnapshot = "b3c1c699efb51f97d464854fc47ce6db02d1da8674f8abca76393033e8370449";
 
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()

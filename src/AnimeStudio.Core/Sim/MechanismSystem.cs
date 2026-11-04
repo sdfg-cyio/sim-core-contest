@@ -763,6 +763,8 @@ public static class MechanismSystem
         int aired = index + 1;
         HeatSystem.AddWom(factors, ScoreFactorIds.WomPlagiarism, Math.Max(b.TraceWomMax, aired * b.TraceWomPerEpisode));
         state.PendingEvents.Add(new MechanismEvent(state.WeekIndex, MechanismEvent.Exposed, work.Title) { EpisodeNo = episode.EpisodeNo });
+        // v0.44 大事记：当事人 = 这一话作画出力最多的人（描摹的那位；外包 = 0）。
+        ChronicleSystem.Record(state, ChronicleTypes.PlagiarismExposed, work, episode.EpisodeNo, employeeId: ChronicleSystem.TopEmployee(episode, Dimensions.Animation));
     }
     // ---- 完结 ----
 

@@ -79,6 +79,7 @@ public sealed class ScheduleSystem
                 PopularitySystem.OnEpisodeAired(_state, work, episode);
                 HeatSystem.OnEpisodeAired(_state, work, episode); // v0.20：观众（配信收入读本话观众，所以在经济之前）
                 EconomySystem.OnEpisodeAired(_state, work, episode);
+                ChronicleSystem.OnEpisodeAired(_state, work, episode); // v0.44 大事记（读上面各系统刚写好的标记）
             }
         }
 
@@ -186,6 +187,7 @@ public sealed class ScheduleSystem
 
                 work.SpecialBroadcastWeeks.Add(originalBroadcast);
                 PromotionSystem.OnDelayed(state, work); // v0.23：公告后开播前延期 = 跳票
+                ChronicleSystem.Record(state, ChronicleTypes.Delay, work, episode.EpisodeNo); // v0.44：开播前后都记
                 break;
 
             case DropOption.Recap:
@@ -210,6 +212,7 @@ public sealed class ScheduleSystem
                     }
                 }
 
+                ChronicleSystem.Record(state, ChronicleTypes.Recap, work, episode.EpisodeNo); // v0.44：被迫改播总集篇
                 break;
 
             case DropOption.Unfinished:

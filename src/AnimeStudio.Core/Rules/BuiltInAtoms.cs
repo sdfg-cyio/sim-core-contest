@@ -112,6 +112,8 @@ public static partial class BuiltInAtoms
         "work.collabDeals", "work.collabRevenue", "work.collabFlops",
         // v0.43 委托判定：完播 / 峰值观众（万人）、赞助（万）、变调次数、有没有烂尾扣分（1 / 0）、开播月、办没办先行上映会（1 / 0）
         "work.finalViewers", "work.peakViewers", "work.sponsorFee", "work.moodShifts", "work.badEnding", "work.airMonth", "work.preview",
+        // v0.44：开播期待‰、白名单省工技法项数（另有动态字段 market.trend.<题材>，见 BuiltInAtoms.Chronicle.cs）
+        "work.hype", "work.saveTechniques",
     };
 
     /// <summary>
@@ -138,7 +140,7 @@ public static partial class BuiltInAtoms
     }
 
     /// <summary>全部原子（v0.43 起 = 基础原子 + 委托判定原子；后者用方法取，不依赖分部类的静态字段初始化顺序）。</summary>
-    public static readonly IReadOnlyList<IConditionAtom> All = Concat(BaseAtoms(), MonitorAtoms());
+    public static readonly IReadOnlyList<IConditionAtom> All = Concat(Concat(BaseAtoms(), MonitorAtoms()), ChronicleAtoms()); // v0.44 + 大事记计数
 
     private static IConditionAtom[] Concat(IConditionAtom[] a, IConditionAtom[] b)
     {
@@ -233,10 +235,10 @@ public static partial class BuiltInAtoms
         new Atom("compare", false,
             (ctx, d) => Field(ctx, d.Field) is int v && Compare(v, d.Op, d.Value),
             (d, data) => !Contains(CompareFields, d.Field) && !IsAudienceField(d.Field, data) && !IsTeamField(d.Field, data) && !IsWorkBonusField(d.Field)
-                         && !IsQualityField(d.Field)
+                         && !IsQualityField(d.Field) && !IsMarketTrendField(d.Field, data)
                     ? $"未知字段 {d.Field}（可用：{string.Join("/", CompareFields)}，或 {AudiencePrefix}<人群 id>、" +
                       $"{TeamBestPrefix}<维度>、{TeamFreePrefix}<职种>、{TeamTraitPrefix}<特质>、{WorkBonusPrefix}<维度>、" +
-                      $"{EpisodeQualityPrefix}<维度>、{WorkQualityMinPrefix}<维度>、{WorkQualityAvgPrefix}<维度>）"
+                      $"{EpisodeQualityPrefix}<维度>、{WorkQualityMinPrefix}<维度>、{WorkQualityAvgPrefix}<维度>、{MarketTrendPrefix}<题材>）"
                 : !Contains(Ops, d.Op) ? $"未知比较符 {d.Op}（可用：{string.Join(" ", Ops)}）" : null),
     };
 
@@ -525,6 +527,7 @@ public static partial class BuiltInAtoms
             _ when field.StartsWith(WorkBonusPrefix, StringComparison.Ordinal) =>
                 w is null ? null : QualitySystem.DimensionPercent(ctx.State.Data.Balance, w, field.Substring(WorkBonusPrefix.Length)),
             _ when IsQualityField(field) => QualityField(ctx, field), // v0.43 单话五维 / 全季最低 / 平均
+            _ when field.StartsWith(MarketTrendPrefix, StringComparison.Ordinal) => MarketTrend(ctx, field), // v0.44 题材热度
             _ when field.StartsWith("team.", StringComparison.Ordinal) => TeamField(ctx, field),
             _ when field.StartsWith("process.", StringComparison.Ordinal) => ProcessField(ctx, field),
             "episode.weeksLeft" => WeeksLeft(ctx, e),
@@ -575,6 +578,8 @@ public static partial class BuiltInAtoms
             "work.badEnding" => w is null ? null : w.ScoreFactors.Exists(f => f.Id == ScoreFactorIds.BadEnding) ? 1 : 0,
             "work.airMonth" => w is null || w.AirStartWeekIndex < 0 ? null : GameClock.GetDate(w.AirStartWeekIndex, ctx.State.StartYear).Month,
             "work.preview" => w is null ? null : w.Promotion?.Records.Exists(r => r.Kind == "preview") == true ? 1 : 0,
+            "work.hype" => w?.Hype, // v0.44：开播前期待‰（第 1 话播出时定下）
+            "work.saveTechniques" => w is null ? null : ChronicleSystem.SaveTechniques(ctx.State, w),
             "work.techniqueCount" => w?.TechniqueIds.Count,
             "work.themeCount" => w?.ThemeIds.Count,
             "work.pairingBonus" => w is null ? null : SellingPointSystem.PairingBonus(ctx.State, w),

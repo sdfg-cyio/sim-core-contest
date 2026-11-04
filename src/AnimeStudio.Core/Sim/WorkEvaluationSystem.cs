@@ -68,6 +68,7 @@ public static class WorkEvaluationSystem
         VoiceSystem.OnWorkEvaluated(state, work); // v0.16：合作关系、演技成长、角色记住声优
         GrowthSystem.OnWorkEvaluated(state, work); // v0.24.1：70 分以上只靠好作品成长
         MarketSystem.OnWorkEvaluated(state, work); // v0.41：市场部 20% 起记适配记录（没有市场部时什么都不做）
+        ChronicleSystem.OnWorkEvaluated(state, work); // v0.44 大事记：完结、期待落差、续作落差
     }
 
     /// <summary>

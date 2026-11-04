@@ -478,6 +478,7 @@ public static class VoiceSystem
                 character.Attention -= attentionLoss;
                 state.PendingEvents.Add(new VoiceRecastEvent(
                     state.WeekIndex, work.Title, character.Id, character.Name, character.LastVoiceActorId, member.VoiceActorId, affectionLoss + attentionLoss));
+                ChronicleSystem.Record(state, ChronicleTypes.VoiceRecast, work, character.Id); // v0.44 大事记
             }
         }
     }

@@ -174,6 +174,9 @@ public sealed class GameState
     /// <summary>v0.41 市场部适配记录（覆盖率 20% 起完结时记，永久保留）。</summary>
     public List<AdaptationRecord> AdaptationRecords { get; } = new();
 
+    /// <summary>v0.44 大事记（按写入顺序 = 周升序）。对手作品的条目随对手旧作品一起清，其余永久保留。见 ChronicleSystem。</summary>
+    public List<ChronicleEntry> Chronicle { get; } = new();
+
     /// <summary>v0.42 版权合作：挂着的邀约、签下的合约（含到期的记录），按 Id 升序。</summary>
     public List<CollabDeal> CollabOffers { get; } = new();
 
@@ -544,6 +547,7 @@ public sealed class GameState
             MerchLines = MerchLines,
             NextMerchLineId = NextMerchLineId,
             AdaptationRecords = AdaptationRecords,
+            Chronicle = Chronicle,
             CollabOffers = CollabOffers,
             CollabDeals = CollabDeals,
             NextCollabId = NextCollabId,
@@ -623,6 +627,7 @@ public sealed class GameState
         state.MerchLines.AddRange(snapshot.MerchLines);
         state.NextMerchLineId = snapshot.NextMerchLineId;
         state.AdaptationRecords.AddRange(snapshot.AdaptationRecords);
+        state.Chronicle.AddRange(snapshot.Chronicle);
         state.CollabOffers.AddRange(snapshot.CollabOffers);
         state.CollabDeals.AddRange(snapshot.CollabDeals);
         state.NextCollabId = snapshot.NextCollabId;

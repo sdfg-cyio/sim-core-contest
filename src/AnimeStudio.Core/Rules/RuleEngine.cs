@@ -249,6 +249,22 @@ public static class RuleEngine
             parts.Add($"where[{string.Join("; ", def.Where.ConvertAll(Describe))}]");
         }
 
+        // v0.44 大事记 / 事件计数
+        if (def.Choice.Length > 0)
+        {
+            parts.Add($"choice={def.Choice}");
+        }
+
+        if (def.Scope.Length > 0)
+        {
+            parts.Add($"scope={def.Scope}");
+        }
+
+        if (def.Weeks > 0)
+        {
+            parts.Add($"weeks={def.Weeks}");
+        }
+
         return string.Join(" ", parts);
     }
 
