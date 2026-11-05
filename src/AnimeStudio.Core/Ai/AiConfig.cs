@@ -25,9 +25,24 @@ public sealed class AiConfig
 
     public bool Enabled => Mode is "live" or "record" or "replay";
 
-    public static AiConfig FromEnvironment(string dataDir)
+    /// <param name="dotEnvCandidates">按顺序找第一个存在的 .env；不传则找数据目录的上一级（仓库根）。</param>
+    public static AiConfig FromEnvironment(string dataDir, params string[] dotEnvCandidates)
     {
-        LoadDotEnv(dataDir);
+        if (dotEnvCandidates.Length == 0)
+        {
+            string? root = Path.GetDirectoryName(Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            dotEnvCandidates = new[] { Path.Combine(root ?? ".", ".env") };
+        }
+
+        foreach (string candidate in dotEnvCandidates)
+        {
+            if (File.Exists(candidate))
+            {
+                LoadDotEnv(candidate);
+                break;
+            }
+        }
+
         var config = new AiConfig
         {
             Mode = (Env("STUDIO_AI_MODE") ?? "off").Trim().ToLowerInvariant(),
@@ -69,16 +84,9 @@ public sealed class AiConfig
         return string.IsNullOrWhiteSpace(v) ? null : v;
     }
 
-    /// <summary>仓库根目录（数据目录的上一级）有 .env 就读进来；已设置的环境变量优先。</summary>
-    private static void LoadDotEnv(string dataDir)
+    /// <summary>读 .env；已设置的环境变量优先。</summary>
+    private static void LoadDotEnv(string path)
     {
-        string? root = Path.GetDirectoryName(Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        string path = Path.Combine(root ?? ".", ".env");
-        if (!File.Exists(path))
-        {
-            return;
-        }
-
         foreach (string raw in File.ReadAllLines(path))
         {
             string line = raw.Trim();

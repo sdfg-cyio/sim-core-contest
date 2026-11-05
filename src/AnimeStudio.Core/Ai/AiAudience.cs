@@ -61,12 +61,25 @@ public sealed class AiAudience
     /// 生成一话的评论区。onLine：每解析出一条合格输出就回调一次（界面据此逐条刷出）。
     /// 返回值永远可用：AI 失败时是模板评论区，并在 FallbackReason 里写明原因。
     /// </summary>
-    public async Task<AiFeedResult> GenerateAsync(
-        GameState state, AnimeWork work, Episode episode, Action<AiLine>? onLine = null, CancellationToken ct = default)
+    public Task<AiFeedResult> GenerateAsync(
+        GameState state, AnimeWork work, Episode episode, Action<AiLine>? onLine = null, CancellationToken ct = default) =>
+        RunAsync(Prepare(state, work, episode), onLine, ct);
+
+    /// <summary>
+    /// 读状态的部分（事实单、模板评论、请求）。必须在模拟所在的线程调用；
+    /// 之后的 <see cref="RunAsync"/> 不再碰 GameState，可以放到后台线程，期间模拟照常推进也安全。
+    /// </summary>
+    public AiJob Prepare(GameState state, AnimeWork work, Episode episode)
     {
         EpisodeBrief brief = EpisodeBrief.Build(state, work, episode);
-        CommentFeed templates = CommentGenerator.ForEpisode(state, work, episode);
-        ChatRequest request = RequestFor(brief);
+        return new AiJob(brief, CommentGenerator.ForEpisode(state, work, episode), RequestFor(brief));
+    }
+
+    public async Task<AiFeedResult> RunAsync(AiJob job, Action<AiLine>? onLine = null, CancellationToken ct = default)
+    {
+        EpisodeBrief brief = job.Brief;
+        CommentFeed templates = job.Templates;
+        ChatRequest request = job.Request;
         var parser = new LineParser(brief.Refs);
 
         string reply;
@@ -292,6 +305,23 @@ public sealed class AiAudience
 
         private static string Short(string s) => s.Length <= 24 ? s : s.Substring(0, 24) + "…";
     }
+}
+
+/// <summary>准备好的一次生成：从状态读出来的东西都在这里，后台线程只用它。</summary>
+public sealed class AiJob
+{
+    public AiJob(EpisodeBrief brief, CommentFeed templates, ChatRequest request)
+    {
+        Brief = brief;
+        Templates = templates;
+        Request = request;
+    }
+
+    public EpisodeBrief Brief { get; }
+
+    public CommentFeed Templates { get; }
+
+    public ChatRequest Request { get; }
 }
 
 /// <summary>模型输出的一行（已通过校验）。</summary>

@@ -1,0 +1,278 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using AnimeStudio.Core.Ai;
+using AnimeStudio.Core.Content;
+using AnimeStudio.Core.Model;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static AnimeStudio.Unity.UiKit;
+
+namespace AnimeStudio.Unity
+{
+    /// <summary>
+    /// cilicili 的 AI 观众：点「让 AI 观众看这一话」后，模型回复按行流式刷进评论区。
+    /// 线程：网络回调在后台线程，只往队列里放；Tick（主线程）取出来再改界面。
+    /// 每话只生成一次，结果留在内存里（不进存档），切页回来还在。
+    /// </summary>
+    public sealed partial class GameUI
+    {
+        private sealed class AiRun
+        {
+            public readonly List<AiLine> Lines = new List<AiLine>();
+            public readonly ConcurrentQueue<AiLine> Incoming = new ConcurrentQueue<AiLine>();
+            public volatile bool Done;
+            public AiFeedResult? Result;
+            public string Status = "AI 观众正在看这一话…";
+            public float Elapsed;
+        }
+
+        private readonly Dictionary<int, AiRun> _aiRuns = new Dictionary<int, AiRun>();
+        private AiAudience? _aiAudience;
+        private string _aiProblem = string.Empty;
+        private string _aiSource = string.Empty;
+        private bool _aiInit;
+
+        // 正在显示的那一话的界面元素：新行直接追加，不整页重建
+        private VisualElement? _aiDanmakuBox;
+        private VisualElement? _aiCommentBox;
+        private VisualElement? _aiTrendBox;
+        private Label? _aiStatusLabel;
+        private VisualElement? _aiThinkBox;
+        private int _aiShownEpisode;
+
+        private void InitAi()
+        {
+            if (_aiInit)
+            {
+                return;
+            }
+
+            _aiInit = true;
+            string dataDir = GameSession.DataPath;
+            // 编辑器里读仓库根的 .env，录制结果写回仓库 data/ai/replay（可以提交）；打包版读 exe 旁边的 .env
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string repoRoot = Path.GetFullPath(Path.Combine(projectRoot, ".."));
+            AiConfig config = AiConfig.FromEnvironment(dataDir, Path.Combine(repoRoot, ".env"), Path.Combine(projectRoot, ".env"));
+            if (Application.isEditor && Environment.GetEnvironmentVariable("STUDIO_AI_CACHE") == null)
+            {
+                config.CacheDir = Path.Combine(repoRoot, "data", "ai", "replay");
+            }
+
+            if (config.Mode == "off" && Directory.Exists(config.CacheDir))
+            {
+                config.Mode = "replay"; // 没有配置时默认回放：评委机器开箱即可看到录好的 AI 观众
+            }
+
+            IChatClient? client = config.CreateClient(out string? problem);
+            _aiProblem = problem ?? string.Empty;
+            if (client != null)
+            {
+                _aiSource = client.Source;
+                _aiAudience = new AiAudience(client, config.Model, AiAudience.LoadSystemPrompt(dataDir));
+            }
+        }
+
+        /// <summary>评论区：已经让 AI 看过的话显示 AI 结果，否则显示模板评论 + 「让 AI 观众看」按钮。</summary>
+        private VisualElement BuildEpisodeFeed(GameState s, AnimeWork work, Episode episode)
+        {
+            InitAi();
+            VisualElement page = Col();
+            _aiShownEpisode = episode.EpisodeId;
+            _aiDanmakuBox = _aiCommentBox = _aiTrendBox = _aiThinkBox = null;
+            _aiStatusLabel = null;
+
+            if (!_aiRuns.TryGetValue(episode.EpisodeId, out AiRun? run))
+            {
+                VisualElement bar = Row();
+                if (_aiAudience != null)
+                {
+                    bar.Add(Button("让 AI 观众看这一话", () => StartAi(s, work, episode), "primary"));
+                    bar.Add(Label($"  {_aiSource}：模型只根据本话的模拟事实写弹幕，每条都标注依据", "dim", "small"));
+                }
+                else
+                {
+                    bar.Add(Label($"AI 观众未启用（{_aiProblem}）。下面是模板评论。", "dim", "small"));
+                }
+
+                page.Add(bar);
+                page.Add(BuildFeed(CommentGenerator.ForEpisode(s, work, episode)));
+                return page;
+            }
+
+            _aiStatusLabel = Label(run.Status, "dim", "small");
+            page.Add(_aiStatusLabel);
+
+            _aiThinkBox = Panel("AI 思考");
+            page.Add(_aiThinkBox);
+
+            VisualElement body = Row();
+            body.style.alignItems = Align.FlexStart;
+            VisualElement main = Col("grow");
+            string scene = CommentGenerator.SceneFor(s, work, episode);
+            VisualElement video = Panel(scene.Length > 0 ? $"名场面：{scene}" : "视频");
+            _aiDanmakuBox = Row("wrap");
+            video.Add(_aiDanmakuBox);
+            main.Add(video);
+            _aiCommentBox = Panel("评论");
+            main.Add(_aiCommentBox);
+            body.Add(main);
+            _aiTrendBox = Panel("热搜");
+            _aiTrendBox.style.width = 260;
+            _aiTrendBox.style.marginLeft = 10;
+            body.Add(_aiTrendBox);
+            page.Add(body);
+
+            foreach (AiLine line in run.Lines)
+            {
+                AppendAiLine(line);
+            }
+
+            if (run.Done)
+            {
+                ShowAiResult(run);
+            }
+
+            return page;
+        }
+
+        private void StartAi(GameState s, AnimeWork work, Episode episode)
+        {
+            if (_aiAudience == null || _aiRuns.ContainsKey(episode.EpisodeId))
+            {
+                return;
+            }
+
+            var run = new AiRun();
+            _aiRuns[episode.EpisodeId] = run;
+            AiAudience audience = _aiAudience;
+            // 读状态在主线程做完；后台线程只跑网络和解析，不碰 GameState，时间线照常走也安全
+            AiJob job = audience.Prepare(s, work, episode);
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                try
+                {
+                    run.Result = await audience.RunAsync(job, line => run.Incoming.Enqueue(line), CancellationToken.None);
+                }
+                catch (Exception e)
+                {
+                    run.Result = AiFeedResult.Fallback(job.Templates, job.Request.Key, e.Message);
+                }
+                finally
+                {
+                    run.Done = true;
+                }
+            });
+            Refresh();
+        }
+
+        /// <summary>主线程每帧：把后台收到的行搬进界面。</summary>
+        private void TickAi(float dt)
+        {
+            if (!_aiRuns.TryGetValue(_aiShownEpisode, out AiRun? run) || _page != Page.Cilicili)
+            {
+                return;
+            }
+
+            bool changed = false;
+            while (run.Incoming.TryDequeue(out AiLine? line))
+            {
+                run.Lines.Add(line);
+                AppendAiLine(line);
+                changed = true;
+            }
+
+            if (!run.Done)
+            {
+                run.Elapsed += dt;
+                run.Status = $"AI 观众正在看这一话…（{run.Elapsed:0.0} 秒，已收到 {run.Lines.Count} 条）";
+                if (_aiStatusLabel != null) _aiStatusLabel.text = run.Status;
+            }
+            else if (run.Result != null && (changed || _aiStatusLabel?.text != run.Status))
+            {
+                ShowAiResult(run);
+            }
+        }
+
+        private void AppendAiLine(AiLine line)
+        {
+            string refs = string.Join("、", line.Refs.Select(RefLabel));
+            switch (line.Channel)
+            {
+                case AiLine.Mood:
+                    _aiThinkBox?.Add(Label(line.Text, "wrap-text"));
+                    break;
+                case AiLine.Danmaku:
+                    Label d = Label(line.Text, "danmaku");
+                    d.tooltip = "依据：" + refs;
+                    _aiDanmakuBox?.Add(d);
+                    break;
+                case AiLine.Comment:
+                    VisualElement c = Col("comment");
+                    c.Add(Label(line.Text, "wrap-text"));
+                    c.Add(Label("依据：" + refs, "dim", "small"));
+                    _aiCommentBox?.Add(c);
+                    break;
+                default:
+                    _aiTrendBox?.Add(Label($"{_aiTrendBox.childCount}  {line.Text}", "trend", "wrap-text"));
+                    break;
+            }
+        }
+
+        /// <summary>完成：写结果来源；失败时把模板评论填进空着的框。</summary>
+        private void ShowAiResult(AiRun run)
+        {
+            AiFeedResult r = run.Result!;
+            run.Status = r.UsedAi
+                ? $"{r.Source}｜合格 {r.AiLines} 条，丢弃 {r.Dropped} 条（引用不到事实或格式不对），模板补 {r.TemplateFilled} 条弹幕｜{run.Elapsed:0.0} 秒"
+                : $"AI 没能完成，已换成模板评论：{r.FallbackReason}";
+            if (_aiStatusLabel != null)
+            {
+                _aiStatusLabel.text = run.Status;
+                _aiStatusLabel.EnableInClassList("warn", !r.UsedAi);
+            }
+
+            if (_aiDanmakuBox == null || _aiDanmakuBox.childCount > run.Lines.Count(l => l.Channel == AiLine.Danmaku))
+            {
+                return; // 模板补的弹幕已经加过
+            }
+
+            IEnumerable<Comment> extra = r.UsedAi ? r.Feed.Danmaku.Where(c => c.TemplateId != "ai") : r.Feed.Danmaku;
+            foreach (Comment c in extra)
+            {
+                Label l = Label(c.Text, "danmaku", "dim");
+                l.tooltip = "模板弹幕";
+                _aiDanmakuBox.Add(l);
+            }
+
+            if (!r.UsedAi)
+            {
+                foreach (Comment c in r.Feed.Comments) _aiCommentBox?.Add(Label($"▲{c.Likes}  {c.Text}", "comment"));
+                int rank = 1;
+                foreach (Comment t in r.Feed.Trends) _aiTrendBox?.Add(Label($"{rank++}  {t.Text}", "trend", "wrap-text"));
+            }
+        }
+
+        /// <summary>ref → 给玩家看的短名（"character:3" → 角色名）。</summary>
+        private string RefLabel(string r)
+        {
+            GameState s = _session.State;
+            int colon = r.IndexOf(':');
+            string kind = colon > 0 ? r.Substring(0, colon) : r;
+            string key = colon > 0 ? r.Substring(colon + 1) : string.Empty;
+            int.TryParse(key, out int id);
+            switch (kind)
+            {
+                case "character": return s.GetCharacter(id)?.Name ?? r;
+                case "voice": return "声优 " + (s.GetVoiceActor(key)?.Name ?? key);
+                case "element": return "题材 " + s.Data.Text.Name("element", key, s.Data.GetElement(key)?.Name ?? key);
+                case "episode": return "本话";
+                case "work": return "作品";
+                default: return r;
+            }
+        }
+    }
+}

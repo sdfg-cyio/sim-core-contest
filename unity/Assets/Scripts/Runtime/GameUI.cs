@@ -173,6 +173,7 @@ namespace AnimeStudio.Unity
         /// <summary>每帧（Boot.Update）：推进时间线、更新顶栏数字和舞台；换周 / 弹窗时整页重建。</summary>
         public void Tick(float dt)
         {
+            TickAi(dt);
             if (_timeline == null || !_session.Started)
             {
                 return;

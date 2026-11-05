@@ -58,8 +58,7 @@ namespace AnimeStudio.Unity
                 _ciliEpisodeId = episode.EpisodeId;
             }
 
-            CommentFeed feed = episode != null ? CommentGenerator.ForEpisode(s, work, episode) : CommentGenerator.ForWork(s, work);
-            page.Add(BuildFeed(feed));
+            page.Add(episode != null ? BuildEpisodeFeed(s, work, episode) : BuildFeed(CommentGenerator.ForWork(s, work)));
             return page;
         }
 
