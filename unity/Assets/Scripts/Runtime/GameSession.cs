@@ -344,11 +344,18 @@ namespace AnimeStudio.Unity
 
         public static bool HasSave => File.Exists(SavePath);
 
-        public string? Load()
+        /// <summary>演示存档（比赛版）：随数据分发，读它不需要网络，AI 观众 / 顾问的结果都在回放缓存里。</summary>
+        public static string DemoSavePath => Path.Combine(DataPath, "demo", "demo-save.json");
+
+        public static bool HasDemoSave => File.Exists(DemoSavePath);
+
+        public string? Load() => LoadFrom(SavePath);
+
+        public string? LoadFrom(string path)
         {
             try
             {
-                SaveFile? file = JsonConvert.DeserializeObject<SaveFile>(File.ReadAllText(SavePath));
+                SaveFile? file = JsonConvert.DeserializeObject<SaveFile>(File.ReadAllText(path));
                 if (file?.Snapshot == null)
                 {
                     return "存档损坏。";

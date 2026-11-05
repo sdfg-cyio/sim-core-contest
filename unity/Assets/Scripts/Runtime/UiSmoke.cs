@@ -322,6 +322,21 @@ namespace AnimeStudio.Unity
                 && Find<Label>(l => l.text.Contains("季新番（")) != null, "业界：对手工作室排名（含我们）与新番发行表");
             // v0.27.2：本年潮流公告。
             Check(Find<Label>(l => l.text.Contains("年潮流：")) != null, "业界：本年潮流");
+            // 比赛版：AI 制片顾问面板（默认回放模式，打包版也启用）。
+            Check(Find<Label>(l => l.text == "AI 制片顾问") != null && Find<Button>(b => b.text == "问顾问") != null, "业界：AI 制片顾问面板");
+            // 比赛版：cilicili 有播出的话时，评论区上方有「让 AI 观众看这一话」，点了之后进入流式状态（结果异步回来，这里只验入口）。
+            if (_session.State.Works.Any(w => w.Episodes.Any(e => e.DeliveryStatus == DeliveryStatus.Aired)))
+            {
+                Go(Page.Cilicili);
+                Button? watch = Find<Button>(b => b.text == "让 AI 观众看这一话");
+                Check(watch != null, "cilicili：AI 观众入口");
+                if (watch != null)
+                {
+                    Invoke(watch, "让 AI 观众看这一话");
+                    Check(Find<Label>(l => l.text.StartsWith("AI 观众正在看这一话")) != null && Find<Label>(l => l.text == "AI 思考") != null,
+                        "cilicili：点下后显示进度与「AI 思考」面板");
+                }
+            }
 
             // v0.21 作品库：两部作品在同一个 IP 下；版权市场有原作可以改编。
             Click("作品库");

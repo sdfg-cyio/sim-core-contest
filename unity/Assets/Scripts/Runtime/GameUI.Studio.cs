@@ -61,6 +61,15 @@ namespace AnimeStudio.Unity
             buttons.Add(load);
             panel.Add(buttons);
             box.Add(panel);
+
+            if (GameSession.HasDemoSave)
+            {
+                // 比赛版：一部作品刚播完的局面，每一话的 AI 观众和制片顾问的默认问题都录好了，不联网也能看
+                VisualElement demo = Panel("评委演示");
+                demo.Add(Label("读取后：去「cilicili」点「让 AI 观众看这一话」；去「业界」点「问顾问」。", "dim", "small", "wrap-text"));
+                demo.Add(Button("读取演示存档", () => { _session.LoadFrom(GameSession.DemoSavePath); _page = Page.Cilicili; Refresh(); }, "primary"));
+                box.Add(demo);
+            }
             screen.Add(box);
             return screen;
         }

@@ -30,7 +30,7 @@ namespace AnimeStudio.Unity
 
         private AiAdvisor? _advisor;
         private AdvisorRun? _advisorRun;
-        private string _advisorQuestion = "下一部做什么题材比较好？";
+        private string _advisorQuestion = AiAdvisor.DefaultQuestion;
         private VisualElement? _advisorSteps;
         private Label? _advisorStatus;
 

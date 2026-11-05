@@ -30,6 +30,8 @@ namespace AnimeStudio.Unity
             public float Elapsed;
         }
 
+        private const string ResetMarker = "reset";
+
         private readonly Dictionary<int, AiRun> _aiRuns = new Dictionary<int, AiRun>();
         private AiAudience? _aiAudience;
         private IChatClient? _aiClient;
@@ -159,7 +161,8 @@ namespace AnimeStudio.Unity
             {
                 try
                 {
-                    run.Result = await audience.RunAsync(job, line => run.Incoming.Enqueue(line), CancellationToken.None);
+                    run.Result = await audience.RunAsync(job, line => run.Incoming.Enqueue(line), CancellationToken.None,
+                        () => run.Incoming.Enqueue(new AiLine { Channel = ResetMarker })); // 断流重试：主线程收到标记后清屏
                 }
                 catch (Exception e)
                 {
@@ -184,6 +187,17 @@ namespace AnimeStudio.Unity
             bool changed = false;
             while (run.Incoming.TryDequeue(out AiLine? line))
             {
+                if (line.Channel == ResetMarker)
+                {
+                    run.Lines.Clear();
+                    _aiThinkBox?.Clear();
+                    _aiDanmakuBox?.Clear();
+                    _aiCommentBox?.Clear();
+                    _aiTrendBox?.Clear();
+                    _aiThinkBox?.Add(Label("（上一次输出被截断，正在重新生成）", "warn", "small"));
+                    continue;
+                }
+
                 run.Lines.Add(line);
                 AppendAiLine(line);
                 changed = true;
