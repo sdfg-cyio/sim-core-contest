@@ -32,6 +32,8 @@ namespace AnimeStudio.Unity
 
         private readonly Dictionary<int, AiRun> _aiRuns = new Dictionary<int, AiRun>();
         private AiAudience? _aiAudience;
+        private IChatClient? _aiClient;
+        private string _aiModel = string.Empty;
         private string _aiProblem = string.Empty;
         private string _aiSource = string.Empty;
         private bool _aiInit;
@@ -69,6 +71,8 @@ namespace AnimeStudio.Unity
 
             IChatClient? client = config.CreateClient(out string? problem);
             _aiProblem = problem ?? string.Empty;
+            _aiClient = client;
+            _aiModel = config.Model;
             if (client != null)
             {
                 _aiSource = client.Source;

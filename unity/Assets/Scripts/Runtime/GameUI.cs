@@ -174,6 +174,7 @@ namespace AnimeStudio.Unity
         public void Tick(float dt)
         {
             TickAi(dt);
+            TickAdvisor(dt);
             if (_timeline == null || !_session.Started)
             {
                 return;

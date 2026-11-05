@@ -71,6 +71,9 @@ internal static partial class Program
             case "ai-audience":
                 return RunAiAudience(args);
 
+            case "ai-advisor":
+                return RunAiAdvisor(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();

@@ -28,6 +28,8 @@ namespace AnimeStudio.Unity
                 return page;
             }
 
+            page.Add(BuildAdvisorPanel());
+
             page.Add(Label("对手工作室各自立项、出作品、赚赔、兴衰。同季撞题材的对手会分走观众；本年潮流、题材饱和、霸权都在这里看。", "dim", "wrap-text"));
 
             // 排名：按市值（含我们，同一个公式）。
