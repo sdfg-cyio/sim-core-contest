@@ -1,0 +1,639 @@
+{
+  "personalities": {
+    "follower": {
+      "name": "跟风",
+      "trendFollow": 900,
+      "capacityPermille": 1000,
+      "budgetPermille": 900,
+      "leadMin": 20,
+      "leadMax": 30,
+      "reserveWeeks": 10,
+      "sequelPermille": 250
+    },
+    "specialist": {
+      "name": "专精",
+      "trendFollow": 150,
+      "capacityPermille": 900,
+      "budgetPermille": 1100,
+      "leadMin": 28,
+      "leadMax": 40,
+      "reserveWeeks": 16,
+      "sequelPermille": 350
+    },
+    "steady": {
+      "name": "稳健",
+      "trendFollow": 400,
+      "capacityPermille": 800,
+      "budgetPermille": 1000,
+      "leadMin": 30,
+      "leadMax": 44,
+      "reserveWeeks": 26,
+      "sequelPermille": 400
+    },
+    "aggressive": {
+      "name": "激进",
+      "trendFollow": 600,
+      "capacityPermille": 1150,
+      "budgetPermille": 1250,
+      "leadMin": 18,
+      "leadMax": 28,
+      "reserveWeeks": 4,
+      "sequelPermille": 200
+    }
+  },
+  "balance": {
+    "yearlySalaryPerStaff": 110,
+    "staffPerWork": 24,
+    "budgetPerEpisode": 70,
+    "subcontractPermille": 930,
+    "crewMinPermille": 400,
+    "budgetStrengthPer100": 2,
+    "greenlightPermille": 250,
+    "strengthNoise": 10,
+    "evaluationBase": 40,
+    "evaluationScale": 1500,
+    "catchUpPermille": 300,
+    "baseDimensionWeight": 1,
+    "reachCurve": [
+      {
+        "x": 0,
+        "y": 250
+      },
+      {
+        "x": 30,
+        "y": 700
+      },
+      {
+        "x": 45,
+        "y": 1200
+      },
+      {
+        "x": 60,
+        "y": 1800
+      },
+      {
+        "x": 75,
+        "y": 2800
+      },
+      {
+        "x": 90,
+        "y": 4000
+      }
+    ],
+    "revenueReachCurve": [
+      {
+        "x": 0,
+        "y": 100
+      },
+      {
+        "x": 30,
+        "y": 550
+      },
+      {
+        "x": 40,
+        "y": 1000
+      },
+      {
+        "x": 45,
+        "y": 1200
+      },
+      {
+        "x": 60,
+        "y": 1800
+      },
+      {
+        "x": 75,
+        "y": 2800
+      },
+      {
+        "x": 90,
+        "y": 4000
+      }
+    ],
+    "referenceViewers": 200000,
+    "referencePool": 300000,
+    "poolBaseYear": 2003,
+    "slotFollowPermille": 1000,
+    "slotNewWeight": 30,
+    "crowdReference": 10,
+    "saturationPermille": 120,
+    "revenuePerTenThousandPerEpisode": 7,
+    "aftermarketCurve": [
+      {
+        "x": 0,
+        "y": 100
+      },
+      {
+        "x": 30,
+        "y": 250
+      },
+      {
+        "x": 45,
+        "y": 500
+      },
+      {
+        "x": 60,
+        "y": 900
+      },
+      {
+        "x": 75,
+        "y": 1500
+      },
+      {
+        "x": 90,
+        "y": 2400
+      }
+    ],
+    "sequelViewerBonus": 200,
+    "sequelMinEvaluation": 60,
+    "hitEvaluation": 75,
+    "reputationWeight": 300,
+    "growthHighEvaluation": 55,
+    "growthLowEvaluation": 35,
+    "growthPermille": 600,
+    "driftPermille": 300,
+    "skillAnchor": 60,
+    "anchorPermille": 100,
+    "eliteSkill": 75,
+    "eliteLossPermille": 40,
+    "surplusWeeks": 150,
+    "surplusPayoutPermille": 300,
+    "skillMin": 30,
+    "skillMax": 92,
+    "hireSkill": 50,
+    "hireGap": 6,
+    "hireReputation": 40,
+    "growReserveWeeks": 40,
+    "staffGrowPermille": 60,
+    "cutReserveWeeks": 20,
+    "staffCutPermille": 100,
+    "staffMin": 6,
+    "staffMax": 140,
+    "graceYears": 3,
+    "acquirePermille": 600,
+    "acquireReserveWeeks": 30,
+    "bankruptSeasons": 6,
+    "debtWeeks": 20,
+    "activeMin": 16,
+    "activeMax": 24,
+    "spawnPermille": 60,
+    "spawnSkillMin": -8,
+    "spawnSkillMax": 3,
+    "spawnStaffMin": 8,
+    "spawnStaffMax": 18,
+    "spawnFunds": 3500,
+    "spinOffSkill": 76,
+    "spinOffPermille": 60,
+    "trendBase": 500,
+    "trendRevertPermille": 150,
+    "trendSaturationPerWork": 25,
+    "trendHitBonus": 40,
+    "trendBoomPermille": 40,
+    "trendBoom": 350,
+    "trendRare": 750,
+    "trendSaturated": 380,
+    "trendMin": 100,
+    "trendMax": 1000,
+    "defaultGenreWeight": 3,
+    "trendFollowMin": 300,
+    "staffValue": 100,
+    "catalogValue": 300,
+    "profitMultipleCurve": [
+      {
+        "x": 0,
+        "y": 1000
+      },
+      {
+        "x": 40,
+        "y": 2000
+      },
+      {
+        "x": 60,
+        "y": 3000
+      },
+      {
+        "x": 80,
+        "y": 4000
+      }
+    ],
+    "majorCount": 4,
+    "midCount": 8,
+    "newcomerYears": 6,
+    "keepWorkYears": 4,
+    "newsKeep": 40
+  },
+  "competition": {
+    "enabled": true,
+    "subGenreWeight": 400,
+    "otherSlotWeight": 500,
+    "strengthPerSkill": 50,
+    "pressureCurve": [
+      {
+        "x": 0,
+        "y": -50
+      },
+      {
+        "x": 1000,
+        "y": 0
+      },
+      {
+        "x": 2000,
+        "y": 35
+      },
+      {
+        "x": 3000,
+        "y": 60
+      }
+    ],
+    "residualPermille": 650,
+    "snipePermille": 15,
+    "snipeReputationBase": 30
+  },
+  "fashion": {
+    "enabled": true,
+    "trendHype": 80,
+    "subPermille": 500,
+    "coldHype": 80,
+    "trendPool": 200,
+    "lingerWeeks": 24,
+    "lingerStart": 700,
+    "relationHype": 60,
+    "relationBuzz": 60,
+    "historyWeeks": 48,
+    "followBoost": 3000,
+    "seasonStartWeeks": 2,
+    "seasonStartHype": 50,
+    "saturationSeasons": 4,
+    "spreadRatioStart": 1000,
+    "spreadRatioFull": 3000,
+    "spreadMax": 300,
+    "hegemonEvaluation": 70,
+    "hegemonMedianPermille": 1800,
+    "hegemonDelayWeeks": 6,
+    "hegemonReputation": 5,
+    "hegemonGapSeasons": 2,
+    "reshapePermille": 500,
+    "masteryTopGenres": 2,
+    "veteranYears": 20,
+    "masteryPickPermille": 300,
+    "relationWeights": {
+      "ensemble": 400,
+      "romance": 250,
+      "harem": 150,
+      "yuri": 100,
+      "reverseHarem": 50,
+      "bl": 50
+    },
+    "favoriteRelationPermille": 3000
+  },
+  "studios": [
+    {
+      "id": "hoshizora",
+      "name": "星辰映像",
+      "founded": 1975,
+      "personality": "steady",
+      "staff": 140,
+      "funds": 60000,
+      "longSeriesPermille": 400,
+      "skills": {
+        "script": 72,
+        "direction": 74,
+        "animation": 70,
+        "visual": 70,
+        "sound": 68
+      },
+      "genres": {
+        "mecha": 30,
+        "isekai": 30,
+        "dinosaur": 30,
+        "band": 20,
+        "jk": 20,
+        "cooking": 20,
+        "space": 30,
+        "fantasy_world": 25,
+        "monster_taming": 25,
+        "mystery": 20,
+        "pirate": 25
+      },
+      "slots": {
+        "daytime": 50,
+        "late-night": 50
+      }
+    },
+    {
+      "id": "soukyuu",
+      "name": "苍穹动画",
+      "founded": 1979,
+      "personality": "specialist",
+      "staff": 110,
+      "funds": 40000,
+      "longSeriesPermille": 500,
+      "skills": {
+        "script": 66,
+        "direction": 72,
+        "animation": 80,
+        "visual": 74,
+        "sound": 64
+      },
+      "genres": {
+        "mecha": 70,
+        "isekai": 25,
+        "dinosaur": 15,
+        "space": 70,
+        "war": 30
+      },
+      "slots": {
+        "daytime": 40,
+        "late-night": 60
+      }
+    },
+    {
+      "id": "sakurai",
+      "name": "樱井工房",
+      "founded": 1988,
+      "personality": "specialist",
+      "staff": 70,
+      "funds": 18000,
+      "longSeriesPermille": 150,
+      "skills": {
+        "script": 60,
+        "direction": 70,
+        "animation": 84,
+        "visual": 72,
+        "sound": 60
+      },
+      "genres": {
+        "band": 60,
+        "isekai": 40,
+        "mecha": 30,
+        "idol": 40,
+        "yokai": 30
+      },
+      "slots": {
+        "late-night": 100
+      }
+    },
+    {
+      "id": "geppaku",
+      "name": "月白社",
+      "founded": 1992,
+      "personality": "steady",
+      "staff": 45,
+      "funds": 12000,
+      "longSeriesPermille": 200,
+      "skills": {
+        "script": 82,
+        "direction": 74,
+        "animation": 58,
+        "visual": 62,
+        "sound": 64
+      },
+      "genres": {
+        "jk": 60,
+        "cooking": 50,
+        "band": 30,
+        "mystery": 40
+      },
+      "slots": {
+        "late-night": 100
+      }
+    }
+  ],
+  "names": {
+    "studioPrefixes": [
+      "朝雾",
+      "鸣海",
+      "白银",
+      "紫苑",
+      "黎明",
+      "彩云",
+      "流星",
+      "碧波",
+      "空色",
+      "星屑",
+      "夏目",
+      "秋叶",
+      "雪见",
+      "蓝海",
+      "红叶",
+      "金鱼",
+      "风见",
+      "月读",
+      "天野",
+      "水无月",
+      "萤火",
+      "若叶",
+      "日向",
+      "春风"
+    ],
+    "studioSuffixes": [
+      "动画",
+      "映像",
+      "工房",
+      "制作",
+      "社",
+      "工作室",
+      "数字",
+      "影业"
+    ],
+    "genreWords": {
+      "jk": [
+        "放学后",
+        "社团",
+        "青春",
+        "教室",
+        "天台",
+        "制服"
+      ],
+      "dinosaur": [
+        "恐龙",
+        "侏罗纪",
+        "化石",
+        "远古",
+        "霸王龙",
+        "白垩纪"
+      ],
+      "band": [
+        "乐队",
+        "旋律",
+        "吉他",
+        "舞台",
+        "节拍",
+        "和弦"
+      ],
+      "isekai": [
+        "异世界",
+        "转生",
+        "魔王",
+        "勇者",
+        "迷宫",
+        "召唤"
+      ],
+      "mecha": [
+        "机甲",
+        "钢铁",
+        "装甲",
+        "机动",
+        "战舰",
+        "苍空"
+      ],
+      "cooking": [
+        "料理",
+        "食堂",
+        "甜点",
+        "便当",
+        "厨房",
+        "餐桌"
+      ],
+      "space": [
+        "星海",
+        "银河",
+        "舰队",
+        "宇宙",
+        "星际",
+        "轨道"
+      ],
+      "fantasy_world": [
+        "剑与魔法",
+        "骑士",
+        "王国",
+        "精灵",
+        "龙骑",
+        "大陆"
+      ],
+      "idol": [
+        "偶像",
+        "舞台",
+        "应援",
+        "出道",
+        "握手会",
+        "Live"
+      ],
+      "baseball": [
+        "甲子园",
+        "投手",
+        "九局",
+        "白球",
+        "棒球",
+        "全垒打"
+      ],
+      "yokai": [
+        "妖怪",
+        "百鬼",
+        "幽灵",
+        "神社",
+        "狐仙",
+        "怪谈"
+      ],
+      "mystery": [
+        "侦探",
+        "密室",
+        "真相",
+        "推理",
+        "嫌疑人",
+        "谜题"
+      ],
+      "monster_taming": [
+        "怪兽",
+        "伙伴",
+        "进化",
+        "训练师",
+        "精灵球",
+        "图鉴"
+      ],
+      "horror": [
+        "怨灵",
+        "诅咒",
+        "废校",
+        "怪谈",
+        "深夜",
+        "禁地"
+      ],
+      "sengoku": [
+        "战国",
+        "天下",
+        "武将",
+        "城下",
+        "合战",
+        "下克上"
+      ],
+      "war": [
+        "战线",
+        "战场",
+        "前线",
+        "军旗",
+        "炮火",
+        "烽火"
+      ],
+      "pirate": [
+        "海贼",
+        "海盗",
+        "宝藏",
+        "大航海",
+        "船长",
+        "七海"
+      ],
+      "travel": [
+        "旅途",
+        "车站",
+        "远方",
+        "公路",
+        "旅人",
+        "风景"
+      ],
+      "outdoor": [
+        "露营",
+        "钓鱼",
+        "登山",
+        "篝火",
+        "山顶",
+        "营地"
+      ],
+      "family": [
+        "一家",
+        "老爸",
+        "妈妈",
+        "小新",
+        "餐桌",
+        "邻居"
+      ],
+      "countryside": [
+        "乡下",
+        "田间",
+        "小镇",
+        "夏日",
+        "稻田",
+        "分校"
+      ]
+    },
+    "commonWords": [
+      "物语",
+      "之歌",
+      "日记",
+      "战记",
+      "传说",
+      "奇谭",
+      "进行曲",
+      "狂想曲",
+      "协奏曲",
+      "回忆录",
+      "约定",
+      "黎明",
+      "星空",
+      "彼方",
+      "少年",
+      "少女",
+      "花园",
+      "旅人"
+    ],
+    "titlePatterns": [
+      "{g}{c}",
+      "{g}的{c}",
+      "{c}・{g}",
+      "我的{g}{c}",
+      "{g}与{c}",
+      "这个{g}有点怪",
+      "{g}！{c}"
+    ]
+  }
+}

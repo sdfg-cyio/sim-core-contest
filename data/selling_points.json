@@ -1,0 +1,1727 @@
+{
+  "sellingPoints": [
+    {
+      "id": "family-love",
+      "name": "亲情",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "friendship",
+      "name": "友情",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "bonds",
+      "name": "羁绊",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "unity",
+      "name": "团结",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "legacy",
+      "name": "传承",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "pure-love",
+      "name": "纯爱",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "positive"
+    },
+    {
+      "id": "loneliness",
+      "name": "孤独",
+      "kind": "theme",
+      "direction": "人际情感",
+      "tone": "neutral"
+    },
+    {
+      "id": "growth",
+      "name": "成长",
+      "kind": "theme",
+      "direction": "个人成长",
+      "tone": "positive"
+    },
+    {
+      "id": "identity",
+      "name": "自我认同",
+      "kind": "theme",
+      "direction": "个人成长",
+      "tone": "neutral"
+    },
+    {
+      "id": "guts",
+      "name": "努力与根性",
+      "kind": "theme",
+      "direction": "个人成长",
+      "tone": "positive"
+    },
+    {
+      "id": "dreams",
+      "name": "追梦",
+      "kind": "theme",
+      "direction": "个人成长",
+      "tone": "positive"
+    },
+    {
+      "id": "hot-blood",
+      "name": "热血",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "decadence",
+      "name": "颓废",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "neutral"
+    },
+    {
+      "id": "mono-no-aware",
+      "name": "物哀无常",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "neutral"
+    },
+    {
+      "id": "healing",
+      "name": "治愈",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "everyday",
+      "name": "日常",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "curiosity",
+      "name": "好奇探索",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "justice",
+      "name": "正义",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "absurdity",
+      "name": "荒诞",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "neutral"
+    },
+    {
+      "id": "weight-of-life",
+      "name": "生命的重量",
+      "kind": "theme",
+      "direction": "生死与存在",
+      "tone": "positive"
+    },
+    {
+      "id": "death-parting",
+      "name": "死亡与离别",
+      "kind": "theme",
+      "direction": "生死与存在",
+      "tone": "neutral"
+    },
+    {
+      "id": "meaning-of-existence",
+      "name": "存在的意义",
+      "kind": "theme",
+      "direction": "生死与存在",
+      "tone": "neutral"
+    },
+    {
+      "id": "animism",
+      "name": "万物有灵",
+      "kind": "theme",
+      "direction": "哲学与宗教",
+      "tone": "neutral"
+    },
+    {
+      "id": "human-evil",
+      "name": "人性之恶",
+      "kind": "theme",
+      "direction": "哲学与宗教",
+      "tone": "critical"
+    },
+    {
+      "id": "redemption",
+      "name": "救赎",
+      "kind": "theme",
+      "direction": "哲学与宗教",
+      "tone": "positive"
+    },
+    {
+      "id": "political-satire",
+      "name": "政治讽刺",
+      "kind": "theme",
+      "direction": "社会与政治",
+      "tone": "critical"
+    },
+    {
+      "id": "greed",
+      "name": "资本与贪欲",
+      "kind": "theme",
+      "direction": "社会与政治",
+      "tone": "critical"
+    },
+    {
+      "id": "prejudice",
+      "name": "歧视与偏见",
+      "kind": "theme",
+      "direction": "社会与政治",
+      "tone": "critical"
+    },
+    {
+      "id": "anti-war",
+      "name": "反战",
+      "kind": "theme",
+      "direction": "战争与暴力",
+      "tone": "critical"
+    },
+    {
+      "id": "revenge",
+      "name": "复仇",
+      "kind": "theme",
+      "direction": "战争与暴力",
+      "tone": "neutral"
+    },
+    {
+      "id": "invasion",
+      "name": "侵略",
+      "kind": "theme",
+      "direction": "战争与暴力",
+      "tone": "critical"
+    },
+    {
+      "id": "violence",
+      "name": "暴力",
+      "kind": "theme",
+      "direction": "战争与暴力",
+      "tone": "neutral"
+    },
+    {
+      "id": "machine-heart",
+      "name": "机器的心",
+      "kind": "theme",
+      "direction": "科技与人性",
+      "tone": "neutral"
+    },
+    {
+      "id": "tech-runaway",
+      "name": "科技失控",
+      "kind": "theme",
+      "direction": "科技与人性",
+      "tone": "critical"
+    },
+    {
+      "id": "power-of-knowledge",
+      "name": "知识的力量",
+      "kind": "theme",
+      "direction": "科技与人性",
+      "tone": "positive"
+    },
+    {
+      "id": "nature",
+      "name": "人与自然",
+      "kind": "theme",
+      "direction": "自然与环境",
+      "tone": "neutral"
+    },
+    {
+      "id": "meaning-of-creation",
+      "name": "创作的意义",
+      "kind": "theme",
+      "direction": "文化与身份",
+      "tone": "positive"
+    },
+    {
+      "id": "desire-price",
+      "name": "欲望与代价",
+      "kind": "theme",
+      "direction": "欲望与道德",
+      "tone": "neutral"
+    },
+    {
+      "id": "fate",
+      "name": "宿命",
+      "kind": "theme",
+      "direction": "命运与选择",
+      "tone": "neutral"
+    },
+    {
+      "id": "patriotic",
+      "name": "主旋律",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "positive"
+    },
+    {
+      "id": "comedy",
+      "name": "搞笑",
+      "kind": "theme",
+      "direction": "精神气质",
+      "tone": "neutral"
+    },
+    {
+      "id": "erotica",
+      "name": "Erotica",
+      "kind": "theme",
+      "direction": "欲望与道德",
+      "tone": "neutral"
+    },
+    {
+      "id": "flashback-open",
+      "name": "倒叙",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "flat",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "script",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "general": 1
+      },
+      "payoff": "hype",
+      "useTier": 1,
+      "tag": "倒叙",
+      "genres": [
+        "mystery"
+      ],
+      "risk": "悬念提前消耗，开头劝退"
+    },
+    {
+      "id": "episodic-arc",
+      "name": "单元剧暗藏主线",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "percent",
+      "strength": 2,
+      "percent": [
+        {
+          "dimension": "script",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "general": 1
+      },
+      "payoff": "tail",
+      "useTier": 1,
+      "tag": "单元剧",
+      "genres": [
+        "mystery",
+        "space",
+        "travel",
+        "horror"
+      ],
+      "risk": "主线推进慢"
+    },
+    {
+      "id": "mockumentary",
+      "name": "伪纪录片",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "percent",
+      "strength": 1,
+      "flat": [
+        {
+          "dimension": "direction",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "percent": [
+        {
+          "dimension": "script",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "kids": -1
+      },
+      "useTier": 1,
+      "tag": "伪纪录片",
+      "genres": [
+        "horror"
+      ],
+      "risk": "难以长篇"
+    },
+    {
+      "id": "ensemble-threads",
+      "name": "群像多线",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "extra",
+      "strength": 3,
+      "workload": [
+        {
+          "dimension": "script",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuF": 1
+      },
+      "useTier": 2,
+      "tag": "群像",
+      "genres": [
+        "war",
+        "sengoku"
+      ],
+      "risk": "注意力分散，门槛高"
+    },
+    {
+      "id": "pov-reversal",
+      "name": "视角反转",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "deluxe",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "script",
+          "share": 500
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "script",
+          "share": 1000
+        },
+        {
+          "dimension": "direction",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1
+      },
+      "useTier": 3,
+      "tag": "视角反转",
+      "genres": [
+        "mystery"
+      ],
+      "risk": "重复感，拖沓"
+    },
+    {
+      "id": "filler",
+      "name": "原创填充回",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "script",
+          "share": -1000
+        }
+      ],
+      "audience": {
+        "otakuM": -1
+      },
+      "useTier": 1,
+      "tag": "填充回",
+      "genres": [
+        "pirate",
+        "monster_taming"
+      ],
+      "risk": "观众跳过"
+    },
+    {
+      "id": "planned-recap",
+      "name": "总集篇",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "save",
+      "strength": 3,
+      "workload": [
+        {
+          "dimension": "script",
+          "share": -400
+        },
+        {
+          "dimension": "animation",
+          "share": -800
+        }
+      ],
+      "audience": {
+        "otakuM": -1,
+        "otakuF": -1
+      },
+      "useTier": 1,
+      "tag": "总集篇",
+      "genres": [
+        "mecha",
+        "war",
+        "monster_taming"
+      ],
+      "risk": "追番观众差评"
+    },
+    {
+      "id": "ed-drop",
+      "name": "ED卡点插入",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "flat",
+      "strength": 1,
+      "flat": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "otakuF": 1
+      },
+      "payoff": "wom",
+      "useTier": 1,
+      "tag": "ED卡点",
+      "genres": [
+        "mecha",
+        "space",
+        "war"
+      ],
+      "risk": "用成套路"
+    },
+    {
+      "id": "dezaki",
+      "name": "出崎演出",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "percent",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "animation",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "percent": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "boys": 1,
+        "general": 1
+      },
+      "useTier": 2,
+      "tag": "出崎",
+      "genres": [
+        "baseball"
+      ],
+      "groups": [
+        "演出风格"
+      ],
+      "risk": "打破统一画风（并入三连镜头）"
+    },
+    {
+      "id": "shinbo",
+      "name": "新房演出",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "percent",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "visual",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "percent": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "otakuF": 1,
+        "kids": -1
+      },
+      "payoff": "hype",
+      "useTier": 2,
+      "tag": "新房",
+      "genres": [
+        "horror",
+        "yokai",
+        "jk"
+      ],
+      "groups": [
+        "演出风格"
+      ],
+      "risk": "变成梗（并入文字轰炸、红黑闪字卡）"
+    },
+    {
+      "id": "life-flash",
+      "name": "走马灯闪回",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "percent",
+      "strength": 1,
+      "flat": [
+        {
+          "dimension": "script",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "percent": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "boys": 1,
+        "general": 1
+      },
+      "payoff": "wom",
+      "useTier": 1,
+      "tag": "走马灯",
+      "genres": [
+        "war",
+        "yokai"
+      ],
+      "risk": "用不好像注水"
+    },
+    {
+      "id": "rapid-cut",
+      "name": "超高速快剪",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "extra",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        },
+        {
+          "dimension": "visual",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "general": -1
+      },
+      "useTier": 2,
+      "tag": "快剪",
+      "genres": [],
+      "conflicts": [
+        "empty-shots",
+        "long-take"
+      ],
+      "risk": "看着累"
+    },
+    {
+      "id": "long-take",
+      "name": "一镜到底",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "deluxe",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "direction",
+          "share": 500
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": 1000
+        },
+        {
+          "dimension": "animation",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1
+      },
+      "payoff": "wom",
+      "useTier": 3,
+      "tag": "长镜头",
+      "genres": [
+        "war",
+        "travel"
+      ],
+      "conflicts": [
+        "rapid-cut"
+      ],
+      "risk": "作画量巨大"
+    },
+    {
+      "id": "empty-shots",
+      "name": "空镜留白",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": -1000
+        }
+      ],
+      "audience": {
+        "general": 1,
+        "kids": -1
+      },
+      "useTier": 1,
+      "tag": "空镜",
+      "genres": [
+        "countryside",
+        "travel",
+        "family"
+      ],
+      "conflicts": [
+        "rapid-cut"
+      ],
+      "risk": "节奏慢、拖时间"
+    },
+    {
+      "id": "still-pan",
+      "name": "静止画平移",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "save",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": -1000
+        },
+        {
+          "dimension": "visual",
+          "share": -500
+        }
+      ],
+      "audience": {
+        "otakuM": -1
+      },
+      "useTier": 1,
+      "tag": "静止画",
+      "genres": [
+        "horror"
+      ],
+      "risk": "被吐槽幻灯片"
+    },
+    {
+      "id": "manga-panels",
+      "name": "漫画分格演出",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": -1000
+        },
+        {
+          "dimension": "visual",
+          "share": -500
+        }
+      ],
+      "audience": {
+        "otakuM": 1
+      },
+      "useTier": 1,
+      "tag": "漫画分格",
+      "genres": [
+        "jk"
+      ],
+      "risk": "像幻灯片"
+    },
+    {
+      "id": "no-lip-flap",
+      "name": "不画口型",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "direction",
+          "share": -1000
+        },
+        {
+          "dimension": "animation",
+          "share": -500
+        }
+      ],
+      "useTier": 1,
+      "tag": "不画口型",
+      "genres": [
+        "horror"
+      ],
+      "conflicts": [
+        "prescoring"
+      ],
+      "risk": "整集这样很枯燥"
+    },
+    {
+      "id": "chibi-switch",
+      "name": "Q版切换",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "flat",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "animation",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "kids": 1,
+        "girls": 1
+      },
+      "useTier": 1,
+      "tag": "Q版",
+      "genres": [
+        "jk",
+        "cooking",
+        "idol"
+      ],
+      "risk": "破坏严肃"
+    },
+    {
+      "id": "deformed-sakuga",
+      "name": "刻意变形作画",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "percent",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "animation",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "general": -1
+      },
+      "useTier": 2,
+      "tag": "变形作画",
+      "genres": [],
+      "groups": [
+        "画风统一"
+      ],
+      "conflicts": [
+        "rotoscope"
+      ],
+      "risk": "被说成崩坏"
+    },
+    {
+      "id": "frame-heavy",
+      "name": "狂堆张数",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "extra",
+      "strength": 3,
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": 1000
+        }
+      ],
+      "useTier": 2,
+      "tag": "堆张数",
+      "genres": [
+        "mecha"
+      ],
+      "conflicts": [
+        "limited-animation"
+      ],
+      "risk": "成本爆炸"
+    },
+    {
+      "id": "itano-circus",
+      "name": "板野马戏",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "deluxe",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "animation",
+          "share": 500
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": 1000
+        },
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "boys": 1,
+        "otakuM": 1
+      },
+      "useTier": 3,
+      "tag": "板野",
+      "genres": [
+        "mecha",
+        "space",
+        "war"
+      ],
+      "conflicts": [
+        "limited-animation"
+      ],
+      "risk": "难度极高"
+    },
+    {
+      "id": "rotoscope",
+      "name": "转描",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "shift",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": -1000
+        },
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "general": -1
+      },
+      "useTier": 2,
+      "tag": "转描",
+      "genres": [
+        "horror",
+        "band"
+      ],
+      "conflicts": [
+        "deformed-sakuga"
+      ],
+      "risk": "恐怖谷"
+    },
+    {
+      "id": "limited-animation",
+      "name": "有限动画省张",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "save",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": -1000
+        }
+      ],
+      "useTier": 1,
+      "tag": "省张",
+      "genres": [
+        "family"
+      ],
+      "conflicts": [
+        "frame-heavy",
+        "itano-circus"
+      ],
+      "risk": "动作僵硬"
+    },
+    {
+      "id": "bank-shots",
+      "name": "兼用卡",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "save",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": -1000
+        },
+        {
+          "dimension": "visual",
+          "share": -500
+        }
+      ],
+      "audience": {
+        "otakuM": -1
+      },
+      "useTier": 1,
+      "tag": "兼用卡",
+      "genres": [
+        "monster_taming"
+      ],
+      "risk": "用多被做鬼畜"
+    },
+    {
+      "id": "copy-crowd",
+      "name": "复制人群",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": -1000
+        },
+        {
+          "dimension": "visual",
+          "share": -250
+        }
+      ],
+      "useTier": 1,
+      "tag": "复制人群",
+      "genres": [
+        "war",
+        "sengoku",
+        "baseball"
+      ],
+      "risk": "暂停全是克隆人"
+    },
+    {
+      "id": "watercolor-bg",
+      "name": "水彩背景",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "flat",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "girls": 1,
+        "general": 1
+      },
+      "useTier": 1,
+      "tag": "水彩",
+      "genres": [
+        "countryside",
+        "family",
+        "travel",
+        "outdoor"
+      ],
+      "groups": [
+        "背景风格"
+      ],
+      "risk": "成本高"
+    },
+    {
+      "id": "light-pollution",
+      "name": "光污染特效",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "flat",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "boys": 1,
+        "otakuM": 1
+      },
+      "useTier": 1,
+      "tag": "光污染",
+      "genres": [
+        "fantasy_world"
+      ],
+      "risk": "喧宾夺主"
+    },
+    {
+      "id": "color-shift",
+      "name": "色彩突变",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "flat",
+      "strength": 1,
+      "flat": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        },
+        {
+          "dimension": "direction",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "general": -1
+      },
+      "useTier": 1,
+      "tag": "色彩突变",
+      "genres": [],
+      "groups": [
+        "色调"
+      ],
+      "risk": "辣眼睛"
+    },
+    {
+      "id": "photoreal-bg",
+      "name": "超写实光影背景",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "percent",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "general": 1,
+        "overseas": 1,
+        "girls": 1
+      },
+      "useTier": 3,
+      "tag": "写实光影",
+      "genres": [
+        "jk",
+        "band",
+        "travel",
+        "countryside"
+      ],
+      "groups": [
+        "背景风格"
+      ],
+      "risk": "人物显单薄"
+    },
+    {
+      "id": "ukiyoe-washi",
+      "name": "浮世绘和纸",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "percent",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "general": 1
+      },
+      "useTier": 2,
+      "tag": "和风",
+      "genres": [
+        "yokai",
+        "sengoku",
+        "horror"
+      ],
+      "groups": [
+        "背景风格"
+      ],
+      "risk": "动起来难"
+    },
+    {
+      "id": "glitch-style",
+      "name": "赛博故障风",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "percent",
+      "strength": 1,
+      "percent": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "overseas": 1
+      },
+      "useTier": 1,
+      "tag": "故障风",
+      "genres": [],
+      "risk": "像视频源坏了"
+    },
+    {
+      "id": "monochrome",
+      "name": "全篇黑白",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "percent",
+      "strength": 2,
+      "percent": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "kids": -1,
+        "girls": -1
+      },
+      "useTier": 1,
+      "tag": "黑白",
+      "genres": [
+        "horror",
+        "war"
+      ],
+      "groups": [
+        "色调"
+      ],
+      "risk": "观众排斥"
+    },
+    {
+      "id": "unified-design",
+      "name": "统一设计语言",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "stable",
+      "strength": 2,
+      "useTier": 1,
+      "tag": "统一设计",
+      "genres": [
+        "mecha",
+        "space",
+        "fantasy_world",
+        "isekai"
+      ],
+      "groups": [
+        "画风统一"
+      ],
+      "risk": "无"
+    },
+    {
+      "id": "cutout-collage",
+      "name": "定格剪纸混合",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "extra",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "visual",
+          "share": 1000
+        },
+        {
+          "dimension": "animation",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "audience": {
+        "overseas": 1
+      },
+      "useTier": 2,
+      "tag": "剪纸",
+      "genres": [],
+      "groups": [
+        "画风统一"
+      ],
+      "risk": "合成违和"
+    },
+    {
+      "id": "pencil-lines",
+      "name": "铅笔线稿直出",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "deluxe",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "visual",
+          "share": 500
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "animation",
+          "share": 1000
+        },
+        {
+          "dimension": "visual",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "general": 1
+      },
+      "useTier": 3,
+      "tag": "铅笔线稿",
+      "genres": [
+        "countryside",
+        "dinosaur"
+      ],
+      "risk": "极耗工，或像工期崩盘"
+    },
+    {
+      "id": "live-action-mix",
+      "name": "实拍混合",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "save",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "visual",
+          "share": -1000
+        }
+      ],
+      "audience": {
+        "general": -1
+      },
+      "useTier": 1,
+      "tag": "实拍",
+      "genres": [
+        "horror"
+      ],
+      "groups": [
+        "画风统一"
+      ],
+      "risk": "被骂凑数"
+    },
+    {
+      "id": "mystery-light",
+      "name": "谜之光遮挡",
+      "kind": "technique",
+      "dimension": "visual",
+      "form": "timing",
+      "strength": 2,
+      "audience": {
+        "otakuM": 1
+      },
+      "payoff": "tail",
+      "useTier": 1,
+      "tag": "光遮挡",
+      "genres": [
+        "isekai"
+      ],
+      "risk": "观众反感"
+    },
+    {
+      "id": "dialect-voice",
+      "name": "方言配音",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "flat",
+      "strength": 1,
+      "flat": [
+        {
+          "dimension": "sound",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "general": 1,
+        "overseas": -1
+      },
+      "useTier": 1,
+      "tag": "方言",
+      "genres": [
+        "countryside",
+        "idol",
+        "family",
+        "cooking"
+      ],
+      "risk": "听不懂"
+    },
+    {
+      "id": "classical-contrast",
+      "name": "古典乐反差",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "percent",
+      "strength": 2,
+      "flat": [
+        {
+          "dimension": "direction",
+          "share": 333,
+          "fixed": true
+        }
+      ],
+      "percent": [
+        {
+          "dimension": "sound",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuM": 1,
+        "general": 1
+      },
+      "useTier": 2,
+      "tag": "古典乐",
+      "genres": [
+        "war",
+        "mecha"
+      ],
+      "conflicts": [
+        "no-bgm"
+      ],
+      "risk": "心理冲击"
+    },
+    {
+      "id": "no-bgm",
+      "name": "无配乐干音",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "percent",
+      "strength": 1,
+      "percent": [
+        {
+          "dimension": "sound",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1,
+        "kids": -1
+      },
+      "useTier": 1,
+      "tag": "干音",
+      "genres": [],
+      "conflicts": [
+        "classical-contrast"
+      ],
+      "risk": "压抑"
+    },
+    {
+      "id": "ad-lib",
+      "name": "即兴配音",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "extra",
+      "strength": 2,
+      "workload": [
+        {
+          "dimension": "sound",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "otakuF": 1
+      },
+      "useTier": 2,
+      "tag": "即兴",
+      "genres": [
+        "jk",
+        "family"
+      ],
+      "conflicts": [
+        "amateur-voice"
+      ],
+      "risk": "接不住梗就冷场"
+    },
+    {
+      "id": "prescoring",
+      "name": "先录音",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "deluxe",
+      "strength": 3,
+      "percent": [
+        {
+          "dimension": "animation",
+          "share": 500
+        }
+      ],
+      "workload": [
+        {
+          "dimension": "sound",
+          "share": 1000
+        },
+        {
+          "dimension": "animation",
+          "share": 1000
+        }
+      ],
+      "audience": {
+        "overseas": 1
+      },
+      "useTier": 3,
+      "tag": "先录音",
+      "genres": [
+        "band",
+        "idol"
+      ],
+      "conflicts": [
+        "no-lip-flap"
+      ],
+      "risk": "分镜改动要全重来"
+    },
+    {
+      "id": "amateur-voice",
+      "name": "外行配音",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "save",
+      "strength": 1,
+      "workload": [
+        {
+          "dimension": "sound",
+          "share": -1000
+        }
+      ],
+      "audience": {
+        "otakuF": -1,
+        "general": 1
+      },
+      "useTier": 1,
+      "tag": "外行配音",
+      "genres": [
+        "countryside",
+        "family",
+        "travel"
+      ],
+      "conflicts": [
+        "ad-lib"
+      ],
+      "risk": "出戏"
+    },
+    {
+      "id": "solo-key-animator",
+      "name": "一人原画",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 1,
+      "tag": "solo-key-animator",
+      "genres": [],
+      "risk": "原画过劳"
+    },
+    {
+      "id": "time-loop",
+      "name": "时间循环",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "time-loop",
+      "genres": [
+        "jk"
+      ],
+      "risk": "重复疲劳"
+    },
+    {
+      "id": "unreliable-narrator",
+      "name": "不可靠叙述者",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "unreliable-narrator",
+      "genres": [
+        "mystery",
+        "horror"
+      ],
+      "risk": "观众觉得被骗"
+    },
+    {
+      "id": "foreshadow-payoff",
+      "name": "伏笔回收",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "foreshadow-payoff",
+      "genres": [
+        "mystery",
+        "fantasy_world"
+      ],
+      "conflicts": [
+        "stream-ending"
+      ],
+      "risk": "前期节奏慢"
+    },
+    {
+      "id": "episode3-twist",
+      "name": "第三集反转",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "episode3-twist",
+      "genres": [
+        "jk"
+      ],
+      "risk": "受骗观众反弹"
+    },
+    {
+      "id": "stream-ending",
+      "name": "意识流结局",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "stream-ending",
+      "genres": [
+        "mecha"
+      ],
+      "conflicts": [
+        "foreshadow-payoff",
+        "op-callback"
+      ],
+      "risk": "被骂烂尾"
+    },
+    {
+      "id": "fourth-wall",
+      "name": "打破第四面墙",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "fourth-wall",
+      "genres": [
+        "jk"
+      ],
+      "risk": "破坏沉浸"
+    },
+    {
+      "id": "parody",
+      "name": "戏仿致敬",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "parody",
+      "genres": [],
+      "risk": "版权、审查风险"
+    },
+    {
+      "id": "malicious-repeat",
+      "name": "恶意重复",
+      "kind": "technique",
+      "dimension": "direction",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "malicious-repeat",
+      "genres": [
+        "jk"
+      ],
+      "risk": "口碑崩溃"
+    },
+    {
+      "id": "sponsor-placement",
+      "name": "赞助商植入",
+      "kind": "technique",
+      "dimension": "script",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 1,
+      "tag": "sponsor-placement",
+      "genres": [
+        "idol"
+      ],
+      "risk": "商业味重"
+    },
+    {
+      "id": "trace-plagiarism",
+      "name": "抄袭描摹",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 1,
+      "tag": "trace-plagiarism",
+      "risk": "被发现即丑闻"
+    },
+    {
+      "id": "ed-dance",
+      "name": "ED舞蹈",
+      "kind": "technique",
+      "dimension": "animation",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "ed-dance",
+      "genres": [
+        "idol",
+        "jk"
+      ],
+      "risk": "作画量大"
+    },
+    {
+      "id": "op-callback",
+      "name": "OP回收",
+      "kind": "technique",
+      "dimension": "sound",
+      "form": "mechanism",
+      "strength": 2,
+      "useTier": 2,
+      "tag": "op-callback",
+      "genres": [
+        "mecha",
+        "space"
+      ],
+      "conflicts": [
+        "stream-ending"
+      ],
+      "risk": "铺垫垮了就尬燃"
+    }
+  ]
+}

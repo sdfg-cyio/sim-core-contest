@@ -1,0 +1,235 @@
+{
+  "audienceNotes": [
+    {
+      "id": "great_interaction",
+      "kind": "impression",
+      "tone": "positive",
+      "text": "角色互动出色",
+      "condition": {
+        "type": "episodeTypeQuality",
+        "episodeTypeId": "relationship",
+        "threshold": 45
+      },
+      "commentTags": [
+        "chemistry"
+      ]
+    },
+    {
+      "id": "memorable_climax",
+      "kind": "impression",
+      "tone": "positive",
+      "text": "{episode}的高潮燃起来了",
+      "condition": {
+        "type": "episodeTypeQuality",
+        "episodeTypeId": "climax",
+        "threshold": 50
+      },
+      "commentTags": [
+        "climax",
+        "hype"
+      ]
+    },
+    {
+      "id": "god_animation",
+      "kind": "impression",
+      "tone": "positive",
+      "text": "{episode}作画神了",
+      "condition": {
+        "type": "godAnimation",
+        "threshold": 1
+      },
+      "commentTags": [
+        "sakuga"
+      ]
+    },
+    {
+      "id": "stable_animation",
+      "kind": "impression",
+      "tone": "positive",
+      "text": "全程作画不崩",
+      "condition": {
+        "type": "animationStability",
+        "threshold": 90
+      },
+      "commentTags": [
+        "stable"
+      ]
+    },
+    {
+      "id": "unstable_animation",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "中段作画不稳定",
+      "condition": {
+        "type": "animationStability",
+        "threshold": 70,
+        "below": true
+      },
+      "commentTags": [
+        "unstable"
+      ]
+    },
+    {
+      "id": "animation_breakdown",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "{episode}作画崩了",
+      "condition": {
+        "type": "breakdown",
+        "threshold": 1
+      },
+      "commentTags": [
+        "breakdown",
+        "meme"
+      ]
+    },
+    {
+      "id": "production_trouble",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "看得出制作很吃紧（{value} 话赶工）",
+      "condition": {
+        "type": "forcedCount",
+        "threshold": 3
+      },
+      "commentTags": [
+        "production-hell"
+      ]
+    },
+    {
+      "id": "rushed_ending",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "结尾仓促",
+      "condition": {
+        "type": "finaleGap",
+        "threshold": 8
+      },
+      "commentTags": [
+        "ending"
+      ]
+    },
+    {
+      "id": "filler",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "这番在水",
+      "condition": {
+        "type": "softRule",
+        "softRuleId": "three_dailies_in_a_row"
+      },
+      "commentTags": [
+        "filler"
+      ]
+    },
+    {
+      "id": "sudden_climax",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "剧情莫名其妙就燃起来了",
+      "condition": {
+        "type": "softRule",
+        "softRuleId": "no_turning_before_climax"
+      },
+      "commentTags": [
+        "pacing"
+      ]
+    },
+    {
+      "id": "background_character",
+      "kind": "impression",
+      "tone": "negative",
+      "text": "{character}就是个背景板",
+      "condition": {
+        "type": "coreCharacterWithoutEpisode"
+      },
+      "commentTags": [
+        "underused"
+      ]
+    },
+    {
+      "id": "more_of_top_character",
+      "kind": "expectation",
+      "tone": "neutral",
+      "text": "想看更多{character}的故事",
+      "condition": {
+        "type": "topCharacter",
+        "threshold": 100
+      },
+      "commentTags": [
+        "fan-favorite"
+      ]
+    },
+    {
+      "id": "ship_payoff",
+      "kind": "expectation",
+      "tone": "neutral",
+      "text": "{character}和{other}的关系要有个交代",
+      "condition": {
+        "type": "topRelationship",
+        "threshold": 20
+      },
+      "commentTags": [
+        "ship"
+      ]
+    },
+    {
+      "id": "keep_animation",
+      "kind": "expectation",
+      "tone": "neutral",
+      "text": "第二季作画别缩水",
+      "condition": {
+        "type": "animationStability",
+        "threshold": 70,
+        "below": true
+      },
+      "commentTags": [
+        "sequel",
+        "animation"
+      ]
+    },
+    {
+      "id": "dino_fans_approve",
+      "kind": "impression",
+      "tone": "positive",
+      "text": "古生物考据党认可了这部番",
+      "condition": {
+        "type": "always"
+      },
+      "conditions": [
+        {
+          "type": "element",
+          "id": "dinosaur"
+        },
+        {
+          "type": "compare",
+          "field": "work.evaluation",
+          "op": ">=",
+          "value": 40
+        },
+        {
+          "type": "compare",
+          "field": "work.stability",
+          "op": ">=",
+          "value": 80
+        }
+      ],
+      "commentTags": [
+        "dinosaur",
+        "fandom"
+      ]
+    },
+    {
+      "id": "give_them_an_episode",
+      "kind": "expectation",
+      "tone": "neutral",
+      "text": "给{character}一集吧",
+      "condition": {
+        "type": "coreCharacterWithoutEpisode"
+      },
+      "commentTags": [
+        "underused"
+      ]
+    }
+  ]
+}

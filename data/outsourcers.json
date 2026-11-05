@@ -1,0 +1,39 @@
+{
+  "outsourcers": [
+    {
+      "id": "overseas",
+      "name": "海外中割工厂",
+      "processes": [
+        "animation",
+        "visual"
+      ],
+      "weeklyCapacity": 450,
+      "quality": 40,
+      "stability": 300,
+      "pricePer100Points": 8
+    },
+    {
+      "id": "veteran",
+      "name": "老牌作画工作室",
+      "processes": [
+        "animation"
+      ],
+      "weeklyCapacity": 350,
+      "quality": 70,
+      "stability": 800,
+      "pricePer100Points": 9
+    },
+    {
+      "id": "freelance",
+      "name": "自由画师团",
+      "processes": [
+        "animation",
+        "visual"
+      ],
+      "weeklyCapacity": 300,
+      "quality": 60,
+      "stability": 0,
+      "pricePer100Points": 5
+    }
+  ]
+}

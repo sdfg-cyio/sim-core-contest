@@ -1,0 +1,166 @@
+{
+  "merchGenres": [
+    {
+      "element": "baseball",
+      "kinds": [
+        "goods",
+        "figure"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "mecha",
+      "kinds": [
+        "model",
+        "toy"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "space",
+      "kinds": [
+        "model",
+        "publish"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "fantasy_world",
+      "kinds": [
+        "publish",
+        "figure"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "isekai",
+      "kinds": [
+        "goods",
+        "figure"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "yokai",
+      "kinds": [
+        "goods",
+        "figure"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "horror",
+      "kinds": [
+        "publish"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "sengoku",
+      "kinds": [
+        "goods",
+        "figure"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "dinosaur",
+      "kinds": [
+        "toy"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "war",
+      "kinds": [
+        "model",
+        "publish"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "pirate",
+      "kinds": [
+        "figure",
+        "toy"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "travel",
+      "kinds": [
+        "publish"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "mystery",
+      "kinds": [
+        "toy",
+        "publish"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "cooking",
+      "kinds": [
+        "publish"
+      ],
+      "print": "element"
+    },
+    {
+      "element": "idol",
+      "kinds": [
+        "record",
+        "goods"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "band",
+      "kinds": [
+        "record",
+        "goods"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "monster_taming",
+      "kinds": [
+        "toy",
+        "goods"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "outdoor",
+      "kinds": [
+        "publish",
+        "goods"
+      ],
+      "print": "characterElement"
+    },
+    {
+      "element": "jk",
+      "kinds": [
+        "goods"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "family",
+      "kinds": [
+        "toy",
+        "goods"
+      ],
+      "print": "character"
+    },
+    {
+      "element": "countryside",
+      "kinds": [
+        "publish"
+      ],
+      "print": "characterElement"
+    }
+  ]
+}

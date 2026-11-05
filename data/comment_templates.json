@@ -1,0 +1,169 @@
+{
+  "commentTemplates": [
+    {
+      "id": "d_generic",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 14,
+      "heat": 100
+    },
+    {
+      "id": "d_high_energy",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "quality",
+        "threshold": 45
+      },
+      "weight": 20,
+      "heat": 100
+    },
+    {
+      "id": "d_low_energy",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "quality",
+        "threshold": 30,
+        "below": true
+      },
+      "weight": 20,
+      "heat": 100
+    },
+    {
+      "id": "d_trivia",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 8,
+      "heat": 100
+    },
+    {
+      "id": "d_featured",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "featured"
+      },
+      "weight": 20,
+      "heat": 100
+    },
+    {
+      "id": "d_pair",
+      "channel": "danmaku",
+      "trigger": {
+        "type": "pair"
+      },
+      "weight": 20,
+      "heat": 100
+    },
+    {
+      "id": "c_collision",
+      "channel": "comment",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 18,
+      "heat": 18000
+    },
+    {
+      "id": "c_trivia",
+      "channel": "comment",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 10,
+      "heat": 9000
+    },
+    {
+      "id": "c_elem_character",
+      "channel": "comment",
+      "trigger": {
+        "type": "featured"
+      },
+      "weight": 14,
+      "heat": 15000
+    },
+    {
+      "id": "c_scene",
+      "channel": "comment",
+      "trigger": {
+        "type": "scene"
+      },
+      "weight": 16,
+      "heat": 22000
+    },
+    {
+      "id": "c_pair",
+      "channel": "comment",
+      "trigger": {
+        "type": "pair"
+      },
+      "weight": 18,
+      "heat": 20000
+    },
+    {
+      "id": "c_top",
+      "channel": "comment",
+      "trigger": {
+        "type": "topCharacter"
+      },
+      "weight": 8,
+      "heat": 12000
+    },
+    {
+      "id": "t_featured",
+      "channel": "trend",
+      "trigger": {
+        "type": "featured"
+      },
+      "weight": 20,
+      "heat": 400000
+    },
+    {
+      "id": "t_scene",
+      "channel": "trend",
+      "trigger": {
+        "type": "scene"
+      },
+      "weight": 16,
+      "heat": 520000
+    },
+    {
+      "id": "t_god",
+      "channel": "trend",
+      "trigger": {
+        "type": "godAnimation"
+      },
+      "weight": 30,
+      "heat": 800000
+    },
+    {
+      "id": "t_breakdown",
+      "channel": "trend",
+      "trigger": {
+        "type": "breakdown"
+      },
+      "weight": 40,
+      "heat": 1200000
+    },
+    {
+      "id": "t_elements",
+      "channel": "trend",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 10,
+      "heat": 200000
+    },
+    {
+      "id": "t_title",
+      "channel": "trend",
+      "trigger": {
+        "type": "always"
+      },
+      "weight": 10,
+      "heat": 150000
+    }
+  ]
+}

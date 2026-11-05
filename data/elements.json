@@ -1,0 +1,678 @@
+{
+  "elements": [
+    {
+      "id": "jk",
+      "name": "校园日常",
+      "category": "life",
+      "tags": [
+        "otaku",
+        "slice-of-life",
+        "saturated"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "relationship"
+      ],
+      "tones": [
+        "daily",
+        "cute"
+      ],
+      "audience": {
+        "kids": 20,
+        "boys": 40,
+        "girls": 80,
+        "otakuM": 700,
+        "otakuF": 300,
+        "general": 20,
+        "overseas": 50
+      },
+      "mood": {
+        "healing": 400,
+        "comedy": 400,
+        "passion": 100,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "dinosaur",
+      "name": "史前",
+      "category": "history",
+      "tags": [
+        "kids",
+        "science",
+        "rare"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "science"
+      ],
+      "audience": {
+        "kids": 450,
+        "boys": 250,
+        "girls": 80,
+        "otakuM": 100,
+        "otakuF": 100,
+        "general": 60,
+        "overseas": 120
+      },
+      "mood": {
+        "healing": 100,
+        "comedy": 300,
+        "passion": 500,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "band",
+      "name": "乐队",
+      "category": "music",
+      "tags": [
+        "music",
+        "youth"
+      ],
+      "favoredEpisodeTypes": [
+        "concert",
+        "relationship"
+      ],
+      "tones": [
+        "youth",
+        "passion"
+      ],
+      "audience": {
+        "kids": 30,
+        "boys": 150,
+        "girls": 300,
+        "otakuM": 450,
+        "otakuF": 400,
+        "general": 50,
+        "overseas": 100
+      },
+      "mood": {
+        "healing": 200,
+        "comedy": 200,
+        "passion": 500,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "isekai",
+      "name": "异世界",
+      "category": "fantasy",
+      "tags": [
+        "otaku",
+        "fantasy",
+        "saturated"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "fantasy"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 300,
+        "girls": 80,
+        "otakuM": 650,
+        "otakuF": 200,
+        "general": 30,
+        "overseas": 300
+      },
+      "mood": {
+        "healing": 100,
+        "comedy": 300,
+        "passion": 400,
+        "heavy": 200
+      }
+    },
+    {
+      "id": "mecha",
+      "name": "机甲",
+      "category": "scifi",
+      "tags": [
+        "action",
+        "veteran-fans",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "climax",
+        "turning"
+      ],
+      "tones": [
+        "serious",
+        "action"
+      ],
+      "audience": {
+        "kids": 300,
+        "boys": 500,
+        "girls": 40,
+        "otakuM": 500,
+        "otakuF": 250,
+        "general": 30,
+        "overseas": 250
+      },
+      "mood": {
+        "healing": 0,
+        "comedy": 100,
+        "passion": 600,
+        "heavy": 300
+      }
+    },
+    {
+      "id": "cooking",
+      "name": "美食",
+      "category": "profession",
+      "tags": [
+        "slice-of-life",
+        "healing"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "character"
+      ],
+      "tones": [
+        "daily",
+        "healing"
+      ],
+      "audience": {
+        "kids": 150,
+        "boys": 80,
+        "girls": 250,
+        "otakuM": 300,
+        "otakuF": 350,
+        "general": 150,
+        "overseas": 120
+      },
+      "mood": {
+        "healing": 600,
+        "comedy": 300,
+        "passion": 100,
+        "heavy": 0
+      }
+    },
+    {
+      "id": "space",
+      "name": "太空",
+      "category": "scifi",
+      "tags": [
+        "science",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "science"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 280,
+        "girls": 30,
+        "otakuM": 350,
+        "otakuF": 130,
+        "general": 30,
+        "overseas": 250
+      },
+      "mood": {
+        "healing": 50,
+        "comedy": 50,
+        "passion": 450,
+        "heavy": 450
+      }
+    },
+    {
+      "id": "fantasy_world",
+      "name": "西幻",
+      "category": "fantasy",
+      "tags": [
+        "fantasy",
+        "saturated"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "fantasy"
+      ],
+      "audience": {
+        "kids": 90,
+        "boys": 320,
+        "girls": 130,
+        "otakuM": 380,
+        "otakuF": 190,
+        "general": 30,
+        "overseas": 250
+      },
+      "mood": {
+        "healing": 150,
+        "comedy": 150,
+        "passion": 450,
+        "heavy": 250
+      }
+    },
+    {
+      "id": "idol",
+      "name": "偶像",
+      "category": "music",
+      "tags": [
+        "music",
+        "saturated",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "concert",
+        "relationship"
+      ],
+      "tones": [
+        "youth",
+        "passion"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 130,
+        "girls": 280,
+        "otakuM": 470,
+        "otakuF": 440,
+        "general": 60,
+        "overseas": 90
+      },
+      "mood": {
+        "healing": 300,
+        "comedy": 200,
+        "passion": 400,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "baseball",
+      "name": "棒球",
+      "category": "sports",
+      "tags": [
+        "sports",
+        "saturated",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "youth",
+        "passion"
+      ],
+      "audience": {
+        "kids": 160,
+        "boys": 410,
+        "girls": 160,
+        "otakuM": 280,
+        "otakuF": 250,
+        "general": 160,
+        "overseas": 90
+      },
+      "mood": {
+        "healing": 150,
+        "comedy": 150,
+        "passion": 650,
+        "heavy": 50
+      }
+    },
+    {
+      "id": "yokai",
+      "name": "和风灵异",
+      "category": "fantasy",
+      "tags": [
+        "fantasy",
+        "saturated"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "character"
+      ],
+      "tones": [
+        "fantasy",
+        "healing"
+      ],
+      "audience": {
+        "kids": 130,
+        "boys": 250,
+        "girls": 280,
+        "otakuM": 280,
+        "otakuF": 350,
+        "general": 130,
+        "overseas": 160
+      },
+      "mood": {
+        "healing": 300,
+        "comedy": 250,
+        "passion": 250,
+        "heavy": 200
+      }
+    },
+    {
+      "id": "mystery",
+      "name": "侦探推理",
+      "category": "suspense",
+      "tags": [
+        "mystery"
+      ],
+      "favoredEpisodeTypes": [
+        "turning",
+        "climax"
+      ],
+      "tones": [
+        "serious"
+      ],
+      "audience": {
+        "kids": 90,
+        "boys": 250,
+        "girls": 250,
+        "otakuM": 250,
+        "otakuF": 250,
+        "general": 190,
+        "overseas": 160
+      },
+      "mood": {
+        "healing": 150,
+        "comedy": 150,
+        "passion": 300,
+        "heavy": 400
+      }
+    },
+    {
+      "id": "monster_taming",
+      "name": "怪兽养成",
+      "category": "hobby",
+      "tags": [
+        "kids"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "cute"
+      ],
+      "audience": {
+        "kids": 510,
+        "boys": 280,
+        "girls": 160,
+        "otakuM": 220,
+        "otakuF": 130,
+        "general": 160,
+        "overseas": 250
+      },
+      "mood": {
+        "healing": 300,
+        "comedy": 250,
+        "passion": 400,
+        "heavy": 50
+      }
+    },
+    {
+      "id": "horror",
+      "name": "怪谈",
+      "category": "horror",
+      "tags": [
+        "horror"
+      ],
+      "favoredEpisodeTypes": [
+        "turning",
+        "climax"
+      ],
+      "tones": [
+        "serious"
+      ],
+      "audience": {
+        "kids": 20,
+        "boys": 220,
+        "girls": 220,
+        "otakuM": 250,
+        "otakuF": 250,
+        "general": 60,
+        "overseas": 130
+      },
+      "mood": {
+        "healing": 50,
+        "comedy": 150,
+        "passion": 300,
+        "heavy": 500
+      }
+    },
+    {
+      "id": "sengoku",
+      "name": "战国",
+      "category": "history",
+      "tags": [
+        "drama",
+        "action",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "climax",
+        "event"
+      ],
+      "tones": [
+        "serious",
+        "action"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 350,
+        "girls": 200,
+        "otakuM": 300,
+        "otakuF": 350,
+        "general": 250,
+        "overseas": 200
+      },
+      "mood": {
+        "healing": 50,
+        "comedy": 150,
+        "passion": 550,
+        "heavy": 250
+      }
+    },
+    {
+      "id": "war",
+      "name": "战争",
+      "category": "military",
+      "tags": [
+        "drama",
+        "high-cost",
+        "veteran-fans"
+      ],
+      "favoredEpisodeTypes": [
+        "turning",
+        "climax"
+      ],
+      "tones": [
+        "serious",
+        "action"
+      ],
+      "audience": {
+        "kids": 20,
+        "boys": 350,
+        "girls": 80,
+        "otakuM": 450,
+        "otakuF": 100,
+        "general": 300,
+        "overseas": 300
+      },
+      "mood": {
+        "healing": 50,
+        "comedy": 50,
+        "passion": 350,
+        "heavy": 550
+      }
+    },
+    {
+      "id": "pirate",
+      "name": "海盗",
+      "category": "adventure",
+      "tags": [
+        "action",
+        "high-cost"
+      ],
+      "favoredEpisodeTypes": [
+        "event",
+        "climax"
+      ],
+      "tones": [
+        "adventure",
+        "action"
+      ],
+      "audience": {
+        "kids": 300,
+        "boys": 550,
+        "girls": 200,
+        "otakuM": 300,
+        "otakuF": 250,
+        "general": 200,
+        "overseas": 400
+      },
+      "mood": {
+        "healing": 100,
+        "comedy": 250,
+        "passion": 550,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "travel",
+      "name": "旅行",
+      "category": "adventure",
+      "tags": [
+        "healing"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "event"
+      ],
+      "tones": [
+        "adventure",
+        "healing"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 100,
+        "girls": 200,
+        "otakuM": 350,
+        "otakuF": 300,
+        "general": 250,
+        "overseas": 200
+      },
+      "mood": {
+        "healing": 500,
+        "comedy": 150,
+        "passion": 100,
+        "heavy": 250
+      }
+    },
+    {
+      "id": "outdoor",
+      "name": "户外",
+      "category": "hobby",
+      "tags": [
+        "slice-of-life",
+        "healing"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "event"
+      ],
+      "tones": [
+        "daily",
+        "healing"
+      ],
+      "audience": {
+        "kids": 100,
+        "boys": 150,
+        "girls": 200,
+        "otakuM": 450,
+        "otakuF": 250,
+        "general": 300,
+        "overseas": 150
+      },
+      "mood": {
+        "healing": 650,
+        "comedy": 250,
+        "passion": 100,
+        "heavy": 0
+      }
+    },
+    {
+      "id": "family",
+      "name": "家庭",
+      "category": "life",
+      "tags": [
+        "kids",
+        "slice-of-life"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "character"
+      ],
+      "tones": [
+        "daily",
+        "healing"
+      ],
+      "audience": {
+        "kids": 450,
+        "boys": 150,
+        "girls": 200,
+        "otakuM": 100,
+        "otakuF": 150,
+        "general": 550,
+        "overseas": 150
+      },
+      "mood": {
+        "healing": 450,
+        "comedy": 450,
+        "passion": 50,
+        "heavy": 50
+      }
+    },
+    {
+      "id": "countryside",
+      "name": "乡村",
+      "category": "life",
+      "tags": [
+        "slice-of-life",
+        "healing"
+      ],
+      "favoredEpisodeTypes": [
+        "daily",
+        "character"
+      ],
+      "tones": [
+        "daily",
+        "healing"
+      ],
+      "audience": {
+        "kids": 50,
+        "boys": 50,
+        "girls": 150,
+        "otakuM": 550,
+        "otakuF": 250,
+        "general": 200,
+        "overseas": 100
+      },
+      "mood": {
+        "healing": 650,
+        "comedy": 300,
+        "passion": 50,
+        "heavy": 0
+      }
+    }
+  ]
+}

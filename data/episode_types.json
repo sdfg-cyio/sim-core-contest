@@ -1,0 +1,487 @@
+{
+  "episodeTypes": [
+    {
+      "id": "intro",
+      "name": "引入",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 1,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1000,
+      "tags": [
+        "series-structure",
+        "affects-retention"
+      ],
+      "moodPush": {
+        "healing": 200,
+        "comedy": 200,
+        "passion": 200,
+        "heavy": 100
+      }
+    },
+    {
+      "id": "daily",
+      "name": "日常",
+      "load": 1,
+      "dimensionWeights": {
+        "script": 1,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 700,
+      "tags": [
+        "low-cost",
+        "filler-risk"
+      ],
+      "moodPush": {
+        "healing": 400,
+        "comedy": 300
+      }
+    },
+    {
+      "id": "event",
+      "name": "事件",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 1,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1000,
+      "tags": [
+        "plot-advancing"
+      ],
+      "moodPush": {
+        "comedy": 100,
+        "passion": 300,
+        "heavy": 200
+      }
+    },
+    {
+      "id": "character",
+      "name": "角色回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 0,
+        "animation": 1,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 1,
+      "performanceWeight": 1500,
+      "tags": [
+        "character-focus"
+      ],
+      "moodPush": {
+        "healing": 250,
+        "comedy": 100,
+        "heavy": 250
+      }
+    },
+    {
+      "id": "relationship",
+      "name": "关系回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 1,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 2,
+      "performanceWeight": 1500,
+      "tags": [
+        "character-focus",
+        "ship-tease"
+      ],
+      "moodPush": {
+        "healing": 350,
+        "comedy": 150,
+        "heavy": 100
+      },
+      "intensity": 1
+    },
+    {
+      "id": "turning",
+      "name": "转折",
+      "load": 3,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1200,
+      "tags": [
+        "series-structure",
+        "pre-climax"
+      ],
+      "moodPush": {
+        "passion": 100,
+        "heavy": 600
+      },
+      "intensity": 1
+    },
+    {
+      "id": "climax",
+      "name": "高潮",
+      "load": 4,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 2,
+        "visual": 0,
+        "sound": 1
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1500,
+      "tags": [
+        "god-episode-candidate",
+        "high-risk"
+      ],
+      "moodPush": {
+        "passion": 600,
+        "heavy": 200
+      },
+      "intensity": 1
+    },
+    {
+      "id": "finale",
+      "name": "收尾",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 0,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1300,
+      "tags": [
+        "series-structure",
+        "affects-sequel-hype"
+      ],
+      "moodPush": {
+        "healing": 250,
+        "passion": 250,
+        "heavy": 150
+      }
+    },
+    {
+      "id": "swimsuit",
+      "name": "泳装回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 0,
+        "animation": 2,
+        "visual": 1,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 600,
+      "tags": [
+        "casual-bait",
+        "criticism-risk"
+      ],
+      "moodPush": {
+        "comedy": 600,
+        "healing": 100
+      },
+      "intensity": 2,
+      "service": 1000,
+      "exposureBonus": 1500
+    },
+    {
+      "id": "concert",
+      "name": "演奏回",
+      "load": 4,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 0,
+        "animation": 2,
+        "visual": 0,
+        "sound": 2
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 900,
+      "tags": [
+        "requires-cg-or-instrument-style"
+      ],
+      "moodPush": {
+        "passion": 500,
+        "healing": 100
+      }
+    },
+    {
+      "id": "recap",
+      "name": "总集篇",
+      "load": 0,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 0,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 0,
+      "tags": [
+        "emergency",
+        "heavily-criticized"
+      ],
+      "noQuality": true
+    },
+    {
+      "_note": "v0.37 以下 10 张是技法专属卡（technique = 所属技法；不选技法不出现）。placement：third 嵌第 3 话 / last 嵌最终话（选了技法自动放上、不能换走）；free 随意摆；afterLoop 要在循环回之后；secondHalf 只能放后半；run 必须 2 张以上连着放。判定和成败效果见 MechanismSystem / balance.mechanism。",
+      "id": "twist",
+      "name": "反转回",
+      "load": 3,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1300,
+      "tags": [
+        "series-structure",
+        "mechanism"
+      ],
+      "moodPush": {
+        "heavy": 700
+      },
+      "intensity": 2,
+      "technique": "episode3-twist",
+      "placement": "third"
+    },
+    {
+      "id": "stream-finale",
+      "name": "意识流终话",
+      "load": 3,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 0,
+        "visual": 2,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1000,
+      "tags": [
+        "series-structure",
+        "affects-sequel-hype",
+        "mechanism"
+      ],
+      "moodPush": {
+        "heavy": 500
+      },
+      "technique": "stream-ending",
+      "placement": "last"
+    },
+    {
+      "id": "op-finale",
+      "name": "OP回收终话",
+      "load": 4,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 2
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1500,
+      "tags": [
+        "series-structure",
+        "affects-sequel-hype",
+        "mechanism"
+      ],
+      "moodPush": {
+        "passion": 800
+      },
+      "technique": "op-callback",
+      "placement": "last"
+    },
+    {
+      "id": "loop",
+      "name": "循环回",
+      "load": 1,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 900,
+      "tags": [
+        "mechanism"
+      ],
+      "moodPush": {
+        "heavy": 300,
+        "comedy": 100
+      },
+      "technique": "time-loop",
+      "placement": "free"
+    },
+    {
+      "id": "loop-break",
+      "name": "破局回",
+      "load": 3,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1300,
+      "tags": [
+        "series-structure",
+        "mechanism"
+      ],
+      "moodPush": {
+        "passion": 500,
+        "heavy": 200
+      },
+      "technique": "time-loop",
+      "placement": "afterLoop"
+    },
+    {
+      "id": "reveal",
+      "name": "揭穿回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 0,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1200,
+      "tags": [
+        "plot-advancing",
+        "mechanism"
+      ],
+      "moodPush": {
+        "heavy": 600
+      },
+      "technique": "unreliable-narrator",
+      "placement": "secondHalf"
+    },
+    {
+      "id": "payoff",
+      "name": "回收回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 1,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1100,
+      "tags": [
+        "plot-advancing",
+        "mechanism"
+      ],
+      "moodPush": {
+        "passion": 300,
+        "heavy": 300
+      },
+      "technique": "foreshadow-payoff",
+      "placement": "secondHalf"
+    },
+    {
+      "id": "repeat",
+      "name": "重复回",
+      "load": 0,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 500,
+      "tags": [
+        "low-cost",
+        "mechanism"
+      ],
+      "moodPush": {
+        "comedy": 300,
+        "heavy": 100
+      },
+      "technique": "malicious-repeat",
+      "placement": "run"
+    },
+    {
+      "id": "homage",
+      "name": "致敬回",
+      "load": 2,
+      "dimensionWeights": {
+        "script": 0,
+        "direction": 2,
+        "animation": 0,
+        "visual": 1,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 900,
+      "tags": [
+        "mechanism"
+      ],
+      "moodPush": {
+        "comedy": 600
+      },
+      "technique": "parody",
+      "placement": "free"
+    },
+    {
+      "id": "meta",
+      "name": "第四面墙回",
+      "load": 1,
+      "dimensionWeights": {
+        "script": 2,
+        "direction": 1,
+        "animation": 0,
+        "visual": 0,
+        "sound": 0
+      },
+      "requiredCharacters": 0,
+      "performanceWeight": 1000,
+      "tags": [
+        "mechanism"
+      ],
+      "moodPush": {
+        "comedy": 700
+      },
+      "technique": "fourth-wall",
+      "placement": "free"
+    }
+  ]
+}

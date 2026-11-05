@@ -1,0 +1,142 @@
+{
+  "voiceActors": [
+    {
+      "id": "aoi-hinata",
+      "name": "葵 日向",
+      "agency": "星屑事务所",
+      "birthYear": 1984,
+      "acting": 48,
+      "fame": 40,
+      "personalities": [
+        "genki",
+        "airhead",
+        "gyaru"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "minase-koharu",
+      "name": "水濑 小春",
+      "agency": "星屑事务所",
+      "birthYear": 1985,
+      "acting": 62,
+      "fame": 25,
+      "personalities": [
+        "airhead",
+        "shy"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "kujo-ren",
+      "name": "九条 莲",
+      "agency": "月白プロ",
+      "birthYear": 1983,
+      "acting": 41,
+      "fame": 60,
+      "gender": 1,
+      "personalities": [
+        "hot-blooded",
+        "tsundere",
+        "chuunibyou"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "shirasagi-yuki",
+      "name": "白鹭 雪",
+      "agency": "月白プロ",
+      "birthYear": 1984,
+      "acting": 55,
+      "fame": 80,
+      "personalities": [
+        "kuudere",
+        "yamato-nadeshiko"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "kanade-mio",
+      "name": "奏 澪",
+      "agency": "铃音社",
+      "birthYear": 1985,
+      "acting": 70,
+      "fame": 30,
+      "personalities": [
+        "kuudere",
+        "tolerant",
+        "serious"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "himura-sora",
+      "name": "绯村 空",
+      "agency": "铃音社",
+      "birthYear": 1983,
+      "acting": 45,
+      "fame": 110,
+      "gender": 1,
+      "personalities": [
+        "soothing",
+        "genki",
+        "lazy"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "asahina-mei",
+      "name": "朝比奈 芽衣",
+      "agency": "樱坂プロ",
+      "birthYear": 1984,
+      "acting": 52,
+      "fame": 50,
+      "personalities": [
+        "genki",
+        "little-devil"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "kisaragi-nao",
+      "name": "如月 奈央",
+      "agency": "蓝天声社",
+      "birthYear": 1983,
+      "acting": 58,
+      "fame": 70,
+      "personalities": [
+        "tsundere",
+        "kuudere",
+        "sharp-tongue"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "tsukimi-hotaru",
+      "name": "月见 萤",
+      "agency": "月白プロ",
+      "birthYear": 1985,
+      "acting": 44,
+      "fame": 20,
+      "personalities": [
+        "airhead",
+        "soothing",
+        "gloomy"
+      ],
+      "slots": 4
+    },
+    {
+      "id": "sena-kazuha",
+      "name": "濑名 一叶",
+      "agency": "青叶アーツ",
+      "birthYear": 1982,
+      "acting": 60,
+      "fame": 90,
+      "personalities": [
+        "tolerant",
+        "scheming"
+      ],
+      "slots": 4
+    }
+  ]
+}

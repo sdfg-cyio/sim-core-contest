@@ -1,0 +1,20 @@
+{
+  "traits": [
+    {
+      "id": "star",
+      "name": "明星",
+      "autoSkill": 80,
+      "moraleDrainPerPeer": 1,
+      "clashWith": "star",
+      "maxPeers": 3
+    },
+    {
+      "id": "perfectionist",
+      "name": "完美主义"
+    },
+    {
+      "id": "mentor",
+      "name": "带新人"
+    }
+  ]
+}

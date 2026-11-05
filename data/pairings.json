@@ -1,0 +1,1019 @@
+{
+  "pairings": [
+    {
+      "kind": "genre",
+      "a": "baseball",
+      "b": "jk",
+      "tier": 2,
+      "note": "棒球英豪"
+    },
+    {
+      "kind": "genre",
+      "a": "mecha",
+      "b": "space",
+      "tier": 4,
+      "note": "超时空要塞"
+    },
+    {
+      "kind": "genre",
+      "a": "mecha",
+      "b": "isekai",
+      "tier": 2,
+      "note": "圣战士丹拜因"
+    },
+    {
+      "kind": "genre",
+      "a": "mecha",
+      "b": "war",
+      "tier": 2,
+      "note": "机动战士高达"
+    },
+    {
+      "kind": "genre",
+      "a": "mecha",
+      "b": "idol",
+      "tier": 4,
+      "note": "超时空要塞"
+    },
+    {
+      "kind": "genre",
+      "a": "space",
+      "b": "war",
+      "tier": 2,
+      "note": "银河英雄传说"
+    },
+    {
+      "kind": "genre",
+      "a": "space",
+      "b": "pirate",
+      "tier": 4,
+      "note": "宇宙海盗哈洛克"
+    },
+    {
+      "kind": "genre",
+      "a": "space",
+      "b": "travel",
+      "tier": 4,
+      "note": "银河铁道999"
+    },
+    {
+      "kind": "genre",
+      "a": "fantasy_world",
+      "b": "isekai",
+      "tier": 2,
+      "note": "无职转生"
+    },
+    {
+      "kind": "genre",
+      "a": "fantasy_world",
+      "b": "war",
+      "tier": 2,
+      "note": "亚尔斯兰战记"
+    },
+    {
+      "kind": "genre",
+      "a": "fantasy_world",
+      "b": "travel",
+      "tier": 2,
+      "note": "葬送的芙莉莲"
+    },
+    {
+      "kind": "genre",
+      "a": "fantasy_world",
+      "b": "cooking",
+      "tier": 4,
+      "note": "迷宫饭"
+    },
+    {
+      "kind": "genre",
+      "a": "isekai",
+      "b": "war",
+      "tier": 2,
+      "note": "幼女战记"
+    },
+    {
+      "kind": "genre",
+      "a": "isekai",
+      "b": "cooking",
+      "tier": 2,
+      "note": "异世界食堂"
+    },
+    {
+      "kind": "genre",
+      "a": "isekai",
+      "b": "monster_taming",
+      "tier": 2,
+      "note": "数码宝贝"
+    },
+    {
+      "kind": "genre",
+      "a": "isekai",
+      "b": "countryside",
+      "tier": 2,
+      "note": "异世界悠闲农家"
+    },
+    {
+      "kind": "genre",
+      "a": "yokai",
+      "b": "horror",
+      "tier": 2,
+      "note": "夏目友人帐"
+    },
+    {
+      "kind": "genre",
+      "a": "yokai",
+      "b": "cooking",
+      "tier": 2,
+      "note": "妖怪旅馆营业中"
+    },
+    {
+      "kind": "genre",
+      "a": "yokai",
+      "b": "countryside",
+      "tier": 4,
+      "note": "夏目友人帐"
+    },
+    {
+      "kind": "genre",
+      "a": "horror",
+      "b": "mystery",
+      "tier": 2,
+      "note": "寒蝉鸣泣之时"
+    },
+    {
+      "kind": "genre",
+      "a": "horror",
+      "b": "jk",
+      "tier": 2,
+      "note": "学校怪谈"
+    },
+    {
+      "kind": "genre",
+      "a": "horror",
+      "b": "countryside",
+      "tier": 4,
+      "note": "寒蝉鸣泣之时"
+    },
+    {
+      "kind": "genre",
+      "a": "sengoku",
+      "b": "war",
+      "tier": 2,
+      "note": "战国BASARA"
+    },
+    {
+      "kind": "genre",
+      "a": "sengoku",
+      "b": "cooking",
+      "tier": 2,
+      "note": "信长的主厨"
+    },
+    {
+      "kind": "genre",
+      "a": "dinosaur",
+      "b": "family",
+      "tier": 2,
+      "note": "はじめ人間ギャートルズ"
+    },
+    {
+      "kind": "genre",
+      "a": "travel",
+      "b": "monster_taming",
+      "tier": 4,
+      "note": "宝可梦"
+    },
+    {
+      "kind": "genre",
+      "a": "travel",
+      "b": "outdoor",
+      "tier": 2,
+      "note": "摇曳露营"
+    },
+    {
+      "kind": "genre",
+      "a": "travel",
+      "b": "countryside",
+      "tier": 2,
+      "note": "奇诺之旅"
+    },
+    {
+      "kind": "genre",
+      "a": "mystery",
+      "b": "jk",
+      "tier": 2,
+      "note": "冰菓"
+    },
+    {
+      "kind": "genre",
+      "a": "cooking",
+      "b": "outdoor",
+      "tier": 2,
+      "note": "摇曳露营"
+    },
+    {
+      "kind": "genre",
+      "a": "cooking",
+      "b": "jk",
+      "tier": 2,
+      "note": "食戟之灵"
+    },
+    {
+      "kind": "genre",
+      "a": "cooking",
+      "b": "family",
+      "tier": 2,
+      "note": "甜甜私房菜（甘々と稲妻）"
+    },
+    {
+      "kind": "genre",
+      "a": "cooking",
+      "b": "countryside",
+      "tier": 2,
+      "note": "不确定"
+    },
+    {
+      "kind": "genre",
+      "a": "idol",
+      "b": "band",
+      "tier": 2,
+      "note": "BanG Dream!"
+    },
+    {
+      "kind": "genre",
+      "a": "idol",
+      "b": "jk",
+      "tier": 2,
+      "note": "LoveLive!"
+    },
+    {
+      "kind": "genre",
+      "a": "band",
+      "b": "jk",
+      "tier": 2,
+      "note": "轻音少女"
+    },
+    {
+      "kind": "genre",
+      "a": "outdoor",
+      "b": "jk",
+      "tier": 2,
+      "note": "放学后海堤日记"
+    },
+    {
+      "kind": "genre",
+      "a": "outdoor",
+      "b": "countryside",
+      "tier": 2,
+      "note": "钓鱼迷三平"
+    },
+    {
+      "kind": "genre",
+      "a": "family",
+      "b": "countryside",
+      "tier": 2,
+      "note": "龙猫"
+    },
+    {
+      "kind": "genre",
+      "a": "mecha",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "genre",
+      "a": "yokai",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "genre",
+      "a": "fantasy_world",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "genre",
+      "a": "countryside",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "genre",
+      "a": "pirate",
+      "b": "war",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "genre",
+      "a": "family",
+      "b": "war",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "family-love",
+      "b": "family",
+      "tier": 2,
+      "note": "狼的孩子雨和雪"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "family-love",
+      "b": "countryside",
+      "tier": 2,
+      "note": "龙猫"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "friendship",
+      "b": "jk",
+      "tier": 2,
+      "note": "男子高中生的日常"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "bonds",
+      "b": "monster_taming",
+      "tier": 2,
+      "note": "宝可梦"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "bonds",
+      "b": "pirate",
+      "tier": 2,
+      "note": "航海王"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "unity",
+      "b": "band",
+      "tier": 1,
+      "note": "K-ON!"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "pure-love",
+      "b": "jk",
+      "tier": 2,
+      "note": "月色真美"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "loneliness",
+      "b": "horror",
+      "tier": 2,
+      "note": "夏目友人帐"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "loneliness",
+      "b": "travel",
+      "tier": 2,
+      "note": "少女终末旅行"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "loneliness",
+      "b": "mecha",
+      "tier": 2,
+      "note": "新世纪福音战士"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "band",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "idol",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "monster_taming",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "travel",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "growth",
+      "b": "baseball",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "identity",
+      "b": "idol",
+      "tier": 2,
+      "note": "Perfect Blue"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "guts",
+      "b": "baseball",
+      "tier": 2,
+      "note": "巨人之星"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "dreams",
+      "b": "band",
+      "tier": 2,
+      "note": "摇滚乃淑女之嗜好 / 孤独摇滚！"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "dreams",
+      "b": "idol",
+      "tier": 2,
+      "note": "LoveLive!"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "dreams",
+      "b": "space",
+      "tier": 2,
+      "note": "宇宙兄弟"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "hot-blood",
+      "b": "mecha",
+      "tier": 2,
+      "note": "天元突破红莲螺岩 / 天元突破"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "mono-no-aware",
+      "b": "yokai",
+      "tier": 2,
+      "note": "虫师"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "mono-no-aware",
+      "b": "sengoku",
+      "tier": 2,
+      "note": "平家物语"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "healing",
+      "b": "countryside",
+      "tier": 2,
+      "note": "悠哉日常大王"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "healing",
+      "b": "outdoor",
+      "tier": 2,
+      "note": "摇曳露营△"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "healing",
+      "b": "cooking",
+      "tier": 2,
+      "note": "异世界食堂"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "everyday",
+      "b": "countryside",
+      "tier": 2,
+      "note": "元气囝仔"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "everyday",
+      "b": "family",
+      "tier": 2,
+      "note": "樱桃小丸子"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "everyday",
+      "b": "jk",
+      "tier": 2,
+      "note": "阿兹漫画大王"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "curiosity",
+      "b": "space",
+      "tier": 2,
+      "note": "星空清理者"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "curiosity",
+      "b": "travel",
+      "tier": 2,
+      "note": "奇诺之旅"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "justice",
+      "b": "mystery",
+      "tier": 2,
+      "note": "名侦探柯南"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "absurdity",
+      "b": "jk",
+      "tier": 2,
+      "note": "日常"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "weight-of-life",
+      "b": "countryside",
+      "tier": 2,
+      "note": "银之匙 Silver Spoon / 银之匙"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "death-parting",
+      "b": "yokai",
+      "tier": 2,
+      "note": "未闻花名"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "death-parting",
+      "b": "war",
+      "tier": 2,
+      "note": "萤火虫之墓"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "animism",
+      "b": "yokai",
+      "tier": 2,
+      "note": "千与千寻"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "human-evil",
+      "b": "horror",
+      "tier": 2,
+      "note": "物怪"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "redemption",
+      "b": "jk",
+      "tier": 2,
+      "note": "声之形"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "political-satire",
+      "b": "space",
+      "tier": 2,
+      "note": "银河英雄传说"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "political-satire",
+      "b": "war",
+      "tier": 2,
+      "note": "机动战士高达"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "prejudice",
+      "b": "mecha",
+      "tier": 2,
+      "note": "86-不存在的战区- / 86"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "prejudice",
+      "b": "fantasy_world",
+      "tier": 2,
+      "note": "葬送的芙莉莲"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "anti-war",
+      "b": "war",
+      "tier": 2,
+      "note": "萤火虫之墓"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "anti-war",
+      "b": "mecha",
+      "tier": 2,
+      "note": "机动战士高达"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "revenge",
+      "b": "sengoku",
+      "tier": 2,
+      "note": "多罗罗"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "revenge",
+      "b": "fantasy_world",
+      "tier": 2,
+      "note": "剑风传奇"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "invasion",
+      "b": "isekai",
+      "tier": 2,
+      "note": "OVERLORD"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "invasion",
+      "b": "war",
+      "tier": 2,
+      "note": "幼女战记"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "invasion",
+      "b": "pirate",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "power-of-knowledge",
+      "b": "isekai",
+      "tier": 2,
+      "note": "小书痴的下克上"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "power-of-knowledge",
+      "b": "mystery",
+      "tier": 1,
+      "note": "名侦探柯南"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "nature",
+      "b": "yokai",
+      "tier": 2,
+      "note": "虫师"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "nature",
+      "b": "outdoor",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "meaning-of-creation",
+      "b": "band",
+      "tier": 2,
+      "note": "孤独摇滚！"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "meaning-of-creation",
+      "b": "jk",
+      "tier": 2,
+      "note": "别对映像研出手！"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "desire-price",
+      "b": "horror",
+      "tier": 2,
+      "note": "地狱少女"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "fate",
+      "b": "sengoku",
+      "tier": 2,
+      "note": "犬夜叉"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "patriotic",
+      "b": "war",
+      "tier": 2,
+      "note": "宇宙战舰大和号"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "countryside",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "yokai",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "family",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "isekai",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "jk",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "comedy",
+      "b": "cooking",
+      "tier": 1,
+      "note": ""
+    },
+    {
+      "kind": "theme-genre",
+      "a": "erotica",
+      "b": "isekai",
+      "tier": 2,
+      "note": "异种族风俗娘评鉴指南"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "erotica",
+      "b": "jk",
+      "tier": 2,
+      "note": "出包王女"
+    },
+    {
+      "kind": "theme-genre",
+      "a": "erotica",
+      "b": "cooking",
+      "tier": 2,
+      "note": "食戟之灵"
+    },
+    {
+      "kind": "theme",
+      "a": "hot-blood",
+      "b": "guts",
+      "tier": 2,
+      "note": "巨人之星"
+    },
+    {
+      "kind": "theme",
+      "a": "legacy",
+      "b": "growth",
+      "tier": 2,
+      "note": "我的英雄学院"
+    },
+    {
+      "kind": "theme",
+      "a": "bonds",
+      "b": "fate",
+      "tier": 2,
+      "note": "火影忍者"
+    },
+    {
+      "kind": "theme",
+      "a": "loneliness",
+      "b": "identity",
+      "tier": 2,
+      "note": "新世纪福音战士"
+    },
+    {
+      "kind": "theme",
+      "a": "pure-love",
+      "b": "death-parting",
+      "tier": 2,
+      "note": "四月是你的谎言"
+    },
+    {
+      "kind": "theme",
+      "a": "everyday",
+      "b": "healing",
+      "tier": 2,
+      "note": "水星领航员"
+    },
+    {
+      "kind": "theme",
+      "a": "comedy",
+      "b": "absurdity",
+      "tier": 2,
+      "note": "银魂"
+    },
+    {
+      "kind": "theme",
+      "a": "comedy",
+      "b": "erotica",
+      "tier": 2,
+      "note": "出包王女"
+    },
+    {
+      "kind": "theme",
+      "a": "dreams",
+      "b": "meaning-of-creation",
+      "tier": 2,
+      "note": "爆漫王、白箱"
+    },
+    {
+      "kind": "theme",
+      "a": "curiosity",
+      "b": "power-of-knowledge",
+      "tier": 2,
+      "note": "石纪元、来自深渊"
+    },
+    {
+      "kind": "theme",
+      "a": "mono-no-aware",
+      "b": "death-parting",
+      "tier": 2,
+      "note": "葬送的芙莉莲"
+    },
+    {
+      "kind": "theme",
+      "a": "animism",
+      "b": "nature",
+      "tier": 2,
+      "note": "幽灵公主"
+    },
+    {
+      "kind": "theme",
+      "a": "tech-runaway",
+      "b": "nature",
+      "tier": 2,
+      "note": "风之谷"
+    },
+    {
+      "kind": "theme",
+      "a": "machine-heart",
+      "b": "meaning-of-existence",
+      "tier": 2,
+      "note": "铁臂阿童木、Vivy"
+    },
+    {
+      "kind": "theme",
+      "a": "anti-war",
+      "b": "weight-of-life",
+      "tier": 2,
+      "note": "萤火虫之墓"
+    },
+    {
+      "kind": "theme",
+      "a": "revenge",
+      "b": "redemption",
+      "tier": 2,
+      "note": "枪神、冰海战记"
+    },
+    {
+      "kind": "theme",
+      "a": "invasion",
+      "b": "revenge",
+      "tier": 2,
+      "note": "反叛的鲁路修"
+    },
+    {
+      "kind": "theme",
+      "a": "greed",
+      "b": "desire-price",
+      "tier": 2,
+      "note": "赌博默示录开司"
+    },
+    {
+      "kind": "theme",
+      "a": "patriotic",
+      "b": "unity",
+      "tier": 2,
+      "note": "宇宙战舰大和号"
+    },
+    {
+      "kind": "theme",
+      "a": "human-evil",
+      "b": "prejudice",
+      "tier": 2,
+      "note": "BEASTARS"
+    },
+    {
+      "kind": "theme",
+      "a": "hot-blood",
+      "b": "decadence",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "guts",
+      "b": "decadence",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "patriotic",
+      "b": "decadence",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "patriotic",
+      "b": "political-satire",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "patriotic",
+      "b": "anti-war",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "patriotic",
+      "b": "absurdity",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "healing",
+      "b": "human-evil",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "healing",
+      "b": "violence",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "loneliness",
+      "b": "unity",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "anti-war",
+      "b": "invasion",
+      "tier": -2,
+      "note": ""
+    },
+    {
+      "kind": "theme",
+      "a": "comedy",
+      "b": "mono-no-aware",
+      "tier": -2,
+      "note": ""
+    }
+  ]
+}

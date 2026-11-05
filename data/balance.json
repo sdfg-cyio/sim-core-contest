@@ -1,0 +1,3307 @@
+{
+  "speedCurve": [
+    {
+      "x": 500,
+      "y": 600
+    },
+    {
+      "x": 1000,
+      "y": 1000
+    },
+    {
+      "x": 1500,
+      "y": 1400
+    }
+  ],
+  "fatigueCurve": [
+    {
+      "x": 0,
+      "y": 1000
+    },
+    {
+      "x": 500,
+      "y": 850
+    },
+    {
+      "x": 1000,
+      "y": 500
+    }
+  ],
+  "loadMultipliers": [
+    150,
+    850,
+    1000,
+    1250,
+    1500
+  ],
+  "baseWeeklyCapacity": {
+    "screenwriter": 100,
+    "director": 100,
+    "key-animator": 100,
+    "inbetweener": 65,
+    "artist": 150,
+    "compositor": 150,
+    "sound-engineer": 0,
+    "promoter": 0,
+    "researcher": 0,
+    "inspector": 0,
+    "hr": 0,
+    "marketer": 0
+  },
+  "outsourcedWeeklyCapacity": {
+    "dubbing": 80
+  },
+  "fatigueRecoveryPerIdleWeek": 150,
+  "normalNetFatiguePerWeek": 20,
+  "normalFatigueCap": 300,
+  "normalFatigueDeclinePerWeek": 50,
+  "overtimeNetFatiguePerWeek": 150,
+  "maxFatigue": 1000,
+  "overtimeMultiplier": 1400,
+  "deliveryLeadWeeks": 2,
+  "deadlineWarningWeeks": 3,
+  "forcedDeliveryThreshold": 700,
+  "startingRoomCapacity": 20,
+  "qualityVariance": 20,
+  "leaderPull": 300,
+  "research": {
+    "craftPermille": [
+      1000,
+      1150,
+      1300,
+      1450
+    ],
+    "craftYears": [
+      0,
+      2012,
+      2019,
+      2026
+    ],
+    "pointsPerSkillPermille": 1000,
+    "softGateYears": 5,
+    "followCutMax": 500,
+    "followPerWork": 40,
+    "followSeasons": 8,
+    "followTrendPermille": 150,
+    "startGiftMin": 2,
+    "startGiftMax": 3,
+    "startThemeGiftMin": 1,
+    "startThemeGiftMax": 2,
+    "techniqueFollowYears": 10
+  },
+  "sellingPoints": {
+    "_note": "v0.36 看点（看点设计.md）。各维中档按实测折算（标准队同样 +1 分评价）：定分 = 十分之一点、修正‰、工作量‰；小 / 中 / 大 / 适配超大 = strengthPermille。数值起点，v0.46 统一调。",
+    "techniqueSlots": {
+      "instant": 3,
+      "frugal": 5,
+      "standard": 8,
+      "premium": 12,
+      "theater": 15
+    },
+    "themeSlots": 2,
+    "strengthPermille": [
+      600,
+      1000,
+      1400,
+      1800
+    ],
+    "flatTenths": {
+      "script": 30,
+      "direction": 40,
+      "animation": 50,
+      "visual": 80,
+      "sound": 100
+    },
+    "percentPermille": {
+      "script": 50,
+      "direction": 70,
+      "animation": 90,
+      "visual": 250,
+      "sound": 190
+    },
+    "workloadPermille": {
+      "script": 80,
+      "direction": 120,
+      "animation": 150,
+      "visual": 220,
+      "sound": 220
+    },
+    "stableNoisePermille": 350,
+    "audienceWom": 10,
+    "audienceWomMax": 20,
+    "hypePayoff": 30,
+    "womPayoff": 10,
+    "tailPayoff": 50,
+    "timingPremiereWom": 60,
+    "timingDiscPermille": 150,
+    "timingServiceMin": 500,
+    "useCost": [
+      20,
+      40,
+      80
+    ],
+    "genrePairPermille": [
+      0,
+      5,
+      10,
+      15,
+      20
+    ],
+    "themeGenrePermille": [
+      0,
+      8,
+      15
+    ],
+    "themePairGood": 15,
+    "themePairBad": -25,
+    "secondThemePermille": 600
+  },
+  "mechanism": {
+    "_note": "v0.37 机制组技法（看点设计.md 第四节，MechanismSystem）。专属卡判定值 = 本话比值 − judgeBase + 噪声 ± 每条前后条件 conditionPermille；≥ 0 成、≥ smallFailFloor 小败（效果 × smallFailPermille）、更低或碰到失败触发 = 大败。成功加成 × 技法强度‰（适配题材 1400）。wom = 本话口碑‰（下一话观众）；womAfter = 之后每话；coreFans / tail = 完结核心粉丝率、BD 配信 ‰；evaluation = 作品整体修正 ‰。终话的卡只动完结那几样，不动口碑。数值起点，v0.46 统一调。",
+    "judgeBase": 950,
+    "conditionPermille": 100,
+    "judgeNoise": 60,
+    "smallFailFloor": -150,
+    "smallFailPermille": 500,
+    "cards": {
+      "twist": {
+        "success": {
+          "wom": 80
+        },
+        "fail": {
+          "wom": -60,
+          "womAfter": -10
+        }
+      },
+      "stream-finale": {
+        "success": {
+          "coreFans": 150,
+          "tail": 150
+        },
+        "fail": {
+          "coreFans": -150,
+          "tail": 50,
+          "evaluation": -40
+        }
+      },
+      "op-finale": {
+        "success": {
+          "coreFans": 150,
+          "tail": 50
+        },
+        "fail": {
+          "coreFans": -100,
+          "evaluation": -30
+        }
+      },
+      "loop": {
+        "success": {
+          "wom": 40
+        },
+        "fail": {
+          "wom": -20
+        }
+      },
+      "loop-break": {
+        "success": {
+          "wom": 30
+        },
+        "fail": {
+          "wom": -40
+        },
+        "missing": {
+          "coreFans": -150,
+          "evaluation": -50
+        }
+      },
+      "reveal": {
+        "success": {
+          "wom": 90
+        },
+        "fail": {
+          "wom": -70
+        }
+      },
+      "payoff": {
+        "success": {
+          "wom": 60,
+          "tail": 10
+        },
+        "fail": {
+          "wom": -30
+        }
+      },
+      "repeat": {
+        "success": {
+          "wom": 30
+        },
+        "fail": {
+          "wom": -40
+        }
+      },
+      "homage": {
+        "success": {
+          "wom": 40
+        },
+        "fail": {
+          "wom": -20
+        }
+      },
+      "meta": {
+        "success": {
+          "wom": 40
+        },
+        "fail": {
+          "wom": -40
+        }
+      }
+    },
+    "loopFatigueFrom": 4,
+    "loopBreakMax": 4,
+    "payoffTailMax": 100,
+    "repeatRunMax": 4,
+    "soloFatiguePermille": 2000,
+    "soloNoisePermille": 400,
+    "styleBreakBreakdownPermille": 1500,
+    "sponsorFeePerTenThousand": 8,
+    "sponsorIpPermille": [
+      1000,
+      1200,
+      1500,
+      2000,
+      2500,
+      3000
+    ],
+    "sponsorFeeMin": 50,
+    "sponsorFeeMax": 600,
+    "sponsorWom": -15,
+    "sponsorFitWom": -5,
+    "traceWorkloadPermille": -350,
+    "tracePercentPermille": 60,
+    "traceChance": 20,
+    "traceChanceMax": 150,
+    "traceStarPermille": 250,
+    "traceStanding": -30,
+    "traceStarProgressPermille": -300,
+    "traceCoreFans": -200,
+    "traceWomPerEpisode": -60,
+    "traceWomMax": -400,
+    "edDanceWorkloadPermille": 120,
+    "edDanceWom": 15
+  },
+  "leaderBonusThreshold": 60,
+  "leaderBonusPerPoint": 5,
+  "leaderBonusCap": 200,
+  "departmentMainPermille": 700,
+  "outsourcedQuality": 66,
+  "godAnimationThreshold": 75,
+  "evaluationKeyWeight": 400,
+  "evaluationWorstCount": 2,
+  "evaluationWorstPenalty": 300,
+  "animationStabilityScale": 3000,
+  "animationVolatilityPenalty": 200,
+  "softRulePenalty": 5,
+  "popularityBaseGain": 40,
+  "popularityFeaturedExposure": 1500,
+  "popularityLeadExposure": 600,
+  "popularityMainExposure": 400,
+  "popularitySupportExposure": 200,
+  "popularityQualityCurve": [
+    {
+      "x": 0,
+      "y": 200
+    },
+    {
+      "x": 35,
+      "y": 1000
+    },
+    {
+      "x": 100,
+      "y": 1800
+    }
+  ],
+  "popularityGodAnimationBonus": 1300,
+  "popularityDesignWeight": 500,
+  "affectionRate": 250,
+  "attentionDecay": 100,
+  "relationshipHeatGain": 30,
+  "swapAttentionPenalty": 150,
+  "cardLockProcessId": "storyboard",
+  "heat": {
+    "baseViewers": 300000,
+    "expectMin": 400,
+    "expectMax": 6000,
+    "noveltyRare": 150,
+    "noveltySaturated": 100,
+    "voiceFameCurve": [
+      {
+        "x": 0,
+        "y": 1005
+      },
+      {
+        "x": 100,
+        "y": 1015
+      },
+      {
+        "x": 200,
+        "y": 1030
+      },
+      {
+        "x": 300,
+        "y": 1045
+      },
+      {
+        "x": 450,
+        "y": 1060
+      },
+      {
+        "x": 600,
+        "y": 1085
+      },
+      {
+        "x": 700,
+        "y": 1105
+      },
+      {
+        "x": 800,
+        "y": 1130
+      },
+      {
+        "x": 900,
+        "y": 1155
+      },
+      {
+        "x": 1000,
+        "y": 1190
+      }
+    ],
+    "voiceLeadWeight": 1000,
+    "voiceMainWeight": 600,
+    "voiceSupportWeight": 200,
+    "rivalExpectScale": 1000,
+    "wordOfMouthCurve": [
+      {
+        "x": 0,
+        "y": 720
+      },
+      {
+        "x": 20,
+        "y": 830
+      },
+      {
+        "x": 35,
+        "y": 970
+      },
+      {
+        "x": 45,
+        "y": 1000
+      },
+      {
+        "x": 60,
+        "y": 1020
+      },
+      {
+        "x": 75,
+        "y": 1035
+      },
+      {
+        "x": 90,
+        "y": 1055
+      },
+      {
+        "x": 100,
+        "y": 1070
+      }
+    ],
+    "churn": 15,
+    "earlyEpisodes": 3,
+    "earlyMultiplier": 1500,
+    "godAnimationBuzz": 60,
+    "stepMin": -250,
+    "stepMax": 300,
+    "softCap": 5000,
+    "coreFanCurve": [
+      {
+        "x": 0,
+        "y": 2
+      },
+      {
+        "x": 20,
+        "y": 5
+      },
+      {
+        "x": 30,
+        "y": 12
+      },
+      {
+        "x": 40,
+        "y": 25
+      },
+      {
+        "x": 50,
+        "y": 45
+      },
+      {
+        "x": 60,
+        "y": 70
+      },
+      {
+        "x": 80,
+        "y": 100
+      },
+      {
+        "x": 100,
+        "y": 130
+      }
+    ],
+    "licenseExpectCurve": [
+      {
+        "x": 400,
+        "y": 700
+      },
+      {
+        "x": 1000,
+        "y": 1000
+      },
+      {
+        "x": 2000,
+        "y": 1400
+      },
+      {
+        "x": 3000,
+        "y": 1700
+      }
+    ],
+    "streamingPerViewer": 2800,
+    "streamingTailEpisodes": 4,
+    "aftermarketPerFan": 1450000,
+    "expectedQualityBase": 45,
+    "expectedQualityPerHype": 20,
+    "disappointPerPoint": 4,
+    "darkHorsePerPoint": 3,
+    "expectedQualityMax": 80,
+    "gapMax": 100,
+    "studioFamePerStar": 40,
+    "studioTrackWorks": 3,
+    "studioTrackPermille": 950,
+    "studioTrackMinStars": 3
+  },
+  "audience": {
+    "defaultSlot": "late-night",
+    "subElementWeight": 500,
+    "fanSpend": 1300,
+    "moodBaseWeight": 600,
+    "modifierMax": 300,
+    "fitWomPerMille": 100,
+    "fitWomMax": 40,
+    "moodShiftPush": 500,
+    "moodShiftMinorShare": 150,
+    "moodShiftGoodQuality": 55,
+    "moodShiftBadQuality": 35,
+    "moodShiftBuzz": 40,
+    "censorWomPenalty": 50,
+    "serviceNorm": 100,
+    "censoredServicePermille": 500,
+    "qualitySensitivityEnabled": true,
+    "serviceTolerance": 1200,
+    "groups": [
+      {
+        "id": "kids",
+        "name": "儿童",
+        "spend": 240,
+        "population": [
+          {
+            "x": 2000,
+            "y": 9000000
+          },
+          {
+            "x": 2010,
+            "y": 8800000
+          },
+          {
+            "x": 2020,
+            "y": 8800000
+          },
+          {
+            "x": 2035,
+            "y": 9000000
+          }
+        ],
+        "mood": {
+          "comedy": 400,
+          "passion": 400,
+          "heavy": -600
+        },
+        "relation": {
+          "romance": -100,
+          "harem": -200,
+          "reverseHarem": -200,
+          "yuri": -100,
+          "bl": -200
+        },
+        "service": -500,
+        "qualitySensitivity": 700,
+        "merchSpend": 900
+      },
+      {
+        "id": "boys",
+        "name": "少年",
+        "spend": 560,
+        "population": [
+          {
+            "x": 2000,
+            "y": 3000000
+          },
+          {
+            "x": 2010,
+            "y": 3200000
+          },
+          {
+            "x": 2020,
+            "y": 3400000
+          },
+          {
+            "x": 2035,
+            "y": 3600000
+          }
+        ],
+        "mood": {
+          "passion": 600,
+          "heavy": 200,
+          "healing": -200
+        },
+        "relation": {
+          "harem": 100,
+          "romance": 50,
+          "bl": -150,
+          "reverseHarem": -150
+        },
+        "service": 200,
+        "qualitySensitivity": 900,
+        "merchSpend": 800
+      },
+      {
+        "id": "girls",
+        "name": "少女",
+        "spend": 560,
+        "population": [
+          {
+            "x": 2000,
+            "y": 2800000
+          },
+          {
+            "x": 2010,
+            "y": 3000000
+          },
+          {
+            "x": 2020,
+            "y": 3200000
+          },
+          {
+            "x": 2035,
+            "y": 3400000
+          }
+        ],
+        "mood": {
+          "healing": 300,
+          "comedy": 200
+        },
+        "relation": {
+          "romance": 250,
+          "reverseHarem": 250,
+          "bl": 100,
+          "yuri": 50,
+          "harem": -250
+        },
+        "service": -300,
+        "qualitySensitivity": 1000,
+        "merchSpend": 700
+      },
+      {
+        "id": "otakuM",
+        "name": "宅男",
+        "spend": 1200,
+        "population": [
+          {
+            "x": 2000,
+            "y": 410000
+          },
+          {
+            "x": 2010,
+            "y": 450000
+          },
+          {
+            "x": 2020,
+            "y": 500000
+          },
+          {
+            "x": 2035,
+            "y": 560000
+          }
+        ],
+        "mood": {
+          "heavy": 200,
+          "comedy": 100
+        },
+        "relation": {
+          "harem": 250,
+          "yuri": 150,
+          "romance": 50,
+          "bl": -250,
+          "reverseHarem": -250
+        },
+        "service": 400,
+        "qualitySensitivity": 1150
+      },
+      {
+        "id": "otakuF",
+        "name": "宅女",
+        "spend": 1120,
+        "population": [
+          {
+            "x": 2000,
+            "y": 180000
+          },
+          {
+            "x": 2010,
+            "y": 210000
+          },
+          {
+            "x": 2020,
+            "y": 250000
+          },
+          {
+            "x": 2035,
+            "y": 300000
+          }
+        ],
+        "mood": {
+          "heavy": 300,
+          "passion": 100
+        },
+        "relation": {
+          "bl": 300,
+          "reverseHarem": 200,
+          "ensemble": 100,
+          "yuri": 50,
+          "harem": -300
+        },
+        "service": -300,
+        "qualitySensitivity": 1200
+      },
+      {
+        "id": "general",
+        "name": "大众",
+        "spend": 320,
+        "population": [
+          {
+            "x": 2000,
+            "y": 20000000
+          },
+          {
+            "x": 2010,
+            "y": 22000000
+          },
+          {
+            "x": 2020,
+            "y": 26000000
+          },
+          {
+            "x": 2035,
+            "y": 30000000
+          }
+        ],
+        "mood": {
+          "healing": 300,
+          "comedy": 300,
+          "heavy": -200
+        },
+        "relation": {
+          "romance": 150,
+          "harem": -200,
+          "bl": -200,
+          "reverseHarem": -100
+        },
+        "service": 0,
+        "qualitySensitivity": 500,
+        "merchSpend": 250
+      },
+      {
+        "id": "overseas",
+        "name": "海外",
+        "spend": 480,
+        "population": [
+          {
+            "x": 2000,
+            "y": 300000
+          },
+          {
+            "x": 2010,
+            "y": 900000
+          },
+          {
+            "x": 2015,
+            "y": 2000000
+          },
+          {
+            "x": 2020,
+            "y": 4500000
+          },
+          {
+            "x": 2035,
+            "y": 9000000
+          }
+        ],
+        "mood": {
+          "passion": 200,
+          "heavy": 200
+        },
+        "relation": {
+          "harem": -100
+        },
+        "service": 300,
+        "qualitySensitivity": 600,
+        "merchSpend": 500
+      }
+    ],
+    "slots": [
+      {
+        "id": "daytime",
+        "name": "全日档",
+        "intensityLimit": 1,
+        "minEvaluation": 70,
+        "licenseMultiplier": 1300,
+        "streamingMultiplier": 600,
+        "tvAdEffect": 1000,
+        "coverage": {
+          "kids": 120,
+          "boys": 200,
+          "girls": 200,
+          "otakuM": 120,
+          "otakuF": 120,
+          "general": 60,
+          "overseas": 20
+        }
+      },
+      {
+        "id": "late-night",
+        "name": "深夜档",
+        "intensityLimit": 2,
+        "licenseMultiplier": 1000,
+        "streamingMultiplier": 1000,
+        "tvAdEffect": 150,
+        "coverage": {
+          "kids": 15,
+          "boys": 60,
+          "girls": 40,
+          "otakuM": 600,
+          "otakuF": 500,
+          "general": 20,
+          "overseas": 150
+        }
+      },
+      {
+        "id": "web",
+        "name": "网络配信",
+        "intensityLimit": 3,
+        "licenseMultiplier": 1400,
+        "streamingMultiplier": 700,
+        "tvAdEffect": 100,
+        "licenseQualityWeight": 400,
+        "coverage": {
+          "kids": 20,
+          "boys": 50,
+          "girls": 40,
+          "otakuM": 350,
+          "otakuF": 350,
+          "general": 20,
+          "overseas": 600
+        }
+      }
+    ]
+  },
+  "promotion": {
+    "baseAwareness": 600,
+    "weeklyDecay": 40,
+    "announceDecay": 10,
+    "announcePerRating": 300,
+    "announceMax": 1500,
+    "targetBoost": 1500,
+    "otherFactor": 700,
+    "repeatFactor": 500,
+    "maxReach": 900,
+    "darkHorseMin": 500,
+    "darkHorseMax": 1500,
+    "amplifyMax": 600,
+    "specialBuzz": 1500,
+    "churnCutMax": 10,
+    "snsTailBonus": 300,
+    "previewGood": 50,
+    "previewBad": 35,
+    "previewWom": 40,
+    "claimMoodShare": 500,
+    "judgeEpisode": 6,
+    "deceiveKeep": 1000,
+    "deceiveGoodWom": 40,
+    "deceiveBadWom": 120,
+    "matchWom": 20,
+    "delayPenalty": 30,
+    "featuredAttention": 60,
+    "collabPerStar": 250,
+    "tvAdWindow": 4,
+    "conventionMonths": [
+      3,
+      8,
+      12
+    ],
+    "breakoutQuality": 70,
+    "breakoutPerPoint": 1,
+    "breakoutPerBuzz": 50,
+    "breakoutDecay": 40,
+    "breakoutPerViewers": 20,
+    "breakoutGroups": [
+      "general",
+      "kids",
+      "overseas"
+    ],
+    "breakoutCoverage": 250,
+    "breakoutAppeal": 3000,
+    "kinds": {
+      "announce": {
+        "window": "preAir",
+        "hype": 30,
+        "buzz": 40,
+        "reach": {
+          "kids": 100,
+          "boys": 100,
+          "girls": 100,
+          "otakuM": 150,
+          "otakuF": 150,
+          "general": 80,
+          "overseas": 100
+        }
+      },
+      "kv": {
+        "featured": true,
+        "window": "preAir",
+        "hype": 40,
+        "buzz": 50,
+        "reach": {
+          "otakuM": 150,
+          "otakuF": 150,
+          "girls": 100,
+          "boys": 50
+        }
+      },
+      "pv": {
+        "window": "any",
+        "hype": 120,
+        "buzz": 150,
+        "reach": {
+          "otakuM": 250,
+          "otakuF": 250,
+          "overseas": 250,
+          "boys": 120,
+          "girls": 120
+        }
+      },
+      "voice-event": {
+        "needsVoice": true,
+        "scale": "voice",
+        "window": "any",
+        "hype": 60,
+        "buzz": 80,
+        "activeWeeks": 12,
+        "amplify": 100,
+        "reach": {
+          "girls": 200,
+          "otakuF": 250,
+          "otakuM": 100
+        }
+      },
+      "convention": {
+        "window": "convention",
+        "hype": 40,
+        "buzz": 120,
+        "reach": {
+          "otakuM": 300,
+          "otakuF": 300,
+          "overseas": 200
+        }
+      },
+      "magazine": {
+        "scale": "reputation",
+        "window": "any",
+        "hype": 30,
+        "buzz": 30,
+        "reach": {
+          "otakuM": 120,
+          "otakuF": 120
+        }
+      },
+      "tv-ad": {
+        "scale": "slot",
+        "window": "tvWindow",
+        "hype": 30,
+        "buzz": 400,
+        "reach": {
+          "general": 500,
+          "kids": 500,
+          "boys": 300,
+          "girls": 300
+        }
+      },
+      "preview": {
+        "scale": "preview",
+        "window": "afterEp1",
+        "hype": 80,
+        "buzz": 100,
+        "reach": {
+          "otakuM": 150,
+          "otakuF": 150
+        }
+      },
+      "spotlight": {
+        "window": "any",
+        "hype": 0,
+        "buzz": 40,
+        "spotlight": 200,
+        "reach": {}
+      },
+      "campaign": {
+        "window": "any",
+        "hype": 160,
+        "buzz": 400,
+        "activeWeeks": 16,
+        "amplify": 300,
+        "churnCut": 8,
+        "reach": {
+          "otakuM": 400,
+          "otakuF": 400,
+          "overseas": 300,
+          "girls": 200,
+          "boys": 150
+        }
+      }
+    }
+  },
+  "ip": {
+    "ratingThresholds": [
+      10000,
+      50000,
+      150000,
+      400000,
+      1000000
+    ],
+    "fanTurnout": 3000,
+    "readerTurnout": 150,
+    "fanCarry": 500,
+    "sequel": {
+      "newcomerBySeason": [
+        350,
+        300,
+        300
+      ],
+      "returnCurve": [
+        {
+          "x": 0,
+          "y": 200
+        },
+        {
+          "x": 35,
+          "y": 450
+        },
+        {
+          "x": 50,
+          "y": 650
+        },
+        {
+          "x": 65,
+          "y": 850
+        },
+        {
+          "x": 80,
+          "y": 1000
+        },
+        {
+          "x": 100,
+          "y": 1150
+        }
+      ],
+      "letdownTolerance": 3,
+      "letdownPerPoint": 6,
+      "letdownMax": 150,
+      "premiereLetdownPerPoint": 8,
+      "premiereLetdownMax": 120,
+      "steadyCoreFanPermille": 80,
+      "returnHypePermille": 300
+    },
+    "adaptationBoost": 50,
+    "fanDecay": 4,
+    "readerDecay": 1,
+    "rightsBase": {
+      "manga": 300,
+      "lightNovel": 200,
+      "game": 250
+    },
+    "rightsPerTenThousand": 10,
+    "rightsPerSeason": 5,
+    "readerBands": [
+      {
+        "min": 20000,
+        "max": 80000,
+        "weight": 35,
+        "weeks": 20
+      },
+      {
+        "min": 80000,
+        "max": 250000,
+        "weight": 35,
+        "weeks": 16
+      },
+      {
+        "min": 250000,
+        "max": 600000,
+        "weight": 20,
+        "weeks": 10
+      },
+      {
+        "min": 600000,
+        "max": 1500000,
+        "weight": 8,
+        "weeks": 6
+      },
+      {
+        "min": 1500000,
+        "max": 3000000,
+        "weight": 2,
+        "weeks": 3
+      }
+    ],
+    "charactersMin": 3,
+    "charactersMax": 4,
+    "titleTemplates": [
+      "{a}的{b}",
+      "{a}与{b}",
+      "{b}是{a}",
+      "我的{a}不可能是{b}",
+      "{a}×{b}",
+      "转生成{a}的{b}",
+      "{a}，今天也是{b}"
+    ],
+    "titleWords": {
+      "jk": [
+        "放学后",
+        "学生会长",
+        "同桌",
+        "天台",
+        "社团"
+      ],
+      "dinosaur": [
+        "霸王龙",
+        "化石",
+        "侏罗纪",
+        "翼龙",
+        "恐龙博士"
+      ],
+      "band": [
+        "贝斯手",
+        "Live House",
+        "主唱",
+        "鼓点",
+        "乐队少女"
+      ],
+      "isekai": [
+        "勇者",
+        "魔王",
+        "史莱姆",
+        "公会",
+        "异世界"
+      ],
+      "mecha": [
+        "机甲",
+        "驾驶员",
+        "钢铁巨人",
+        "引擎",
+        "超时空"
+      ],
+      "cooking": [
+        "料理人",
+        "便当",
+        "深夜食堂",
+        "甜点",
+        "厨房"
+      ]
+    },
+    "surnames": [
+      "佐藤",
+      "铃木",
+      "高桥",
+      "田中",
+      "伊藤",
+      "渡边",
+      "山本",
+      "中村",
+      "小林",
+      "加藤",
+      "吉田",
+      "山田",
+      "早乙女",
+      "月岛",
+      "神宫寺",
+      "白石"
+    ]
+  },
+  "characters": {
+    "_note": "v0.38 人物（人物设计.md、CharacterBalanceDef）。数值是起点，v0.46 统一平衡再调。",
+    "classicPermille": 50,
+    "contrastPermille": 120,
+    "genrePermille": 40,
+    "fitSoftCap": 300,
+    "evergreenPermille": 10,
+    "trendPermille": 40,
+    "audiencePermille": 60,
+    "cpBase": {
+      "high": 30,
+      "mid": 15,
+      "low": 5
+    },
+    "cpAudienceScale": 1000,
+    "chartHeat": 100,
+    "disputeShare": 300,
+    "loserAffectionLoss": 100,
+    "nameCheckBase": 40,
+    "castMax": 5,
+    "sourceFitChance": 500,
+    "sourceGenderlessChance": 200,
+    "sourceHumanWeight": 20,
+    "sourceRaceFitWeight": 6,
+    "sourceLookChance": 300,
+    "sourceRelations": {
+      "ensemble": 30,
+      "romance": 30,
+      "harem": 12,
+      "reverseHarem": 6,
+      "yuri": 8,
+      "bl": 6
+    },
+    "sourceFashionRelation": 2000,
+    "sourceBattleRoles": {
+      "companion": 3,
+      "rival": 4,
+      "villain": 4,
+      "mentor": 2,
+      "mascot": 1,
+      "support": 2
+    },
+    "sourceDailyRoles": {
+      "companion": 5,
+      "rival": 1,
+      "villain": 0,
+      "mentor": 1,
+      "mascot": 2,
+      "support": 4
+    },
+    "maleNames": [
+      "翔太",
+      "莲",
+      "大和",
+      "悠真",
+      "飒",
+      "拓海",
+      "健太",
+      "陆",
+      "隼人",
+      "春树"
+    ],
+    "femaleNames": [
+      "阳菜",
+      "结衣",
+      "樱",
+      "美咲",
+      "千夏",
+      "雫",
+      "琴音",
+      "凛",
+      "铃",
+      "爱理"
+    ],
+    "neutralNames": [
+      "葵",
+      "响",
+      "遥",
+      "光",
+      "真琴",
+      "渚",
+      "翼",
+      "司"
+    ]
+  },
+  "score": {
+    "skillValueCurve": [
+      {
+        "x": 0,
+        "y": 1
+      },
+      {
+        "x": 40,
+        "y": 300
+      },
+      {
+        "x": 60,
+        "y": 600
+      },
+      {
+        "x": 80,
+        "y": 1000
+      },
+      {
+        "x": 100,
+        "y": 1500
+      },
+      {
+        "x": 150,
+        "y": 3000
+      }
+    ],
+    "ratingCurve": [
+      {
+        "x": 0,
+        "y": 1
+      },
+      {
+        "x": 400,
+        "y": 10
+      },
+      {
+        "x": 600,
+        "y": 25
+      },
+      {
+        "x": 800,
+        "y": 38
+      },
+      {
+        "x": 1000,
+        "y": 50
+      },
+      {
+        "x": 1250,
+        "y": 62
+      },
+      {
+        "x": 1500,
+        "y": 75
+      },
+      {
+        "x": 2000,
+        "y": 90
+      },
+      {
+        "x": 3000,
+        "y": 100
+      }
+    ],
+    "contributionDivisor": 100,
+    "dimensionBaseWeight": 1,
+    "dimensionFocusWeight": 2,
+    "benchmarkBase": 720,
+    "benchmarkAnchorYear": 2003,
+    "benchmarkYearGrowth": 0,
+    "rivalSwing": 100,
+    "bonusRatioPerPoint": 16,
+    "layers": [
+      {
+        "id": "episode-plan",
+        "min": -200,
+        "max": 200
+      },
+      {
+        "id": "performance",
+        "min": -300,
+        "max": 300
+      },
+      {
+        "id": "finish",
+        "min": -500,
+        "max": 100
+      },
+      {
+        "id": "work-plan",
+        "min": -400,
+        "max": 400
+      },
+      {
+        "id": "work-adjust",
+        "min": -300,
+        "max": 150
+      }
+    ],
+    "weightAll": 400,
+    "weightEarly": 150,
+    "weightFinale": 150,
+    "weightBest": 150,
+    "weightWorst": 150,
+    "performanceCurve": [
+      {
+        "x": 0,
+        "y": 940
+      },
+      {
+        "x": 35,
+        "y": 1000
+      },
+      {
+        "x": 45,
+        "y": 1025
+      },
+      {
+        "x": 55,
+        "y": 1050
+      },
+      {
+        "x": 65,
+        "y": 1085
+      },
+      {
+        "x": 72,
+        "y": 1100
+      },
+      {
+        "x": 80,
+        "y": 1160
+      },
+      {
+        "x": 88,
+        "y": 1220
+      },
+      {
+        "x": 92,
+        "y": 1250
+      },
+      {
+        "x": 100,
+        "y": 1300
+      }
+    ],
+    "performanceCurveOffset": 1000,
+    "personalityMatchActing": 10,
+    "namelessActing": 35,
+    "slotRules": [
+      {
+        "episodeTypeId": "intro",
+        "position": "first",
+        "value": 80
+      },
+      {
+        "episodeTypeId": "intro",
+        "position": "notLate",
+        "value": -40
+      },
+      {
+        "episodeTypeId": "daily",
+        "position": "first",
+        "value": -60
+      },
+      {
+        "episodeTypeId": "daily",
+        "position": "last",
+        "value": -150
+      },
+      {
+        "episodeTypeId": "event",
+        "position": "early",
+        "value": 40
+      },
+      {
+        "episodeTypeId": "climax",
+        "position": "late",
+        "value": 80
+      },
+      {
+        "episodeTypeId": "climax",
+        "position": "early",
+        "value": -80
+      },
+      {
+        "episodeTypeId": "turning",
+        "position": "late",
+        "value": 40
+      },
+      {
+        "episodeTypeId": "finale",
+        "position": "last",
+        "value": 100
+      },
+      {
+        "episodeTypeId": "finale",
+        "position": "notLast",
+        "value": -150
+      },
+      {
+        "episodeTypeId": "twist",
+        "position": "early",
+        "value": 40
+      },
+      {
+        "episodeTypeId": "stream-finale",
+        "position": "last",
+        "value": 100
+      },
+      {
+        "episodeTypeId": "op-finale",
+        "position": "last",
+        "value": 100
+      },
+      {
+        "episodeTypeId": "swimsuit",
+        "position": "late",
+        "value": -60
+      }
+    ],
+    "featuredAppealScale": 400,
+    "elementTypeBonus": 50,
+    "softRulePenalty": 50,
+    "cleanStructureBonus": 60,
+    "noveltyRare": 100,
+    "noveltySaturated": 40,
+    "toneClashes": [
+      {
+        "a": "serious",
+        "b": "cute",
+        "value": -80
+      },
+      {
+        "a": "healing",
+        "b": "action",
+        "value": -60
+      },
+      {
+        "a": "science",
+        "b": "fantasy",
+        "value": -40
+      }
+    ],
+    "breakdownCheckPoints": 10,
+    "breakdownBaseChance": 15000,
+    "breakdownSkillCurve": [
+      {
+        "x": 30,
+        "y": 3000
+      },
+      {
+        "x": 40,
+        "y": 1800
+      },
+      {
+        "x": 50,
+        "y": 1000
+      },
+      {
+        "x": 60,
+        "y": 600
+      },
+      {
+        "x": 75,
+        "y": 300
+      }
+    ],
+    "breakdownStabilityBase": 1500,
+    "breakdownFatigueScale": 2000,
+    "breakdownOvertimeFactor": 1500,
+    "breakdownLoadBase": 600,
+    "breakdownLoadPerLevel": 200,
+    "breakdownPenaltyCurve": [
+      {
+        "x": 0,
+        "y": 0
+      },
+      {
+        "x": 20,
+        "y": 30
+      },
+      {
+        "x": 50,
+        "y": 80
+      },
+      {
+        "x": 100,
+        "y": 150
+      },
+      {
+        "x": 200,
+        "y": 250
+      },
+      {
+        "x": 400,
+        "y": 400
+      }
+    ],
+    "majorBreakdownMin": 5,
+    "majorBreakdownPermille": 50,
+    "shortfallBreakdownPermille": 400,
+    "godAnimationMaxBreakdownPermille": 10,
+    "autoPolishEfficiency": 300,
+    "autoPolishCap": 50,
+    "repairCheckPoints": 10,
+    "repairBaseChance": 125,
+    "repairStabilityBase": 500,
+    "repairFatigueScale": 500,
+    "repairSkillCurve": [
+      {
+        "x": 30,
+        "y": 400
+      },
+      {
+        "x": 40,
+        "y": 700
+      },
+      {
+        "x": 50,
+        "y": 1000
+      },
+      {
+        "x": 60,
+        "y": 1300
+      },
+      {
+        "x": 75,
+        "y": 1700
+      }
+    ],
+    "dimensionPercentSoftCap": 300,
+    "dimensionPercentFloor": -500,
+    "bonusPointsSoftCap": 30,
+    "bonusPointsFloor": -30,
+    "volatilityPerPoint": 4,
+    "badEndingThreshold": 100,
+    "badEndingScale": 500
+  },
+  "voice": {
+    "askCurve": [
+      {
+        "x": 0,
+        "y": 3
+      },
+      {
+        "x": 200,
+        "y": 6
+      },
+      {
+        "x": 500,
+        "y": 15
+      },
+      {
+        "x": 800,
+        "y": 30
+      },
+      {
+        "x": 1000,
+        "y": 50
+      }
+    ],
+    "priceCurve": [
+      {
+        "x": 500,
+        "y": 50
+      },
+      {
+        "x": 800,
+        "y": 200
+      },
+      {
+        "x": 1000,
+        "y": 500
+      },
+      {
+        "x": 1300,
+        "y": 750
+      },
+      {
+        "x": 2000,
+        "y": 900
+      }
+    ],
+    "baseChance": 500,
+    "perCollaboration": 60,
+    "maxCollaborationBonus": 300,
+    "veteranAge": 40,
+    "veteranRelationMultiplier": 2000,
+    "idleBonus": 200,
+    "oneBookingBonus": 50,
+    "busyPenalty": 150,
+    "leadBonus": 100,
+    "supportPenalty": 100,
+    "fameGapFame": 600,
+    "fameGapEvaluation": 60,
+    "fameGapPenalty": 200,
+    "cooldownWeeks": 8,
+    "lowballPermille": 800,
+    "counterMargin": 100,
+    "counterRaise": 1150,
+    "firstAirBuzz": 100,
+    "actingCurve": [
+      {
+        "x": 0,
+        "y": 700
+      },
+      {
+        "x": 35,
+        "y": 1000
+      },
+      {
+        "x": 50,
+        "y": 1040
+      },
+      {
+        "x": 60,
+        "y": 1070
+      },
+      {
+        "x": 70,
+        "y": 1110
+      },
+      {
+        "x": 80,
+        "y": 1180
+      },
+      {
+        "x": 90,
+        "y": 1260
+      },
+      {
+        "x": 100,
+        "y": 1350
+      }
+    ],
+    "personalityMatch": 1150,
+    "fameShare": 300,
+    "growthAge": 30,
+    "growthPerRole": 2,
+    "growthCap": 90,
+    "recastAffection": 200,
+    "recastAttention": 300,
+    "hiddenFame": 150,
+    "hiddenRange": 15,
+    "licensePerFame": 25,
+    "starThresholds": [
+      50,
+      65,
+      78,
+      88
+    ],
+    "pool": {
+      "targetSize": 30,
+      "refreshMonth": 4,
+      "debutMin": 2,
+      "debutMax": 6,
+      "debutAgeMin": 19,
+      "debutAgeMax": 25,
+      "debutActingMin": 40,
+      "debutActingMax": 62,
+      "debutFameMin": 10,
+      "debutFameMax": 120,
+      "buzzDebutPermille": 100,
+      "buzzActing": 12,
+      "buzzFame": 250,
+      "fameByActing": [
+        {
+          "x": 35,
+          "y": 20
+        },
+        {
+          "x": 50,
+          "y": 80
+        },
+        {
+          "x": 60,
+          "y": 200
+        },
+        {
+          "x": 70,
+          "y": 380
+        },
+        {
+          "x": 80,
+          "y": 600
+        },
+        {
+          "x": 88,
+          "y": 800
+        },
+        {
+          "x": 95,
+          "y": 950
+        }
+      ],
+      "driftPermille": 200,
+      "yearlyGrowth": 2,
+      "retireAge": 55,
+      "retirePermille": 250,
+      "fadeAge": 28,
+      "fadeFame": 150,
+      "fadePermille": 200,
+      "hardRetireAge": 68,
+      "topBusyBonus": 300,
+      "topFame": 600,
+      "topNegotiationPenalty": 250,
+      "topCounterMargin": 250,
+      "agencies": [
+        "星屑事务所",
+        "月白プロ",
+        "铃音社",
+        "青叶アーツ",
+        "樱坂プロ",
+        "蓝天声社"
+      ]
+    }
+  },
+  "bank": {
+    "limitPermille": [
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "interestPermille": [
+      80,
+      65,
+      50,
+      40,
+      30
+    ],
+    "wipPermille": 600,
+    "seatValue": 30,
+    "minLimit": 800,
+    "peakWeeks": 12,
+    "bankruptWeeks": 12
+  },
+  "characterStarThresholds": [
+    150,
+    300,
+    500,
+    800
+  ],
+  "incidents": {
+    "perWeek": 2,
+    "flavorPerWeek": 1,
+    "assistOutsourcer": "freelance"
+  },
+  "genreMastery": {
+    "thresholds": [
+      96,
+      336
+    ],
+    "skillBonus": [
+      1,
+      1,
+      2
+    ],
+    "noisePermille": [
+      950,
+      900,
+      800
+    ],
+    "subEffectPermille": 500,
+    "mainPointsPerWeek": 2,
+    "subPointsPerWeek": 1
+  },
+  "signingWeeks": 16,
+  "starSigningEscalation": 150,
+  "externalOfferChance": 170,
+  "busySeasonWeeks": 4,
+  "busySeasonMultiplier": 1500,
+  "externalOfferWeeks": 2,
+  "externalFullPayPower": 800,
+  "externalFailPower": 600,
+  "department": {
+    "offerChancePerStar": 40,
+    "payPerStar": 250,
+    "clientCooldownWeeks": 24,
+    "castingWaiverWeeks": 12,
+    "bdFixPerQuality": 40,
+    "godSongThreshold": 75,
+    "godSongSoundtrack": 50,
+    "brandMaxLevel": 3,
+    "brandDecayWeeks": 52,
+    "brandPremiumCut": 333,
+    "reminderWeeks": 2
+  },
+  "coverage": {
+    "memberFloor": 20,
+    "qualityShare": 12,
+    "hrShare": 10,
+    "marketShare": 10,
+    "estimateHalfWidth": [
+      500,
+      100
+    ],
+    "thresholds": [
+      200,
+      400,
+      600,
+      800,
+      1000
+    ],
+    "outsourceBreakdownPermille": 600,
+    "censorPenaltyPermille": 500,
+    "studioBreakdownPermille": 900,
+    "attachRepairPoints": 60,
+    "researchCategories": [
+      "history",
+      "military",
+      "profession"
+    ],
+    "researchWom": 20,
+    "potentialRangeHalfWidth": 8,
+    "loyaltyLow": 300,
+    "loyaltyHigh": 700,
+    "loyaltyLossPermille": 500,
+    "raiseGapHr": 8,
+    "signingPermille": 800,
+    "fireMoralePermille": 500,
+    "traineesPerHr": 3,
+    "potentialGains": [
+      6,
+      4,
+      2,
+      1
+    ],
+    "headhuntListedWeeks": 8,
+    "headhuntBaseSkill": 50,
+    "headhuntTiers": [
+      {
+        "tier": "rookie",
+        "cost": 50,
+        "chance": 300
+      },
+      {
+        "tier": "regular",
+        "cost": 150,
+        "chance": 200
+      },
+      {
+        "tier": "veteran",
+        "cost": 400,
+        "chance": 120
+      },
+      {
+        "tier": "ace",
+        "cost": 1000,
+        "chance": 60
+      }
+    ]
+  },
+  "merch": {
+    "linesPerMarketer": 2,
+    "lockWeeks": 13,
+    "unitCostPermille": 400,
+    "priceMinPermille": 500,
+    "priceMaxPermille": 2000,
+    "maxQuantity": 1000000,
+    "weeklyPacePermille": 120,
+    "airingPoolPermille": 300,
+    "referencePopularity": 500,
+    "maxAttraction": 4000,
+    "pairCpBonus": 300,
+    "elementByRating": [
+      300,
+      500,
+      700,
+      900,
+      1100,
+      1300
+    ],
+    "referenceQuality": 70,
+    "suitableBonus": 300,
+    "printBonus": 200,
+    "overlapSameTarget": 800,
+    "overlapSameKind": 400,
+    "overlapOtherKind": 150,
+    "eraFromYear": 2003,
+    "eraToYear": 2013,
+    "kinds": [
+      {
+        "id": "record",
+        "name": "唱片与收藏版",
+        "price": 3000,
+        "openFee": 80,
+        "elasticity": 1000,
+        "reach": 40,
+        "eraStart": 1250,
+        "targets": [
+          "work"
+        ],
+        "baseDimension": "sound"
+      },
+      {
+        "id": "publish",
+        "name": "出版",
+        "price": 3000,
+        "openFee": 60,
+        "elasticity": 1000,
+        "reach": 40,
+        "targets": [
+          "character",
+          "element",
+          "characterElement",
+          "pair"
+        ],
+        "baseDimension": "script"
+      },
+      {
+        "id": "figure",
+        "name": "手办",
+        "price": 15000,
+        "openFee": 300,
+        "elasticity": 500,
+        "reach": 10,
+        "targets": [
+          "character",
+          "pair"
+        ]
+      },
+      {
+        "id": "goods",
+        "name": "谷子",
+        "price": 1000,
+        "openFee": 50,
+        "elasticity": 2000,
+        "reach": 250,
+        "eraStart": 750,
+        "targets": [
+          "character",
+          "element"
+        ]
+      },
+      {
+        "id": "toy",
+        "name": "玩具",
+        "price": 4000,
+        "openFee": 150,
+        "elasticity": 1000,
+        "reach": 40,
+        "targets": [
+          "element",
+          "characterElement"
+        ]
+      },
+      {
+        "id": "model",
+        "name": "模型",
+        "price": 5000,
+        "openFee": 200,
+        "elasticity": 1000,
+        "reach": 30,
+        "targets": [
+          "element",
+          "characterElement"
+        ]
+      }
+    ]
+  },
+  "chronicle": {
+    "_note": "v0.44 大事记（docs/versions/v0.44-大事记.md）。题材热度 100～1000、基线 500，季结算后跨过 trendHot / trendCold 记潮流起落；saveTechniques = 炎上算「偷工」的省工技法（空镜留白、漫画分格、实拍混合、外行配音偏风格，不算）。数值起点，v0.46 统一调。",
+    "trendHot": 700,
+    "trendCold": 300,
+    "saveTechniques": [
+      "still-pan",
+      "bank-shots",
+      "copy-crowd",
+      "no-lip-flap",
+      "limited-animation",
+      "planned-recap",
+      "filler"
+    ]
+  },
+  "collab": {
+    "_note": "v0.42 版权合作（新部门设计.md 第六节）。授权金 = IP 价值 × 热度 × feePermille × (1 + 加成) × 档次；分成 = 授权金 × salesPermille × 表现 × 热度变化 × 分成比例。数值起点，v0.46 统一调。",
+    "offerWeeks": 4,
+    "termWeeks": 52,
+    "shareEveryWeeks": 13,
+    "offerChanceByRating": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600
+    ],
+    "rollsPerIp": 2,
+    "rollsPerMarketTier": 1,
+    "bizDevRolls": 1,
+    "bizDevQuotePermille": 200,
+    "maxOffersPerSeason": 6,
+    "airingFansPermille": 300,
+    "valuePerTenThousandFans": 15,
+    "valueBase": 30,
+    "heatAiring": 1200,
+    "heatFresh": 1000,
+    "freshWeeks": 13,
+    "heatDecayPerSeason": 150,
+    "heatFloor": 200,
+    "maxBoostPermille": 1000,
+    "referencePopularity": 1000,
+    "referenceQuality": 70,
+    "maxActivePerIp": 3,
+    "overSignFanPermille": 30,
+    "maxFanLossPermille": 200,
+    "flopSharePermille": 300,
+    "performanceMin": 600,
+    "performanceMax": 1400,
+    "exclusiveChance": 300,
+    "exclusiveQuotePermille": 300,
+    "tiers": [
+      {
+        "id": "major",
+        "name": "大厂",
+        "weight": 2,
+        "minRating": 2,
+        "quotePermille": 1500,
+        "flopPermille": 400
+      },
+      {
+        "id": "mid",
+        "name": "中厂",
+        "weight": 3,
+        "minRating": 1,
+        "quotePermille": 1000,
+        "flopPermille": 1000
+      },
+      {
+        "id": "small",
+        "name": "小厂",
+        "weight": 3,
+        "minRating": 0,
+        "quotePermille": 600,
+        "flopPermille": 1800
+      }
+    ],
+    "kinds": [
+      {
+        "id": "game",
+        "name": "游戏联动",
+        "weight": 3,
+        "feePermille": 1500,
+        "sharePermille": 80,
+        "salesPermille": 2500,
+        "flopChance": 300,
+        "flopFanPermille": 120,
+        "boosts": [
+          {
+            "type": "popularity",
+            "weight": 400
+          },
+          {
+            "type": "element",
+            "value": "action",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "sports",
+            "weight": 200
+          }
+        ],
+        "partners": [
+          "方块游戏",
+          "白鹭软件",
+          "银河互娱",
+          "樱桃社",
+          "星火手游",
+          "九曜网络"
+        ]
+      },
+      {
+        "id": "stage",
+        "name": "舞台剧",
+        "weight": 2,
+        "feePermille": 1000,
+        "sharePermille": 60,
+        "salesPermille": 1500,
+        "flopChance": 200,
+        "flopFanPermille": 60,
+        "boosts": [
+          {
+            "type": "popularity",
+            "weight": 300
+          },
+          {
+            "type": "group",
+            "value": "otakuF",
+            "weight": 400
+          },
+          {
+            "type": "element",
+            "value": "sports",
+            "weight": 200
+          },
+          {
+            "type": "element",
+            "value": "history",
+            "weight": 200
+          },
+          {
+            "type": "element",
+            "value": "core:idol",
+            "weight": 200
+          }
+        ],
+        "partners": [
+          "红叶剧团",
+          "新宿舞台",
+          "银河 2.5 次元",
+          "月光剧场"
+        ]
+      },
+      {
+        "id": "novel",
+        "name": "小说化",
+        "weight": 2,
+        "feePermille": 400,
+        "sharePermille": 50,
+        "salesPermille": 1000,
+        "flopChance": 80,
+        "flopFanPermille": 20,
+        "boosts": [
+          {
+            "type": "dimension",
+            "value": "script",
+            "weight": 500
+          }
+        ],
+        "partners": [
+          "电光文库",
+          "角川晨文库",
+          "白泉出版",
+          "集文社"
+        ]
+      },
+      {
+        "id": "cafe",
+        "name": "联名咖啡",
+        "weight": 3,
+        "feePermille": 300,
+        "sharePermille": 120,
+        "salesPermille": 1500,
+        "flopChance": 120,
+        "flopFanPermille": 30,
+        "boosts": [
+          {
+            "type": "popularity",
+            "weight": 400
+          },
+          {
+            "type": "group",
+            "value": "otakuM",
+            "weight": 200
+          },
+          {
+            "type": "group",
+            "value": "otakuF",
+            "weight": 200
+          }
+        ],
+        "partners": [
+          "动漫星咖啡",
+          "主题餐厅 Collabo",
+          "秋叶原茶房",
+          "池袋联名馆"
+        ]
+      },
+      {
+        "id": "food",
+        "name": "便利店食品",
+        "weight": 2,
+        "feePermille": 800,
+        "sharePermille": 20,
+        "salesPermille": 500,
+        "flopChance": 100,
+        "flopFanPermille": 20,
+        "boosts": [
+          {
+            "type": "group",
+            "value": "general",
+            "weight": 400
+          },
+          {
+            "type": "element",
+            "value": "core:cooking",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "slice-of-life",
+            "weight": 200
+          }
+        ],
+        "partners": [
+          "七彩便利",
+          "罗森堂",
+          "全家福超市",
+          "日日鲜便利"
+        ]
+      },
+      {
+        "id": "tourism",
+        "name": "地方旅游",
+        "weight": 1,
+        "feePermille": 300,
+        "sharePermille": 0,
+        "salesPermille": 0,
+        "flopChance": 0,
+        "flopFanPermille": 0,
+        "fanGainPermille": 15,
+        "boosts": [
+          {
+            "type": "element",
+            "value": "core:countryside",
+            "weight": 400
+          },
+          {
+            "type": "element",
+            "value": "core:outdoor",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "core:yokai",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "history",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "core:travel",
+            "weight": 400
+          }
+        ],
+        "partners": [
+          "大洗町观光协会",
+          "秩父市役所",
+          "飞驒地方观光局",
+          "鹫宫商工会"
+        ]
+      },
+      {
+        "id": "concert",
+        "name": "演唱会",
+        "weight": 2,
+        "feePermille": 200,
+        "sharePermille": 150,
+        "salesPermille": 1500,
+        "flopChance": 100,
+        "flopFanPermille": 30,
+        "boosts": [
+          {
+            "type": "dimension",
+            "value": "sound",
+            "weight": 300
+          },
+          {
+            "type": "voiceFame",
+            "weight": 300
+          },
+          {
+            "type": "element",
+            "value": "music",
+            "weight": 400
+          }
+        ],
+        "partners": [
+          "武道馆企划",
+          "声优 Live 制作",
+          "Lantis 演艺",
+          "横滨体育馆"
+        ]
+      },
+      {
+        "id": "exhibit",
+        "name": "展览",
+        "weight": 1,
+        "feePermille": 300,
+        "sharePermille": 50,
+        "salesPermille": 600,
+        "flopChance": 50,
+        "flopFanPermille": 10,
+        "boosts": [
+          {
+            "type": "dimension",
+            "value": "visual",
+            "weight": 400
+          }
+        ],
+        "partners": [
+          "原画展事务局",
+          "松屋银座",
+          "大丸美术馆",
+          "Parco 展厅"
+        ]
+      }
+    ]
+  },
+  "startingFunds": 3000,
+  "baseWeeklySalary": {
+    "screenwriter": 9,
+    "director": 11,
+    "key-animator": 8,
+    "inbetweener": 5,
+    "artist": 7,
+    "compositor": 7,
+    "sound-engineer": 8,
+    "promoter": 6,
+    "researcher": 8,
+    "inspector": 7,
+    "hr": 6,
+    "marketer": 7
+  },
+  "salarySkillCurve": [
+    {
+      "x": 0,
+      "y": 500
+    },
+    {
+      "x": 60,
+      "y": 1000
+    },
+    {
+      "x": 80,
+      "y": 1600
+    },
+    {
+      "x": 100,
+      "y": 2600
+    }
+  ],
+  "overtimePayMultiplier": 1250,
+  "rentPerSeat": 1,
+  "outsourceCostPerEpisode": {
+    "dubbing": 30
+  },
+  "licenseFeeBase": 140,
+  "licenseQualityCurve": [
+    {
+      "x": 0,
+      "y": 200
+    },
+    {
+      "x": 25,
+      "y": 600
+    },
+    {
+      "x": 40,
+      "y": 950
+    },
+    {
+      "x": 60,
+      "y": 1250
+    },
+    {
+      "x": 100,
+      "y": 1800
+    }
+  ],
+  "completionRevenueCurve": [
+    {
+      "x": 0,
+      "y": 1
+    },
+    {
+      "x": 20,
+      "y": 200
+    },
+    {
+      "x": 30,
+      "y": 600
+    },
+    {
+      "x": 40,
+      "y": 1500
+    },
+    {
+      "x": 50,
+      "y": 2300
+    },
+    {
+      "x": 60,
+      "y": 2900
+    },
+    {
+      "x": 80,
+      "y": 6000
+    },
+    {
+      "x": 100,
+      "y": 12000
+    }
+  ],
+  "completionRevenueWeeks": 8,
+  "moraleCurve": [
+    {
+      "x": 0,
+      "y": 800
+    },
+    {
+      "x": 30,
+      "y": 900
+    },
+    {
+      "x": 50,
+      "y": 1000
+    },
+    {
+      "x": 100,
+      "y": 1050
+    }
+  ],
+  "airing": {
+    "viralPermille": 150,
+    "flamePermille": 100
+  },
+  "morale": {
+    "baseline": 50,
+    "max": 100,
+    "driftPerWeek": 1,
+    "acclaim": [
+      {
+        "minEvaluation": 0,
+        "morale": -8
+      },
+      {
+        "minEvaluation": 35,
+        "morale": 0
+      },
+      {
+        "minEvaluation": 55,
+        "morale": 8
+      },
+      {
+        "minEvaluation": 65,
+        "morale": 15
+      },
+      {
+        "minEvaluation": 75,
+        "morale": 25
+      }
+    ]
+  },
+  "processWeights": {
+    "script": 1000,
+    "storyboard": 2000,
+    "animation": 4000,
+    "visual": 2000,
+    "dubbing": 1000
+  },
+  "talent": {
+    "eraAnchorYear": 2003,
+    "workloadYearGrowth": 20,
+    "salaryYearGrowth": 10,
+    "annualRaisePermille": 30,
+    "refreshMonths": [
+      1,
+      4,
+      7,
+      10
+    ],
+    "springMonth": 4,
+    "firstRefreshFactor": 2500,
+    "tiers": [
+      {
+        "id": "rookie",
+        "name": "新人",
+        "skillMin": 25,
+        "skillMax": 45,
+        "countMin": 1,
+        "countMax": 2,
+        "springMin": 6,
+        "springMax": 8,
+        "minReputation": 0,
+        "famousPermille": 0,
+        "stabilityMin": 250,
+        "stabilityMax": 450,
+        "rollPotential": true
+      },
+      {
+        "id": "regular",
+        "name": "中坚",
+        "skillMin": 50,
+        "skillMax": 68,
+        "countMin": 5,
+        "countMax": 7,
+        "minReputation": 0,
+        "famousPermille": 0,
+        "stabilityMin": 400,
+        "stabilityMax": 600,
+        "rollPotential": true,
+        "recruitFeeWeeks": 6
+      },
+      {
+        "id": "veteran",
+        "name": "骨干",
+        "skillMin": 70,
+        "skillMax": 82,
+        "countMin": 2,
+        "countMax": 3,
+        "minReputation": 1,
+        "famousPermille": 300,
+        "stabilityMin": 550,
+        "stabilityMax": 750,
+        "recruitFeeWeeks": 10
+      },
+      {
+        "id": "ace",
+        "name": "大佬",
+        "skillMin": 85,
+        "skillMax": 89,
+        "chancePermille": 250,
+        "minReputation": 3,
+        "famousPermille": 1000,
+        "stabilityMin": 650,
+        "stabilityMax": 850,
+        "listedWeeks": 5,
+        "recruitFeeWeeks": 10
+      },
+      {
+        "id": "legend",
+        "name": "传说",
+        "skillMin": 90,
+        "skillMax": 96,
+        "chancePermille": 50,
+        "minReputation": 4,
+        "famousPermille": 1000,
+        "stabilityMin": 700,
+        "stabilityMax": 900,
+        "listedWeeks": 4,
+        "recruitFeeWeeks": 10
+      }
+    ],
+    "potentialBands": [
+      {
+        "min": 50,
+        "max": 62,
+        "weight": 45
+      },
+      {
+        "min": 63,
+        "max": 74,
+        "weight": 35
+      },
+      {
+        "min": 75,
+        "max": 84,
+        "weight": 17
+      },
+      {
+        "min": 85,
+        "max": 95,
+        "weight": 3
+      }
+    ],
+    "offPotentialMin": 35,
+    "offPotentialMax": 55,
+    "offSkillMin": 10,
+    "offSkillMax": 35,
+    "jobWeights": {
+      "screenwriter": 60,
+      "director": 70,
+      "key-animator": 260,
+      "inbetweener": 220,
+      "artist": 90,
+      "compositor": 190,
+      "sound-engineer": 50,
+      "promoter": 60,
+      "researcher": 50,
+      "inspector": 40,
+      "hr": 40,
+      "marketer": 40
+    },
+    "rangeHalfWidth": 6,
+    "premiumOffer": 2000,
+    "severanceWeeks": 4,
+    "fireMoraleHit": 3,
+    "roomExpandSeats": 5,
+    "roomExpandCost": 150,
+    "familyNames": [
+      "青木",
+      "石川",
+      "上田",
+      "大野",
+      "岡田",
+      "小川",
+      "金子",
+      "北村",
+      "久保",
+      "黒田",
+      "近藤",
+      "斎藤",
+      "坂本",
+      "杉山",
+      "高木",
+      "竹内",
+      "千葉",
+      "辻",
+      "永井",
+      "西田",
+      "野口",
+      "橋本",
+      "長谷川",
+      "原",
+      "平野",
+      "福田",
+      "前田",
+      "松井",
+      "三浦",
+      "宮崎",
+      "村上",
+      "森",
+      "矢野",
+      "横山",
+      "和田"
+    ],
+    "givenNames": [
+      "亮",
+      "翔太",
+      "大輔",
+      "健一",
+      "拓也",
+      "直樹",
+      "悠",
+      "蓮",
+      "陽菜",
+      "美咲",
+      "彩",
+      "千尋",
+      "葵",
+      "結衣",
+      "真由",
+      "沙织",
+      "智也",
+      "和也",
+      "雄一",
+      "恵",
+      "麻衣",
+      "奈々",
+      "隆",
+      "诚",
+      "光",
+      "遥",
+      "凛",
+      "茜",
+      "瞳",
+      "薫"
+    ],
+    "creditTitles": [
+      "星屑之海",
+      "钢铁羽翼",
+      "夏日终点",
+      "月下回廊",
+      "苍穹战记",
+      "放学后的魔法",
+      "第七号列车",
+      "红莲剑舞",
+      "雪原物语",
+      "机巧都市",
+      "迷途的猫",
+      "银河骑士团",
+      "樱花坂",
+      "深海之歌",
+      "风之旅团"
+    ],
+    "reputationEvaluation": [
+      50,
+      65,
+      80
+    ],
+    "reputationIpRating": [
+      3
+    ],
+    "reputationContract": [
+      100
+    ],
+    "reputationNames": [
+      "无人知晓",
+      "小有名气",
+      "业界知名",
+      "一线",
+      "顶级"
+    ],
+    "contractChance": 250,
+    "contractChancePerRep": 40,
+    "contractMax": 2,
+    "contractStaffMin": 3,
+    "contractStaffMax": 5,
+    "contractWeeksMin": 3,
+    "contractWeeksMax": 5,
+    "contractPayPerStaffWeek": 14,
+    "contractOfferWeeks": 3,
+    "contractGoodPower": 900,
+    "contractBadPower": 650,
+    "contractRepGain": 25,
+    "contractRepLoss": 40,
+    "contractClients": [
+      "东映动画",
+      "日升工作室",
+      "白鸟社",
+      "青空制作",
+      "北斗映像",
+      "七彩动画",
+      "朝日影业",
+      "银杏工房"
+    ],
+    "growthExp": 180,
+    "idleExp": 400,
+    "growthCost": [
+      {
+        "x": 0,
+        "y": 500
+      },
+      {
+        "x": 30,
+        "y": 650
+      },
+      {
+        "x": 50,
+        "y": 900
+      },
+      {
+        "x": 65,
+        "y": 1800
+      },
+      {
+        "x": 70,
+        "y": 3200
+      },
+      {
+        "x": 80,
+        "y": 5000
+      },
+      {
+        "x": 90,
+        "y": 8000
+      }
+    ],
+    "nearCapGap": 3,
+    "nearCapFactor": 2000,
+    "workBonus": 1,
+    "workBonusEvaluation": 60,
+    "mentorGap": 10,
+    "mentorFactor": 1300,
+    "mentorTraitFactor": 1600,
+    "mentorTrait": "mentor",
+    "mentorTraitPermille": 150,
+    "perfectionistTraitPermille": 80,
+    "trainingTiers": [
+      {
+        "id": "basic",
+        "name": "基础班",
+        "fee": 3,
+        "exp": 2000,
+        "weeks": 12
+      },
+      {
+        "id": "advanced",
+        "name": "进阶班",
+        "fee": 8,
+        "exp": 3500,
+        "weeks": 12
+      },
+      {
+        "id": "master",
+        "name": "名师班",
+        "fee": 20,
+        "exp": 5500,
+        "weeks": 16
+      }
+    ],
+    "trainingWeeks": 12,
+    "trainingLoyalty": 100,
+    "trainingPay": 500,
+    "declineYears": 15,
+    "refresherYears": 10,
+    "refresherWeeks": 8,
+    "raiseGap": 5,
+    "jobChanges": [
+      {
+        "from": "inbetweener",
+        "to": "key-animator",
+        "min": 60
+      },
+      {
+        "from": "key-animator",
+        "to": "director",
+        "min": 60
+      },
+      {
+        "from": "compositor",
+        "to": "artist",
+        "min": 60
+      }
+    ]
+  },
+  "budget": {
+    "tiers": [
+      {
+        "id": "instant",
+        "name": "泡面",
+        "rank": 0,
+        "workload": {
+          "script": 300,
+          "storyboard": 300,
+          "animation": 300,
+          "visual": 300,
+          "dubbing": 300
+        },
+        "revenuePermille": 300,
+        "noGodAnimation": true,
+        "hint": "泡面番：一集几分钟，各工序都只有三成。按泡面番的标准评，收入也只有三成。"
+      },
+      {
+        "id": "frugal",
+        "name": "节约",
+        "rank": 1,
+        "workload": {
+          "storyboard": 900,
+          "animation": 700,
+          "visual": 700
+        },
+        "benchmark": {
+          "storyboard": 950,
+          "animation": 760,
+          "visual": 760
+        },
+        "revenuePermille": 750,
+        "noGodAnimation": true,
+        "hint": "看得出不富裕，但做完了：作画、画面少三成，人手紧也赶得上，出不了神作画。"
+      },
+      {
+        "id": "standard",
+        "name": "标准",
+        "rank": 2,
+        "hint": "一般 TV 动画的张数。"
+      },
+      {
+        "id": "premium",
+        "name": "精良",
+        "rank": 3,
+        "workload": {
+          "storyboard": 1150,
+          "animation": 1400,
+          "visual": 1400
+        },
+        "benchmark": {
+          "storyboard": 1050,
+          "animation": 1120,
+          "visual": 1120
+        },
+        "revenuePermille": 1250,
+        "hint": "作画、画面多画四成：质量更高、卖得更贵，但要强团队或外包，做不完反而更难看。"
+      },
+      {
+        "id": "theater",
+        "name": "剧场级",
+        "rank": 4,
+        "workload": {
+          "storyboard": 1300,
+          "animation": 2000,
+          "visual": 2000
+        },
+        "benchmark": {
+          "storyboard": 1100,
+          "animation": 1370,
+          "visual": 1370
+        },
+        "revenuePermille": 1600,
+        "hint": "按剧场版的标准画整部：工作量翻倍、收入最高，只有顶级团队扛得住。"
+      }
+    ],
+    "defaultTier": "standard",
+    "longSeriesRevenuePermille": 500,
+    "bigProductionPromotion": 1300,
+    "bigProductionHype": 50,
+    "bigProductionDisappoint": 500,
+    "shrinkWom": -30,
+    "premiumRank": 3
+  },
+  "commission": {
+    "offersPerSeason": 3,
+    "offerWeeks": 12,
+    "airByWeeksMin": 20,
+    "airByWeeksMax": 32,
+    "feePerEpisode": 430,
+    "costDefaultPermille": 900,
+    "overheadPermille": 1270,
+    "feeJitter": 80,
+    "premiumFeePermille": 1150,
+    "advancePermille": 300,
+    "unfinishedPayPermille": 0,
+    "forcedPayPermille": 600,
+    "repGain": 10,
+    "repPerKpi": 15,
+    "repLoss": 40,
+    "floorEvaluation": 35,
+    "floorPenaltyPermille": 150,
+    "trackWorks": 2,
+    "trackDefaultPermille": 900,
+    "trackRecord": [
+      {
+        "minEvaluation": 0,
+        "feePermille": 950
+      },
+      {
+        "minEvaluation": 40,
+        "feePermille": 1000
+      },
+      {
+        "minEvaluation": 50,
+        "feePermille": 1020
+      },
+      {
+        "minEvaluation": 60,
+        "feePermille": 1040
+      }
+    ],
+    "tightPreweeks": 10,
+    "maxBonusClauses": 2,
+    "maxKpiClauses": 1,
+    "grades": [
+      {
+        "minReputation": 0,
+        "feePermille": 1080,
+        "weight": 3
+      },
+      {
+        "minReputation": 1,
+        "feePermille": 1110,
+        "weight": 3
+      },
+      {
+        "minReputation": 2,
+        "feePermille": 1140,
+        "weight": 2,
+        "sharePermille": 50
+      },
+      {
+        "minReputation": 2,
+        "feePermille": 1180,
+        "weight": 1,
+        "name": "大型委员会",
+        "minLongChance": 500,
+        "minPremiumChance": 400,
+        "sharePermille": 100
+      }
+    ],
+    "clients": [
+      {
+        "id": "publisher-manga",
+        "kind": "漫画出版社",
+        "weight": 4,
+        "source": "manga",
+        "longChance": 150,
+        "premiumChance": 100,
+        "names": [
+          "集文社",
+          "讲谈堂",
+          "小学馆书房",
+          "白泉出版",
+          "秋田书店"
+        ],
+        "opening": "{client}编辑部想把自家连载动画化，委托贵社制作。"
+      },
+      {
+        "id": "publisher-ln",
+        "kind": "轻小说文库",
+        "weight": 3,
+        "source": "lightNovel",
+        "premiumChance": 50,
+        "names": [
+          "电光文库",
+          "角川晨文库",
+          "MF 文库",
+          "GA 书房"
+        ],
+        "opening": "{client}想给旗下人气作品出动画，宣传新刊，委托贵社制作。"
+      },
+      {
+        "id": "game",
+        "kind": "游戏公司",
+        "weight": 2,
+        "source": "game",
+        "premiumChance": 200,
+        "names": [
+          "方块游戏",
+          "白鹭软件",
+          "银河互娱",
+          "樱桃社"
+        ],
+        "opening": "{client}要给新作做动画宣传，钱不是问题，画面要好看。"
+      },
+      {
+        "id": "tv-station",
+        "kind": "电视台",
+        "weight": 2,
+        "slot": "daytime",
+        "longChance": 400,
+        "names": [
+          "东都电视",
+          "富士见台",
+          "朝阳放送",
+          "关西 TV"
+        ],
+        "opening": "{client}的全日档有个空位，想做一部原创动画，委托贵社制作。"
+      },
+      {
+        "id": "late-night-committee",
+        "kind": "广告代理",
+        "weight": 2,
+        "slot": "late-night",
+        "names": [
+          "电通社",
+          "博报堂映像",
+          "ADK 企划"
+        ],
+        "opening": "{client}牵头组了个制作委员会，想在深夜档做一部原创，委托贵社制作。"
+      },
+      {
+        "id": "platform",
+        "kind": "配信平台",
+        "weight": 2,
+        "slot": "web",
+        "minYear": 2015,
+        "premiumChance": 150,
+        "names": [
+          "环球流媒体",
+          "星河视频",
+          "云端剧场"
+        ],
+        "opening": "{client}要一部独占配信的原创动画，全球同步上线。"
+      }
+    ],
+    "clauses": [
+      {
+        "id": "kpi-evaluation",
+        "kind": "kpi",
+        "field": "work.evaluation",
+        "op": ">=",
+        "values": [
+          45,
+          52,
+          60,
+          66
+        ],
+        "rewardPermille": 100,
+        "penaltyPermille": 100,
+        "text": "完结评价 {value} 分以上",
+        "weight": 3
+      },
+      {
+        "id": "kpi-premiere",
+        "kind": "kpi",
+        "field": "work.premiereViewers",
+        "op": ">=",
+        "values": [
+          26,
+          30,
+          36,
+          42
+        ],
+        "rewardPermille": 80,
+        "penaltyPermille": 80,
+        "text": "首话观众 {value} 万人以上",
+        "weight": 2
+      },
+      {
+        "id": "bonus-voice",
+        "kind": "bonus",
+        "param": "voice",
+        "voiceFame": [
+          250,
+          450,
+          700,
+          800
+        ],
+        "rewardPermille": 60,
+        "text": "主角请 {voice} 来配",
+        "weight": 2
+      },
+      {
+        "id": "bonus-element",
+        "kind": "bonus",
+        "param": "element",
+        "originalOnly": true,
+        "rewardPermille": 40,
+        "text": "题材里加上「{element}」",
+        "weight": 2
+      },
+      {
+        "id": "bonus-stability",
+        "kind": "bonus",
+        "field": "work.stability",
+        "op": ">=",
+        "values": [
+          60,
+          65,
+          70,
+          72
+        ],
+        "rewardPermille": 50,
+        "text": "作画稳定度 {value} 以上（别崩）",
+        "weight": 2
+      }
+    ]
+  },
+  "studioRating": {
+    "names": [
+      "十八线",
+      "小有名气",
+      "业界知名",
+      "一线",
+      "顶级",
+      "全球瞩目"
+    ],
+    "bars": [
+      150,
+      300,
+      700,
+      1500
+    ],
+    "carryPermille": 300,
+    "minWeeksPerStar": 24,
+    "evaluationPoints": [
+      {
+        "x": 34,
+        "y": 0
+      },
+      {
+        "x": 35,
+        "y": 20
+      },
+      {
+        "x": 45,
+        "y": 50
+      },
+      {
+        "x": 55,
+        "y": 100
+      },
+      {
+        "x": 65,
+        "y": 180
+      },
+      {
+        "x": 75,
+        "y": 300
+      },
+      {
+        "x": 85,
+        "y": 450
+      },
+      {
+        "x": 100,
+        "y": 650
+      }
+    ],
+    "commissionedPermille": 600,
+    "keptPoints": 30,
+    "kpiPoints": 30,
+    "ipRatingPoints": [
+      0,
+      5,
+      15,
+      30,
+      60,
+      100
+    ],
+    "contractPoints": 10,
+    "hegemonPoints": 150,
+    "chartPoints": [
+      80,
+      50,
+      50,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "chartMinEvaluation": 40,
+    "chartEvaluationCurve": [
+      {
+        "x": 40,
+        "y": 300
+      },
+      {
+        "x": 45,
+        "y": 700
+      },
+      {
+        "x": 50,
+        "y": 900
+      },
+      {
+        "x": 60,
+        "y": 1000
+      }
+    ],
+    "startStars": {
+      "standard": 3
+    },
+    "logSize": 8
+  },
+  "comments": {
+    "danmakuByViewers": [
+      {
+        "x": 0,
+        "y": 15
+      },
+      {
+        "x": 30,
+        "y": 24
+      },
+      {
+        "x": 100,
+        "y": 40
+      },
+      {
+        "x": 300,
+        "y": 60
+      }
+    ],
+    "commentByViewers": [
+      {
+        "x": 0,
+        "y": 4
+      },
+      {
+        "x": 100,
+        "y": 6
+      },
+      {
+        "x": 300,
+        "y": 8
+      }
+    ],
+    "trendByViewers": [
+      {
+        "x": 0,
+        "y": 2
+      },
+      {
+        "x": 100,
+        "y": 3
+      },
+      {
+        "x": 300,
+        "y": 4
+      }
+    ],
+    "guaranteed": 2,
+    "guaranteeMinSpecificity": 2,
+    "guaranteeCooldown": 3
+  }
+}

@@ -1,0 +1,1778 @@
+{
+  "characterFit": [
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "twintails",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "blonde",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "red-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "tsurime",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "fang",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "childhood-friend",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "little-sister",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "ojousama",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "rival",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "otaku",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "demon-lord",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "tsundere",
+      "other": "bad-cook",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "dead-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "pink-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "long-black-straight",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "childhood-friend",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "little-sister",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "time-looper",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "villain",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "choker",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "idol",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yandere",
+      "other": "mascot",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "silver-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "blue-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "sleepy-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "short-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "android",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "robot",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "genius",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "transfer-student",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "esper",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "ninja",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "amnesiac",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "scarf",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "glutton",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "idol",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "kuudere",
+      "other": "mascot",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "hidden-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "glasses",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "headphones",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "shut-in",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "otaku",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "kouhai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "ghost",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "face-mask",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "idol",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "demon-lord",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "shy",
+      "other": "genius",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "short-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "side-ponytail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "ahoge",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "bandaid",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "fang",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "kemonomimi",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "childhood-friend",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "kouhai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "idol",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "magical-girl",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "companion",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "frail",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "ghost",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "genki",
+      "other": "assassin",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "ahoge",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "tareme",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "brown-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "pink-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "ojousama",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "clergy",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "angel",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "mascot",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "alien",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "big-ribbon",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "assassin",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "demon-lord",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "airhead",
+      "other": "genius",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "squint-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "purple-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "long-black-straight",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "student-president",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "servant",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "senpai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "mentor",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "villain",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "idol",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "scheming",
+      "other": "clergy",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "glasses",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "tsurime",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "long-black-straight",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "genius",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "student-president",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "servant",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "rival",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "fairy",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "mascot",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "sharp-tongue",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "eyepatch",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "bandages",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "heterochromia",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "vampire",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "demon",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "scientist",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "reincarnated",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "office-worker",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "hidden-power",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "chuunibyou",
+      "other": "deity",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "fang",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "side-ponytail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "pink-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "kouhai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "little-sister",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "succubus",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "demon",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "twins",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "crossdresser",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "majin",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "clergy",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "little-devil",
+      "other": "student-president",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "long-black-straight",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "hime-cut",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "tareme",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "clergy",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "ojousama",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "frail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "kitsune",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "big-sister",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "bad-cook",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "delinquent",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "yamato-nadeshiko",
+      "other": "assassin",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "drill-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "blonde",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "red-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "student-president",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "ojousama",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "royalty",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "demon-lord",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "rival",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "villain",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "oni",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "glutton",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "little-sister",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "domineering",
+      "other": "mascot",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "tareme",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "braid",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "big-sister",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "senpai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "angel",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "elf",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "mentor",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "demon-lord",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "succubus",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "tolerant",
+      "other": "delinquent",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "red-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "short-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "ahoge",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "bandaid",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "hero",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "delinquent",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "underdog",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "lead",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "frail",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "servant",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "hot-blooded",
+      "other": "ghost",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "sleepy-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "silver-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "headphones",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "shut-in",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "genius",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "dragonkin",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "hidden-power",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "hero",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "lazy",
+      "other": "student-president",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "tareme",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "braid",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "bun",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "angel",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "elf",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "kitsune",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "clergy",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "mascot",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "frail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "green-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "winged",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "demon-lord",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "assassin",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "soothing",
+      "other": "demon",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "glasses",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "ponytail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "student-president",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "detective",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "servant",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "elf",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "black-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "hairband",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "otaku",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "succubus",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "serious",
+      "other": "delinquent",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "hidden-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "dead-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "glasses",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "shut-in",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "otaku",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "ghost",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "idol",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "hero",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gloomy",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "heterochromia",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "dead-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "squint-eyes",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "scientist",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "villain",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "demon",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "mascot",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "angel",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "unhinged",
+      "other": "servant",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "blonde",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "pink-hair",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "side-ponytail",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "succubus",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "senpai",
+      "tier": "classic"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "otaku",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "elf",
+      "tier": "contrast"
+    },
+    {
+      "kind": "fit",
+      "personality": "gyaru",
+      "other": "clergy",
+      "tier": "contrast"
+    },
+    {
+      "kind": "genre",
+      "tag": "childhood-friend",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "childhood-friend",
+      "element": "family"
+    },
+    {
+      "kind": "genre",
+      "tag": "childhood-friend",
+      "element": "countryside"
+    },
+    {
+      "kind": "genre",
+      "tag": "little-sister",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "little-sister",
+      "element": "family"
+    },
+    {
+      "kind": "genre",
+      "tag": "big-sister",
+      "element": "family"
+    },
+    {
+      "kind": "genre",
+      "tag": "big-sister",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "twins",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "twins",
+      "element": "idol"
+    },
+    {
+      "kind": "genre",
+      "tag": "twins",
+      "element": "mystery"
+    },
+    {
+      "kind": "genre",
+      "tag": "student-president",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "transfer-student",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "senpai",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "senpai",
+      "element": "band"
+    },
+    {
+      "kind": "genre",
+      "tag": "kouhai",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "kouhai",
+      "element": "band"
+    },
+    {
+      "kind": "genre",
+      "tag": "delinquent",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "ojousama",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "idol",
+      "element": "idol"
+    },
+    {
+      "kind": "genre",
+      "tag": "servant",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "clergy",
+      "element": "yokai"
+    },
+    {
+      "kind": "genre",
+      "tag": "clergy",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "clergy",
+      "element": "horror"
+    },
+    {
+      "kind": "genre",
+      "tag": "ninja",
+      "element": "sengoku"
+    },
+    {
+      "kind": "genre",
+      "tag": "detective",
+      "element": "mystery"
+    },
+    {
+      "kind": "genre",
+      "tag": "royalty",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "hero",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "hero",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "demon-lord",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "demon-lord",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "genius",
+      "element": "mystery"
+    },
+    {
+      "kind": "genre",
+      "tag": "hidden-power",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "hidden-power",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "reincarnated",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "amnesiac",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "amnesiac",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "frail",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "frail",
+      "element": "countryside"
+    },
+    {
+      "kind": "genre",
+      "tag": "otaku",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "glutton",
+      "element": "cooking"
+    },
+    {
+      "kind": "genre",
+      "tag": "glutton",
+      "element": "family"
+    },
+    {
+      "kind": "genre",
+      "tag": "bad-cook",
+      "element": "cooking"
+    },
+    {
+      "kind": "genre",
+      "tag": "bad-cook",
+      "element": "family"
+    },
+    {
+      "kind": "genre",
+      "tag": "crossdresser",
+      "element": "jk"
+    },
+    {
+      "kind": "genre",
+      "tag": "vampire",
+      "element": "horror"
+    },
+    {
+      "kind": "genre",
+      "tag": "demon",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "demon",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "succubus",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "succubus",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "angel",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "oni",
+      "element": "yokai"
+    },
+    {
+      "kind": "genre",
+      "tag": "kitsune",
+      "element": "yokai"
+    },
+    {
+      "kind": "genre",
+      "tag": "deity",
+      "element": "yokai"
+    },
+    {
+      "kind": "genre",
+      "tag": "alien",
+      "element": "space"
+    },
+    {
+      "kind": "genre",
+      "tag": "fairy",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "kemonomimi",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "kemonomimi",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "elf",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "elf",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "majin",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "majin",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "winged",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "dragonkin",
+      "element": "fantasy_world"
+    },
+    {
+      "kind": "genre",
+      "tag": "dragonkin",
+      "element": "isekai"
+    },
+    {
+      "kind": "genre",
+      "tag": "ghost",
+      "element": "horror"
+    },
+    {
+      "kind": "genre",
+      "tag": "ghost",
+      "element": "yokai"
+    },
+    {
+      "kind": "genre",
+      "tag": "robot",
+      "element": "mecha"
+    },
+    {
+      "kind": "genre",
+      "tag": "robot",
+      "element": "space"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "partner",
+      "tier": "high"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "rival",
+      "tier": "high"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "companion",
+      "tier": "mid"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "villain",
+      "tier": "mid"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "mentor",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "lead",
+      "roleB": "support",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "partner",
+      "roleB": "rival",
+      "tier": "mid"
+    },
+    {
+      "kind": "cp",
+      "roleA": "partner",
+      "roleB": "companion",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "rival",
+      "roleB": "villain",
+      "tier": "mid"
+    },
+    {
+      "kind": "cp",
+      "roleA": "rival",
+      "roleB": "rival",
+      "tier": "mid"
+    },
+    {
+      "kind": "cp",
+      "roleA": "companion",
+      "roleB": "companion",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "companion",
+      "roleB": "rival",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "villain",
+      "roleB": "villain",
+      "tier": "low"
+    },
+    {
+      "kind": "cp",
+      "roleA": "villain",
+      "roleB": "mentor",
+      "tier": "low"
+    }
+  ]
+}

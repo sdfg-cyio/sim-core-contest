@@ -1,0 +1,97 @@
+{
+  "jobs": [
+    {
+      "id": "screenwriter",
+      "name": "编剧",
+      "processes": [
+        "script"
+      ]
+    },
+    {
+      "id": "director",
+      "name": "演出家",
+      "processes": [
+        "storyboard"
+      ]
+    },
+    {
+      "id": "key-animator",
+      "name": "原画师",
+      "processes": [
+        "animation"
+      ]
+    },
+    {
+      "id": "inbetweener",
+      "name": "动画师",
+      "processes": [
+        "animation"
+      ]
+    },
+    {
+      "id": "artist",
+      "name": "美术",
+      "processes": [
+        "visual"
+      ]
+    },
+    {
+      "id": "compositor",
+      "name": "摄影·CG",
+      "processes": [
+        "visual"
+      ],
+      "eraCurve": [
+        {
+          "x": 2003,
+          "y": 400
+        },
+        {
+          "x": 2020,
+          "y": 1000
+        }
+      ]
+    },
+    {
+      "id": "sound-engineer",
+      "name": "音响",
+      "processes": [],
+      "dimension": "sound"
+    },
+    {
+      "id": "promoter",
+      "name": "宣传营销",
+      "processes": [],
+      "dimension": "social",
+      "subDimension": "management"
+    },
+    {
+      "id": "researcher",
+      "name": "研究员",
+      "processes": [],
+      "dimension": "research",
+      "subDimension": "management"
+    },
+    {
+      "id": "inspector",
+      "name": "检查",
+      "processes": [],
+      "dimension": "management",
+      "subDimension": "research"
+    },
+    {
+      "id": "hr",
+      "name": "人事",
+      "processes": [],
+      "dimension": "social",
+      "subDimension": "management"
+    },
+    {
+      "id": "marketer",
+      "name": "市场",
+      "processes": [],
+      "dimension": "social",
+      "subDimension": "research"
+    }
+  ]
+}

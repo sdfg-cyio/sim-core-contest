@@ -1,0 +1,207 @@
+{
+  "departments": [
+    {
+      "id": "animation-dept",
+      "name": "作画部",
+      "jobs": [
+        "key-animator",
+        "inbetweener"
+      ],
+      "skillDimension": "animation",
+      "buildCost": 200,
+      "externalJobs": [
+        {
+          "id": "key-animation",
+          "name": "原画外单",
+          "minStars": 1,
+          "minWeeks": 2,
+          "maxWeeks": 4,
+          "staff": 2,
+          "payPerStaffWeek": 40
+        }
+      ]
+    },
+    {
+      "id": "visual-dept",
+      "name": "画面部",
+      "jobs": [
+        "artist",
+        "compositor"
+      ],
+      "skillDimension": "visual",
+      "buildCost": 200,
+      "externalJobs": [
+        {
+          "id": "illustration",
+          "name": "插画、海报商单",
+          "minStars": 1,
+          "minWeeks": 1,
+          "maxWeeks": 3,
+          "staff": 1,
+          "payPerStaffWeek": 38
+        },
+        {
+          "id": "game-cg",
+          "name": "游戏 CG 外包",
+          "minStars": 3,
+          "minWeeks": 8,
+          "maxWeeks": 12,
+          "staff": 3,
+          "payPerStaffWeek": 45
+        }
+      ]
+    },
+    {
+      "id": "sound-dept",
+      "name": "音响部",
+      "jobs": [
+        "sound-engineer"
+      ],
+      "skillDimension": "sound",
+      "buildCost": 200,
+      "upgrades": [
+        {
+          "id": "recording-studio",
+          "name": "自建录音棚",
+          "description": "音响部自己的录音棚：配音不用再租外面的棚（每话外包费只剩三成），音響監督声音 +8。一年做不到一部作品就是白交维护费。",
+          "buildCost": 600,
+          "weeklyUpkeep": 5,
+          "outsourceCostPermille": {
+            "dubbing": 300
+          },
+          "soundSkillBonus": 8
+        }
+      ],
+      "externalJobs": [
+        {
+          "id": "sound-work",
+          "name": "音响外单",
+          "minStars": 1,
+          "minWeeks": 1,
+          "maxWeeks": 3,
+          "staff": 1,
+          "payPerStaffWeek": 38
+        }
+      ]
+    },
+    {
+      "id": "promo-dept",
+      "name": "宣传部",
+      "jobs": [
+        "promoter"
+      ],
+      "skillDimension": "social",
+      "subDimension": "management",
+      "buildCost": 200
+    },
+    {
+      "id": "research-dept",
+      "name": "研究部",
+      "research": true,
+      "skillDimension": "research",
+      "subDimension": "management",
+      "buildCost": 200,
+      "jobs": [
+        "screenwriter",
+        "director",
+        "key-animator",
+        "inbetweener",
+        "artist",
+        "compositor",
+        "sound-engineer",
+        "promoter",
+        "researcher",
+        "inspector",
+        "hr",
+        "marketer"
+      ]
+    },
+    {
+      "id": "quality-dept",
+      "name": "质量部",
+      "coverage": "quality",
+      "skillDimension": "management",
+      "subDimension": "research",
+      "buildCost": 200,
+      "jobs": [
+        "screenwriter",
+        "director",
+        "key-animator",
+        "inbetweener",
+        "artist",
+        "compositor",
+        "sound-engineer",
+        "promoter",
+        "researcher",
+        "inspector",
+        "hr",
+        "marketer"
+      ]
+    },
+    {
+      "id": "hr-dept",
+      "name": "人力部",
+      "coverage": "hr",
+      "skillDimension": "social",
+      "subDimension": "management",
+      "buildCost": 200,
+      "jobs": [
+        "screenwriter",
+        "director",
+        "key-animator",
+        "inbetweener",
+        "artist",
+        "compositor",
+        "sound-engineer",
+        "promoter",
+        "researcher",
+        "inspector",
+        "hr",
+        "marketer"
+      ]
+    },
+    {
+      "id": "market-dept",
+      "name": "市场部",
+      "coverage": "market",
+      "skillDimension": "social",
+      "subDimension": "research",
+      "buildCost": 200,
+      "jobs": [
+        "screenwriter",
+        "director",
+        "key-animator",
+        "inbetweener",
+        "artist",
+        "compositor",
+        "sound-engineer",
+        "promoter",
+        "researcher",
+        "inspector",
+        "hr",
+        "marketer"
+      ]
+    },
+    {
+      "id": "training-room",
+      "name": "培训班",
+      "training": true,
+      "buildCost": 300,
+      "jobs": [
+        "screenwriter",
+        "director",
+        "key-animator",
+        "inbetweener",
+        "artist",
+        "compositor",
+        "sound-engineer",
+        "promoter",
+        "researcher",
+        "inspector",
+        "hr",
+        "marketer"
+      ],
+      "skillDimension": "animation"
+    }
+  ]
+}

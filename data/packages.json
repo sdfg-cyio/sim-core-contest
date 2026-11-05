@@ -1,0 +1,524 @@
+{
+  "packages": [
+    {
+      "id": "polish",
+      "name": "精修画面",
+      "department": "animation-dept",
+      "target": "episodes",
+      "maxTargets": 4,
+      "cost": 60,
+      "weeks": 2,
+      "staff": 2,
+      "effects": [
+        "quality:animation:10"
+      ],
+      "commentTags": [
+        "polish",
+        "sakuga"
+      ]
+    },
+    {
+      "id": "sakuga-push",
+      "name": "名场面冲刺",
+      "department": "animation-dept",
+      "target": "episodes",
+      "maxTargets": 1,
+      "minStars": 2,
+      "cost": 150,
+      "weeks": 3,
+      "staff": 3,
+      "volatilityPermille": 2000,
+      "effects": [
+        "quality:animation:30"
+      ],
+      "commentTags": [
+        "sakuga",
+        "god-episode"
+      ]
+    },
+    {
+      "id": "action-design",
+      "name": "动作作画设计",
+      "department": "animation-dept",
+      "target": "work",
+      "minStars": 2,
+      "episodeTypes": [
+        "climax",
+        "finale"
+      ],
+      "elementTags": [
+        "action",
+        "sports"
+      ],
+      "cost": 120,
+      "weeks": 3,
+      "staff": 2,
+      "effects": [
+        "quality:animation:15"
+      ],
+      "commentTags": [
+        "sakuga",
+        "action"
+      ]
+    },
+    {
+      "id": "animation-supervision",
+      "name": "作画监修",
+      "department": "animation-dept",
+      "target": "work",
+      "research": "project-animation-supervision",
+      "cost": 400,
+      "weeks": 8,
+      "staff": 2,
+      "effects": [
+        "percent:animation:50",
+        "stability:15"
+      ],
+      "commentTags": [
+        "sakuga",
+        "stable"
+      ]
+    },
+    {
+      "id": "key-animation-support",
+      "name": "原画增援",
+      "department": "animation-dept",
+      "target": "work",
+      "minStars": 3,
+      "cost": 1200,
+      "weeks": 12,
+      "staff": 4,
+      "effects": [
+        "percent:animation:120"
+      ],
+      "commentTags": [
+        "sakuga"
+      ]
+    },
+    {
+      "id": "bd-fix",
+      "name": "BD 修正",
+      "department": "animation-dept",
+      "phase": "postAir",
+      "target": "work",
+      "cost": 200,
+      "weeks": 4,
+      "staff": 3,
+      "effects": [
+        "breakdownFix:3"
+      ],
+      "commentTags": [
+        "bd",
+        "retake"
+      ]
+    },
+    {
+      "id": "key-art",
+      "name": "重点话美术",
+      "department": "visual-dept",
+      "target": "episodes",
+      "maxTargets": 4,
+      "cost": 50,
+      "weeks": 2,
+      "staff": 1,
+      "effects": [
+        "quality:visual:8"
+      ],
+      "commentTags": [
+        "art",
+        "background"
+      ]
+    },
+    {
+      "id": "key-shot",
+      "name": "重点话摄影",
+      "department": "visual-dept",
+      "target": "episodes",
+      "maxTargets": 4,
+      "cost": 70,
+      "weeks": 2,
+      "staff": 2,
+      "effects": [
+        "quality:visual:12"
+      ],
+      "commentTags": [
+        "art",
+        "photography"
+      ]
+    },
+    {
+      "id": "art-settings",
+      "name": "美术设定集",
+      "department": "visual-dept",
+      "target": "work",
+      "minStars": 2,
+      "beforeProcess": "visual",
+      "cost": 180,
+      "weeks": 3,
+      "staff": 2,
+      "effects": [
+        "workload:visual:-150",
+        "percent:visual:60"
+      ],
+      "asset": "art-settings",
+      "commentTags": [
+        "art",
+        "background"
+      ]
+    },
+    {
+      "id": "color-supervision",
+      "name": "色彩摄影监修",
+      "department": "visual-dept",
+      "target": "work",
+      "research": "project-color-supervision",
+      "cost": 350,
+      "weeks": 6,
+      "staff": 2,
+      "effects": [
+        "percent:visual:80",
+        "calm:visual:300"
+      ],
+      "commentTags": [
+        "art",
+        "photography"
+      ]
+    },
+    {
+      "id": "sfx-boost",
+      "name": "音效强化",
+      "department": "sound-dept",
+      "target": "episodes",
+      "maxTargets": 4,
+      "cost": 40,
+      "weeks": 1,
+      "staff": 1,
+      "effects": [
+        "quality:dubbing:8"
+      ],
+      "commentTags": [
+        "sound"
+      ]
+    },
+    {
+      "id": "voice-casting",
+      "name": "声优选角",
+      "department": "sound-dept",
+      "target": "work",
+      "cost": 80,
+      "weeks": 2,
+      "staff": 1,
+      "effects": [
+        "castingWaiver:3"
+      ],
+      "commentTags": [
+        "casting",
+        "voice"
+      ]
+    },
+    {
+      "id": "insert-song",
+      "name": "插入曲",
+      "department": "sound-dept",
+      "target": "episodes",
+      "maxTargets": 1,
+      "minStars": 2,
+      "doubleOn": [
+        "climax",
+        "finale",
+        "concert"
+      ],
+      "cost": 100,
+      "weeks": 3,
+      "staff": 1,
+      "effects": [
+        "quality:dubbing:15",
+        "insertSong:1"
+      ],
+      "commentTags": [
+        "music",
+        "insert-song"
+      ]
+    },
+    {
+      "id": "character-song",
+      "name": "角色歌",
+      "department": "sound-dept",
+      "target": "character",
+      "minStars": 2,
+      "cost": 120,
+      "weeks": 3,
+      "staff": 1,
+      "effects": [
+        "affection:30",
+        "merchRecord:150"
+      ],
+      "commentTags": [
+        "music",
+        "character-song"
+      ]
+    },
+    {
+      "id": "original-soundtrack",
+      "name": "原创配乐",
+      "department": "sound-dept",
+      "target": "work",
+      "minStars": 2,
+      "cost": 250,
+      "weeks": 4,
+      "staff": 2,
+      "effects": [
+        "percent:sound:100",
+        "soundtrack:150"
+      ],
+      "asset": "original-soundtrack",
+      "commentTags": [
+        "music",
+        "ost"
+      ]
+    },
+    {
+      "id": "sound-supervision",
+      "name": "音响监督",
+      "department": "sound-dept",
+      "target": "work",
+      "minStars": 3,
+      "fullSeason": true,
+      "cost": 200,
+      "weeks": 2,
+      "staff": 1,
+      "effects": [
+        "percent:sound:60",
+        "acting:100"
+      ],
+      "commentTags": [
+        "sound",
+        "voice"
+      ]
+    },
+    {
+      "id": "sfx-library",
+      "name": "音效素材库",
+      "department": "sound-dept",
+      "target": "studio",
+      "research": "project-sfx-library",
+      "cost": 150,
+      "weeks": 6,
+      "staff": 2,
+      "effects": [
+        "sfxLibrary:20"
+      ],
+      "commentTags": [
+        "sound"
+      ]
+    },
+    {
+      "id": "promo-magazine",
+      "name": "杂志专访",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "magazine",
+      "cost": 20,
+      "weeks": 1,
+      "staff": 1,
+      "commentTags": [
+        "promo"
+      ]
+    },
+    {
+      "id": "promo-kv",
+      "name": "主视觉海报",
+      "department": "visual-dept",
+      "target": "work",
+      "promo": "kv",
+      "cost": 30,
+      "weeks": 3,
+      "staff": 2,
+      "commentTags": [
+        "promo",
+        "art"
+      ]
+    },
+    {
+      "id": "promo-pv",
+      "name": "PV",
+      "department": "animation-dept",
+      "target": "work",
+      "promo": "pv",
+      "cost": 80,
+      "weeks": 4,
+      "staff": 2,
+      "commentTags": [
+        "promo",
+        "pv"
+      ]
+    },
+    {
+      "id": "promo-spotlight",
+      "name": "关键话造势",
+      "department": "promo-dept",
+      "target": "episodes",
+      "maxTargets": 1,
+      "promo": "spotlight",
+      "cost": 60,
+      "weeks": 2,
+      "staff": 1,
+      "commentTags": [
+        "promo"
+      ]
+    },
+    {
+      "id": "promo-kv-out",
+      "name": "主视觉海报（外包）",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "kv",
+      "cost": 250,
+      "weeks": 3,
+      "staff": 1,
+      "fixedPower": 900,
+      "commentTags": [
+        "promo",
+        "art"
+      ]
+    },
+    {
+      "id": "promo-preview",
+      "name": "先行上映会",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "preview",
+      "cost": 150,
+      "weeks": 1,
+      "staff": 2,
+      "commentTags": [
+        "promo",
+        "preview"
+      ]
+    },
+    {
+      "id": "promo-voice",
+      "name": "声优活动 / 广播",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "voice-event",
+      "cost": 150,
+      "weeks": 2,
+      "staff": 1,
+      "commentTags": [
+        "promo",
+        "voice"
+      ]
+    },
+    {
+      "id": "promo-convention",
+      "name": "展会摊位",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "convention",
+      "minStars": 2,
+      "cost": 300,
+      "weeks": 2,
+      "staff": 2,
+      "commentTags": [
+        "promo",
+        "event"
+      ]
+    },
+    {
+      "id": "promo-pv-out",
+      "name": "PV（外包）",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "pv",
+      "minStars": 2,
+      "cost": 600,
+      "weeks": 4,
+      "staff": 1,
+      "fixedPower": 900,
+      "commentTags": [
+        "promo",
+        "pv"
+      ]
+    },
+    {
+      "id": "promo-campaign",
+      "name": "宣传战役",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "campaign",
+      "minStars": 2,
+      "cost": 500,
+      "weeks": 8,
+      "staff": 1,
+      "commentTags": [
+        "promo",
+        "sns"
+      ]
+    },
+    {
+      "id": "promo-tv-ad",
+      "name": "电视广告",
+      "department": "promo-dept",
+      "target": "work",
+      "promo": "tv-ad",
+      "minStars": 3,
+      "cost": 700,
+      "weeks": 1,
+      "staff": 1,
+      "fixedPower": 1000,
+      "commentTags": [
+        "promo",
+        "tv"
+      ]
+    },
+    {
+      "id": "fan-club",
+      "name": "粉丝社群运营",
+      "department": "promo-dept",
+      "target": "ip",
+      "ongoing": true,
+      "cost": 40,
+      "weeks": 4,
+      "staff": 1,
+      "effects": [
+        "fanDecay:500"
+      ],
+      "commentTags": [
+        "promo",
+        "fans"
+      ]
+    },
+    {
+      "id": "studio-brand",
+      "name": "工作室品牌",
+      "department": "promo-dept",
+      "target": "studio",
+      "minStars": 2,
+      "cost": 200,
+      "weeks": 6,
+      "staff": 2,
+      "effects": [
+        "brand:1"
+      ],
+      "commentTags": [
+        "promo"
+      ]
+    },
+    {
+      "id": "biz-dev",
+      "name": "商务拓展",
+      "department": "market-dept",
+      "target": "studio",
+      "cost": 120,
+      "weeks": 4,
+      "staff": 1,
+      "effects": [
+        "bizDev:52"
+      ],
+      "commentTags": [
+        "promo"
+      ]
+    }
+  ]
+}

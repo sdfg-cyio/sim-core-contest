@@ -1,0 +1,1250 @@
+{
+  "characterTags": [
+    {
+      "id": "tsundere",
+      "kind": "personality",
+      "name": "傲娇",
+      "years": [
+        2005,
+        2013
+      ],
+      "audience": [
+        "otakuM",
+        "boys"
+      ]
+    },
+    {
+      "id": "yandere",
+      "kind": "personality",
+      "name": "病娇",
+      "years": [
+        2006,
+        2015
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "kuudere",
+      "kind": "personality",
+      "name": "三无",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "shy",
+      "kind": "personality",
+      "name": "社恐",
+      "years": [
+        2008,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "genki",
+      "kind": "personality",
+      "name": "元气",
+      "evergreen": true,
+      "audience": [
+        "boys",
+        "kids"
+      ]
+    },
+    {
+      "id": "airhead",
+      "kind": "personality",
+      "name": "天然呆",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "general"
+      ]
+    },
+    {
+      "id": "scheming",
+      "kind": "personality",
+      "name": "腹黑",
+      "evergreen": true,
+      "audience": [
+        "otakuF",
+        "girls"
+      ]
+    },
+    {
+      "id": "sharp-tongue",
+      "kind": "personality",
+      "name": "毒舌",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "chuunibyou",
+      "kind": "personality",
+      "name": "中二病",
+      "years": [
+        2011,
+        2018
+      ],
+      "audience": [
+        "otakuM",
+        "boys"
+      ]
+    },
+    {
+      "id": "little-devil",
+      "kind": "personality",
+      "name": "小恶魔",
+      "years": [
+        2015,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "yamato-nadeshiko",
+      "kind": "personality",
+      "name": "大和抚子",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "general"
+      ]
+    },
+    {
+      "id": "domineering",
+      "kind": "personality",
+      "name": "强势",
+      "evergreen": true,
+      "audience": [
+        "otakuF",
+        "girls"
+      ]
+    },
+    {
+      "id": "tolerant",
+      "kind": "personality",
+      "name": "包容",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "general"
+      ]
+    },
+    {
+      "id": "hot-blooded",
+      "kind": "personality",
+      "name": "热血",
+      "evergreen": true,
+      "audience": [
+        "boys",
+        "kids"
+      ]
+    },
+    {
+      "id": "lazy",
+      "kind": "personality",
+      "name": "慵懒",
+      "years": [
+        2012,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "soothing",
+      "kind": "personality",
+      "name": "治愈",
+      "evergreen": true,
+      "audience": [
+        "general",
+        "girls"
+      ]
+    },
+    {
+      "id": "serious",
+      "kind": "personality",
+      "name": "认真",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "gloomy",
+      "kind": "personality",
+      "name": "阴沉",
+      "years": [
+        2013,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "unhinged",
+      "kind": "personality",
+      "name": "狂气",
+      "evergreen": true,
+      "audience": [
+        "otakuF",
+        "overseas"
+      ]
+    },
+    {
+      "id": "gyaru",
+      "kind": "personality",
+      "name": "辣妹心",
+      "years": [
+        2017,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "childhood-friend",
+      "kind": "trait",
+      "name": "青梅竹马",
+      "group": "family",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "girls"
+      ]
+    },
+    {
+      "id": "little-sister",
+      "kind": "trait",
+      "name": "妹妹",
+      "group": "family",
+      "years": [
+        2008,
+        2018
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "big-sister",
+      "kind": "trait",
+      "name": "姐姐",
+      "group": "family",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "twins",
+      "kind": "trait",
+      "name": "双胞胎",
+      "group": "family",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "student-president",
+      "kind": "trait",
+      "name": "学生会长",
+      "group": "school",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "girls"
+      ]
+    },
+    {
+      "id": "transfer-student",
+      "kind": "trait",
+      "name": "转校生",
+      "group": "school",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "senpai",
+      "kind": "trait",
+      "name": "前辈",
+      "group": "school",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "girls"
+      ]
+    },
+    {
+      "id": "kouhai",
+      "kind": "trait",
+      "name": "后辈",
+      "group": "school",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "delinquent",
+      "kind": "trait",
+      "name": "不良",
+      "group": "school",
+      "evergreen": true,
+      "audience": [
+        "boys",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "ojousama",
+      "kind": "trait",
+      "name": "大小姐",
+      "group": "occupation",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "idol",
+      "kind": "trait",
+      "name": "偶像",
+      "group": "occupation",
+      "years": [
+        2011,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "girls"
+      ]
+    },
+    {
+      "id": "servant",
+      "kind": "trait",
+      "name": "侍从",
+      "group": "occupation",
+      "years": [
+        2005,
+        2016
+      ],
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "clergy",
+      "kind": "trait",
+      "name": "神职",
+      "group": "occupation",
+      "years": [
+        2003,
+        2015
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "ninja",
+      "kind": "trait",
+      "name": "忍者",
+      "group": "occupation",
+      "evergreen": true,
+      "audience": [
+        "boys",
+        "overseas"
+      ]
+    },
+    {
+      "id": "assassin",
+      "kind": "trait",
+      "name": "杀手特工",
+      "group": "occupation",
+      "years": [
+        2015,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "detective",
+      "kind": "trait",
+      "name": "侦探",
+      "group": "occupation",
+      "evergreen": true,
+      "audience": [
+        "general",
+        "boys"
+      ]
+    },
+    {
+      "id": "scientist",
+      "kind": "trait",
+      "name": "科学家",
+      "group": "occupation",
+      "years": [
+        2010,
+        2020
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "office-worker",
+      "kind": "trait",
+      "name": "社畜",
+      "group": "occupation",
+      "years": [
+        2016,
+        2026
+      ],
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "shut-in",
+      "kind": "trait",
+      "name": "家里蹲",
+      "group": "occupation",
+      "years": [
+        2010,
+        2025
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "royalty",
+      "kind": "trait",
+      "name": "王族",
+      "group": "occupation",
+      "evergreen": true,
+      "audience": [
+        "girls",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "hero",
+      "kind": "trait",
+      "name": "勇者",
+      "group": "occupation",
+      "years": [
+        2013,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "boys"
+      ]
+    },
+    {
+      "id": "demon-lord",
+      "kind": "trait",
+      "name": "魔王",
+      "group": "occupation",
+      "years": [
+        2012,
+        2025
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "magical-girl",
+      "kind": "trait",
+      "name": "魔法少女",
+      "group": "ability",
+      "evergreen": true,
+      "audience": [
+        "kids",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "esper",
+      "kind": "trait",
+      "name": "超能力者",
+      "group": "ability",
+      "evergreen": true,
+      "audience": [
+        "boys"
+      ]
+    },
+    {
+      "id": "genius",
+      "kind": "trait",
+      "name": "天才",
+      "group": "ability",
+      "evergreen": true,
+      "audience": [
+        "general",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "underdog",
+      "kind": "trait",
+      "name": "吊车尾",
+      "group": "ability",
+      "evergreen": true,
+      "audience": [
+        "boys"
+      ]
+    },
+    {
+      "id": "hidden-power",
+      "kind": "trait",
+      "name": "隐藏实力",
+      "group": "ability",
+      "years": [
+        2014,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "reincarnated",
+      "kind": "trait",
+      "name": "转生者",
+      "group": "past",
+      "years": [
+        2013,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "time-looper",
+      "kind": "trait",
+      "name": "轮回者",
+      "group": "past",
+      "years": [
+        2006,
+        2018
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "amnesiac",
+      "kind": "trait",
+      "name": "失忆",
+      "group": "past",
+      "years": [
+        2004,
+        2016
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "frail",
+      "kind": "trait",
+      "name": "病弱",
+      "group": "past",
+      "years": [
+        2004,
+        2016
+      ],
+      "audience": [
+        "otakuM",
+        "general"
+      ]
+    },
+    {
+      "id": "otaku",
+      "kind": "trait",
+      "name": "阿宅",
+      "group": "misc",
+      "years": [
+        2007,
+        2025
+      ],
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "glutton",
+      "kind": "trait",
+      "name": "吃货",
+      "group": "misc",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "bad-cook",
+      "kind": "trait",
+      "name": "料理杀手",
+      "group": "misc",
+      "years": [
+        2005,
+        2018
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "crossdresser",
+      "kind": "trait",
+      "name": "男装伪娘",
+      "group": "misc",
+      "years": [
+        2008,
+        2020
+      ],
+      "audience": [
+        "otakuF",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "vampire",
+      "kind": "trait",
+      "name": "吸血鬼",
+      "group": "nonhuman",
+      "years": [
+        2005,
+        2015
+      ],
+      "audience": [
+        "otakuF",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "demon",
+      "kind": "trait",
+      "name": "恶魔",
+      "group": "nonhuman",
+      "suggestRace": "majin",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "succubus",
+      "kind": "trait",
+      "name": "魅魔",
+      "group": "nonhuman",
+      "suggestRace": "majin",
+      "years": [
+        2018,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "angel",
+      "kind": "trait",
+      "name": "天使",
+      "group": "nonhuman",
+      "suggestRace": "winged",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "oni",
+      "kind": "trait",
+      "name": "鬼",
+      "group": "nonhuman",
+      "suggestRace": "majin",
+      "years": [
+        2019,
+        2026
+      ],
+      "audience": [
+        "boys",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "kitsune",
+      "kind": "trait",
+      "name": "妖狐",
+      "group": "nonhuman",
+      "suggestRace": "kemonomimi",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "deity",
+      "kind": "trait",
+      "name": "神明",
+      "group": "nonhuman",
+      "evergreen": true,
+      "audience": [
+        "otakuF"
+      ]
+    },
+    {
+      "id": "android",
+      "kind": "trait",
+      "name": "仿生人",
+      "group": "nonhuman",
+      "suggestRace": "robot",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "alien",
+      "kind": "trait",
+      "name": "外星人",
+      "group": "nonhuman",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "fairy",
+      "kind": "trait",
+      "name": "妖精",
+      "group": "nonhuman",
+      "evergreen": true,
+      "audience": [
+        "kids"
+      ]
+    },
+    {
+      "id": "twintails",
+      "kind": "look",
+      "name": "双马尾",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "ponytail",
+      "kind": "look",
+      "name": "单马尾",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "side-ponytail",
+      "kind": "look",
+      "name": "侧马尾",
+      "slot": "hairstyle",
+      "years": [
+        2008,
+        2020
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "hime-cut",
+      "kind": "look",
+      "name": "公主切",
+      "slot": "hairstyle",
+      "years": [
+        2015,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "bun",
+      "kind": "look",
+      "name": "丸子头",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "girls"
+      ]
+    },
+    {
+      "id": "braid",
+      "kind": "look",
+      "name": "麻花辫",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "drill-hair",
+      "kind": "look",
+      "name": "螺旋卷",
+      "slot": "hairstyle",
+      "years": [
+        2005,
+        2018
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "short-hair",
+      "kind": "look",
+      "name": "短发",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "long-black-straight",
+      "kind": "look",
+      "name": "黑长直",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "hidden-eyes",
+      "kind": "look",
+      "name": "刘海遮眼",
+      "slot": "hairstyle",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "ahoge",
+      "kind": "look",
+      "name": "呆毛",
+      "slot": "hairstyle",
+      "years": [
+        2004,
+        2016
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "black-hair",
+      "kind": "look",
+      "name": "黑发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "brown-hair",
+      "kind": "look",
+      "name": "茶发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "general"
+      ]
+    },
+    {
+      "id": "blonde",
+      "kind": "look",
+      "name": "金发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "silver-hair",
+      "kind": "look",
+      "name": "银白发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "red-hair",
+      "kind": "look",
+      "name": "红发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "boys"
+      ]
+    },
+    {
+      "id": "blue-hair",
+      "kind": "look",
+      "name": "蓝发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "pink-hair",
+      "kind": "look",
+      "name": "粉发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "green-hair",
+      "kind": "look",
+      "name": "绿发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "purple-hair",
+      "kind": "look",
+      "name": "紫发",
+      "slot": "hair-color",
+      "evergreen": true,
+      "audience": [
+        "otakuF"
+      ]
+    },
+    {
+      "id": "heterochromia",
+      "kind": "look",
+      "name": "异色瞳",
+      "slot": "eyes",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "squint-eyes",
+      "kind": "look",
+      "name": "眯眯眼",
+      "slot": "eyes",
+      "years": [
+        2016,
+        2026
+      ],
+      "audience": [
+        "otakuF"
+      ]
+    },
+    {
+      "id": "tsurime",
+      "kind": "look",
+      "name": "吊梢眼",
+      "slot": "eyes",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "tareme",
+      "kind": "look",
+      "name": "垂眼",
+      "slot": "eyes",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "otakuF"
+      ]
+    },
+    {
+      "id": "dead-eyes",
+      "kind": "look",
+      "name": "无高光",
+      "slot": "eyes",
+      "years": [
+        2006,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "sleepy-eyes",
+      "kind": "look",
+      "name": "半睁眼",
+      "slot": "eyes",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "glasses",
+      "kind": "look",
+      "name": "眼镜",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuF",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "big-ribbon",
+      "kind": "look",
+      "name": "大蝴蝶结",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "girls",
+        "otakuM"
+      ]
+    },
+    {
+      "id": "hairband",
+      "kind": "look",
+      "name": "发箍",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "eyepatch",
+      "kind": "look",
+      "name": "眼罩",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "boys"
+      ]
+    },
+    {
+      "id": "bandages",
+      "kind": "look",
+      "name": "绷带",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "bandaid",
+      "kind": "look",
+      "name": "创可贴",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "boys"
+      ]
+    },
+    {
+      "id": "face-mask",
+      "kind": "look",
+      "name": "口罩",
+      "slot": "accessory",
+      "years": [
+        2018,
+        2026
+      ],
+      "audience": [
+        "otakuF"
+      ]
+    },
+    {
+      "id": "headphones",
+      "kind": "look",
+      "name": "耳机",
+      "slot": "accessory",
+      "years": [
+        2008,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "scarf",
+      "kind": "look",
+      "name": "围巾",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuF"
+      ]
+    },
+    {
+      "id": "choker",
+      "kind": "look",
+      "name": "项圈",
+      "slot": "accessory",
+      "years": [
+        2010,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "fang",
+      "kind": "look",
+      "name": "虎牙",
+      "slot": "accessory",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "human",
+      "kind": "race",
+      "name": "人类"
+    },
+    {
+      "id": "kemonomimi",
+      "kind": "race",
+      "name": "兽耳",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "elf",
+      "kind": "race",
+      "name": "精灵",
+      "years": [
+        2010,
+        2026
+      ],
+      "audience": [
+        "otakuM",
+        "overseas"
+      ]
+    },
+    {
+      "id": "majin",
+      "kind": "race",
+      "name": "魔族",
+      "years": [
+        2012,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "winged",
+      "kind": "race",
+      "name": "有翼",
+      "evergreen": true,
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "dragonkin",
+      "kind": "race",
+      "name": "龙人",
+      "years": [
+        2017,
+        2026
+      ],
+      "audience": [
+        "otakuM"
+      ]
+    },
+    {
+      "id": "ghost",
+      "kind": "race",
+      "name": "幽灵",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "general"
+      ]
+    },
+    {
+      "id": "robot",
+      "kind": "race",
+      "name": "机器人",
+      "evergreen": true,
+      "audience": [
+        "otakuM",
+        "boys"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "processes": [
+    {
+      "id": "script",
+      "name": "脚本",
+      "order": 1,
+      "skillDimension": "script",
+      "workloadPerEpisode": 100,
+      "dependsOn": [],
+      "allowedJobs": [
+        "screenwriter"
+      ]
+    },
+    {
+      "id": "storyboard",
+      "name": "分镜演出",
+      "order": 2,
+      "skillDimension": "direction",
+      "workloadPerEpisode": 100,
+      "dependsOn": [
+        "script"
+      ],
+      "allowedJobs": [
+        "director"
+      ]
+    },
+    {
+      "id": "animation",
+      "name": "作画",
+      "order": 3,
+      "skillDimension": "animation",
+      "workloadPerEpisode": 1300,
+      "dependsOn": [
+        "storyboard"
+      ],
+      "allowedJobs": [
+        "key-animator",
+        "inbetweener"
+      ]
+    },
+    {
+      "id": "visual",
+      "name": "画面",
+      "order": 4,
+      "skillDimension": "visual",
+      "workloadPerEpisode": 450,
+      "dependsOn": [
+        "animation"
+      ],
+      "allowedJobs": [
+        "artist",
+        "compositor"
+      ]
+    },
+    {
+      "id": "dubbing",
+      "name": "配音",
+      "order": 5,
+      "skillDimension": "sound",
+      "workloadPerEpisode": 80,
+      "dependsOn": [
+        "visual"
+      ],
+      "allowedJobs": []
+    }
+  ]
+}
