@@ -42,6 +42,7 @@ public class SellingPointTests
 
     // ---- 数据 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Data_ThemesTechniquesPairings_AndResearchItems()
     {
@@ -174,6 +175,7 @@ public class SellingPointTests
         Assert.Equal(Mid(b.PercentPermille, Dimensions.Script) * strongPermille / 1000 * 500 / 1000, QualitySystem.DimensionPercent(s4.Data.Balance, pov, Dimensions.Script));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void GenreFit_RaisesStrengthOneTier_MainGenreOnly()
     {

@@ -68,6 +68,7 @@ public class RuleEngineTests
         Assert.Contains(explain, l => l.Contains("✗ element id=core:mecha"));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Loader_QualifiesConditionIds_AndRejectsBadConditions()
     {
@@ -113,6 +114,7 @@ public class RuleEngineTests
         }
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void ComboComment_AppearsOnlyForItsExactCombination()
     {
@@ -140,6 +142,7 @@ public class RuleEngineTests
         Assert.DoesNotContain(Comments(state, work, ep), c => c.TemplateId == combo);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void MoreSpecificTemplates_ArePickedMoreOften()
     {
@@ -156,6 +159,7 @@ public class RuleEngineTests
         Assert.True(comboCount > genericCount, $"条件 3 个的专属评论（权重 ×4）应比通用赶工评论更常见：{comboCount} vs {genericCount}");
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void TemplateIndex_OnlyReturnsTemplatesForTheWorksElements()
     {

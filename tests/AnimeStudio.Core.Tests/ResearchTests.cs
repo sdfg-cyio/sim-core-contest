@@ -30,6 +30,7 @@ public class ResearchTests
 
     // ---- 开局 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void StartNew_2003_OwnsCommonGenres_ResearchesTheRest()
     {
@@ -87,6 +88,7 @@ public class ResearchTests
 
     // ---- 门槛 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Gates_Hard_Soft_MinYear()
     {
@@ -287,6 +289,7 @@ public class ResearchTests
         Assert.Null(CreateWorkCommand.Validate(state, command));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Rivals_UseGenresByRealYear()
     {
@@ -363,6 +366,7 @@ public class ResearchTests
 
     // ---- 数据 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Data_EveryElementHasOneGenreItem()
     {

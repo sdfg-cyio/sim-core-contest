@@ -35,6 +35,7 @@ public class VoicePoolTests
 
     private static int Tier(GameState s, VoiceActorDef v) => VoiceSystem.Fame(s, v) switch { < 200 => 0, < 600 => 1, _ => 2 };
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Pool_StaysAroundTarget_AndEveryTierHasPeople_ForTenYears()
     {
@@ -80,6 +81,7 @@ public class VoicePoolTests
         Assert.Equal(VoicePoolSystem.Active(a).Select(v => v.Id), VoicePoolSystem.Active(copy).Select(v => v.Id));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void LateStart_PoolHasEvolved_OldStarsRetired()
     {
@@ -90,6 +92,7 @@ public class VoicePoolTests
         Assert.InRange(VoicePoolSystem.Active(late).Count, 26, 40);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Fame_DriftsTowardActing_SoBoostedMidsComeBack()
     {
@@ -100,6 +103,7 @@ public class VoicePoolTests
         Assert.InRange(st.Fame, 200, 650); // 几年没被捧，回到中坚（&lt; 一线 600 附近）
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Retired_AreNotInRoster_AndCannotBeNegotiated()
     {
@@ -130,6 +134,7 @@ public class VoicePoolTests
         Assert.True(data.Balance.Voice.Pool.DebutActingMin > score.NamelessActing);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void TopVoices_AreBusy_ButNeverFullFromRivals_AndHardAtStandardPrice()
     {
@@ -166,6 +171,7 @@ public class VoicePoolTests
 
     // ---- 价格随年代涨 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Prices_FollowEraCost()
     {

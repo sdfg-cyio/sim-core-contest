@@ -17,6 +17,7 @@ public class VoiceTests
 {
     private const ulong Seed = 20260926UL;
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Ask_RisesWithFame_AndRivalBookingsAreDeterministicAndFreeOfRng()
     {
@@ -37,6 +38,7 @@ public class VoiceTests
         Assert.True(avgTop > avgRookie);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Chance_ListsEachFactor_AndMoreMoneyOrLeadRoleHelps()
     {
@@ -59,6 +61,7 @@ public class VoiceTests
         Assert.Contains(top, f => f.Label == "工作室还没有代表作");
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Success_LocksTheFee_FailureCoolsDown_LowballOffends()
     {
@@ -92,6 +95,7 @@ public class VoiceTests
         Assert.NotNull(VoiceSystem.Validate(state, work.Id, support, top.Id, lowball * 4)); // 冷却中：这段时间只能谈一次
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Counter_CanBeAcceptedThatWeekOnly()
     {
@@ -111,6 +115,7 @@ public class VoiceTests
         Assert.Throws<ArgumentException>(() => new AcceptVoiceCounterCommand { VoiceActorId = va.Id }.Apply(state)); // 只能用一次
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void FullSchedule_IsRejectedWithoutTouchingRng()
     {
@@ -129,6 +134,7 @@ public class VoiceTests
         Assert.Equal(before.State, state.EventRng.Capture().State);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Voices_RaisePopularity_SetDubbingQuality_AndCostFees()
     {
@@ -211,6 +217,7 @@ public class VoiceTests
         Assert.True(Rules.RuleEngine.Evaluate(ctx, new Rules.ConditionDef { Type = "compare", Field = "character.stars", Op = ">=", Value = 2 }));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void RookieActing_IsHiddenUntilTheStudioHasASoundDepartment()
     {
@@ -227,6 +234,7 @@ public class VoiceTests
         Assert.Equal(30, VoiceSystem.Roster(state, 0).Count); // v0.29：初始 30 人（新人 12 / 中坚 10 / 一线 8）
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void VoiceCastingPackage_WaivesTopPenalty_AndCommentsNameTheVoiceActor()
     {

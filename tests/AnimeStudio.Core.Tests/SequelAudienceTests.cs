@@ -77,6 +77,7 @@ public class SequelAudienceTests
         Assert.Equal(0, returning);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void LongSequelChain_KeepsMostViewers_ButNotScore()
     {

@@ -11,6 +11,7 @@ namespace AnimeStudio.Core.Tests;
 /// <summary>v0.35 题材扩充：26 → 83 个题材、大类标记、对手覆盖、现实年份门槛进竞争 / 潮流 / 委托。</summary>
 public class GenreExpansionTests
 {
+    [Trait("Data", "Full")]
     [Fact]
     public void Data_83Genres_EachHasCategory_Text_RivalAndResearch()
     {
@@ -30,6 +31,7 @@ public class GenreExpansionTests
         Assert.All(ElementCategories.All, c => Assert.Contains(data.Elements, e => e.Category == c.Id));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void ElementCategory_Atom_MatchesAnyGenreOfWork()
     {
@@ -44,6 +46,7 @@ public class GenreExpansionTests
         Assert.Equal("题材属于运动类", Content.IncidentCatalog.Condition(state.Data, new ConditionDef { Type = "elementCategory", Id = "sports" }));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void RealWorldCount_GrowsWithYear()
     {
@@ -96,6 +99,7 @@ public class GenreExpansionTests
         Assert.DoesNotContain("core:figure_skating", trends);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Rivals_SpreadAcrossManyGenres_NoGenreTakesOver()
     {

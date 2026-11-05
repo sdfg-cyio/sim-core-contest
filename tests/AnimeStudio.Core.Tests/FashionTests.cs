@@ -279,6 +279,7 @@ public class FashionTests
 
     // ---- 霸权 ----
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Hegemon_TopViewerWithHighEvaluation_ReshapesFashion()
     {
@@ -313,6 +314,7 @@ public class FashionTests
         Assert.Single(m.Hegemons);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void NoHegemon_WhenTopIsNotFarAhead()
     {

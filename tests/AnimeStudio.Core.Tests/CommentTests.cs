@@ -64,6 +64,7 @@ public class CommentTests
         Assert.Contains("纪子", CommentGenerator.SceneFor(state, work, ep)); // 第 4 话是纪子的角色回
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Comments_ReflectEpisodeFacts()
     {
@@ -105,6 +106,7 @@ public class CommentTests
         Assert.Equal(string.Empty, CommentGenerator.SceneFor(state, work, ep));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void RecapEpisode_GetsRecapComments()
     {
@@ -117,6 +119,7 @@ public class CommentTests
         Assert.DoesNotContain(ids, id => id == "core:d_featured");
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void OvertimeSeason_IncidentsReachTheCommentSection_AndAiredIncidentsAreTraceable()
     {
@@ -143,6 +146,7 @@ public class CommentTests
     }
 
     /// <summary>v0.19：连播好评（平台推荐）要质量真的好——签了中坚声优的标准季会触发，追溯到人员配置。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void GoodSeason_TriggersPlatformPush()
     {

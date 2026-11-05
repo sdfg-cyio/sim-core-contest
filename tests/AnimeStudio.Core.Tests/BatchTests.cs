@@ -33,6 +33,7 @@ public class BatchTests
     /// 设计锚点（多种子）。经济目标：F / D 都亏、C 持平、C+ 小赚、B 明显赚。
     /// v0.22.1（试玩：C+ 赚翻倍太多）：标准团队 C ≈ 持平（±500）；懂行 + 声优（C+）多数盈利；一线声优（C+）明显赚但远低于成本翻倍。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_StandardTeamProfits_MinimumTeamLoses()
     {
@@ -52,6 +53,7 @@ public class BatchTests
     /// v0.24 开局与年代：中等工作室用心做（懂行企划 + 外包）能小赚、随手做会亏、不外包硬做做不完；
     /// 2020 年标准团队和 2003 年同档（技能不通胀、基准不涨）；资金开局买得到人但第一部不赚（签约金、加价）。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_MidStart_Rich_AndEra()
     {
@@ -77,6 +79,7 @@ public class BatchTests
     /// 懂行分配（吃作画的话精良、文戏节约）不亏；全明星全剧场级评价最高但不最赚；
     /// 24 话前置够就有得赚；大制作期待更高；缩水不比硬撑赚。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_ProductionBudget()
     {
@@ -150,6 +153,7 @@ public class BatchTests
     /// v0.24.1 连做 6 部（20 种子；v0.27 去掉事件后 10 种子时培养室 / 买人差得太近，噪声会翻转）：谁都不超过天赋上限；光靠培养练不出 85 以上；
     /// 只靠边干边学也会慢慢变好；买人评价最高；培养比买人便宜（花得少）但比不上买人——培养是「没钱、招不到人」时的路。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_Growth_OverSixWorks()
     {
@@ -182,6 +186,7 @@ public class BatchTests
     /// v0.20：热度让好番有口碑、核心粉丝多，全明星（B+）利润允许高于普通团队（强团队就该更赚，代价在签约金和招聘门槛），
     ///        但不能高出一个量级，也不能在几乎所有种子里同时压倒「一线声优」的标准团队。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_AllStar_IsBetterButNotMoreProfitable()
     {
@@ -240,6 +245,7 @@ public class BatchTests
     }
 
     /// <summary>v0.23 破圈：普通番不破圈；破圈配方（B+ 以上 + 顶格宣传 + 全日档大众向）破圈后最终观众 ≥ 首话 × 2；烂番顶格宣传不破圈。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_BreakoutNeedsQualityAndBuzz()
     {
@@ -271,6 +277,7 @@ public class BatchTests
     }
 
     /// <summary>v0.20 热度：一线声优开播观众明显多；好番观众留得住（最终 / 首话更高），烂番掉得多。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_HeatFollowsVoiceAndQuality()
     {
@@ -291,6 +298,7 @@ public class BatchTests
     /// 声优（v0.29 开发者定）：市场上的声优都比不请加分，档次越高越多——不请 &lt; 新人 &lt; 中坚 &lt; 一线，一线比不请明显高。
     /// （批量新人 bot 按演技挑，挑到的是演技 58～70 的「潜力新人」，所以离中坚不远；差在名气带来的开播期待。）
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Anchor_PlanAndVoiceMatter()
     {

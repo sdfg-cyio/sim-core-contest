@@ -136,6 +136,7 @@ public class ChronicleTests
     }
 
     /// <summary>校验：未知类型 / scope / 事件 / 选项、incidentCount 不许 all、market.trend 题材要存在。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Validate_RejectsBadArguments()
     {
@@ -201,6 +202,7 @@ public class ChronicleTests
     }
 
     /// <summary>bait_switch：只在宣传定位判成骗错的那一周成立（原来要求第 3 话以内，和第 6 话才判永远对不上）。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void BaitSwitch_HoldsOnlyInTheJudgedWeek()
     {

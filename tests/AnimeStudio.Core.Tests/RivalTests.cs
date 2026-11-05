@@ -28,6 +28,7 @@ public class RivalTests
         return state;
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void NewGame_StartsWithAnIndustry()
     {
@@ -40,6 +41,7 @@ public class RivalTests
         Assert.All(s.Market.Studios, st => Assert.True(st.MarketValue > 0));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Industry_RunsForDecades_WithRiseAndFall()
     {

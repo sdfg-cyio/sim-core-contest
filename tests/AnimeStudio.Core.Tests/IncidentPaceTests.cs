@@ -17,6 +17,7 @@ public class IncidentPaceTests
 {
     private const ulong Seed = 20260926UL;
 
+    [Trait("Data", "Full")]
     [Fact]
     public void RealIncidents_HaveTitleArtBodyTimeAndSafeDefaults()
     {
@@ -40,6 +41,7 @@ public class IncidentPaceTests
         Assert.Equal(data.Incidents.Count, data.Incidents.Select(i => i.Art.Scene).Distinct().Count());
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void FlavorIncident_FiresOncePerGame_EvenWhenConditionsHoldAgain()
     {
@@ -62,6 +64,7 @@ public class IncidentPaceTests
         Assert.InRange(party.Tick, 0, IncidentTime.TicksPerWeek - 1);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void WeeklyCap_LimitsHowManyFire_AndFlavorTakesAtMostOne()
     {
@@ -79,6 +82,7 @@ public class IncidentPaceTests
         Assert.True(state.Employees.Count(e => e.JobId != "president") > data.Balance.Incidents.PerWeek);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Tick_IsStableHash_InRange_AndDoesNotConsumeEventRng()
     {
@@ -108,6 +112,7 @@ public class IncidentPaceTests
         Assert.Equal(rngA, rngNone);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void ChoiceRequires_BlockPlayerButNotDefault()
     {
@@ -133,6 +138,7 @@ public class IncidentPaceTests
         Assert.Equal(700 - 80, worker.Loyalty);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void NewEffects_HoldAssistDelayHypePay()
     {
@@ -165,6 +171,7 @@ public class IncidentPaceTests
         Assert.Equal(1, animation.HoldWeeks);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void RealIncidents_FireAcrossACareer_WithReadableTextAndTicks()
     {
@@ -181,6 +188,7 @@ public class IncidentPaceTests
     /// 事件清单 docs/事件/事件清单.md 是从数据生成的：改了 incidents.json 没重写清单就失败
     /// （`dotnet run --project src/AnimeStudio.Tools -- incidents`）。条件字段都有中文名，清单里不会漏出英文字段。
     /// </summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Catalog_MatchesData_AndEveryFieldHasAChineseName()
     {
@@ -215,6 +223,7 @@ public class IncidentPaceTests
         }
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Loader_RejectsUnknownPlaceholders_AndPlaceholdersInChoiceText()
     {

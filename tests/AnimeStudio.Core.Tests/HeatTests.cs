@@ -13,6 +13,7 @@ public class HeatTests
 {
     private const ulong Seed = 20261001UL;
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Hype_OnlyTopVoiceActorsMoveIt_AndRareElementsHelp()
     {

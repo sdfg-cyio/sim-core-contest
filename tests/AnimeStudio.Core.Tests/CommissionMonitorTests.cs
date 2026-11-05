@@ -249,7 +249,7 @@ public class CommissionMonitorTests
     [Fact]
     public void ClauseTemplate_Conditions_QualifiedValidated_AndSettledAtEnd()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "acgn-monitor-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "sim-monitor-" + Guid.NewGuid().ToString("N"));
         try
         {
             CopyDir(Path.Combine(TestEnv.FindRepoRoot(), "data"), dir);

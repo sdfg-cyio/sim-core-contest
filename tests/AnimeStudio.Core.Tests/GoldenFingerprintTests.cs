@@ -106,6 +106,7 @@ public class GoldenFingerprintTests
     // v0.44（大事记）：SchemaVersion 40 → 41；快照多一份大事记（本作开播 / 完结、对手立项 / 开播 / 完结等）。记录不抽随机数 → rng、curves 不变，只有 snapshot 变。
     private const string ExpectedSnapshot = "b3c1c699efb51f97d464854fc47ce6db02d1da8674f8abca76393033e8370449";
 
+    [Trait("Data", "Full")]
     [Fact]
     public void MinTeamSeason_MatchesGoldenFingerprints()
     {

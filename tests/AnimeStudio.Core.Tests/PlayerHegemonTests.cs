@@ -49,6 +49,7 @@ public class PlayerHegemonTests
         return work;
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void Player_WinsOnAverageViewers_AndGetsStarPoints()
     {
@@ -65,6 +66,7 @@ public class PlayerHegemonTests
         Assert.Contains(s.StarLog, g => g.Source.Contains("霸权"));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void LowEvaluation_NoHegemon_EvenWithViewers()
     {
@@ -74,6 +76,7 @@ public class PlayerHegemonTests
         Assert.Null(FashionSystem.HegemonOf(s, 0));
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void OnlyWorksFinishedThisSeason_Compete()
     {

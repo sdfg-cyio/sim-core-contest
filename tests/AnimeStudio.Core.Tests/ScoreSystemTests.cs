@@ -93,6 +93,7 @@ public class ScoreSystemTests
         Assert.True(Plan("std-thoughtful") > 0);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void ScoredSeason_IsDeterministic_AndFactorsAreSaved()
     {

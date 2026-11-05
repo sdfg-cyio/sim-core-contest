@@ -38,6 +38,7 @@ public class CareerTests
         Assert.Equal(a, b);
     }
 
+    [Trait("Data", "Full")]
     [Fact]
     public void EveryCareer_FinishesAllWorks()
     {
@@ -145,6 +146,7 @@ public class CareerTests
     }
 
     /// <summary>v0.27.8 年代工作量：2020 年中等开局（编制按年代放大）认真做仍然盈利，评价和 2003 年开局差不多。</summary>
+    [Trait("Data", "Full")]
     [Fact]
     public void Era_LateStartStillWorks()
     {
