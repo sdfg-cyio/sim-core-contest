@@ -325,11 +325,15 @@ namespace AnimeStudio.Unity
             // 比赛版：AI 制片顾问面板（默认回放模式，打包版也启用）。
             Check(Find<Label>(l => l.text == "AI 制片顾问") != null && Find<Button>(b => b.text == "问顾问") != null, "业界：AI 制片顾问面板");
             // 比赛版：cilicili 有播出的话时，评论区上方有「让 AI 观众看这一话」，点了之后进入流式状态（结果异步回来，这里只验入口）。
-            if (_session.State.Works.Any(w => w.Episodes.Any(e => e.DeliveryStatus == DeliveryStatus.Aired)))
+            AnimeWork? airedWork = _session.State.Works.LastOrDefault(w => w.Episodes.Any(e => e.DeliveryStatus == DeliveryStatus.Aired));
+            if (airedWork != null)
             {
+                // 默认显示最后一部，可能还没开播，先选中有播出话的那部
+                _ciliWorkId = airedWork.Id;
+                _ciliEpisodeId = 0;
                 Go(Page.Cilicili);
-                Button? watch = Find<Button>(b => b.text == "让 AI 观众看这一话");
-                Check(watch != null, "cilicili：AI 观众入口");
+                Button? watch = _root.Query<Button>().ToList().FirstOrDefault(b => b.text == "让 AI 观众看这一话");
+                Check(watch != null, watch != null ? "cilicili：AI 观众入口" : $"cilicili：AI 观众入口（{(_aiProblem.Length > 0 ? _aiProblem : "没找到按钮")}）");
                 if (watch != null)
                 {
                     Invoke(watch, "让 AI 观众看这一话");
