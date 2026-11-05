@@ -25,6 +25,9 @@ public sealed class AiAdvisor
 {
     public const int MaxRounds = 6;
 
+    /// <summary>界面输入框的默认问题；演示存档按这句预录了回放。</summary>
+    public const string DefaultQuestion = "下一部做什么题材比较好？";
+
     private static readonly Regex RefPattern = new(@"\[((?:element|work):[^\]\s]+)\]", RegexOptions.CultureInvariant);
 
     private readonly IChatClient _client;

@@ -99,6 +99,7 @@ public sealed class OpenAiCompatibleClient : IChatClient
         }
 
         var full = new StringBuilder();
+        bool finished = false;
         using Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         while (!reader.EndOfStream)
@@ -113,15 +114,23 @@ public sealed class OpenAiCompatibleClient : IChatClient
             string data = line.Substring(5).Trim();
             if (data == "[DONE]")
             {
+                finished = true;
                 break;
             }
 
+            finished |= data.Contains("\"finish_reason\":\"");
             string? delta = ParseDelta(data);
             if (!string.IsNullOrEmpty(delta))
             {
                 full.Append(delta);
                 onDelta?.Invoke(delta!);
             }
+        }
+
+        // 实测服务商偶尔在中途断开连接：既没有 [DONE] 也没有 finish_reason。当成失败，交给调用方重试。
+        if (!finished)
+        {
+            throw new IncompleteStreamException(full.Length);
         }
 
         return full.ToString();
@@ -145,6 +154,18 @@ public sealed class OpenAiCompatibleClient : IChatClient
     }
 
     private static string Trim(string s, int max) => s.Length <= max ? s : s.Substring(0, max) + "…";
+}
+
+/// <summary>流在结束标记之前断开。</summary>
+public sealed class IncompleteStreamException : IOException
+{
+    public IncompleteStreamException(int receivedChars)
+        : base($"模型输出在 {receivedChars} 字处中断（没有收到结束标记）")
+    {
+        ReceivedChars = receivedChars;
+    }
+
+    public int ReceivedChars { get; }
 }
 
 /// <summary>

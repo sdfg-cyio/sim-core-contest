@@ -103,6 +103,54 @@ public class AiAudienceTests
     }
 
     [Fact]
+    public async Task TruncatedStream_IsRetriedOnce_AndOnlyTheSecondAttemptIsShown()
+    {
+        (GameState state, AnimeWork work) = RunSeason();
+        Episode ep = work.Episodes[2];
+        // 实测：第 5 话的流在 307 字处断开，只剩 4 行
+        string cut = string.Join("\n", L("mood", "断流前的情绪"), L("d", "第一条", "character:1"), L("d", "第二条", "character:2")) + "\n{\"ch\":\"d\",\"text\":\"断在这";
+        string full = string.Join("\n", Enumerable.Range(1, AiAudience.MinGoodLines + 2).Select(i => L("d", $"完整的第 {i} 条", "character:1")));
+        var client = new SequenceClient(cut, full);
+        var audience = new AiAudience(client, "fake", System);
+        var shown = new List<AiLine>(); // 模拟界面：重置时清空
+        int resets = 0;
+
+        AiFeedResult result = await audience.RunAsync(audience.Prepare(state, work, ep), shown.Add, default, () => { resets++; shown.Clear(); });
+
+        Assert.Equal(2, client.Calls);
+        Assert.Equal(1, resets);
+        Assert.True(result.Retried);
+        Assert.Equal(AiAudience.MinGoodLines + 2, result.AiLines);
+        Assert.DoesNotContain(result.Feed.Danmaku, c => c.Text == "第一条");
+        Assert.Equal(AiAudience.MinGoodLines + 2, shown.Count); // 界面最后只剩第二次的行
+    }
+
+    [Fact]
+    public async Task StreamThatEndsWithoutDone_IsRetried_AndNotRecorded()
+    {
+        (GameState state, AnimeWork work) = RunSeason();
+        Episode ep = work.Episodes[2];
+        string full = string.Join("\n", Enumerable.Range(1, AiAudience.MinGoodLines).Select(i => L("d", $"第 {i} 条", "character:1")));
+        var flaky = new FlakyClient(full); // 第一次抛「中断」，第二次正常
+        string dir = Path.Combine(Path.GetTempPath(), "sim-ai-flaky-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            AiFeedResult r = await new AiAudience(ReplayCache.Record(dir, flaky), "fake", System).GenerateAsync(state, work, ep);
+            Assert.True(r.UsedAi);
+            Assert.True(r.Retried);
+            Assert.Equal(2, flaky.Calls);
+            Assert.Single(Directory.GetFiles(dir)); // 只录下完整的那次
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task RecordThenReplay_GivesTheSameFeed_WithoutTheLiveClient()
     {
         (GameState state, AnimeWork work) = RunSeason();
@@ -210,6 +258,51 @@ public class AiAudienceTests
         }
 
         return dir ?? throw new InvalidOperationException("找不到仓库根目录");
+    }
+
+    /// <summary>第一次吐一点字后抛 IncompleteStreamException（模拟连接中断），之后正常。</summary>
+    private sealed class FlakyClient : IChatClient
+    {
+        private readonly string _reply;
+
+        public FlakyClient(string reply) => _reply = reply;
+
+        public int Calls { get; private set; }
+
+        public string Source => "假模型";
+
+        public Task<string> CompleteAsync(ChatRequest request, Action<string>? onDelta, CancellationToken ct)
+        {
+            Calls++;
+            if (Calls == 1)
+            {
+                onDelta?.Invoke("{\"ch\":\"mood\",\"text\":\"断");
+                throw new IncompleteStreamException(12);
+            }
+
+            onDelta?.Invoke(_reply);
+            return Task.FromResult(_reply);
+        }
+    }
+
+    /// <summary>每次调用依次返回下一段回复。</summary>
+    private sealed class SequenceClient : IChatClient
+    {
+        private readonly string[] _replies;
+
+        public SequenceClient(params string[] replies) => _replies = replies;
+
+        public int Calls { get; private set; }
+
+        public string Source => "假模型";
+
+        public Task<string> CompleteAsync(ChatRequest request, Action<string>? onDelta, CancellationToken ct)
+        {
+            string reply = _replies[Math.Min(Calls, _replies.Length - 1)];
+            Calls++;
+            onDelta?.Invoke(reply);
+            return Task.FromResult(reply);
+        }
     }
 
     /// <summary>假模型：按固定字数切块吐字（模拟流式）；或直接抛错。</summary>

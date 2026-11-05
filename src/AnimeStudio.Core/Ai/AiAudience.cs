@@ -35,6 +35,9 @@ public sealed class AiAudience
     public const int CommentMaxChars = 120;
     public const int TrendMaxChars = 20;
 
+    /// <summary>流被截断（最后半行不完整）且合格行少于这个数时，自动重试一次。</summary>
+    public const int MinGoodLines = 8;
+
     private readonly IChatClient _client;
     private readonly string _model;
     private readonly string _systemPrompt;
@@ -75,32 +78,43 @@ public sealed class AiAudience
         return new AiJob(brief, CommentGenerator.ForEpisode(state, work, episode), RequestFor(brief));
     }
 
-    public async Task<AiFeedResult> RunAsync(AiJob job, Action<AiLine>? onLine = null, CancellationToken ct = default)
+    /// <param name="onReset">第一次输出太少要重试时回调一次：界面清掉已显示的行，接着显示第二次的流。</param>
+    public async Task<AiFeedResult> RunAsync(AiJob job, Action<AiLine>? onLine = null, CancellationToken ct = default, Action? onReset = null)
     {
         EpisodeBrief brief = job.Brief;
         CommentFeed templates = job.Templates;
         ChatRequest request = job.Request;
-        var parser = new LineParser(brief.Refs);
-
+        LineParser parser;
         string reply;
+        bool retried = false;
         try
         {
-            reply = await _client.CompleteAsync(request, delta =>
+            // 流可能半路断开（实测：第 5 话两次分别断在 307 字和 39 字）。断了或尾巴不完整就重来一次，取多的那次。
+            bool incomplete = false;
+            try
             {
-                foreach (AiLine line in parser.Feed(delta))
+                (parser, reply) = await AttemptAsync(request, brief.Refs, onLine, ct).ConfigureAwait(false);
+            }
+            catch (IncompleteStreamException)
+            {
+                (parser, reply) = (new LineParser(brief.Refs), string.Empty);
+                incomplete = true;
+            }
+
+            if (incomplete || (parser.TruncatedTail && Good(parser) < MinGoodLines))
+            {
+                retried = true;
+                onReset?.Invoke();
+                (LineParser second, string secondReply) = await AttemptAsync(request, brief.Refs, onLine, ct).ConfigureAwait(false);
+                if (Good(second) >= Good(parser))
                 {
-                    onLine?.Invoke(line);
+                    (parser, reply) = (second, secondReply);
                 }
-            }, ct).ConfigureAwait(false);
+            }
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             return AiFeedResult.Fallback(templates, request.Key, e.Message);
-        }
-
-        foreach (AiLine line in parser.Flush())
-        {
-            onLine?.Invoke(line);
         }
 
         if (parser.Accepted.Count(l => l.Channel != AiLine.Mood) == 0)
@@ -108,7 +122,30 @@ public sealed class AiAudience
             return AiFeedResult.Fallback(templates, request.Key, $"模型输出没有合格的行（丢弃 {parser.Dropped} 行）");
         }
 
-        return Merge(parser, templates, brief, request.Key, _client.Source, reply.Length);
+        AiFeedResult result = Merge(parser, templates, brief, request.Key, _client.Source, reply.Length);
+        result.Retried = retried;
+        return result;
+    }
+
+    private static int Good(LineParser p) => p.Accepted.Count(l => l.Channel != AiLine.Mood);
+
+    /// <summary>一次请求：流式解析，合格的行实时回调。返回解析器和完整回复。</summary>
+    private async Task<(LineParser Parser, string Reply)> AttemptAsync(ChatRequest request, HashSet<string> refs, Action<AiLine>? onLine, CancellationToken ct)
+    {
+        var parser = new LineParser(refs);
+        string reply = await _client.CompleteAsync(request, delta =>
+        {
+            foreach (AiLine line in parser.Feed(delta))
+            {
+                onLine?.Invoke(line);
+            }
+        }, ct).ConfigureAwait(false);
+        foreach (AiLine line in parser.Flush())
+        {
+            onLine?.Invoke(line);
+        }
+
+        return (parser, reply);
     }
 
     /// <summary>AI 输出在前；弹幕不足时用模板补齐，保证评论区密度和以前一样。</summary>
@@ -215,11 +252,17 @@ public sealed class AiAudience
             return result;
         }
 
+        /// <summary>流结束时最后半行解析不了（以「{」开头却不是完整 JSON）= 流被截断。</summary>
+        public bool TruncatedTail { get; private set; }
+
         public IEnumerable<AiLine> Flush()
         {
             string rest = _buffer.ToString();
             _buffer.Clear();
-            return Parse(rest) is AiLine line ? new[] { line } : Array.Empty<AiLine>();
+            int before = Dropped;
+            AiLine? line = Parse(rest);
+            TruncatedTail = line is null && Dropped > before && rest.TrimStart().StartsWith("{", StringComparison.Ordinal);
+            return line is not null ? new[] { line } : Array.Empty<AiLine>();
         }
 
         private AiLine? Parse(string raw)
@@ -362,6 +405,9 @@ public sealed class AiFeedResult
     public int TemplateFilled { get; set; }
 
     public int ReplyChars { get; set; }
+
+    /// <summary>第一次输出太少（断流 / 截断）后自动重试过一次。</summary>
+    public bool Retried { get; set; }
 
     public static AiFeedResult Fallback(CommentFeed templates, string key, string reason) => new()
     {
