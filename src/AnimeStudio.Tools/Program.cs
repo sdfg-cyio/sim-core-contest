@@ -68,6 +68,9 @@ internal static partial class Program
             case "conditions":
                 return RunConditions(args);
 
+            case "ai-audience":
+                return RunAiAudience(args);
+
             default:
                 Console.WriteLine($"未知命令：{args[0]}");
                 PrintHelp();
