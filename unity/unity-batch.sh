@@ -8,6 +8,6 @@ log="$here/Logs/batch-${2:-$1}.log"
 mkdir -p "$here/Logs"
 "$unity" -batchmode -nographics -projectPath "$here" -executeMethod "AnimeStudio.Unity.Editor.ProjectTools.$1" -quit -logFile "$log"
 code=$?
-grep -E "error CS|\[ACGN\]|Exception" "$log" | head -40
+grep -E "error CS|\[Sim\]|Exception" "$log" | head -40
 echo "Unity 退出码 $code（日志 $log）"
 exit $code

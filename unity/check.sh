@@ -7,7 +7,7 @@ root="$(cd .. && pwd)"
 fail=0
 bash sync-core.sh | tail -1
 ./unity-batch.sh Build | grep -E "打包结果|error CS|退出码" || fail=1
-exe=./Builds/ACGNStudio/ACGNStudio.exe
+exe=./Builds/StudioSim/StudioSim.exe
 mkdir -p smoke
 win() { cygpath -w "$PWD/$1"; }
 

@@ -37,7 +37,7 @@ namespace AnimeStudio.Unity
 
         private void ClickFlow()
         {
-            GameSession.SavePath = Path.Combine(Path.GetTempPath(), "acgn-uitest-save.json");
+            GameSession.SavePath = Path.Combine(Path.GetTempPath(), "sim-uitest-save.json");
             Refresh();
             Check(_newStart == StartType.Mid, "开局：默认中等工作室（v0.24）");
             Find<DropdownField>(d => d.label == "开局").index = 2; // 老牌工作室（点击流程沿用 19 人）

@@ -32,7 +32,7 @@ namespace AnimeStudio.Unity
         {
             VisualElement screen = Col("title-screen");
             VisualElement box = Col("title-box");
-            box.Add(Label("ACGN Studio", "game-title"));
+            box.Add(Label("Studio Sim", "game-title"));
             box.Add(Label("动画工作室经营 · W9 原型", "dim"));
             box.style.alignItems = Align.Stretch;
 

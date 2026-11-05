@@ -17,7 +17,7 @@ internal static partial class Program
 {
     /// <summary>Unity 的 Application.persistentDataPath（Windows）+ playlogs。</summary>
     private static string PlayLogDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "ACGNstudio", "ACGN Studio", "playlogs");
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "StudioSim", "Studio Sim", "playlogs");
 
     private static int RunPlayLog(string[] args)
     {

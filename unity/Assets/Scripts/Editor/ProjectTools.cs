@@ -15,7 +15,7 @@ namespace AnimeStudio.Unity.Editor
     /// 批处理入口（不用打开编辑器窗口）：
     ///   -executeMethod AnimeStudio.Unity.Editor.ProjectTools.Setup   生成 PanelSettings 与主场景
     ///   -executeMethod AnimeStudio.Unity.Editor.ProjectTools.Smoke   编辑器内跑黄金场景，写 smoke/editor.json
-    ///   -executeMethod AnimeStudio.Unity.Editor.ProjectTools.Build   打包 Windows 版到 Builds/ACGNStudio.exe
+    ///   -executeMethod AnimeStudio.Unity.Editor.ProjectTools.Build   打包 Windows 版到 Builds/StudioSim.exe
     /// </summary>
     public static class ProjectTools
     {
@@ -23,7 +23,7 @@ namespace AnimeStudio.Unity.Editor
         private const string PanelPath = "Assets/UI/PanelSettings.asset";
         private const string ThemePath = "Assets/UI/UnityDefaultRuntimeTheme.tss";
 
-        [MenuItem("ACGN/生成场景")]
+        [MenuItem("Sim/生成场景")]
         public static void Setup()
         {
             AssetDatabase.Refresh();
@@ -52,18 +52,18 @@ namespace AnimeStudio.Unity.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
-            PlayerSettings.productName = "ACGN Studio";
-            PlayerSettings.companyName = "ACGNstudio";
+            PlayerSettings.productName = "Studio Sim";
+            PlayerSettings.companyName = "StudioSim";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();
-            Debug.Log("[ACGN] Setup 完成：" + ScenePath);
+            Debug.Log("[Sim] Setup 完成：" + ScenePath);
         }
 
-        [MenuItem("ACGN/冒烟（黄金指纹）")]
+        [MenuItem("Sim/冒烟（黄金指纹）")]
         public static void Smoke()
         {
             int code = 0;
@@ -78,11 +78,11 @@ namespace AnimeStudio.Unity.Editor
 
                 Fingerprints fp = GoldenScenario.Compute(GoldenScenario.Run(load.Data!));
                 File.WriteAllText("smoke/editor.json", JsonConvert.SerializeObject(fp, Formatting.Indented));
-                Debug.Log("[ACGN] 冒烟指纹 " + JsonConvert.SerializeObject(fp));
+                Debug.Log("[Sim] 冒烟指纹 " + JsonConvert.SerializeObject(fp));
             }
             catch (Exception e)
             {
-                Debug.LogError("[ACGN] 冒烟失败：" + e);
+                Debug.LogError("[Sim] 冒烟失败：" + e);
                 code = 1;
             }
 
@@ -92,18 +92,18 @@ namespace AnimeStudio.Unity.Editor
             }
         }
 
-        [MenuItem("ACGN/打包 Windows")]
+        [MenuItem("Sim/打包 Windows")]
         public static void Build()
         {
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "Builds/ACGNStudio/ACGNStudio.exe",
+                locationPathName = "Builds/StudioSim/StudioSim.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"[ACGN] 打包结果 {report.summary.result}，{report.summary.totalSize / 1024 / 1024} MB，错误 {report.summary.totalErrors}");
+            Debug.Log($"[Sim] 打包结果 {report.summary.result}，{report.summary.totalSize / 1024 / 1024} MB，错误 {report.summary.totalErrors}");
             if (Application.isBatchMode)
             {
                 EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
