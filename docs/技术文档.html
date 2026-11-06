@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Studio Sim 技术文档</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 10.5pt; line-height: 1.65; color: #1d1d1f; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; }
+  h2 { font-size: 15pt; border-bottom: 2px solid #2b5797; padding-bottom: 1mm; margin: 9mm 0 3mm; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 5mm 0 2mm; color: #2b5797; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #c8ccd2; padding: 1.4mm 2mm; vertical-align: top; text-align: left; }
+  th { background: #eef2f8; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f2f3f5; padding: 0 1mm; border-radius: 2px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; line-height: 1.45; background: #f6f7f9; border: 1px solid #dde0e4; padding: 2.5mm 3mm; white-space: pre-wrap; break-inside: avoid; margin: 2mm 0 4mm; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .sub { font-size: 13pt; color: #555; margin-bottom: 12mm; }
+  .cover table { width: 70%; font-size: 10.5pt; }
+  .note { border-left: 3px solid #2b5797; background: #f3f6fb; padding: 2mm 3mm; margin: 2mm 0 4mm; }
+  .toc li { margin-bottom: 0.6mm; }
+  .page { break-before: page; }
+  .small { font-size: 9pt; color: #555; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>Studio Sim<br>会「看番」的动画工作室经营模拟</h1>
+  <div class="sub">技术文档 · 第九届传智杯全国高校 Vibe Coding 开发挑战赛（个人赛）</div>
+  <table>
+    <tr><th>形态</th><td>PC 单机经营模拟（.NET 8 内核 + Unity 6 前端）</td></tr>
+    <tr><th>AI 能力</th><td>AI 观众（流式弹幕 / 长评 / 热搜，逐条带事实依据）<br>AI 制片顾问（思考 → 调工具 → 回答的智能体）</td></tr>
+    <tr><th>开发方式</th><td>全程用 Claude Code 意图驱动开发，2026-09-25 起 116 次提交</td></tr>
+    <tr><th>规模</th><td>C# 约 7.6 万行（内核 4.8 万 / 测试 1.7 万 / Unity 0.76 万 / 工具 0.32 万），651 项自动化测试</td></tr>
+    <tr><th>复现</th><td>只装 .NET SDK 8，无需网络与密钥，<code>dotnet test</code> + 两条回放命令即可</td></tr>
+  </table>
+</section>
+
+<h2>目录</h2>
+<ol class="toc">
+  <li>项目概述：做什么、解决什么问题</li>
+  <li>意图驱动开发：开发者如何控制 AI</li>
+  <li>系统架构</li>
+  <li>AI 观众：事实单约束的流式生成</li>
+  <li>AI 制片顾问：只读工具上的智能体</li>
+  <li>提示词设计</li>
+  <li>可靠性：失败退回、断流重试、线程安全</li>
+  <li>工程质量：测试、守护测试与黄金指纹</li>
+  <li>可复现性：10 分钟跑通</li>
+  <li>局限与后续</li>
+</ol>
+<h2 class="page">1. 项目概述</h2>
+<p>Studio Sim 是一款动画工作室经营模拟。玩家立项、选题材、排工期、雇员工、选声优、做宣传；作品逐话播出，每一话的质量、观众数、口碑、收入由规则引擎按周结算。对手工作室同时在市场上抢档期、抢题材，题材风向随年代起落。</p>
+<p>这类游戏有一个老问题：<b>数值很丰富，反馈很干</b>。玩家看到「质量 41（−7）、观众 27 万」，却很难感受到这一话到底发生了什么。传统做法是写模板评论，但模板量有限，玩几季就重复。</p>
+<p>本项目在确定性的规则引擎之上加了两个 AI 能力，只做一件事：<b>把模拟结果「读懂并说出来」</b>。</p>
+<table>
+  <tr><th style="width:22%">能力</th><th>做什么</th><th style="width:30%">硬约束</th></tr>
+  <tr><td>AI 观众</td><td>每话播出后，把本话的模拟事实（质量涨跌、作画崩坏、名场面、角色、声优、题材）整理成事实单，让大模型扮演老粉、路人、作画党、黑子等不同立场的观众，流式刷出弹幕、长评和热搜。先输出一句「观众情绪判断」作为思考过程。</td><td>每一行必须引用事实单里的 ref，引用不到就丢弃；AI 不改任何数值</td></tr>
+  <tr><td>AI 制片顾问</td><td>玩家问「下一部做什么题材」，智能体自己决定查哪些数据（本社资金、题材风向、对手档期、过往作品），每一步的思考和调用都显示在界面上，最后给出建议。</td><td>推荐的题材必须出现在它查到的工具结果里，否则作废重答；最多 6 轮</td></tr>
+</table>
+<p>实际效果（第 6 话，质量 41，比上一话跌 7，观众 27 万，节选自回放）：</p>
+<pre>思考｜观众对日常发糖感到温馨治愈，但接连不断的作画崩坏和下滑的质量让不少人失去耐心选择跑路。
+弹幕｜等等，刚才日落那几帧脸是不是歪了？                      ← episode:6
+弹幕｜第2话崩第4话崩第5话崩，这集还小崩，习惯了               ← work:1 episode:6
+弹幕｜骑霸王龙看晚霞，这校园日常太硬核了     ← episode:6 element:core:dinosaur element:core:jk
+弹幕｜算了我先弃了，作画实在顶不住了大家拜拜                  ← episode:6
+长评｜校园日常混搭史前霸王龙的题材本来挺有趣的……但这集作画又小崩，肉眼可见的赶工痕迹，
+      观感一路下滑，掉人真不冤。         ← episode:6 character:1 character:2 element:core:jk …
+热搜｜霸王龙在天台又崩了                                    ← work:1 episode:6
+[请求 080338d74cf05cfa｜合格 20 行，丢弃 0 行，模板补 0 条弹幕]</pre>
+<p>「第 2、4、5 话都崩过」「题材是校园日常 × 史前」「观众在流失」都来自事实单，箭头后是每一条引用的事实。AI 负责的是语气、立场和梗，事实本身由规则引擎保证。</p>
+
+<h3>为什么值得做</h3>
+<ul>
+  <li><b>对玩家</b>：同一份数值有了千人千面的反馈，玩家能从评论区直接读出「作画崩了」「这个角色火了」「观众在跑」，比看数字更快理解自己的经营决策带来了什么。</li>
+  <li><b>对开发</b>：模板评论需要人工写和维护，AI 观众只需要维护一份事实单的格式；模板仍然保留作为兜底，AI 不可用时游戏照常进行。</li>
+  <li><b>通用性</b>：「确定性引擎算结果 + AI 只负责解读、且必须引用依据」这个模式不依赖题材。把事实单换成其他行业（游戏公司、网文平台、国漫工作室），评论层可以原样复用。</li>
+</ul>
+
+<h2 class="page">2. 意图驱动开发：开发者如何控制 AI</h2>
+<p>本项目的全部代码由 Claude Code 生成。开发者不逐行写代码，但对方向、规则和验收负全责。这一节说明开发者用了哪些手段让 AI 产出可控、可验证的结果。完整对话见仓库 <code>docs/prompt-chains/</code> 的 4 段 Prompt 链。</p>
+
+<h3>2.1 分工</h3>
+<table>
+  <tr><th style="width:20%"></th><th>开发者</th><th>AI</th></tr>
+  <tr><td>方向</td><td>定版本目标和优先级、定玩法规则（例如「评级只升不降、不能短期快升」）</td><td>把规则落成数据结构、代码和测试</td></tr>
+  <tr><td>判断</td><td>试玩挑刺、质疑 AI 的结论、要求给证据</td><td>用批量模拟拿数据，认错或反驳都要给理由</td></tr>
+  <tr><td>验收</td><td>看测试报告和试玩结果决定是否进入下一版</td><td>每次改动跑全量测试 + Unity 一键验证，报告结果</td></tr>
+</table>
+
+<h3>2.2 四种控制手段</h3>
+<p><b>① 先约束，再放手。</b>大改动前开发者先规定边界。例如做承包系统大测试时要求「先测不改」：AI 先写生涯模拟器、拿数据，再提修改方案，开发者确认后才动代码；清理事件系统时要求「先把目前的事件全部移除，只要确定这个事件系统规范和可拓展性高就行」，AI 因此只做框架和规范，不自作主张填内容。</p>
+<p><b>② 用数据代替感觉。</b>平衡问题一律让 AI 写批量模拟拿数据。命令行工具 <code>batch</code> 支持多种模式（做法对照、成长曲线、整段生涯），一次跑「73 种做法 × 100 个种子」，按统计结果定规则，而不是凭 AI 的直觉调参。</p>
+<p><b>③ 抓住 AI 的错，逼它给证据。</b>Prompt 链里有几个典型时刻：</p>
+<ul>
+  <li>AI 去核对测试清单而不是自己跑测试，开发者：「我让你干测试不是让你测试测试清单」。AI 转去跑生涯模拟，最终定位到季度榜被本社包场的根因：玩家和对手的观众数用了两套算法。（链 1）</li>
+  <li>AI 汇报「升到三星很快」，开发者追问「到底花了多少游戏内时间以及怎样的开局」。AI 发现之前每局只做 6 部，样本口径不对，改成 14 部重跑后修正了结论。（链 1）</li>
+  <li>试玩时开发者问「作画 340/600 何意味？你的作画还能封顶的？」，AI 先解释，再被追问「工作量是工作量，分数是分数」后明确承认「我上一条的想法错了」，改为分数不封顶持续累积、评级看相对市场基准。（链 3）</li>
+</ul>
+<p><b>④ 把意图写成机器能检查的规则。</b>口头约束会被遗忘，测试不会。开发者把关键意图固化为守护测试：模拟内核禁止浮点和无序字典遍历（保证确定性）、AI 层禁止修改状态、AI 输出必须带依据。AI 后续任何改动违反这些意图，测试立刻失败。第 8 节详述。</p>
+
+<h3>2.3 两层意图控制</h3>
+<p>同样的思路在运行时又用了一次：开发者控制写代码的 AI，代码再控制游戏里的 AI。</p>
+<table>
+  <tr><th style="width:22%"></th><th>开发阶段（控制 Claude Code）</th><th>运行阶段（控制游戏内大模型）</th></tr>
+  <tr><td>输入边界</td><td>版本目标、设计规则、「先测不改」</td><td>事实单 / 只读工具快照，模型看不到别的</td></tr>
+  <tr><td>输出校验</td><td>全量测试、黄金指纹、Unity 点击测试</td><td>逐行校验 ref、长度、频道、去重</td></tr>
+  <tr><td>出错处理</td><td>开发者质疑 → AI 拿数据重跑</td><td>丢弃该行 / 作废重答 / 退回模板</td></tr>
+  <tr><td>不越权</td><td>守护测试禁止破坏确定性</td><td>AI 不写任何状态，测试做前后快照比对</td></tr>
+</table>
+<h2 class="page">3. 系统架构</h2>
+<table>
+  <tr><th style="width:24%">层</th><th>内容</th><th style="width:26%">约束</th></tr>
+  <tr><td><b>Unity 6 前端</b><br>UI Toolkit</td><td>经营界面：立项 / 看板 / 员工 / 业界 / cilicili 弹幕站……<br>AI 面板：流式弹幕、思考过程、顾问步骤<br>主线程 Prepare / Snapshot → 后台 Task 只跑网络 → ConcurrentQueue → Tick() 每帧刷界面</td><td>只通过 GameSession 调内核</td></tr>
+  <tr><td colspan="3" style="text-align:center;background:#fafbfc">↓ 同一份源码编译为 netstandard2.1，<code>sync-core.sh</code> 同步进工程 ↓</td></tr>
+  <tr><td><b>AnimeStudio.Core</b><br>net8.0 / netstandard2.1</td><td><code>Sim/</code> 周循环：工序 → 质量 → 观众 → 口碑 → 市场 → 对手<br><code>Rules/</code> 条件规则引擎（评论模板、委托、事件共用条件原子）<br><code>Content/</code> 模板评论生成器（AI 的兜底）<br><code>Ai/</code> EpisodeBrief · AiAudience · AdvisorTools · AiAdvisor · ChatClient · ReplayCache · AiConfig</td><td>确定性、禁用浮点、同种子同结果；AI 层只读状态</td></tr>
+  <tr><td><b>数据</b></td><td><code>data/*.json</code> 题材、工序、职种、对手、声优、评论模板、平衡参数<br><code>data/ai/</code> 系统提示词 + 回放缓存</td><td><code>validate</code> 校验引用与字段</td></tr>
+  <tr><td><b>工具与测试</b></td><td><code>AnimeStudio.Tools</code> 命令行：ai-audience · ai-advisor · batch · validate……<br><code>AnimeStudio.Console</code> 黄金场景指纹<br><code>tests/</code> xUnit 651 项</td><td>每次提交前全量通过</td></tr>
+</table>
+
+<h3>3.1 确定性模拟内核</h3>
+<p>内核是纯 C#，不引用 Unity，同时编译为 net8.0（命令行、测试）和 netstandard2.1（Unity）。所有数值用整数（百分比用 ‰ 存储），随机数只从带种子的流里取，字典按键排序后再遍历。结果是：<b>同一个种子、同样的操作，在命令行、测试和 Unity 播放器里得到完全相同的一局</b>，可以用指纹逐位比对（第 8 节）。</p>
+<p>这一点是 AI 层能「随便接」的前提：AI 输出无论好坏都不会进入模拟，模拟的可复现性不受大模型的不确定性影响。</p>
+
+<h3>3.2 数据驱动</h3>
+<p>题材、工序、职种、对手、声优、评论模板、平衡参数全部在 <code>data/*.json</code>，代码里不写死内容。<code>validate</code> 命令检查数据的引用完整性、字段和依赖，<code>tests/fixtures/data-broken-*</code> 下有 5 组故意写坏的数据，测试保证每类错误都能被报出来。AI 的系统提示词也放在数据目录（<code>data/ai/*.system.md</code>），随数据版本管理，改提示词不需要改代码。</p>
+<p class="small">说明：完整游戏数据不公开。仓库里的 <code>data/</code> 是裁剪过的演示集（21 个题材、4 家对手、10 名声优、不含事件）。依赖完整数据的 64 项测试标记为 <code>Data=Full</code>，默认跳过。</p>
+
+<h3>3.3 AI 层的位置</h3>
+<p>AI 层只有 6 个文件、约 1300 行，在内核里处于「只读旁路」：</p>
+<table>
+  <tr><th style="width:24%">文件</th><th>职责</th></tr>
+  <tr><td><code>EpisodeBrief</code></td><td>从状态生成一话的事实单，每个事实带 ref（如 <code>character:3</code>、<code>element:core:mecha</code>）</td></tr>
+  <tr><td><code>AiAudience</code></td><td>请求组装、JSON Lines 增量解析、逐行校验、断流重试、模板补齐</td></tr>
+  <tr><td><code>AdvisorTools</code></td><td>4 个只读工具（studio / genres / rivals / history），主线程一次算成文本快照</td></tr>
+  <tr><td><code>AiAdvisor</code></td><td>多轮智能体循环，校验回答引用</td></tr>
+  <tr><td><code>ChatClient</code></td><td>OpenAI 兼容流式客户端；录制 / 回放缓存</td></tr>
+  <tr><td><code>AiConfig</code></td><td>从环境变量或 <code>.env</code> 读配置：off / replay / live / record 四种模式</td></tr>
+</table>
+<p>代码和数据里不出现任何服务商地址、模型名或密钥；接口地址、密钥、模型名全部从 <code>STUDIO_AI_*</code> 环境变量读取，任何 OpenAI 兼容接口都能接。</p>
+
+<h2 class="page">4. AI 观众：事实单约束的流式生成</h2>
+<h3>4.1 流程</h3>
+<pre>播出一话
+  │
+  ├─ EpisodeBrief.Build(state, work, episode)       主线程，只读
+  │     标题、年份、话数、话型、名场面、质量及变化、观众及变化
+  │     facts[]：作品 / 本话 / 名场面 / 题材 / 角色 / 声优 / 崩坏 / 神作画 / 赶工 …  每条带 ref
+  │
+  ├─ 请求 = 系统提示（data/ai/audience.system.md）+ 事实单 JSON
+  │
+  ├─ 流式接收（SSE）→ LineParser 凑满一行就解析校验 → 合格行立刻回调界面
+  │       mood 行（观众情绪判断）先到，作为「思考过程」显示
+  │
+  └─ 结束：AI 行在前，弹幕不足 16 条时用模板补齐；失败则整段换成模板并写明原因</pre>
+
+<h3>4.2 输出协议：JSON Lines</h3>
+<p>选 JSON Lines 而不是一个大 JSON 数组，是为了<b>边收边显示</b>：一行一个对象，收到换行就能解析，不必等整段结束。</p>
+<pre>{"ch":"mood","text":"观众情绪的一句判断"}               ← 思考过程，必须第一行
+{"ch":"d","text":"弹幕","refs":["character:3"]}            ← 12～16 行，≤30 字
+{"ch":"c","text":"长评","refs":["episode:12","voice:core:x"]} ← 3～5 行，≤120 字
+{"ch":"t","text":"热搜词条","refs":["element:core:mecha"]}  ← 2～3 行，≤20 字</pre>
+
+<h3>4.3 逐行校验：防编造的唯一闸门</h3>
+<p>每一行进入界面之前要依次通过下面的检查，任何一项不过就丢弃这一行（并记录原因，命令行可查看）：</p>
+<table>
+  <tr><th style="width:30%">检查</th><th>丢弃示例</th></tr>
+  <tr><td>能解析成 JSON（先去掉代码块标记和行尾逗号）</td><td>模型在中间插了一句解释文字</td></tr>
+  <tr><td>频道是 mood / d / c / t 之一</td><td><code>"ch":"title"</code></td></tr>
+  <tr><td>文本非空，且不超过该频道字数上限</td><td>35 字的弹幕</td></tr>
+  <tr><td>非 mood 行至少有一个 ref</td><td>没写 refs 的泛泛夸奖</td></tr>
+  <tr><td><b>每个 ref 都在事实单里</b></td><td>引用了 <code>character:99</code>（这部作品没有这个角色）</td></tr>
+  <tr><td>同频道不重复</td><td>同一句弹幕出现两次</td></tr>
+</table>
+<p>ref 校验是关键：模型如果编出一个不存在的角色或声优，它要么没法给出 ref，要么给出的 ref 不在事实单里，这一行都会被丢掉。测试 <code>InventedFacts_BadChannels_TooLong_AndDuplicates_AreDropped</code> 逐类构造了这些坏行。</p>
+
+<h3>4.4 流式与思考过程可视化</h3>
+<ul>
+  <li>界面每收到一行合格输出就刷出一条弹幕，不等整段生成完毕。</li>
+  <li>提示词要求模型<b>先</b>写一句观众情绪判断（mood），例如「日常发糖很治愈，但接连的作画崩坏让人失去耐心」。这句话显示在评论区顶部，让玩家看到 AI「为什么这样评」。</li>
+  <li>结束后显示来源（实时 / 回放 / 模板）、合格行数、丢弃行数、模板补了几条，AI 的可靠程度对玩家透明。</li>
+  <li>回放模式按行、按 24 字分块、每块间隔 15 ms 吐字，评委离线看到的也是流式效果。</li>
+</ul>
+<h2 class="page">5. AI 制片顾问：只读工具上的智能体</h2>
+<h3>5.1 循环</h3>
+<p>顾问是一个最小的 ReAct 式智能体。每一轮把「系统提示 + 玩家问题 + 到目前为止的全部记录」发给模型，模型只回一个 JSON 对象：要么调一个工具，要么给出回答。</p>
+<pre>{"think":"我需要先知道市场风向","tool":"genres"}                       ← 调工具
+{"think":"综合来看……","answer":"给社长的建议","picks":["element:core:family"]}  ← 回答</pre>
+<pre>第 1 轮  思考｜需要先查看当前市场各个题材的风向、热度以及本社的熟练度。
+         调用｜genres      结果｜（23 行）题材 [ref] | 风向 | 市场热度 | 本社熟练度 …
+第 2 轮  思考｜当前潮流是家庭，史前热度很高，但校园日常和异世界饱和了。需要确认对手定档。
+         调用｜rivals      结果｜（5 行）2003年夏季：1 部 …
+第 3 轮  思考｜月读和星辰都在做史前和家庭题材。还要看本社资金、人力和疲劳。
+         调用｜studio      结果｜（4 行）日期：2003年6月 第3周 …
+第 4 轮  建议｜当前风口是「家庭」题材，正处于潮流期，值得借势开案。秋季月读有同类企划，
+               避开他们扎堆的档期 …                    推荐：element:core:family
+                                                        （演示回放，共 4 轮请求）</pre>
+
+<h3>5.2 工具与快照</h3>
+<table>
+  <tr><th style="width:15%">工具</th><th>返回内容</th></tr>
+  <tr><td><code>studio</code></td><td>本社现状：资金、星级、员工人数与平均士气 / 疲劳、在做和在播的作品</td></tr>
+  <tr><td><code>genres</code></td><td>全部题材：当前风向（潮 / 热 / 平 / 冷 / 饱和）、市场热度、本社熟练度</td></tr>
+  <tr><td><code>rivals</code></td><td>对手：本季、下季已定档，以及打听到的企划各用什么题材</td></tr>
+  <tr><td><code>history</code></td><td>本社做过的作品：题材、评价、最后一话观众</td></tr>
+</table>
+<p>4 个工具的结果在<b>主线程一次算成文本快照</b>（<code>AdvisorTools.Snapshot</code>），智能体在后台线程只从快照里取，不碰游戏状态。工具结果里的题材和作品都写成 <code>[element:core:family]</code> 这样带方括号的 ref。</p>
+
+<h3>5.3 回答校验</h3>
+<ul>
+  <li>智能体记下所有工具结果里出现过的 ref，作为「允许引用集合」。</li>
+  <li>回答的 <code>picks</code> 必须非空、至少有一个题材，且每一项都在允许集合里。<b>模型没查过就推荐的题材会被拒绝</b>：这一轮作废，系统消息告诉模型原因（「element:core:x 没在任何工具结果里出现过」），让它先调工具再答。</li>
+  <li>回复不是 JSON、调用不存在的工具、既不调工具也不回答，都会得到一条纠正消息，不会让程序崩溃。</li>
+  <li>最多 6 轮，超过就结束并报告「6 轮内没有给出合格的回答」，防止无限循环、无限计费。</li>
+</ul>
+<p>界面上逐步显示思考、调用、结果摘要、作废原因和最终建议，玩家能看到顾问是怎样得出结论的。</p>
+
+<h2 class="page">6. 提示词设计</h2>
+<p>两份系统提示词都在 <code>data/ai/</code>，结构相同：<b>角色 → 硬约束 → 风格 → 输出格式</b>。设计原则是：提示词负责「引导」，代码负责「强制」，凡是重要的约束都在代码里再校验一遍，不依赖模型自觉。</p>
+<table>
+  <tr><th style="width:28%">提示词里写的</th><th>代码里怎么兜底</th></tr>
+  <tr><td>每行必须带 refs，值原样取自 <code>facts[].ref</code></td><td>LineParser 逐个 ref 查事实单，查不到就丢弃</td></tr>
+  <tr><td>弹幕 ≤30 字、长评 ≤120 字、热搜 ≤20 字</td><td>超长直接丢弃，不截断（截断会产生半句话）</td></tr>
+  <tr><td>先写一行 mood</td><td>mood 不需要 ref，但也受长度限制；只有 mood 没有其他合格行时退回模板</td></tr>
+  <tr><td>只输出 JSON Lines，不要代码块</td><td>解析前去掉 <code>```</code> 行和行尾逗号（模型常犯）</td></tr>
+  <tr><td>顾问：不要凭印象下结论，至少看 genres 和 rivals</td><td>picks 必须在工具结果里出现过，否则作废重答</td></tr>
+  <tr><td>顾问：一次只输出一个 JSON 对象</td><td>取第一个 <code>{</code> 到最后一个 <code>}</code> 解析，失败则要求重答</td></tr>
+</table>
+<p>AI 观众的提示词里还有两条让输出「像真观众」的规则：观众不是一个人（老粉、路人、作画党、声优粉、黑子、考据党，立场可以冲突）；情绪跟着数字走（质量涨多夸，作画崩坏有人截图有人护航，观众下降有人说「弃了」）。事实单里的 <code>qualityDelta</code>、<code>viewerChangePermille</code> 正是为这条规则准备的。</p>
+<p>温度：观众用 0.9（要多样），顾问用 0.4（要稳）。内核禁止浮点，温度以 ‰ 整数存储，发请求时才拼成小数字符串。</p>
+
+<h2 class="page">7. 可靠性</h2>
+<h3>7.1 永远有评论区</h3>
+<p>AI 观众的返回值永远可用。下面任何一种情况都退回模板评论区，并在界面写明原因，游戏照常进行：</p>
+<ul>
+  <li>未配置（<code>STUDIO_AI_MODE=off</code>，或 live 模式缺地址 / 密钥）</li>
+  <li>回放模式下缓存里没有这次请求</li>
+  <li>网络错误、HTTP 非 200、超时（90 秒）</li>
+  <li>模型输出没有一行合格（例如全部没带 ref）</li>
+</ul>
+<p>AI 只产出了部分弹幕时，用模板补齐到原有密度，AI 行排在前面。</p>
+
+<h3>7.2 断流检测与重试（实测发现的问题）</h3>
+<p>联调时发现服务商偶尔在中途断开连接：第 5 话两次分别断在 307 字和 39 字，既没有 <code>[DONE]</code> 也没有 <code>finish_reason</code>。早期版本把这种半截回复当成成功，还写进了回放缓存。修复后：</p>
+<ul>
+  <li>客户端没收到结束标记就抛 <code>IncompleteStreamException</code>；</li>
+  <li>流的最后半行以 <code>{</code> 开头却不是完整 JSON，也视为截断；</li>
+  <li>截断且合格行少于 8 行时<b>自动重试一次</b>，界面先清掉第一次显示的行，再显示第二次的流，取合格行更多的那次；</li>
+  <li><b>断流的回复不写入回放缓存</b>，避免把坏数据固化（测试 <code>StreamThatEndsWithoutDone_IsRetried_AndNotRecorded</code>）。</li>
+</ul>
+<p>同一轮联调还修了另一个兼容问题：有的服务商最后一帧是 <code>{"choices":[],"usage":{…}}</code>，直接取 <code>choices[0]</code> 会越界；以及流里插入的非 JSON 心跳行。两者都有测试（<code>SseFrames_AreParsed_AndHeartbeatsIgnored</code>）。</p>
+
+<h3>7.3 线程安全（Unity）</h3>
+<p>网络请求不能阻塞 Unity 主线程，但游戏状态又不是线程安全的。解决办法是把 AI 调用拆成两半：</p>
+<pre>主线程   AiAudience.Prepare(state, work, episode) → AiJob（事实单、模板、请求，全部是拷贝）
+         AdvisorTools.Snapshot(state)              → 工具结果文本
+后台     Task.Run → RunAsync(job) / AskAsync(snapshot)   只用拷贝，不碰 GameState
+         每条合格输出 → ConcurrentQueue
+主线程   Tick() 每帧取队列 → 刷到 UI Toolkit</pre>
+<p>后台运行期间模拟可以照常推进，互不干扰。</p>
+
+<h3>7.4 可复现的 AI 输出：录制与回放</h3>
+<p>大模型输出不确定，评委机器上也未必有网络和密钥。<code>ReplayCache</code> 按请求 Key 把回复存成文件：</p>
+<ul>
+  <li>Key = SHA-256（系统提示 + 用户内容）的前 16 位十六进制，<b>不含模型名</b>：换服务商不影响命中，回放文件里也不留服务商痕迹。</li>
+  <li><code>record</code> 模式：实时调用的同时写盘；<code>replay</code> 模式：只读盘，按原节奏流式吐字，没命中就退回模板。</li>
+  <li>模拟是确定性的，所以同一个种子、同一话的事实单逐字相同，Key 也相同，回放必然命中。仓库附带的 <code>data/ai/replay/</code> 覆盖了演示存档里的全部 AI 请求。</li>
+</ul>
+<h2 class="page">8. 工程质量</h2>
+<h3>8.1 测试总览</h3>
+<p>72 个测试文件，651 项通过（演示数据下，跳过 64 项依赖完整数据的测试和 1 项手动生成夹具的测试）。</p>
+<table>
+  <tr><th style="width:26%">类别</th><th>内容</th></tr>
+  <tr><td>模拟规则</td><td>工序、质量、观众、口碑、市场、对手、委托、评级、员工成长等，每个机制单独测</td></tr>
+  <tr><td>数据校验</td><td>5 组故意写坏的数据（缺 ID、坏字段、坏依赖、坏工序、坏平衡）必须被 <code>validate</code> 报出</td></tr>
+  <tr><td>存档迁移</td><td>40 份历史版本存档夹具，每一版都必须能读入、不丢数据</td></tr>
+  <tr><td>AI 层（17 项）</td><td>事实单 ref 可解析、合格行按序流出、坏行丢弃、失败退回模板、模板补齐、截断重试、断流不录制、录制回放一致、不改状态、SSE 解析；顾问的多轮流程、未查先推荐被拒、乱码可恢复且轮数有上限、网络错误、快照不改状态、提示词含工具清单</td></tr>
+  <tr><td>守护测试</td><td>见 8.2</td></tr>
+  <tr><td>黄金指纹</td><td>见 8.3</td></tr>
+</table>
+
+<h3>8.2 守护测试：把意图写成规则</h3>
+<p>守护测试不测功能，测的是「代码有没有违反项目的根本约定」。它们扫描源码本身：</p>
+<table>
+  <tr><th style="width:40%">测试</th><th>守护的意图</th></tr>
+  <tr><td><code>SimSources_ContainNoFloatingPointTokens</code></td><td>模拟内核不出现 float / double / decimal，跨平台结果逐位一致</td></tr>
+  <tr><td><code>SimSources_DoNotCallNextDouble</code></td><td>随机数只取整数</td></tr>
+  <tr><td><code>SimSources_DoNotEnumerateDictionaries</code></td><td>不直接遍历字典（顺序不确定），必须先排序</td></tr>
+  <tr><td><code>SnapshotJson_ContainsNoDecimalNumbers</code></td><td>存档快照里没有小数</td></tr>
+  <tr><td><code>Generating_DoesNotTouchSimulationState</code> 等</td><td>AI 生成前后对整个状态做序列化快照比对，必须完全相等</td></tr>
+</table>
+<p>这类测试对 AI 编程特别有用。开发 AI 层时，Claude Code 一开始把采样温度写成了 <code>double</code>，浮点守护测试当场失败，AI 随即改成 ‰ 整数存储、发请求时再转换。开发者不需要记得提醒，规则自己会拦。</p>
+
+<h3>8.3 黄金指纹：三处结果必须一致</h3>
+<p>固定种子 + 固定场景跑完整季，算出三层 SHA-256 指纹：随机数流状态、曲线插值探针、全状态快照。同一算法在三处调用：</p>
+<ul>
+  <li><code>GoldenFingerprintTests</code>：必须等于记录值，任何改变数值结果的提交都会让它失败；确认是有意改动后才更新常量，并在版本记录里写明原因。</li>
+  <li><code>AnimeStudio.Console --fingerprint</code>：命令行取值。</li>
+  <li>Unity 播放器冒烟：打包后的游戏跑同一场景，指纹必须等于控制台的值，证明 Unity 里跑的就是测过的内核。</li>
+</ul>
+<p>分层的好处是出错时能定位：只有随机数层不同 → 推进顺序变了；只有曲线层不同 → 插值变了；只有快照不同 → 其他逻辑。</p>
+
+<h3>8.4 Unity 一键验证</h3>
+<p><code>unity/check.sh</code> 在每个版本收尾运行一次，全自动：</p>
+<ol>
+  <li>同步内核源码与数据进 Unity 工程，批处理模式打包 Windows 播放器；</li>
+  <li>播放器冒烟：指纹对照控制台；</li>
+  <li>点击测试（<code>UiSmoke</code>）：程序化地点遍每个页面和主要按钮，包括「让 AI 观众看这一话」和顾问提问，当前 86 项；</li>
+  <li>18 个页面截图 + 排版审计（逐页统计文字截断和字体缺字）；</li>
+  <li>时间线测试：4 倍速自动推进 60 周，检查画面不影响内核；试玩日志能被完整读回。</li>
+</ol>
+<p>例：加 AI 观众入口后，点击测试报「找不到控件 Button」。原因是测试局里最后一部作品还没开播，cilicili 页默认显示它，自然没有入口按钮。AI 修正为先选中有已播出话的作品再检查，重跑 86/86 通过。</p>
+
+<h3>8.5 提交粒度</h3>
+<p>116 次提交，一个功能模块一次提交，提交信息写清做了什么。AI 层的演进可以直接从历史读出：AI 观众（事实单 + 流式解析 + 校验 + 模板兜底）→ 命令行工具与回放缓存 → Unity 接入 → 制片顾问 → 断流重试 → 演示存档 → 点击测试修正。</p>
+
+<h2 class="page">9. 可复现性：10 分钟跑通</h2>
+<h3>9.1 只装 .NET（约 5 分钟）</h3>
+<p>需要 .NET SDK 8（Windows / macOS / Linux 均可），不需要网络和密钥。</p>
+<pre>git clone &lt;仓库地址&gt; &amp;&amp; cd sim-core-contest
+dotnet build
+dotnet test --filter "Data!=Full"          # 651 项通过
+
+cp .env.example .env                       # 默认 STUDIO_AI_MODE=replay
+dotnet run --project src/AnimeStudio.Tools -- ai-audience --episodes 1,2,6,12 --show-brief
+dotnet run --project src/AnimeStudio.Tools -- ai-advisor</pre>
+<p>第一条命令跑完一整季，对第 1、2、6、12 话打印事实单和 AI 观众输出，每行后面是它引用的事实。第二条打印制片顾问每一步的思考、工具调用和最终建议。回放结果与录制时逐字一致。</p>
+
+<h3>9.2 接真实模型</h3>
+<pre># .env
+STUDIO_AI_MODE=live            # off / replay / live / record
+STUDIO_AI_BASE_URL=https://…/v1  # 任意 OpenAI 兼容接口
+STUDIO_AI_KEY=…
+STUDIO_AI_MODEL=…</pre>
+<p><code>.env</code> 已在 <code>.gitignore</code> 中。已设置的环境变量优先于 <code>.env</code>。<code>record</code> 模式会把新请求写进回放缓存。</p>
+
+<h3>9.3 直接玩（Windows）</h3>
+<p>从仓库 Releases 下载 <code>StudioSim-win64.zip</code>，解压运行 <code>StudioSim.exe</code>。播出几话后进 cilicili 页点「让 AI 观众看这一话」，或在业界页顶部向 AI 制片顾问提问。没有 <code>.env</code> 时默认读回放缓存。</p>
+
+<h3>9.4 从 Unity 工程构建</h3>
+<p>Unity 6（6000.6.3f1）。先运行 <code>bash unity/sync-core.sh</code> 同步内核和数据，再用 Unity 打开 <code>unity/</code>。完整验证运行 <code>bash unity/check.sh</code>。</p>
+
+<h2 class="page">10. 局限与后续</h2>
+<ul>
+  <li><b>ref 校验只能防「编造对象」，不能防「歪曲事实」</b>。模型引用了正确的角色，却说了这个角色没做过的事，目前拦不住。后续可以把事实拆得更细（谁、做了什么），并对长评做抽样复核。</li>
+  <li><b>回放只覆盖演示存档</b>。评委自己开新局时，事实单不同，回放没有命中就会退回模板（并明确提示）。要看新局的 AI 输出需要配置真实接口。</li>
+  <li><b>顾问只读不写</b>。目前只给建议，不会替玩家立项。这是有意的：经营决策留给玩家，AI 只负责信息整理。</li>
+  <li><b>成本</b>：每话一次请求（事实单平均约 1300 字，加系统提示），顾问每次提问 3～6 次请求。玩家手动点击才触发，不会自动刷。</li>
+  <li><b>换题材</b>：内核与 AI 层不依赖「动画」题材本身，换一套数据（题材、职种、评论模板）和提示词即可变成其他内容产业的经营模拟。</li>
+</ul>
+<p class="small">附：Prompt 链目录 <code>docs/prompt-chains/</code>；本文档源文件 <code>docs/技术文档.html</code>，用浏览器打印即得 PDF。</p>
+</body>
+</html>

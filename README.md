@@ -18,7 +18,7 @@
 ```bash
 git clone <本仓库地址> && cd sim-core-contest
 dotnet build                                    # 编译全部项目
-dotnet test --filter "Data!=Full"              # 650 项测试（含 AI 层 15 项）
+dotnet test --filter "Data!=Full"              # 651 项测试（含 AI 层 17 项）
 ```
 
 不需要网络和密钥，直接回放录好的 AI 输出：
