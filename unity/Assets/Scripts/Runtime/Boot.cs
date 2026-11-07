@@ -343,7 +343,7 @@ namespace AnimeStudio.Unity
             float screenW = root.layout.width;
             root.Query<TextElement>().ForEach(t =>
             {
-                if (string.IsNullOrEmpty(t.text) || t.resolvedStyle.display == DisplayStyle.None)
+                if (string.IsNullOrEmpty(t.text) || t.resolvedStyle.display == DisplayStyle.None || t.ClassListContains("danmaku-fly"))
                 {
                     return;
                 }

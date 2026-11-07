@@ -231,18 +231,31 @@ namespace AnimeStudio.Unity
             }
 
             string name = ep.EpisodeNo == 0 ? "总集篇" : $"第 {ep.EpisodeNo} 话「{EventText.TypeName(s, ep.EpisodeTypeId)}」";
+            m.AddToClassList("modal-aired");
             m.Add(Label($"【播出】《{work.Title}》{name} 播出了", "modal-title"));
+            // 演示美术：左边主视觉，右边质量与因子；没有图时直接排在弹窗里
+            VisualElement info = m;
+            VisualElement keyArt = El("aired-art");
+            if (Art(keyArt, "aired-key"))
+            {
+                VisualElement head = Row("aired-head");
+                head.Add(keyArt);
+                info = Col("grow");
+                head.Add(info);
+                m.Add(head);
+            }
+
             if (ep.QualitySettled && ep.Quality.Count == 5)
             {
                 // v0.27 试玩反馈 F3：声音 = 音响（声音维度）+ 声优（表演层），两者并排显示。
                 int voice = ep.ScoreFactors.Where(f => f.Id == ScoreFactorIds.Voice).Sum(f => f.Value);
-                m.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}（声优表演 {ScoreText.Pct(voice)}）" +
-                    (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
+                info.Add(Label($"质量 {ep.OverallQuality} · 剧 {ep.Quality[0]} 演 {ep.Quality[1]} 画 {ep.Quality[2]} 景 {ep.Quality[3]} 音 {ep.Quality[4]}（声优表演 {ScoreText.Pct(voice)}）" +
+                    (ep.GodAnimation ? " ★神作画" : ep.Breakdown ? " ×作画崩坏" : ""), "aired-quality", "wrap-text", ep.Breakdown ? "bad" : ep.GodAnimation ? "good" : ""));
                 if (ep.ScoreFactors.Count > 0)
                 {
                     // v0.27 试玩反馈 F2：先说本话偏重哪几维，再列影响最大的因子（位置、表演、崩坏……）。
                     string focus = ScoreText.Focus(s.Data.GetEpisodeType(ep.EpisodeTypeId));
-                    m.Add(Label($"单话 {ep.Score / 10}% 基准（制作 {ep.CraftScore / 10}%）· " + string.Join(" · ",
+                    info.Add(Label($"单话 {ep.Score / 10}% 基准（制作 {ep.CraftScore / 10}%）· " + string.Join(" · ",
                         (focus.Length > 0 ? new[] { focus } : new string[0]).Concat(ScoreText.Top(ep.ScoreFactors, 5))), "dim", "wrap-text"));
                 }
             }
@@ -250,7 +263,7 @@ namespace AnimeStudio.Unity
             if (ep.Viewers > 0)
             {
                 // v0.20：这一话的观众，与口碑带来的下一话变化。
-                m.Add(Label($"观众 {ScoreText.Viewers(ep.Viewers)} · 口碑 → 下一话 {ScoreText.Pct(ep.ViewerChange)}",
+                info.Add(Label($"观众 {ScoreText.Viewers(ep.Viewers)} · 口碑 → 下一话 {ScoreText.Pct(ep.ViewerChange)}",
                     ep.ViewerChange > 0 ? "good" : ep.ViewerChange < -50 ? "bad" : ""));
                 string reasons = ScoreText.WomReasons(ep); // v0.23.2：口碑为什么涨跌
                 if (reasons.Length > 0) m.Add(Label(reasons, "dim", "small", "wrap-text"));

@@ -120,6 +120,14 @@ namespace AnimeStudio.Unity
             VisualElement main = Col("grow");
             string scene = CommentGenerator.SceneFor(s, work, episode);
             VisualElement video = Panel(scene.Length > 0 ? $"名场面：{scene}" : "视频");
+            video.AddToClassList("video-panel");
+            // 演示：弹幕在画面里从右往左飘，下面再按到达顺序列一遍（悬停看依据）
+            _danmakuScreen = El("danmaku-screen");
+            Art(_danmakuScreen, "aired-key");
+            _danmakuFlying.Clear();
+            _danmakuWaiting.Clear();
+            _danmakuGap = 0f;
+            video.Add(_danmakuScreen);
             _aiDanmakuBox = Row("wrap");
             video.Add(_aiDanmakuBox);
             main.Add(video);
@@ -192,6 +200,7 @@ namespace AnimeStudio.Unity
                     run.Lines.Clear();
                     _aiThinkBox?.Clear();
                     _aiDanmakuBox?.Clear();
+                    ClearFlyingDanmaku();
                     _aiCommentBox?.Clear();
                     _aiTrendBox?.Clear();
                     _aiThinkBox?.Add(Label("（上一次输出被截断，正在重新生成）", "warn", "small"));
@@ -202,6 +211,8 @@ namespace AnimeStudio.Unity
                 AppendAiLine(line);
                 changed = true;
             }
+
+            TickFlyingDanmaku(dt);
 
             if (!run.Done)
             {
@@ -227,6 +238,7 @@ namespace AnimeStudio.Unity
                     Label d = Label(line.Text, "danmaku");
                     d.tooltip = "依据：" + refs;
                     _aiDanmakuBox?.Add(d);
+                    _danmakuWaiting.Enqueue((line.Text, false));
                     break;
                 case AiLine.Comment:
                     VisualElement c = Col("comment");
@@ -237,6 +249,76 @@ namespace AnimeStudio.Unity
                 default:
                     _aiTrendBox?.Add(Label($"{_aiTrendBox.childCount}  {line.Text}", "trend", "wrap-text"));
                     break;
+            }
+        }
+
+        private const int DanmakuLanes = 4;
+        private const float DanmakuSpeed = 170f;  // px/秒
+        private const float DanmakuSpawnGap = 0.45f;
+        private VisualElement? _danmakuScreen;
+        private readonly List<(Label Label, float X)> _danmakuFlying = new List<(Label, float)>();
+        private readonly Queue<(string Text, bool Template)> _danmakuWaiting = new Queue<(string, bool)>();
+        private float _danmakuGap;
+        private int _danmakuLane;
+
+        private void ClearFlyingDanmaku()
+        {
+            foreach (var f in _danmakuFlying) f.Label.RemoveFromHierarchy();
+            _danmakuFlying.Clear();
+            _danmakuWaiting.Clear();
+        }
+
+        /// <summary>飘屏：排队的弹幕隔一小段放出一条，轮流占四条轨道，飘出左边就删掉。纯表现，不影响结果。</summary>
+        private void TickFlyingDanmaku(float dt)
+        {
+            if (_danmakuScreen == null || _danmakuScreen.panel == null)
+            {
+                return;
+            }
+
+            float width = _danmakuScreen.layout.width;
+            if (float.IsNaN(width) || width < 10)
+            {
+                return; // 还没排版
+            }
+
+            if (_danmakuWaiting.Count == 0 && _danmakuFlying.Count == 0 && _aiDanmakuBox != null)
+            {
+                // 全部飘完：按列表再放一轮，画面一直有弹幕
+                foreach (VisualElement e in _aiDanmakuBox.Children())
+                {
+                    if (e is Label d) _danmakuWaiting.Enqueue((d.text, d.ClassListContains("dim")));
+                }
+            }
+
+            _danmakuGap -= dt;
+            if (_danmakuGap <= 0 && _danmakuWaiting.Count > 0)
+            {
+                (string text, bool template) = _danmakuWaiting.Dequeue();
+                Label l = Label(text, "danmaku-fly", template ? "danmaku-fly-template" : "danmaku-fly-ai");
+                l.pickingMode = PickingMode.Ignore;
+                l.style.top = 10 + _danmakuLane * 34;
+                l.style.left = width;
+                _danmakuLane = (_danmakuLane + 1) % DanmakuLanes;
+                _danmakuScreen.Add(l);
+                _danmakuFlying.Add((l, width));
+                _danmakuGap = DanmakuSpawnGap;
+            }
+
+            for (int i = _danmakuFlying.Count - 1; i >= 0; i--)
+            {
+                (Label l, float x) = _danmakuFlying[i];
+                x -= DanmakuSpeed * dt;
+                float w = l.layout.width;
+                if (!float.IsNaN(w) && x < -w - 4)
+                {
+                    l.RemoveFromHierarchy();
+                    _danmakuFlying.RemoveAt(i);
+                    continue;
+                }
+
+                l.style.left = x;
+                _danmakuFlying[i] = (l, x);
             }
         }
 
@@ -264,6 +346,7 @@ namespace AnimeStudio.Unity
                 Label l = Label(c.Text, "danmaku", "dim");
                 l.tooltip = "模板弹幕";
                 _aiDanmakuBox.Add(l);
+                _danmakuWaiting.Enqueue((c.Text, true));
             }
 
             if (!r.UsedAi)

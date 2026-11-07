@@ -68,6 +68,7 @@ namespace AnimeStudio.Unity
             body.style.alignItems = Align.FlexStart;
             VisualElement main = Col("grow");
             VisualElement video = Panel(feed.Scene.Length > 0 ? $"名场面：{feed.Scene}" : "视频");
+            video.AddToClassList("video-panel");
             VisualElement danmaku = Row("wrap");
             foreach (Comment c in feed.Danmaku)
             {

@@ -38,6 +38,7 @@ namespace AnimeStudio.Unity
         {
             InitAi();
             VisualElement panel = Panel("AI 制片顾问");
+            panel.AddToClassList("advisor-panel"); // 纸色主题：推理步骤像草稿纸上一行行写出来
             if (_aiAudience == null)
             {
                 panel.Add(Label($"未启用（{_aiProblem}）", "dim", "small"));
@@ -61,7 +62,7 @@ namespace AnimeStudio.Unity
 
             _advisorStatus = Label(string.Empty, "dim", "small");
             panel.Add(_advisorStatus);
-            _advisorSteps = Col();
+            _advisorSteps = Col("adv-steps");
             panel.Add(_advisorSteps);
             if (_advisorRun != null)
             {
@@ -142,22 +143,22 @@ namespace AnimeStudio.Unity
             switch (step.Kind)
             {
                 case AdvisorStep.Think:
-                    _advisorSteps.Add(Label("思考：" + step.Text, "dim", "wrap-text"));
+                    _advisorSteps.Add(Label("思考：" + step.Text, "adv-think", "wrap-text"));
                     break;
                 case AdvisorStep.Call:
                     string desc = AdvisorTools.All.FirstOrDefault(t => t.Name == step.Text).Desc ?? step.Text;
-                    _advisorSteps.Add(Label($"→ 查数据：{step.Text}（{desc}）", "small"));
+                    _advisorSteps.Add(Label($"→ 查数据：{step.Text}（{desc}）", "adv-call", "small"));
                     break;
                 case AdvisorStep.Observe:
-                    Label obs = Label($"   ← 拿到 {step.Text.Split('\n').Length} 行数据（悬停查看）", "dim", "small");
+                    Label obs = Label($"   ← 拿到 {step.Text.Split('\n').Length} 行数据（悬停查看）", "adv-obs", "small");
                     obs.tooltip = step.Text;
                     _advisorSteps.Add(obs);
                     break;
                 case AdvisorStep.Answer:
-                    _advisorSteps.Add(Label(step.Text, "comment"));
+                    _advisorSteps.Add(Label(step.Text, "adv-answer", "wrap-text"));
                     break;
                 default:
-                    _advisorSteps.Add(Label("作废：" + step.Text, "warn", "small", "wrap-text"));
+                    _advisorSteps.Add(Label("作废：" + step.Text, "adv-void", "small", "wrap-text"));
                     break;
             }
         }

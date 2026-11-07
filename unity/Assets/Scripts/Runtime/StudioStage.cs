@@ -10,7 +10,7 @@ using static AnimeStudio.Unity.UiKit;
 namespace AnimeStudio.Unity
 {
     /// <summary>
-    /// 占位演出舞台（F1.5）：色块代替小人、方框代替房间，只验证节奏与手感。
+    /// 占位演出舞台（F1.5）：方框代替房间，只验证节奏与手感；有演示美术时换成楼背景 + 人物立绘，没有就是色块。
     /// 房间 = 每个团队 / 部门一间（座位数 = RoomCapacity）+ 玄关（待命的人）；座位按团队成员顺序固定，班长坐第一个。
     /// 画面全部由 Session.State + LastWeekReport + Timeline 推出，不写任何状态。
     /// </summary>
@@ -67,6 +67,7 @@ namespace AnimeStudio.Unity
             _t = timeline;
             Root = El("stage");
             Root.style.height = timeline.Config.StageHeight;
+            if (Art(Root, "stage-bg")) Root.AddToClassList("stage-art"); // 演示美术：侧视楼当背景，房间卡片半透明叠在上面
             Floors = El("stage-floors");
             Root.Add(Floors);
             _popLayer = El("stage-pops");
@@ -131,7 +132,18 @@ namespace AnimeStudio.Unity
                     Employee e = members[i];
                     var actor = new Actor { EmployeeId = e.Id, TeamId = teamId, Seat = seat };
                     actor.Body = El("body");
-                    actor.Body.style.backgroundColor = JobColors[Math.Abs(StableHash(e.JobId)) % JobColors.Length];
+                    Color job = JobColors[Math.Abs(StableHash(e.JobId)) % JobColors.Length];
+                    // 演示美术：四个借用人物按员工轮换坐姿立绘，职种色退成脚下一条色带；没有图时还是色块
+                    if (Art(actor.Body, $"char-{"abcd"[e.Id % 4]}-sit"))
+                    {
+                        actor.Body.AddToClassList("body-art");
+                        actor.Body.style.borderBottomColor = job;
+                    }
+                    else
+                    {
+                        actor.Body.style.backgroundColor = job;
+                    }
+
                     seat.Add(actor.Body);
                     seat.Add(Label(ShortName(e.Name), "actor-name"));
                     actor.Tag = Label(string.Empty, "actor-tag");
@@ -226,8 +238,10 @@ namespace AnimeStudio.Unity
             }
 
             bool slump = _clock < a.SlumpUntil;
-            a.Body.style.height = slump ? 18 : 34;
+            bool art = a.Body.ClassListContains("body-art");
+            if (!art) a.Body.style.height = slump ? 18 : 34; // 立绘不压扁：趴桌改成往下沉
             float bounce = shown.y > c.MoraleHigh && presence == Presence.Working ? Mathf.Abs(Mathf.Sin(_clock * 4f + a.EmployeeId)) * -4f : 0f;
+            if (art && slump) bounce = 8f;
             bool watch = _t.TvRemaining > 0 && _rooms.TryGetValue(a.TeamId, out Room r) && r.Tv.ClassListContains("tv-on");
             a.Body.style.translate = new Translate(new Length(watch ? 6f : 0f), new Length(bounce));
             a.Body.style.opacity = shown.y < c.MoraleLow ? 0.55f : 1f;

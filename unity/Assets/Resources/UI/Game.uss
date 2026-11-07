@@ -1,15 +1,16 @@
-/* W9 原型样式：深色扁平。换美术时只改这个文件。 */
+/* 界面样式。换美术时只改这个文件。
+   演示版配色：外壳 = 播出主题（深底 + 放送金），顾问 = 原画纸，视频区 = 网站主题；状态色取 Okabe-Ito 色板（色弱可分）。 */
 :root {
-    --bg: #1b1d23;
-    --panel: #252830;
-    --panel-2: #2e323c;
-    --line: #3a3f4b;
-    --text: #e3e5ea;
-    --dim: #9aa0ad;
-    --accent: #5aa9ff;
-    --good: #5ccf8a;
-    --warn: #f0b350;
-    --bad: #f0625f;
+    --bg: #14161f;
+    --panel: #1e212b;
+    --panel-2: #2a2e3a;
+    --line: #353a48;
+    --text: #ecedf1;
+    --dim: #9ea3b0;
+    --accent: #f2b544;
+    --good: #2fc08f;
+    --warn: #e69f00;
+    --bad: #e8684a;
 }
 
 .root {
@@ -27,9 +28,9 @@
 .topbar {
     height: 46px;
     padding: 0 12px;
-    background-color: var(--panel);
-    border-bottom-width: 1px;
-    border-color: var(--line);
+    background-color: #181a20;
+    border-bottom-width: 2px;
+    border-color: var(--accent);
 }
 .topbar Label { margin-right: 18px; }
 .studio { font-size: 18px; -unity-font-style: bold; color: var(--accent); }
@@ -59,8 +60,9 @@
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--line);
-    border-radius: 6px;
-    padding: 10px;
+    border-top-color: #464c5c;
+    border-radius: 8px;
+    padding: 10px 12px;
     margin-bottom: 10px;
 }
 .panel-title { font-size: 16px; -unity-font-style: bold; margin-bottom: 6px; color: var(--accent); }
@@ -88,8 +90,8 @@ Button {
 }
 Button:hover { background-color: #3a4050; }
 Button:disabled { color: #5d626e; }
-.primary { background-color: var(--accent); color: #10131a; -unity-font-style: bold; }
-.primary:hover { background-color: #7dbbff; }
+.primary { background-color: var(--accent); color: #14161f; -unity-font-style: bold; border-color: #c48c22; }
+.primary:hover { background-color: #f7c869; }
 .danger { background-color: #7a3433; }
 
 .cell {
@@ -172,6 +174,11 @@ Button:disabled { color: #5d626e; }
 .title-screen { flex-grow: 1; align-items: center; justify-content: center; background-color: var(--bg); }
 .title-box { width: 620px; }
 .game-title { font-size: 40px; -unity-font-style: bold; color: var(--accent); margin-bottom: 4px; -unity-text-align: middle-center; }
+/* 演示美术：标题背景是压暗的侧视楼，面板半透明浮在上面 */
+.title-art { -unity-background-scale-mode: scale-and-crop; }
+.title-art .title-box { background-color: rgba(20, 22, 31, 0.55); border-radius: 12px; padding: 18px 20px 8px 20px; }
+.title-art .panel { background-color: rgba(30, 33, 43, 0.92); }
+.title-art .game-title { font-size: 48px; -unity-text-outline-width: 1px; -unity-text-outline-color: #5a3d0a; }
 
 /* F1.5 占位演出：周进度、倍速、舞台（色块小人、方框房间） */
 .week-track { width: 120px; height: 8px; margin-right: 10px; background-color: #343844; border-radius: 3px; overflow: hidden; }
@@ -189,10 +196,17 @@ Button:disabled { color: #5d626e; }
 .room-total { color: #f2b544; -unity-font-style: bold; font-size: 14px; }
 .room-info { font-size: 12px; color: var(--dim); white-space: normal; margin-bottom: 4px; margin-right: 52px; min-height: 30px; }
 .desks { align-items: flex-end; }
-.seat { height: 70px; align-items: center; justify-content: flex-end; }
+.seat { height: 92px; align-items: center; justify-content: flex-end; }
 .seat-empty { opacity: 0.25; border-width: 1px; border-color: var(--line); border-radius: 4px; }
 .seat-away { opacity: 0.6; }
 .body { width: 28px; height: 34px; border-radius: 6px; margin-bottom: 2px; }
+/* 演示美术：舞台背景是侧视楼（2F 工作室），房间卡片半透明；人物是坐姿立绘，脚下色带 = 职种 */
+.stage-art { -unity-background-scale-mode: scale-and-crop; border-color: #4a4030; }
+.stage-art .room { background-color: rgba(28, 30, 40, 0.72); border-color: rgba(242, 181, 68, 0.35); }
+.stage-art .room-night { background-color: rgba(14, 16, 34, 0.86); border-color: #f2b544; }
+.stage-art .seat-empty { border-color: rgba(255, 255, 255, 0.35); }
+.body-art { width: 50px; height: 56px; border-radius: 0; -unity-background-scale-mode: scale-to-fit; border-bottom-width: 3px; }
+.stage-art .actor-name { color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14161f; }
 .actor-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .actor-tag { font-size: 11px; color: #f2b544; height: 14px; white-space: normal; -unity-text-align: middle-center; }
 .tv { position: absolute; right: 6px; top: 6px; width: 46px; height: 28px; background-color: #0b0c10; border-radius: 3px; border-width: 1px; border-color: #3a3f4b; align-items: center; justify-content: center; }
@@ -210,3 +224,34 @@ TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .unity-base-text-field__input, .unity-base-popup-field__input { background-color: #1f2229; color: var(--text); border-color: var(--line); }
 /* 没有标题的输入框（表格里的下拉 / 文本框）不留标签位 */
 .no-label > .unity-base-field__label { display: none; min-width: 0; }
+
+/* 演示美术：播出弹窗 = 播出主题（深底 + 放送金），左边主视觉 */
+.modal-aired { width: 760px; background-color: #14161f; border-color: #f2b544; border-width: 2px; }
+.modal-aired .modal-title { color: #f2b544; }
+.aired-head { align-items: flex-start; margin-bottom: 8px; }
+.aired-art { width: 256px; height: 144px; flex-shrink: 0; margin-right: 14px; border-radius: 6px; -unity-background-scale-mode: scale-and-crop; border-width: 1px; border-color: #5a4a26; }
+.aired-quality { font-size: 17px; -unity-font-style: bold; margin-bottom: 4px; }
+
+/* 演示美术：cilicili 视频区 = 网站主题（白底 + 站色），弹幕在画面里飘 */
+.video-panel { background-color: #ffffff; border-color: #e3dde2; }
+.video-panel > .panel-title { color: #c22e66; }
+.video-panel .danmaku { color: #3a3540; background-color: #f6eef2; border-radius: 10px; padding: 2px 8px; margin: 2px 6px 2px 0; }
+.video-panel .danmaku.dim { color: #8a8290; background-color: #f2f0f3; }
+.danmaku-screen { height: 156px; margin-bottom: 8px; border-radius: 6px; overflow: hidden; background-color: #22242c; -unity-background-scale-mode: scale-and-crop; -unity-background-image-tint-color: #8c8c96; }
+.danmaku-fly { position: absolute; font-size: 18px; -unity-font-style: bold; white-space: nowrap; color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #000000; }
+.danmaku-fly-ai { color: #ffffff; }
+.danmaku-fly-template { color: #d8d6dc; font-size: 16px; }
+
+/* 演示美术：AI 制片顾问 = 原画纸主题，推理步骤一行行出现 */
+.advisor-panel { background-color: #f6f1e4; border-color: #d9cfb6; }
+.advisor-panel > .panel-title { color: #7a4e12; }
+.advisor-panel Label { color: #2d2a24; }
+.advisor-panel .dim { color: #7c7466; }
+.advisor-panel .warn { color: #b06a00; }
+.advisor-panel .unity-base-text-field__input { background-color: #fffdf7; color: #2d2a24; border-color: #cbbfa3; }
+.adv-steps { margin-top: 6px; border-left-width: 3px; border-color: #d8c79c; padding-left: 10px; }
+.advisor-panel .adv-think { color: #6a6254; margin: 3px 0; }
+.advisor-panel .adv-call { color: #0072b2; -unity-font-style: bold; margin-top: 4px; }
+.advisor-panel .adv-obs { color: #009e73; margin-bottom: 2px; }
+.advisor-panel .adv-answer { color: #2d2a24; background-color: #fffaf0; border-width: 1px; border-color: #e0b85c; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
+.advisor-panel .adv-void { color: #b0392b; }

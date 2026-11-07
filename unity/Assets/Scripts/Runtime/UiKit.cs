@@ -131,6 +131,19 @@ namespace AnimeStudio.Unity
             return track;
         }
 
+        /// <summary>演示美术（Resources/Art/）：有图就设成背景，没有图返回 false，界面照常是纯色。</summary>
+        public static bool Art(VisualElement e, string name)
+        {
+            Texture2D? tex = Resources.Load<Texture2D>("Art/" + name);
+            if (tex == null)
+            {
+                return false;
+            }
+
+            e.style.backgroundImage = new StyleBackground(tex);
+            return true;
+        }
+
         public static string Stars(int stars) => stars <= 0 ? "－" : new string('★', stars) + new string('☆', Math.Max(0, 5 - stars));
     }
 }

@@ -31,6 +31,7 @@ namespace AnimeStudio.Unity
         private VisualElement BuildTitle()
         {
             VisualElement screen = Col("title-screen");
+            if (Art(screen, "title-bg")) screen.AddToClassList("title-art");
             VisualElement box = Col("title-box");
             box.Add(Label("Studio Sim", "game-title"));
             box.Add(Label("动画工作室经营 · W9 原型", "dim"));
