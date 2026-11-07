@@ -59,7 +59,7 @@ namespace AnimeStudio.Unity
         public bool ShowAiringCards = true;
 
         /// <summary>
-        /// 时间线模式（F1.5，开发.txt §15.3）：播出卡只在 Core 标了大卡标志时弹，并且等到演出里电视亮起那一刻才弹（先进 HeldAired）。
+        /// 时间线模式（F1.5）：播出卡只在 Core 标了大卡标志时弹，并且等到演出里电视亮起那一刻才弹（先进 HeldAired）。
         /// 关掉 = W9 的老行为（每一话都进 AiredQueue，立刻弹）；点击测试、自动截图用老行为。
         /// </summary>
         public bool TimelineMode;
@@ -67,7 +67,7 @@ namespace AnimeStudio.Unity
         /// <summary>时间线模式下本周要弹的大卡（EpisodeId），等演出到播出时刻再挪进 AiredQueue。</summary>
         public readonly List<int> HeldAired = new List<int>();
 
-        /// <summary>推进前的资金（顶栏在一周演出里从它过渡到当前值；Core 不另提供，见前端设计方案 §2「显示数字也要演」）。</summary>
+        /// <summary>推进前的资金（顶栏在一周演出里从它过渡到当前值；Core 不另提供；显示数字也要演）。</summary>
         public long PrevFunds { get; private set; }
 
         /// <summary>每推进一周（含读档 / 新开局）加 1：时间线用它判断「换周了」。</summary>

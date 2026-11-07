@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 角色人气（v0.8，全程整数，不消耗随机数）。设计 §13.5：人气 = 设定 × 表现机会 × 呈现质量。
+/// 角色人气（v0.8，全程整数，不消耗随机数）。人气 = 设定 × 表现机会 × 呈现质量。
 ///
 /// 每周（AdvanceWeek 开头）：所有角色当前关注度衰减 attentionDecay‰（&gt; 0 时至少 −1）。
 /// 每播出一话正片（ScheduleSystem 播出时调用 OnEpisodeAired，总集篇跳过）：

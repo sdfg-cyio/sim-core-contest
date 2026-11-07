@@ -10,7 +10,7 @@ using static AnimeStudio.Unity.UiKit;
 namespace AnimeStudio.Unity
 {
     /// <summary>
-    /// 企划页「看点」（v0.36，看点设计.md）：内核两栏（下拉）、技法栏位按预算档（一行一个，下拉加）。
+    /// 企划页「看点」（v0.36）：内核两栏（下拉）、技法栏位按预算档（一行一个，下拉加）。
     /// 只列研究过、这一版能用的；和已选的互斥的不进下拉。立项后不能改。
     /// </summary>
     public sealed partial class GameUI

@@ -90,7 +90,7 @@ public static class CastRoles
         return null;
     }
 
-    /// <summary>分量：主角 Lead；搭档、伙伴、对手、反派 Main；导师、吉祥物、配角 Support（设计稿 §四）。</summary>
+    /// <summary>分量：主角 Lead；搭档、伙伴、对手、反派 Main；导师、吉祥物、配角 Support。</summary>
     public static CastWeight Weight(CastRole role) => role switch
     {
         CastRole.Lead => CastWeight.Lead,
@@ -116,7 +116,7 @@ public enum Gender
 }
 
 /// <summary>
-/// 人物设定（v0.38，设计稿 §二 A 层）：性别、种族、性格、设定萌点、外貌、生日。播出过就锁定。
+/// 人物设定（v0.38）：性别、种族、性格、设定萌点、外貌、生日。播出过就锁定。
 /// 角色本体、立项时的 CastSpec、原作角色模板共用这一份。标签 id 都带命名空间（character_tags.json）。
 /// </summary>
 public sealed class CharacterDesign
@@ -186,7 +186,7 @@ public sealed class Character
     public static Gender LegacyGender(int position, Gender current) =>
         position switch { 1 or 3 => Gender.Male, 2 or 4 => Gender.Female, 5 or 6 => Gender.Unknown, _ => current };
 
-    /// <summary>v0.8 原型 → v0.38 性格（设计稿 §四：天然呆 / 三无 / 傲娇 / 元气保留，可靠前辈 → 包容；吉祥物、劲敌不再是性格，按最近的取）。</summary>
+    /// <summary>v0.8 原型 → v0.38 性格（天然呆 / 三无 / 傲娇 / 元气保留，可靠前辈 → 包容；吉祥物、劲敌不再是性格，按最近的取）。</summary>
     public static string LegacyPersonality(string archetypeId) => archetypeId switch
     {
         "core:senpai" => "core:tolerant",

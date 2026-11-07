@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 版权合作（v0.42，balance.json 的 collab 段；见 docs/设计稿/新部门设计.md 第六节、Sim/CollabSystem）。
+/// 版权合作（v0.42，balance.json 的 collab 段；见 Sim/CollabSystem）。
 /// 合作方上门报价，玩家决定接不接；签约拿授权金，之后每季按合作方卖得好坏分成。几乎不会亏钱，风险是伤 IP（掉粉）。
 /// v0.42 只看数字：翻车率、分成口径存在合约上（CollabDeal），v0.43 协议文案的句子只改这些字段。
 /// 数值都是机制版起点，v0.46 统一平衡版再调。

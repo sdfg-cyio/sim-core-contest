@@ -144,7 +144,7 @@ public sealed class ScoreBalanceDef
     public int BreakdownCheckPoints { get; set; } = 10;
 
     /// <summary>
-    /// 每次判定的基础崩坏概率（百万分之一，15000 = 1.5%）。实际概率 = 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担（崩坏设计.md §二）。
+    /// 每次判定的基础崩坏概率（百万分之一，15000 = 1.5%）。实际概率 = 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担。
     /// 0 = 只有缺工作量会崩，不抽随机数。
     /// </summary>
     public int BreakdownBaseChance { get; set; }
@@ -193,7 +193,7 @@ public sealed class ScoreBalanceDef
     /// <summary>精修效率‰：闲人周产能 × 它 = 精修点数（不能高于新做一份活）。0 = 不精修。</summary>
     public int AutoPolishEfficiency { get; set; } = 300;
 
-    /// <summary>精修加分上限：本话该维度基准（该维度各工序基准之和）× 它‰（v0.32 起按维度，崩坏设计.md §四）。</summary>
+    /// <summary>精修加分上限：本话该维度基准（该维度各工序基准之和）× 它‰（v0.32 起按维度）。</summary>
     public int AutoPolishCap { get; set; } = 50;
 
     /// <summary>
@@ -214,7 +214,7 @@ public sealed class ScoreBalanceDef
     /// <summary>累到上限时修复概率少它‰。</summary>
     public int RepairFatigueScale { get; set; } = 500;
 
-    // ---- v0.32 维度加成层（累加制改造计划.md §二）----
+    // ---- v0.32 维度加成层 ----
     // 维度分 = 工序分 × (1 + 软钳(Σ百分比)) + 软钳(Σ固定加点) 换成分。超出界限的部分第一段（同样长）只算 50%，再往上只算 25%。
 
     /// <summary>维度百分比加成的软界限‰（部门全作包 + 看点修正之和）。</summary>

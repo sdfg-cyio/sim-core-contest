@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 质量部 + 人力部（v0.40，docs/设计稿/新部门设计.md 第一～三节）。两个部门的主体是常驻的「覆盖率条」：
+/// 质量部 + 人力部（v0.40）。两个部门的主体是常驻的「覆盖率条」：
 ///   覆盖率‰ = Σ max(0, 成员读数 − memberFloor) × 1000 ÷ (分母人数 × 每人份额)，封顶 1000；读数 = 主 70% + 副 30%（DepartmentSystem.MemberSkill），
 ///   休假的人不算。质量部分母 = 制作组人数（× qualityShare），人力部分母 = 员工总数（× hrShare）。
 ///   到门槛（coverage.thresholds 五档）该档功能生效，掉下去当场失效（每次用时现算，不缓存）。

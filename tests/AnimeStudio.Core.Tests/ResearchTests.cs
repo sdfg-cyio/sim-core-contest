@@ -8,7 +8,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.34 研究（研究设计.md）：开局自带、门槛、先驱、跟风、进度、队列、工艺、标记、旧档。</summary>
+/// <summary>v0.34 研究：开局自带、门槛、先驱、跟风、进度、队列、工艺、标记、旧档。</summary>
 public class ResearchTests
 {
     private static GameState NewGameState(int year = 2003, ulong seed = 7UL) =>

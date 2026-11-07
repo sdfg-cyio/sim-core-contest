@@ -20,7 +20,7 @@ public static class Dimensions
 
     public static bool IsValid(string key) => ((IList<string>)All).Contains(key);
 
-    // ---- v0.33 三项非制作属性（职种重修.md §三）：不是作品质量维度（不在 All 里）。 ----
+    // ---- v0.33 三项非制作属性：不是作品质量维度（不在 All 里）。 ----
     // 只在两处起作用：当班长（QualitySystem.LeaderBonus）、在新部门 / 宣传部干活（部门主属性 70% + 副属性 30%）。
     // v0.23～v0.32 的「宣传」（promotion）并入交际。
 

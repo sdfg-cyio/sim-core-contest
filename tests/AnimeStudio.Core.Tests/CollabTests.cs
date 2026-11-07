@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.42 版权合作（新部门设计.md 第六节）：邀约频率、报价、签约 / 分成 / 到期、翻车掉粉有上限、独占、签太多、地方旅游、商务拓展。</summary>
+/// <summary>v0.42 版权合作：邀约频率、报价、签约 / 分成 / 到期、翻车掉粉有上限、独占、签太多、地方旅游、商务拓展。</summary>
 public class CollabTests
 {
     /// <summary>直接拨到某一周（WeekIndex 是 internal set；这里只测结算，不跑整周）。</summary>

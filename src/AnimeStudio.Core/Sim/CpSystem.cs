@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// CP（v0.38，人物设计.md §六）。全程整数，不消耗随机数。
+/// CP（v0.38）。全程整数，不消耗随机数。
 ///   每播一话，演员表里每一对：涨幅 = (定位基础 × 两人平均适配度‰ ÷ 1000 + 两人回 relationshipHeatGain × 呈现‰ ÷ 1000) × 受众偏好‰ ÷ 1000。
 ///   受众偏好 = 1000 + Σ 人群占比 × max(0, 该人群对这对性别组合的关系偏好) × cpAudienceScale ÷ 10⁶；
 ///   性别组合：男女 = 恋爱、女女 = 百合、男男 = BL；一方「无 / 不明」= 通配，按作品声明（声明无感情线按恋爱）。

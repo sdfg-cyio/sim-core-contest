@@ -9,7 +9,7 @@ using AnimeStudio.Core.Sim;
 namespace AnimeStudio.Core.Content;
 
 /// <summary>
-/// 评论生成器（v0.10，设计 §14 假互联网）。内容层：只读模拟状态，绝不改状态，也不推进任何随机流。
+/// 评论生成器（v0.10，假互联网）。内容层：只读模拟状态，绝不改状态，也不推进任何随机流。
 ///
 /// 随机数：每次生成从 ContentRng 的状态派生一条独立的流（混入作品、话、刷新序号），所以
 ///   - 同一话、同一 salt 永远得到同一个评论区（可复现、可截图对照）；
@@ -22,7 +22,7 @@ namespace AnimeStudio.Core.Content;
 ///   3 填词：模板文字的占位符从绑定和题材素材里取，填不上的变体跳过（例如只有一个题材却用了 {elemB.*}）；
 ///   4 选取：按频道加权抽取（弹幕可重复模板、不重复文字），热度 = 模板 heat × 抖动 × 作品人气；
 ///   5 追溯：每条评论记录依据的事实（episode / character / element / incident / note）。
-/// 碰撞模板：同一句里取两个来源（两个题材，或题材 × 角色），任何组合都有专属评论（设计 §14.3 第 2 层）。
+/// 碰撞模板：同一句里取两个来源（两个题材，或题材 × 角色），任何组合都有专属评论（第 2 层）。
 /// </summary>
 public static class CommentGenerator
 {

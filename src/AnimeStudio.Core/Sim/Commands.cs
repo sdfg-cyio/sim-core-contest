@@ -1144,7 +1144,7 @@ public sealed class SetOfficialCpCommand : Command
     public override void Apply(GameState state) => CpSystem.SetOfficialCp(state, CharacterA, CharacterB);
 }
 
-// v0.31：返工（RetakeCommand）取消——崩坏改由自动精修和质量部的修崩坏包处理（崩坏设计.md §四）。
+// v0.31：返工（RetakeCommand）取消——崩坏改由自动精修和质量部的修崩坏包处理。
 
 /// <summary>做续作（v0.17，结算界面「做第二季」）：包装 ScenarioSetup.CreateSequel。声优合同不继承。</summary>
 public sealed class CreateSequelCommand : Command

@@ -10,16 +10,16 @@ namespace AnimeStudio.Core.Sim;
 ///
 /// 正片 = EpisodeNo &gt; 0 的话（总集篇不参与质量统计，但占播出档）；按 EpisodeNo 排序后判定。
 ///
-/// 软规则（系列构成，设计 §7.4；每条命中扣 softRulePenalty）：
+/// 软规则（系列构成，每条命中扣 softRulePenalty）：
 ///   no_turning_before_climax —— 有高潮回，但第一个高潮回之前没有转折回；
 ///   ep3_daily                —— 第 3 话是日常；
 ///   three_dailies_in_a_row   —— 连续 3 话日常（「这番在水」）；
 ///   no_character_episode     —— 有核心角色没有自己的角色回（v0.8）；作品没有演员表时退化为「整季没有角色回」。
 ///
-/// 作画稳定度（作品属性，设计 §10）：
+/// 作画稳定度（作品属性）：
 ///   MAD = 各正片作画质量与均值的平均绝对偏差；稳定度 = clamp(100 − MAD × animationStabilityScale ÷ 1000, 0, 100)。
 ///
-/// 综合评价（设计 §12.2）：
+/// 综合评价：
 ///   基础 = (关键话均值 × evaluationKeyWeight + 全季均值 × (1000 − evaluationKeyWeight)) ÷ 1000，关键话 = 第 1、3、最终话；
 ///   − 最差 evaluationWorstCount 话惩罚 = (全季均值 − 最差几话均值) × evaluationWorstPenalty ÷ 1000；
 ///   − 作画波动惩罚 = (100 − 稳定度) × animationVolatilityPenalty ÷ 1000；
@@ -140,7 +140,7 @@ public static class WorkEvaluationSystem
     }
 
     /// <summary>
-    /// 作品软规则。有演员表时 no_character_episode = 有核心角色（主角 / 主要角色）没有自己的角色回（设计 §7.4「XX 就是个背景板」）；
+    /// 作品软规则。有演员表时 no_character_episode = 有核心角色（主角 / 主要角色）没有自己的角色回（「XX 就是个背景板」）；
     /// 角色回 = 只有这一名主角色的话（关系回不算）。没有演员表时同上面的退化版。
     /// </summary>
     private static List<string> SoftRules(AnimeWork work, List<Episode> regular)

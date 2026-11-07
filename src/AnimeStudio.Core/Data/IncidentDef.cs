@@ -68,7 +68,7 @@ public sealed class IncidentArtDef
 
 /// <summary>
 /// 时间刻：一周分 28 刻（0～27），只表示这件事在本周画面里的先后（UI 时间线按 (tick + 0.5) / 28 的进度弹出），
-/// 不对应周几 / 钟点——游戏按周计时，主画面昼夜是表现层自己的 60 秒循环、与周不对齐（开发.txt 15.3）。
+/// 不对应周几 / 钟点——游戏按周计时，主画面昼夜是表现层自己的 60 秒循环、与周不对齐。
 /// 事件数据里没有时间字段，刻由 IncidentSystem 用种子哈希决定，不影响结算。
 /// </summary>
 public static class IncidentTime

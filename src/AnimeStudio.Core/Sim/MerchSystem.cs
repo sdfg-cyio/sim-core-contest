@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 周边（v0.41，docs/设计稿/新部门设计.md 第五节；参数 balance.merch、题材加成 merch_genres.json）。不模拟生产和售卖流程，商品「从货架上长出来」，只算盈利。
+/// 周边（v0.41，参数 balance.merch、题材加成 merch_genres.json）。不模拟生产和售卖流程，商品「从货架上长出来」，只算盈利。
 /// 前提：周边一切都要市场部（没有市场部只有 BD）；只有自主出资的作品挂的 IP 能出（承包作品的 IP 归委托方）。
 /// 开线（OpenMerchLineCommand）：选类、印什么、底本（唱片 / 出版）、数量、售价（参考价 × [priceMin, priceMax]‰，参考价 × 年代成本）；
 ///   一次付清 开线费 + 数量 × 单件成本；锁定 lockWeeks 周（数量、价格不能改，卖爆了只能怪自己定少了），之后可追加或改价（再锁一期），关线不退钱。

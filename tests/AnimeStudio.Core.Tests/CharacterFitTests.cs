@@ -8,7 +8,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.38 人物：适配度、反差规则、软钳、市场系数、立项校验、CP、官方 CP、名实检查、原作生成（人物设计.md）。</summary>
+/// <summary>v0.38 人物：适配度、反差规则、软钳、市场系数、立项校验、CP、官方 CP、名实检查、原作生成。</summary>
 public class CharacterFitTests
 {
     private static GameState NewState() => new(2003, 20261101UL, TestEnv.LoadRealData());

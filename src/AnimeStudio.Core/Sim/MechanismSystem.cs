@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 机制组技法（v0.37，设计 `看点设计.md` 第四节，数据 episode_types.json 的专属卡 + balance.mechanism）。
+/// 机制组技法（v0.37，数据 episode_types.json 的专属卡 + balance.mechanism）。
 ///
 /// 专属卡（9 个技法、10 张卡）：
 ///   嵌入类（反转回 → 第 3 话，意识流终话 / OP 回收终话 → 最终话）：选了技法立项时自动放上，不能换走；
@@ -18,7 +18,7 @@ namespace AnimeStudio.Core.Sim;
 /// 全作 4 个：一人原画（原画按指定者技能折算、疲劳大增，累倒 / 被解雇 → 画风断层）、赞助商植入（立项给钱、每话口碑扣）、
 ///   抄袭描摹（作画省工 + 修正，每播一话判被发现）、ED 舞蹈（作画加量也进基准：只花时间不加分，每话口碑小加）。
 /// 作品隐形标签 AnimeWork.Tags（WorkTags）只用来触发评论 / 事件（规则原子 workTag）。
-/// 离职、炎上没有成熟机制：「累倒休假 / 被解雇」当断层、抄袭被发现一次性结算都是临时替代（未定事务盘点.md）。
+/// 离职、炎上没有成熟机制：「累倒休假 / 被解雇」当断层、抄袭被发现一次性结算都是临时替代。
 /// 噪声按话 id 哈希、不抽随机数；只有抄袭的发现判定抽 EventRng（选了才抽）。
 /// </summary>
 public static class MechanismSystem
@@ -322,7 +322,7 @@ public static class MechanismSystem
 
     /// <summary>
     /// 每周（流水线之后）：一人原画还没指定的补指定；指定者累倒（疲劳满）、休假或被解雇 → 画风断层（剩下的话按各人技能算、崩坏概率升）。
-    /// 临时替代：游戏没有离职机制，先用「累倒休假 / 被解雇」当断层（未定事务盘点.md）。
+    /// 临时替代：游戏没有离职机制，先用「累倒休假 / 被解雇」当断层。
     /// </summary>
     public static void RunWeek(GameState state)
     {
@@ -574,7 +574,7 @@ public static class MechanismSystem
             }
         }
     }
-    /// <summary>各专属卡读前后什么（技法专属卡.csv「读前后什么」栏；比设计稿放宽：条件是加减分，只有失败触发才直接判败）。</summary>
+    /// <summary>各专属卡读前后什么（技法专属卡.csv「读前后什么」栏；比原方案放宽：条件是加减分，只有失败触发才直接判败）。</summary>
     private static Conditions Evaluate(GameState state, List<Episode> regular, int index)
     {
         GameData d = state.Data;

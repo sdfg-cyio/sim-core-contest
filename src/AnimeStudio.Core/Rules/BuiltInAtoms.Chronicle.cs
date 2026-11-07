@@ -7,7 +7,7 @@ using AnimeStudio.Core.Sim;
 namespace AnimeStudio.Core.Rules;
 
 /// <summary>
-/// v0.44 大事记 / 事件计数原子（docs/versions/v0.44-大事记.md 第三节）。炎上的积怨起因、前科，动态搜索、成就都用。
+/// v0.44 大事记 / 事件计数原子。炎上的积怨起因、前科，动态搜索、成就都用。
 ///
 /// | type | 参数 | 成立条件 |
 /// | chronicleCount | id = 大事记类型, scope = work / studio（默认）/ all, weeks（0 = 整局）, op, value | 大事记里符合的条数 op value |

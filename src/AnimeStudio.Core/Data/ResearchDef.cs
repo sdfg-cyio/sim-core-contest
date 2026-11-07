@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 研究项（research.json，v0.34，设计 `研究设计.md`）。研究点投进进度条，满了就完成；开始研究时一次付清费用。
+/// 研究项（research.json，v0.34）。研究点投进进度条，满了就完成；开始研究时一次付清费用。
 /// </summary>
 public sealed class ResearchDef
 {
@@ -120,7 +120,7 @@ public sealed class ResearchBalanceDef
 
     public int StartGiftMax { get; set; } = 3;
 
-    /// <summary>v0.36：开局另送几个没到常识年的内核（研究设计.md §三：随机 1～2 个）。</summary>
+    /// <summary>v0.36：开局另送几个没到常识年的内核（随机 1～2 个）。</summary>
     public int StartThemeGiftMin { get; set; } = 1;
 
     public int StartThemeGiftMax { get; set; } = 2;

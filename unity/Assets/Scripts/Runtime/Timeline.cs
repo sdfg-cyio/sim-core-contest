@@ -28,7 +28,7 @@ namespace AnimeStudio.Unity
     }
 
     /// <summary>
-    /// 时间线（F1.5 占位演出原型，开发.txt §15.3、前端设计方案 §2）：可暂停实时推进 + 一周的演出进度 + 冒字账本 + 显示值平滑。
+    /// 时间线（F1.5 占位演出原型）：可暂停实时推进 + 一周的演出进度 + 冒字账本 + 显示值平滑。
     /// 纯模型，不碰 UI 元素；只读 Session.State / LastWeekReport，推进只调 Session.AdvanceWeek()，所以画面怎么演都不影响 Core。
     /// </summary>
     public sealed class Timeline

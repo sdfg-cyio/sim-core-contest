@@ -113,7 +113,7 @@ public class QualityLayerTests
         Assert.True(QualitySystem.RepairChance(b, 30, 300, b.MaxFatigue) < normal / 3); // 新手累到顶修得慢
     }
 
-    /// <summary>开局作画组水平（技能 50、稳定 500）10 人整周精修：约修 3～5 处（崩坏设计.md §四锚点），10 周统计。</summary>
+    /// <summary>开局作画组水平（技能 50、稳定 500）10 人整周精修：约修 3～5 处，10 周统计。</summary>
     [Fact]
     public void AutoPolish_OpeningAnimationTeam_RepairsAbout3To5PerWeek()
     {

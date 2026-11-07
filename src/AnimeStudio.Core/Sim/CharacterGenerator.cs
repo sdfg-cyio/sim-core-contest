@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 随机人物设定（v0.38，人物设计.md §八）：原作角色生成、捏人界面的「一键随机」。
+/// 随机人物设定（v0.38）：原作角色生成、捏人界面的「一键随机」。
 /// 每一项属性（种族、性格、设定萌点、外貌）先掷一次：sourceFitChance‰ 按适配加权抽，否则均匀抽——所以原作角色可能适配，也可能不适配。
 ///   种族：人类权重 sourceHumanWeight，有题材适配的种族 sourceRaceFitWeight（均匀模式也是 1），其余 1；
 ///   性格：适配模式下流行区间内 / 常青的权重 3，其余 1；

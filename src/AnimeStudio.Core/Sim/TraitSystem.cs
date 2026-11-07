@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 员工特质的系统效果（v0.15，设计 §4.3「全明星团队：质量上限高 / 成本高，特质冲突和相性问题多」）。
+/// 员工特质的系统效果（v0.15：「全明星团队：质量上限高 / 成本高，特质冲突和相性问题多」）。
 ///   入职：五维最高技能 ≥ autoSkill 的员工自动获得该特质（明星）；
 ///   签约金：周薪高于职种基础周薪的部分 × signingWeeks，社里每已有一名明星再 +starSigningEscalation‰（高手稀缺）；
 ///   每周（AdvanceWeek 开头）：带 moraleDrainPerPeer 的员工，同队每多一个带 clashWith 特质的其他在职成员，士气 −N。

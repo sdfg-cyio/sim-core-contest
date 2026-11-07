@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 专业部门与工程包（v0.14，v0.39 按 docs/设计稿/专业部门工程重修.md 重修）。部门不给作品提供产能，而是交付「工程包」：
+/// 专业部门与工程包（v0.14，v0.39 重修）。部门不给作品提供产能，而是交付「工程包」：
 ///   下单（StartPackageCommand）：付清预算（同题材有部门资产时打折）、按技能从高到低锁定空闲成员；
 ///     解锁：工作室星级 ≥ minStars（评级没启用时不查）、研究完 research 那一项（不开研究的局看不到这类包）；
 ///   每周（Simulation：流水线之后、档期之前）：进行中的包剩余周数 −1，归零那周结算；

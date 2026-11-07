@@ -1,5 +1,5 @@
 {
-  "_说明": "表现层常量（前端设计方案 §2、开发.txt §15.3）。只影响画面，不影响 Core。试玩调手感改这里。",
+  "_说明": "表现层常量。只影响画面，不影响 Core。试玩调手感改这里。",
   "weekSeconds": 10.0,
   "popIntervalSeconds": 1.2,
   "popRiseSeconds": 0.9,

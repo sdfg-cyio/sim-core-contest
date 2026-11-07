@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 研究（v0.34，设计 `研究设计.md`，数据 research.json + balance.research）。全程整数，周推进不抽三路随机流。
+/// 研究（v0.34，数据 research.json + balance.research）。全程整数，周推进不抽三路随机流。
 ///
 /// 开不开：GameState.Research 为 null = 这一局不开研究（测试场景、批量、生涯 bot、旧档）：题材全部可用，工艺不起作用。
 ///   NewGame.Create 开的新局才开（StartNew），旧档按 v33 迁移规则在 Restore 里补（SeedLegacy）。
@@ -438,7 +438,7 @@ public static class ResearchSystem
         {
             if (item.Kind == ResearchKinds.Craft && item.Year <= year)
             {
-                r.Done.Add(item.Id); // 解锁年 ≤ 开局年的工艺自带（研究设计.md §三）
+                r.Done.Add(item.Id); // 解锁年 ≤ 开局年的工艺自带
                 continue;
             }
 

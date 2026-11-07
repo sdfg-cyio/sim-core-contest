@@ -12,7 +12,7 @@ using Xunit;
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// v0.43 委托判定原子（docs/versions/v0.43-委托判定.md）：人物全字段 + castCount、episodeCount + 单话五维、头号 CP、
+/// v0.43 委托判定原子：人物全字段 + castCount、episodeCount + 单话五维、头号 CP、
 /// 改编还原、作品级小原子与字段、where 的校验 / 解释 / 命名空间、条款模板直接写条件、全部条款完结时判。
 /// 默认作品：纪子（主角，天然呆，女）、黑羽学姐（搭档，三无 · 前辈 · 黑发）、小霸（吉祥物，龙人，性别不明）、阿绫（配角，元气，红发）。
 /// </summary>

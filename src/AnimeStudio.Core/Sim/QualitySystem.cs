@@ -319,7 +319,7 @@ public static class QualitySystem
     }
 
     /// <summary>
-    /// 班长加分‰（v0.33，职种重修.md §四第 2 部分）= min(leaderBonusCap, Σ max(0, 八项属性 − leaderBonusThreshold) × leaderBonusPerPoint)。
+    /// 班长加分‰（v0.33）= min(leaderBonusCap, Σ max(0, 八项属性 − leaderBonusThreshold) × leaderBonusPerPoint)。
     /// 提高的是分，不是工作量。
     /// </summary>
     public static int LeaderBonus(BalanceDef balance, Employee leader)
@@ -380,7 +380,7 @@ public static class QualitySystem
     // ---- 崩坏判定（每周） ----
 
     /// <summary>
-    /// 每次判定的崩坏概率（百万分之一）= 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担（崩坏设计.md §二）。
+    /// 每次判定的崩坏概率（百万分之一）= 基础 × 技能 × 稳定性 × 疲劳 × 加班 × 负担。
     /// 技能 = 做这份活时的有效技能（含熟练度、波动、班长拉动），和行业平均 50 比。
     /// </summary>
     public static int BreakdownChance(BalanceDef balance, int skill, int stability, int fatigue, bool overtime, int load)
@@ -481,7 +481,7 @@ public static class QualitySystem
     }
 
     /// <summary>
-    /// v0.32 崩坏档（模糊反馈，崩坏设计.md §五）：0 处 = 几乎没有；1～(majorBreakdownMin − 1) = 有一些；到大崩坏门槛以下 = 不少；达到大崩坏门槛 = 很多。
+    /// v0.32 崩坏档（模糊反馈）：0 处 = 几乎没有；1～(majorBreakdownMin − 1) = 有一些；到大崩坏门槛以下 = 不少；达到大崩坏门槛 = 很多。
     /// 规则引擎（episode.breakdownTier）读的是事实档，和玩家能不能看到准确处数无关。
     /// </summary>
     public static BreakdownTier TierOf(ScoreBalanceDef s, int spots, int checks) =>
@@ -497,7 +497,7 @@ public static class QualitySystem
         return TierOf(balance.Score, spots, checks);
     }
 
-    /// <summary>玩家能不能看到每话剩几处崩坏的准确数（崩坏设计.md §五：v0.40 质量部覆盖率 ≥ 20%；不够只给 BreakdownTier 四档）。</summary>
+    /// <summary>玩家能不能看到每话剩几处崩坏的准确数（v0.40 质量部覆盖率 ≥ 20%；不够只给 BreakdownTier 四档）。</summary>
     public static bool BreakdownCountVisible(GameState state) => CoverageSystem.BreakdownCountVisible(state);
 
     /// <summary>
@@ -655,7 +655,7 @@ public static class QualitySystem
     // ---- 自动精修（每周） ----
 
     /// <summary>
-    /// 自动精修（v0.31 起替代余裕打磨；v0.32 修崩坏改概率、分配规则定稿，崩坏设计.md §四）：
+    /// 自动精修（v0.31 起替代余裕打磨；v0.32 修崩坏改概率、分配规则定稿）：
     /// 本周没排上工序的制作组员工（不在部门、没请假、没外派），去本队作品里「全部做完、还没交片」的话上打磨。
     ///   修哪一话：玩家指定精修（Episode.PolishPriority）的优先；同级里交片越早越先修。
     ///   修哪道：职种能做、自己技能最高、还有崩坏没修或该维还没加满的那道；指定了工序且自己能做时修指定的那道。

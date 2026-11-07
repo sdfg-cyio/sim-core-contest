@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 看点（v0.36，设计 `看点设计.md`，数据 selling_points.json / pairings.json / balance.sellingPoints）。全程整数，不抽随机数。
+/// 看点（v0.36，数据 selling_points.json / pairings.json / balance.sellingPoints）。全程整数，不抽随机数。
 ///
 /// 立项时选、整部生效、立项后不能改：内核 themeSlots 栏；技法占预算档栏位（泡面 3、节约 5、标准 8、精良 12、剧场级 15）。
 /// 都要研究过（不开研究的局全部能用）；使用价立项时付（× 年代成本，计入作品成本）。

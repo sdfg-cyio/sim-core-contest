@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 市场部（v0.41，docs/设计稿/新部门设计.md 第四节）：只提前看见市场，不改变潮流，也不影响对手跟风。覆盖率见 CoverageSystem（kind = market）。
+/// 市场部（v0.41）：只提前看见市场，不改变潮流，也不影响对手跟风。覆盖率见 CoverageSystem（kind = market）。
 ///   20% 开始积累适配记录（作品完结时记，永久保留，掉档不丢只是不再新增）
 ///   40% 企划时显示各人群盘子大小
 ///   60% 企划时标出题材匹配（+1 / +2 同一个标记）

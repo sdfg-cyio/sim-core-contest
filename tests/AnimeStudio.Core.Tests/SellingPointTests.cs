@@ -11,7 +11,7 @@ using Xunit;
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// v0.36 看点·数值（看点设计.md）：数据、8 种形态、适配题材、工作量不进基准、栏位 / 互斥 / 研究门槛、使用价、搭配、
+/// v0.36 看点·数值：数据、8 种形态、适配题材、工作量不进基准、栏位 / 互斥 / 研究门槛、使用价、搭配、
 /// 人群偏好与见效、谜之光、开局自带、同维同形态互不占优、交叉点、标记。
 /// </summary>
 public class SellingPointTests
@@ -69,7 +69,7 @@ public class SellingPointTests
     }
 
     /// <summary>
-    /// 同维度同形态的任意两个技法，各自都至少有一项优势（看点设计.md §三「靠强度、副效果、人群偏好、见效、价格拉开差别」）：
+    /// 同维度同形态的任意两个技法，各自都至少有一项优势（「靠强度、副效果、人群偏好、见效、价格拉开差别」）：
     /// 强度更高 / 多一条别人没有的副效果 / 讨好别人没讨好的人群、或少得罪一个人群 / 见效不同 / 使用价或研究价更低 / 适配题材更多。
     /// </summary>
     [Fact]
@@ -398,7 +398,7 @@ public class SellingPointTests
         Assert.Equal(1000, SellingPointSystem.WorkloadPermille(s2, plain, "dubbing"));
     }
 
-    // ---- 交叉点（看点设计.md §三：定分利好弱作品，修正利好强作品）----
+    // ---- 交叉点（定分利好弱作品，修正利好强作品）----
 
     [Fact]
     public void Crossover_FlatHelpsWeak_PercentHelpsAllStar()

@@ -6,7 +6,7 @@ namespace AnimeStudio.Core.Model;
 /// <summary>
 /// 本周报告（v0.27，表现层用，只读）：Simulation.AdvanceWeek 末尾由 WeekReportBuilder 生成，挂在 GameState.LastWeekReport。
 /// 不进快照 / 存档（读档后为 null，画面按「无本周数据」处理），不抽随机数、不改任何状态，所以指纹不变。
-/// 画面用它在一周的演出时间里冒字、摆空座、亮加班灯、门牌倒计时、电视与播出大卡、深夜结算（开发.txt §15.3）。
+/// 画面用它在一周的演出时间里冒字、摆空座、亮加班灯、门牌倒计时、电视与播出大卡、深夜结算。
 /// </summary>
 public sealed class WeekReport
 {

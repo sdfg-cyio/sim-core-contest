@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 namespace AnimeStudio.Core.Model;
 
 /// <summary>
-/// 员工的八项属性，内部 0～100（v0.33，职种重修.md §三）：
+/// 员工的八项属性，内部 0～100（v0.33）：
 ///   五项制作技能对应 5 个质量维度（剧本/演出/作画/画面/音响，Data.Dimensions 的 script/direction/animation/visual/sound）；
 ///   研究、交际、管理只在当班长和在新部门 / 宣传部干活时起作用。
 /// v0.23～v0.32 的宣传技能（JSON 键 Promotion）读旧档时并入交际。

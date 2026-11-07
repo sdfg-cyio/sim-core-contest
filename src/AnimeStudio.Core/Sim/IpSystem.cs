@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// IP 与版权池（v0.21，全程整数）。参数见 IpBalanceDef，设计见《设计稿/v0.21-IP与企划来源》。
+/// IP 与版权池（v0.21，全程整数）。参数见 IpBalanceDef。
 ///
 /// 每周（AdvanceWeek 开头）：
 ///   没有 IP 的作品建一个原创 IP（作品名 = IP 名；共用角色的作品归同一个 IP），没有 IP 的角色跟作品走；
@@ -313,7 +313,7 @@ public static class IpSystem
         }
 
         offer.Price = RightsPrice(state.Data.Balance, source, readers);
-        // v0.38：原作自带关系类型，角色按人物设计.md §八生成（人数收进 0～castMax）。
+        // v0.38：原作自带关系类型，角色随机生成（人数收进 0～castMax）。
         int max = Math.Min(ip.CharactersMax, state.Data.Balance.Characters.CastMax);
         int min = Math.Max(0, Math.Min(ip.CharactersMin, max));
         int count = min + rng.Next(Math.Max(1, max - min + 1));
@@ -398,7 +398,7 @@ public static class IpSystem
         return record;
     }
 
-    /// <summary>原作角色在续作里的默认定位：上一部里的定位（没出场过 = 配角）。定位每部可以重选（人物设计.md §二 B 层）。</summary>
+    /// <summary>原作角色在续作里的默认定位：上一部里的定位（没出场过 = 配角）。定位每部可以重选。</summary>
     public static CastRole SourceRole(GameState state, Character character)
     {
         List<(AnimeWork Work, CastRole Role, string? VoiceActorId)> appearances = AppearancesOf(state, character);

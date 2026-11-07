@@ -90,7 +90,7 @@
     "techniqueFollowYears": 10
   },
   "sellingPoints": {
-    "_note": "v0.36 看点（看点设计.md）。各维中档按实测折算（标准队同样 +1 分评价）：定分 = 十分之一点、修正‰、工作量‰；小 / 中 / 大 / 适配超大 = strengthPermille。数值起点，v0.46 统一调。",
+    "_note": "v0.36 看点。各维中档按实测折算（标准队同样 +1 分评价）：定分 = 十分之一点、修正‰、工作量‰；小 / 中 / 大 / 适配超大 = strengthPermille。数值起点，v0.46 统一调。",
     "techniqueSlots": {
       "instant": 3,
       "frugal": 5,
@@ -157,7 +157,7 @@
     "secondThemePermille": 600
   },
   "mechanism": {
-    "_note": "v0.37 机制组技法（看点设计.md 第四节，MechanismSystem）。专属卡判定值 = 本话比值 − judgeBase + 噪声 ± 每条前后条件 conditionPermille；≥ 0 成、≥ smallFailFloor 小败（效果 × smallFailPermille）、更低或碰到失败触发 = 大败。成功加成 × 技法强度‰（适配题材 1400）。wom = 本话口碑‰（下一话观众）；womAfter = 之后每话；coreFans / tail = 完结核心粉丝率、BD 配信 ‰；evaluation = 作品整体修正 ‰。终话的卡只动完结那几样，不动口碑。数值起点，v0.46 统一调。",
+    "_note": "v0.37 机制组技法（MechanismSystem）。专属卡判定值 = 本话比值 − judgeBase + 噪声 ± 每条前后条件 conditionPermille；≥ 0 成、≥ smallFailFloor 小败（效果 × smallFailPermille）、更低或碰到失败触发 = 大败。成功加成 × 技法强度‰（适配题材 1400）。wom = 本话口碑‰（下一话观众）；womAfter = 之后每话；coreFans / tail = 完结核心粉丝率、BD 配信 ‰；evaluation = 作品整体修正 ‰。终话的卡只动完结那几样，不动口碑。数值起点，v0.46 统一调。",
     "judgeBase": 950,
     "conditionPermille": 100,
     "judgeNoise": 60,
@@ -1153,7 +1153,7 @@
     ]
   },
   "characters": {
-    "_note": "v0.38 人物（人物设计.md、CharacterBalanceDef）。数值是起点，v0.46 统一平衡再调。",
+    "_note": "v0.38 人物（CharacterBalanceDef）。数值是起点，v0.46 统一平衡再调。",
     "classicPermille": 50,
     "contrastPermille": 120,
     "genrePermille": 40,
@@ -2002,7 +2002,7 @@
     ]
   },
   "chronicle": {
-    "_note": "v0.44 大事记（docs/versions/v0.44-大事记.md）。题材热度 100～1000、基线 500，季结算后跨过 trendHot / trendCold 记潮流起落；saveTechniques = 炎上算「偷工」的省工技法（空镜留白、漫画分格、实拍混合、外行配音偏风格，不算）。数值起点，v0.46 统一调。",
+    "_note": "v0.44 大事记。题材热度 100～1000、基线 500，季结算后跨过 trendHot / trendCold 记潮流起落；saveTechniques = 炎上算「偷工」的省工技法（空镜留白、漫画分格、实拍混合、外行配音偏风格，不算）。数值起点，v0.46 统一调。",
     "trendHot": 700,
     "trendCold": 300,
     "saveTechniques": [
@@ -2016,7 +2016,7 @@
     ]
   },
   "collab": {
-    "_note": "v0.42 版权合作（新部门设计.md 第六节）。授权金 = IP 价值 × 热度 × feePermille × (1 + 加成) × 档次；分成 = 授权金 × salesPermille × 表现 × 热度变化 × 分成比例。数值起点，v0.46 统一调。",
+    "_note": "v0.42 版权合作。授权金 = IP 价值 × 热度 × feePermille × (1 + 加成) × 档次；分成 = 授权金 × salesPermille × 表现 × 热度变化 × 分成比例。数值起点，v0.46 统一调。",
     "offerWeeks": 4,
     "termWeeks": 52,
     "shareEveryWeeks": 13,

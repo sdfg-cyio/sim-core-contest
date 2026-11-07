@@ -7,7 +7,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 版权合作（v0.42，docs/设计稿/新部门设计.md 第六节；参数 balance.collab）。合作方上门报价，玩家决定接不接。几乎不会亏钱，风险是伤 IP。
+/// 版权合作（v0.42，参数 balance.collab）。合作方上门报价，玩家决定接不接。几乎不会亏钱，风险是伤 IP。
 /// 邀约：每季第一次推进时刷新（世界种子 × 季序号派生的本地 Rng，<b>不消耗三路随机流</b>），挂 offerWeeks 周。
 ///   能收邀约的 IP 同周边（MerchSystem.IpError：不归委托方，有自主出资、已开播的作品）；没有市场部也会有人上门。
 ///   每个 IP 掷 rollsPerIp 次（+ 市场部覆盖率每档 rollsPerMarketTier 次 + 商务拓展有效期内 bizDevRolls 次），每次概率按 IP 声量的评级；全工作室每季最多 maxOffersPerSeason 份。

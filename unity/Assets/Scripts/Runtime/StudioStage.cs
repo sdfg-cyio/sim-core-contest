@@ -10,7 +10,7 @@ using static AnimeStudio.Unity.UiKit;
 namespace AnimeStudio.Unity
 {
     /// <summary>
-    /// 占位演出舞台（F1.5）：色块代替小人、方框代替房间，只验证节奏与手感（前端设计方案 §1）。
+    /// 占位演出舞台（F1.5）：色块代替小人、方框代替房间，只验证节奏与手感。
     /// 房间 = 每个团队 / 部门一间（座位数 = RoomCapacity）+ 玄关（待命的人）；座位按团队成员顺序固定，班长坐第一个。
     /// 画面全部由 Session.State + LastWeekReport + Timeline 推出，不写任何状态。
     /// </summary>
@@ -257,7 +257,7 @@ namespace AnimeStudio.Unity
 
             if (room.TotalShowUntil < _clock) room.TotalPending = 0;
             Vector2 at = a.Seat.ChangeCoordinatesTo(Root, new Vector2(a.Seat.layout.width / 2f, 0));
-            // v0.31：冒的是贡献分。v0.32（崩坏设计.md §四）：精修修掉崩坏冒「修」字（不写处数，没有质量部看不到准确数）；只加分时冒淡色的分。
+            // v0.31：冒的是贡献分。v0.32：精修修掉崩坏冒「修」字（不写处数，没有质量部看不到准确数）；只加分时冒淡色的分。
             string text = e.Polish
                 ? (e.Repaired > 0 ? "修" : "") + (e.Normal > 0 ? $"{(e.Repaired > 0 ? " " : "")}+{PopEvent.Format(e.Normal)}" : "")
                 : e.Overtime > 0 && e.Normal > 0 ? $"+{PopEvent.Format(e.Normal)} +{PopEvent.Format(e.Overtime)}" : $"+{PopEvent.Format(e.Normal + e.Overtime)}";

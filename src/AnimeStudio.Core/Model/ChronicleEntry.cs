@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 namespace AnimeStudio.Core.Model;
 
 /// <summary>
-/// v0.44 大事记的一条（见 Sim/ChronicleSystem、docs/versions/v0.44-大事记.md）：某一周发生了什么。
+/// v0.44 大事记的一条（见 Sim/ChronicleSystem）：某一周发生了什么。
 /// 炎上、动态搜索、以后的成就按类型和周数去数。名字存快照：对手旧作品几年后会从业界清掉。
 /// </summary>
 public sealed class ChronicleEntry
@@ -46,7 +46,7 @@ public sealed class ChronicleEntry
     public bool ShouldSerializeArg() => Arg.Length > 0;
 }
 
-/// <summary>大事记类型（v0.44）。含义、Value、Arg 见 docs/versions/v0.44-大事记.md 第二节。</summary>
+/// <summary>大事记类型（v0.44）。</summary>
 public static class ChronicleTypes
 {
     public const string Premiere = "work.premiere";

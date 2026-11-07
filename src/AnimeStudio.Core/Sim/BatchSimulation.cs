@@ -905,7 +905,7 @@ public static class BatchSimulation
 
     /// <summary>
     /// v0.36 看点对照（`batch --selling`，不进主批量）：弱队 / 标准队 / 全明星（前置 16 周）× 五维中档定分 / 五维中档修正 / 真实技法 8 栏。
-    /// 用来看交叉点：定分利好弱作品、修正利好强作品（看点设计.md §三），交叉点应在标准队附近。
+    /// 用来看交叉点：定分利好弱作品、修正利好强作品，交叉点应在标准队附近。
     /// </summary>
     public static IReadOnlyList<BatchStrategy> SellingPointStrategies { get; } = new[]
     {

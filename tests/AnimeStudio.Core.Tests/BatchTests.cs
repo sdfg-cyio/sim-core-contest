@@ -323,7 +323,7 @@ public class BatchTests
         Assert.All(Of("dept-ext"), r => Assert.True(r.ExternalIncome > 0));
     }
 
-    /// <summary>设计 §10.1：人越多不一定越好——大团队的利润不应高于标准团队。</summary>
+    /// <summary>人越多不一定越好——大团队的利润不应高于标准团队。</summary>
     [Fact]
     public void Anchor_BiggerTeam_IsNotMoreProfitable()
     {

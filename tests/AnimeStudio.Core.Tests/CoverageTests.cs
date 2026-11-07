@@ -6,7 +6,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.40 质量部 + 人力部（新部门设计.md 第一～三节）：覆盖率条、五档、挂靠、猎头、培训并入人力部、潜力课、迁移。</summary>
+/// <summary>v0.40 质量部 + 人力部：覆盖率条、五档、挂靠、猎头、培训并入人力部、潜力课、迁移。</summary>
 public class CoverageTests
 {
     private static GameState NewState() => new(2003, 42, TestEnv.LoadRealData());

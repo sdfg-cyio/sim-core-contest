@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 看点（v0.36，设计 `看点设计.md`，数据 selling_points.json 由 content-lab/research/build_selling_points.py 从终版表生成）：
+/// 看点（v0.36，数据 selling_points.json 由工具从内容表生成）：
 /// 立项时选、整部作品生效、立项后不能改。内核（theme）独立两栏；技法（technique）占预算档栏位。
 /// 技法的效果都写在「形态」里（SellingPointSystem），这里只填表：哪一维、多大、连带什么。
 /// </summary>

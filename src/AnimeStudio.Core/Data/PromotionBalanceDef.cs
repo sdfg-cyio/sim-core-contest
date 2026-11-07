@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 宣传（v0.23，balance.json 的 promotion 段；见 Sim/PromotionSystem、docs/设计稿/v0.23-宣传部.md）。kinds 为空 = 不启用。
+/// 宣传（v0.23，balance.json 的 promotion 段；见 Sim/PromotionSystem）。kinds 为空 = 不启用。
 ///
 /// 知名度：每个人群「会感兴趣的人里知道这部番的比例」。不宣传 = baseAwareness（标定成 v0.22.1 的首话观众）。
 ///   每条宣传记录对各人群有触达率 r（‰），开播时 知名度 = 1 − (1 − base) × Π(1 − r × 衰减)，渐近 100%（越往后越难涨）。

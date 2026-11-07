@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 最小经济系统（v0.9，金额单位万日元，全程整数，不抽随机数）。设计 §10.1：人越多开销越大。
+/// 最小经济系统（v0.9，金额单位万日元，全程整数，不抽随机数）。人越多开销越大。
 ///
 /// 每周（AdvanceWeek，在流水线与档期之后）：
 ///   工资：在职员工每人每周 WeeklySalary；本周加班（员工级或所做工序开了加班、且在队未休假）× overtimePayMultiplier‰；

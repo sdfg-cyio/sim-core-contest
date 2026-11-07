@@ -5,7 +5,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// 观众印象与期待清单（v0.8，设计 §13.4）。作品评价之后按 audience_notes.json 顺序逐条判定，全程整数、不抽随机数。
+/// 观众印象与期待清单（v0.8）。作品评价之后按 audience_notes.json 顺序逐条判定，全程整数、不抽随机数。
 /// 每条结果只存事实（规则、角色、话、数值），满足「每条都能追溯到模拟事实」；文本由 Render 套模板。
 /// 期待清单是续作的输入（W10 续作链读取）；播出中的粉丝呼声见 IncidentSystem 的 fanDemand 事件。
 /// </summary>

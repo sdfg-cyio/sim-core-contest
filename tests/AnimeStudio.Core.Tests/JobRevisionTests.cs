@@ -10,7 +10,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.33 职种重修（职种重修.md）：摄影·CG 年代系数、八项属性、班长两部分、专业职种、迁移。</summary>
+/// <summary>v0.33 职种重修：摄影·CG 年代系数、八项属性、班长两部分、专业职种、迁移。</summary>
 public class JobRevisionTests
 {
     private static GameState NewState(int year = 2003) => new(year, 42, TestEnv.LoadRealData());

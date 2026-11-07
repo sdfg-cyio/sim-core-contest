@@ -131,7 +131,7 @@ public sealed class AnimeWork
 
     /// <summary>
     /// 作品隐形标签（WorkTags：画风断层、个人风格、抄袭、烂尾、各专属卡的成败……）：不给玩家看，只用来触发评论 / 事件 / 后续判定（规则原子 workTag）。
-    /// 临时替代：以后需要正式的作品标签系统再扩（未定事务盘点.md）。
+    /// 临时替代：以后需要正式的作品标签系统再扩。
     /// </summary>
     public List<string> Tags { get; } = new();
 

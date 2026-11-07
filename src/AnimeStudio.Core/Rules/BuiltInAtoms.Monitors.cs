@@ -7,7 +7,7 @@ using AnimeStudio.Core.Sim;
 namespace AnimeStudio.Core.Rules;
 
 /// <summary>
-/// v0.43 委托判定原子（docs/versions/v0.43-委托判定.md）。委托完播后只给 Work，人物 / 单话的条件放进计数器的 where。
+/// v0.43 委托判定原子。委托完播后只给 Work，人物 / 单话的条件放进计数器的 where。
 ///
 /// | type | 参数 | 成立条件 |
 /// | castCount | where, op, value | 演员表里满足 where 的角色数 op value（where 在该角色上求值） |

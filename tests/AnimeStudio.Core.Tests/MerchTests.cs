@@ -6,7 +6,7 @@ using Xunit;
 
 namespace AnimeStudio.Core.Tests;
 
-/// <summary>v0.41 市场部 + 周边（新部门设计.md 第四、五节）：覆盖率、五档、适配记录、预估区间、开线 / 锁定 / 钱包分摊、删掉完结收入的角色项。</summary>
+/// <summary>v0.41 市场部 + 周边：覆盖率、五档、适配记录、预估区间、开线 / 锁定 / 钱包分摊、删掉完结收入的角色项。</summary>
 public class MerchTests
 {
     /// <summary>标准团队 + 一部已开播的作品（IP 已建，动画粉丝 5 万，首话 / 当前 10 万人），纪子人气 1000。market = 市场部人数（0 = 没有市场部）。</summary>

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AnimeStudio.Core.Data;
 
 /// <summary>
-/// 大事记（v0.44，balance.json 的 chronicle 段；见 Sim/ChronicleSystem、docs/versions/v0.44-大事记.md）。
+/// 大事记（v0.44，balance.json 的 chronicle 段；见 Sim/ChronicleSystem）。
 /// 数值都是机制版起点，v0.46 统一平衡版再调。
 /// </summary>
 public sealed class ChronicleBalanceDef

@@ -6,7 +6,7 @@ using AnimeStudio.Core.Model;
 namespace AnimeStudio.Core.Sim;
 
 /// <summary>
-/// v0.44 大事记（docs/versions/v0.44-大事记.md）：各系统在发生的那一刻调这里记一条，炎上、动态搜索、成就按类型和周数去数。
+/// v0.44 大事记：各系统在发生的那一刻调这里记一条，炎上、动态搜索、成就按类型和周数去数。
 /// 只追加记录，不抽随机数、不改其他状态。条目按写入顺序（= 周升序）。
 /// 对手作品的条目跟着对手旧作品一起清（Prune），其余永久保留。
 /// </summary>

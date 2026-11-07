@@ -24,7 +24,7 @@ public interface IConditionAtom
 }
 
 /// <summary>
-/// 规则引擎（v0.11，设计 §十七点五）：all / any / not 组合 + 原子条件注册表。
+/// 规则引擎（v0.11）：all / any / not 组合 + 原子条件注册表。
 /// 评论模板、事件、观众印象共用。空条件列表恒成立（不改变旧内容的行为）。
 /// </summary>
 public static class RuleEngine

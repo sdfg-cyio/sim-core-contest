@@ -9,7 +9,7 @@ using static AnimeStudio.Unity.UiKit;
 namespace AnimeStudio.Unity
 {
     /// <summary>
-    /// 研究（v0.34，研究设计.md）：每周研究点、队列（第一项在做）、自动接下一项；三栏（调研 / 研发 / 部门）列出这一年研究栏里的项，
+    /// 研究（v0.34）：每周研究点、队列（第一项在做）、自动接下一项；三栏（调研 / 研发 / 部门）列出这一年研究栏里的项，
     /// 灰掉的写原因。研究部在「专业部门」页建。
     /// </summary>
     public sealed partial class GameUI

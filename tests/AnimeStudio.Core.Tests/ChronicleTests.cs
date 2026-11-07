@@ -10,7 +10,7 @@ using Xunit;
 namespace AnimeStudio.Core.Tests;
 
 /// <summary>
-/// v0.44 大事记（docs/versions/v0.44-大事记.md）：各钩子写下的条目、两个计数原子、新 compare 字段、当事员工、对手条目截断。
+/// v0.44 大事记：各钩子写下的条目、两个计数原子、新 compare 字段、当事员工、对手条目截断。
 /// </summary>
 public class ChronicleTests
 {

@@ -187,7 +187,7 @@ namespace AnimeStudio.Unity
                 m.Add(Label($"{c.Name} {Stars(StarRatings.Character(s.Data.Balance, c))} 人气 {c.Popularity}"));
             }
 
-            // v0.18：结算以「回到工作室」为主；续作只是可选项之一（企划箱 / IP 见 v0.20 设计稿）。
+            // v0.18：结算以「回到工作室」为主；续作只是可选项之一（企划箱 / IP 见 v0.20）。
             VisualElement main = Row();
             main.style.marginTop = 10;
             main.Add(Button("回到工作室", () => { _session.EvaluatedQueue.RemoveAt(0); _sequelTitle = string.Empty; Go(Page.Dashboard); }, "primary"));
