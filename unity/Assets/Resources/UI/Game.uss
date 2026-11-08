@@ -202,7 +202,7 @@ Button:disabled { color: #5d626e; }
 .body { width: 28px; height: 34px; border-radius: 6px; margin-bottom: 2px; }
 /* 演示美术：舞台背景是侧视楼（2F 工作室），房间卡片半透明；人物是坐姿立绘，脚下色带 = 职种 */
 .stage-art { -unity-background-scale-mode: scale-and-crop; border-color: #4a4030; }
-.stage-art .room { background-color: rgba(28, 30, 40, 0.72); border-color: rgba(242, 181, 68, 0.35); }
+.stage-art .room { background-color: rgba(28, 30, 40, 0.86); border-color: rgba(242, 181, 68, 0.35); }
 .stage-art .room-night { background-color: rgba(14, 16, 34, 0.86); border-color: #f2b544; }
 .stage-art .seat-empty { border-color: rgba(255, 255, 255, 0.35); }
 .body-art { width: 50px; height: 56px; border-radius: 0; -unity-background-scale-mode: scale-to-fit; border-bottom-width: 3px; }
@@ -220,6 +220,11 @@ Button:disabled { color: #5d626e; }
 .pop-polish { color: #9aa0a8; } /* v0.32 精修只加分：淡色 */
 
 TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
+/* 滑条自带的数字框：默认宽度装不下四位年份 */
+.unity-base-slider__text-field { min-width: 64px; }
+/* 复选框：没勾时默认是白方块，在深底上太刺眼 */
+.unity-toggle__checkmark { background-color: #1f2229; border-color: #5a6070; border-width: 1px; border-radius: 3px; }
+.unity-toggle:checked .unity-toggle__checkmark { background-color: var(--accent); border-color: var(--accent); -unity-background-image-tint-color: #14161f; }
 .unity-base-field__label { min-width: 90px; color: var(--dim); }
 .unity-base-text-field__input, .unity-base-popup-field__input { background-color: #1f2229; color: var(--text); border-color: var(--line); }
 /* 没有标题的输入框（表格里的下拉 / 文本框）不留标签位 */

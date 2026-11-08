@@ -122,13 +122,9 @@ namespace AnimeStudio.Unity
             VisualElement video = Panel(scene.Length > 0 ? $"名场面：{scene}" : "视频");
             video.AddToClassList("video-panel");
             // 演示：弹幕在画面里从右往左飘，下面再按到达顺序列一遍（悬停看依据）
-            _danmakuScreen = El("danmaku-screen");
-            Art(_danmakuScreen, "aired-key");
-            _danmakuFlying.Clear();
-            _danmakuWaiting.Clear();
-            _danmakuGap = 0f;
-            video.Add(_danmakuScreen);
+            video.Add(NewDanmakuScreen());
             _aiDanmakuBox = Row("wrap");
+            _danmakuSource = _aiDanmakuBox;
             video.Add(_aiDanmakuBox);
             main.Add(video);
             _aiCommentBox = Panel("评论");
@@ -187,6 +183,11 @@ namespace AnimeStudio.Unity
         /// <summary>主线程每帧：把后台收到的行搬进界面。</summary>
         private void TickAi(float dt)
         {
+            if (_page == Page.Cilicili)
+            {
+                TickFlyingDanmaku(dt); // 模板页和 AI 页都飘
+            }
+
             if (!_aiRuns.TryGetValue(_aiShownEpisode, out AiRun? run) || _page != Page.Cilicili)
             {
                 return;
@@ -211,8 +212,6 @@ namespace AnimeStudio.Unity
                 AppendAiLine(line);
                 changed = true;
             }
-
-            TickFlyingDanmaku(dt);
 
             if (!run.Done)
             {
@@ -260,6 +259,19 @@ namespace AnimeStudio.Unity
         private readonly Queue<(string Text, bool Template)> _danmakuWaiting = new Queue<(string, bool)>();
         private float _danmakuGap;
         private int _danmakuLane;
+        private VisualElement? _danmakuSource; // 飘完一轮后从这里的列表再取
+
+        /// <summary>新建飘屏画面（背景是主视觉），旧画面上的弹幕作废。</summary>
+        private VisualElement NewDanmakuScreen()
+        {
+            _danmakuScreen = El("danmaku-screen");
+            Art(_danmakuScreen, "aired-key");
+            _danmakuFlying.Clear();
+            _danmakuWaiting.Clear();
+            _danmakuGap = 0f;
+            _danmakuSource = null;
+            return _danmakuScreen;
+        }
 
         private void ClearFlyingDanmaku()
         {
@@ -282,10 +294,10 @@ namespace AnimeStudio.Unity
                 return; // 还没排版
             }
 
-            if (_danmakuWaiting.Count == 0 && _danmakuFlying.Count == 0 && _aiDanmakuBox != null)
+            if (_danmakuWaiting.Count == 0 && _danmakuFlying.Count == 0 && _danmakuSource != null)
             {
                 // 全部飘完：按列表再放一轮，画面一直有弹幕
-                foreach (VisualElement e in _aiDanmakuBox.Children())
+                foreach (VisualElement e in _danmakuSource.Children())
                 {
                     if (e is Label d) _danmakuWaiting.Enqueue((d.text, d.ClassListContains("dim")));
                 }

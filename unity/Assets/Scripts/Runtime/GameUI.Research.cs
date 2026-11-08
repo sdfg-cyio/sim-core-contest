@@ -34,7 +34,8 @@ namespace AnimeStudio.Unity
                 "业界做的越多跟风越容易，最多缩一半（技法按出现后的年数缩，内核不缩）。技法都要研究部。", "dim", "small", "wrap-text"));
 
             page.Add(BuildResearchQueue(s, r));
-            VisualElement cols = Row();
+            VisualElement cols = Row("wrap");
+            cols.style.alignItems = Align.FlexStart;
             foreach (string group in ResearchGroups.All)
             {
                 cols.Add(BuildResearchGroup(s, r, group));
@@ -74,7 +75,9 @@ namespace AnimeStudio.Unity
         {
             string title = group switch { ResearchGroups.Survey => "调研（题材 / 内核）", ResearchGroups.Develop => "研发（技法 / 工艺 / 项目）", _ => "部门" };
             VisualElement panel = Panel(title);
-            panel.style.width = 420;
+            panel.style.width = 540; // 一行：名 130 + 点数 140 + 价 60 + 两个按钮，420 装不下会压到右边一栏
+            panel.style.flexShrink = 0;
+            panel.style.marginRight = 10;
             int year = EraSystem.Year(s);
             List<ResearchDef> items = s.Data.Research.Where(x => x.Group == group && !r.Done.Contains(x.Id) && ResearchSystem.Listed(s, x)).ToList();
             foreach (ResearchDef item in items)

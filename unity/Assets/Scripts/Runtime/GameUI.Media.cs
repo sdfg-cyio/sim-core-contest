@@ -62,14 +62,16 @@ namespace AnimeStudio.Unity
             return page;
         }
 
-        private static VisualElement BuildFeed(CommentFeed feed)
+        private VisualElement BuildFeed(CommentFeed feed)
         {
             VisualElement body = Row();
             body.style.alignItems = Align.FlexStart;
             VisualElement main = Col("grow");
             VisualElement video = Panel(feed.Scene.Length > 0 ? $"名场面：{feed.Scene}" : "视频");
             video.AddToClassList("video-panel");
+            video.Add(NewDanmakuScreen());
             VisualElement danmaku = Row("wrap");
+            _danmakuSource = danmaku; // 首轮也从列表取
             foreach (Comment c in feed.Danmaku)
             {
                 danmaku.Add(Label(c.Text, "danmaku"));
