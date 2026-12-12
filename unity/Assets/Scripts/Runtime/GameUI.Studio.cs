@@ -31,10 +31,12 @@ namespace AnimeStudio.Unity
         private VisualElement BuildTitle()
         {
             VisualElement screen = Col("title-screen");
-            if (Art(screen, "title-bg")) screen.AddToClassList("title-art");
+            screen.AddToClassList("title-art");
+            screen.Add(BuildCover());
+            var controls = new ScrollView(ScrollViewMode.Vertical);
+            controls.AddToClassList("title-controls");
             VisualElement box = Col("title-box");
-            box.Add(Label("Studio Sim", "game-title"));
-            box.Add(Label("动画工作室经营 · W9 原型", "dim"));
+            box.Add(Label("Studio Sim", "console-title"));
             box.style.alignItems = Align.Stretch;
 
             VisualElement panel = Panel("新的工作室");
@@ -71,7 +73,13 @@ namespace AnimeStudio.Unity
                 demo.Add(Button("读取演示存档", () => { _session.LoadFrom(GameSession.DemoSavePath); _page = Page.Cilicili; Refresh(); }, "primary"));
                 box.Add(demo);
             }
-            screen.Add(box);
+            controls.Add(box);
+            screen.Add(controls);
+            if (!_opened)
+            {
+                _opened = true;
+                Cue(screen, "STUDIO SIM", "深夜放送室", 1.2f);
+            }
             return screen;
         }
 
@@ -82,6 +90,7 @@ namespace AnimeStudio.Unity
             _plan = null;
             _page = Page.Dashboard;
             Refresh();
+            Cue(_root, $"{_newYear}   /   START", _session.StudioName, 0.7f);
         }
 
         private VisualElement BuildDashboard()

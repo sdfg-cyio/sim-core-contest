@@ -63,6 +63,7 @@ namespace AnimeStudio.Unity
             _advisorStatus = Label(string.Empty, "dim", "small");
             panel.Add(_advisorStatus);
             _advisorSteps = Col("adv-steps");
+            _advisorSteps.Add(Label("制片记录    /    数据与建议", "adv-heading"));
             panel.Add(_advisorSteps);
             if (_advisorRun != null)
             {

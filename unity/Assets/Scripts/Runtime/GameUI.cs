@@ -57,8 +57,15 @@ namespace AnimeStudio.Unity
                 _scroll = Vector2.zero;
             }
 
+            bool entering = _page != page;
             _page = page;
             Refresh();
+            if (entering && _contentScroll != null && _timeline != null)
+            {
+                ScrollView content = _contentScroll;
+                content.AddToClassList("page-enter");
+                content.schedule.Execute(() => content.RemoveFromClassList("page-enter")).StartingIn(16);
+            }
         }
 
         public void Refresh()

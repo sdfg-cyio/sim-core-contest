@@ -66,7 +66,7 @@ namespace AnimeStudio.Unity
             _s = session;
             _t = timeline;
             Root = El("stage");
-            Root.style.height = timeline.Config.StageHeight;
+            Root.style.minHeight = timeline.Config.StageHeight;
             if (Art(Root, "stage-bg")) Root.AddToClassList("stage-art"); // 演示美术：侧视楼当背景，房间卡片半透明叠在上面
             Floors = El("stage-floors");
             Root.Add(Floors);
@@ -112,7 +112,9 @@ namespace AnimeStudio.Unity
         {
             var room = new Room { TeamId = teamId };
             room.Box = El("room");
-            room.Box.style.width = Math.Max(3, Math.Min(seats, 8)) * _t.Config.SeatWidth + 24;
+            room.Box.style.width = Math.Max(3, Math.Min(seats, 10)) * (_t.Config.SeatWidth + 8) + 24;
+            room.Box.style.maxWidth = Length.Percent(98);
+            room.Box.style.flexGrow = teamId == Team.NoTeam ? 0 : 1;
 
             VisualElement head = Row("room-head");
             head.Add(Label(name, "room-name"));
@@ -126,7 +128,10 @@ namespace AnimeStudio.Unity
             for (int i = 0; i < seats; i++)
             {
                 VisualElement seat = El("seat");
-                seat.style.width = _t.Config.SeatWidth;
+                seat.style.width = _t.Config.SeatWidth + 8;
+                seat.Add(El("desk-light"));
+                seat.Add(El("desk-top"));
+                seat.Add(El("desk-monitor"));
                 if (i < members.Count)
                 {
                     Employee e = members[i];
@@ -212,6 +217,8 @@ namespace AnimeStudio.Unity
             Presence presence = week?.Presence ?? Presence.Working;
             bool away = presence == Presence.Leave || presence == Presence.External;
             a.Seat.EnableInClassList("seat-away", away);
+            a.Seat.EnableInClassList("desk-idle", presence == Presence.Idle || away);
+            a.Seat.EnableInClassList("desk-late", week?.Overtime == true);
             a.Body.style.display = away ? DisplayStyle.None : DisplayStyle.Flex;
             a.Tag.text = presence switch
             {
@@ -241,6 +248,7 @@ namespace AnimeStudio.Unity
             bool art = a.Body.ClassListContains("body-art");
             if (!art) a.Body.style.height = slump ? 18 : 34; // 立绘不压扁：趴桌改成往下沉
             float bounce = shown.y > c.MoraleHigh && presence == Presence.Working ? Mathf.Abs(Mathf.Sin(_clock * 4f + a.EmployeeId)) * -4f : 0f;
+            if (art && presence == Presence.Working) bounce += 1.7f * Mathf.Sin(_clock * 3f + a.EmployeeId);
             if (art && slump) bounce = 8f;
             bool watch = _t.TvRemaining > 0 && _rooms.TryGetValue(a.TeamId, out Room r) && r.Tv.ClassListContains("tv-on");
             a.Body.style.translate = new Translate(new Length(watch ? 6f : 0f), new Length(bounce));

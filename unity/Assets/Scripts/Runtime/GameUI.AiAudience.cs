@@ -122,7 +122,8 @@ namespace AnimeStudio.Unity
             VisualElement video = Panel(scene.Length > 0 ? $"名场面：{scene}" : "视频");
             video.AddToClassList("video-panel");
             // 演示：弹幕在画面里从右往左飘，下面再按到达顺序列一遍（悬停看依据）
-            video.Add(NewDanmakuScreen());
+            main.style.flexBasis = 0;
+            video.Add(Player(NewDanmakuScreen()));
             _aiDanmakuBox = Row("wrap");
             _danmakuSource = _aiDanmakuBox;
             video.Add(_aiDanmakuBox);
@@ -178,6 +179,7 @@ namespace AnimeStudio.Unity
                 }
             });
             Refresh();
+            if (_danmakuScreen != null) Cue(_danmakuScreen, "ON AIR", "观众信号接入", .5f);
         }
 
         /// <summary>主线程每帧：把后台收到的行搬进界面。</summary>
@@ -251,9 +253,8 @@ namespace AnimeStudio.Unity
             }
         }
 
-        private const int DanmakuLanes = 4;
         private const float DanmakuSpeed = 170f;  // px/秒
-        private const float DanmakuSpawnGap = 0.45f;
+        private const float DanmakuSpawnGap = 0.29f;
         private VisualElement? _danmakuScreen;
         private readonly List<(Label Label, float X)> _danmakuFlying = new List<(Label, float)>();
         private readonly Queue<(string Text, bool Template)> _danmakuWaiting = new Queue<(string, bool)>();
@@ -265,7 +266,6 @@ namespace AnimeStudio.Unity
         private VisualElement NewDanmakuScreen()
         {
             _danmakuScreen = El("danmaku-screen");
-            Art(_danmakuScreen, "aired-key");
             _danmakuFlying.Clear();
             _danmakuWaiting.Clear();
             _danmakuGap = 0f;
@@ -280,7 +280,6 @@ namespace AnimeStudio.Unity
             _danmakuWaiting.Clear();
         }
 
-        /// <summary>飘屏：排队的弹幕隔一小段放出一条，轮流占四条轨道，飘出左边就删掉。纯表现，不影响结果。</summary>
         private void TickFlyingDanmaku(float dt)
         {
             if (_danmakuScreen == null || _danmakuScreen.panel == null)
@@ -294,6 +293,7 @@ namespace AnimeStudio.Unity
                 return; // 还没排版
             }
 
+            PanShot(dt);
             if (_danmakuWaiting.Count == 0 && _danmakuFlying.Count == 0 && _danmakuSource != null)
             {
                 // 全部飘完：按列表再放一轮，画面一直有弹幕
@@ -303,18 +303,36 @@ namespace AnimeStudio.Unity
                 }
             }
 
+            int lanes = Mathf.Clamp((int)(_danmakuScreen.layout.height - 60) / 33, 1, 12);
+            bool firstFrame = _danmakuFlying.Count == 0 && _danmakuWaiting.Count >= 3;
+            int burst = firstFrame ? Mathf.Min(lanes, 5) : 1;
             _danmakuGap -= dt;
-            if (_danmakuGap <= 0 && _danmakuWaiting.Count > 0)
+            for (int index = 0; index < burst && _danmakuWaiting.Count > 0 && _danmakuGap <= 0; index++)
             {
+                _danmakuLane %= lanes;
+                int top = 40 + _danmakuLane * 33;
+                _danmakuLane = (_danmakuLane + 1) % lanes;
+                bool busy = false;
+                foreach (var previous in _danmakuFlying)
+                {
+                    if (previous.Label.style.top.value.value == top &&
+                        (!(previous.Label.layout.width > 0) || previous.X + previous.Label.layout.width + 48 > width))
+                    {
+                        busy = true;
+                        break;
+                    }
+                }
+                if (busy) break;
                 (string text, bool template) = _danmakuWaiting.Dequeue();
                 Label l = Label(text, "danmaku-fly", template ? "danmaku-fly-template" : "danmaku-fly-ai");
                 l.pickingMode = PickingMode.Ignore;
-                l.style.top = 10 + _danmakuLane * 34;
-                l.style.left = width;
-                _danmakuLane = (_danmakuLane + 1) % DanmakuLanes;
+                l.style.top = top;
+                if (!template && _danmakuLane % 5 == 2) l.AddToClassList("featured-line");
+                float start = firstFrame ? width * (.05f + (index * 3 % 5) * .155f) : width;
+                l.style.left = start;
                 _danmakuScreen.Add(l);
-                _danmakuFlying.Add((l, width));
-                _danmakuGap = DanmakuSpawnGap;
+                _danmakuFlying.Add((l, start));
+                if (index == burst - 1 || _danmakuWaiting.Count == 0) _danmakuGap = DanmakuSpawnGap;
             }
 
             for (int i = _danmakuFlying.Count - 1; i >= 0; i--)

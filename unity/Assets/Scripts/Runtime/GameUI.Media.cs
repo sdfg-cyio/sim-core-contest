@@ -69,7 +69,8 @@ namespace AnimeStudio.Unity
             VisualElement main = Col("grow");
             VisualElement video = Panel(feed.Scene.Length > 0 ? $"名场面：{feed.Scene}" : "视频");
             video.AddToClassList("video-panel");
-            video.Add(NewDanmakuScreen());
+            main.style.flexBasis = 0;
+            video.Add(Player(NewDanmakuScreen()));
             VisualElement danmaku = Row("wrap");
             _danmakuSource = danmaku; // 首轮也从列表取
             foreach (Comment c in feed.Danmaku)

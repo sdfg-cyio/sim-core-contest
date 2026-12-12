@@ -232,6 +232,11 @@ namespace AnimeStudio.Unity
 
             string name = ep.EpisodeNo == 0 ? "总集篇" : $"第 {ep.EpisodeNo} 话「{EventText.TypeName(s, ep.EpisodeTypeId)}」";
             m.AddToClassList("modal-aired");
+            if (_lastBroadcast != episodeId)
+            {
+                _lastBroadcast = episodeId;
+                m.schedule.Execute(() => Cue(_root, "ON AIR    /    " + name, work.Title, 1f));
+            }
             m.Add(Label($"【播出】《{work.Title}》{name} 播出了", "modal-title"));
             // 演示美术：左边主视觉，右边质量与因子；没有图时直接排在弹窗里
             VisualElement info = m;
