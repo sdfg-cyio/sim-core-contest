@@ -177,22 +177,25 @@ namespace AnimeStudio.Unity
         private VisualElement HeatBars(List<Episode> aired)
         {
             long peak = Math.Max(1, aired.Max(e => e.Viewers));
-            VisualElement chart = Row();
+            VisualElement chart = Row("audience-plot");
             chart.style.alignItems = Align.FlexEnd;
             // v0.22.1：固定高度装不下「柱 + 两行字」，柱子往上溢出盖住上一行文字 → 高度放够、不许被压缩。
-            chart.style.height = 120;
+            chart.style.height = 150;
             chart.style.flexShrink = 0;
             chart.style.marginTop = 6;
             chart.style.marginLeft = 16;
             foreach (Episode e in aired)
             {
-                VisualElement col = Col();
+                VisualElement col = Col("audience-point");
                 col.style.alignItems = Align.Center;
                 col.style.justifyContent = Justify.FlexEnd;
-                col.style.width = 44;
+                col.style.width = 54;
+                col.style.flexGrow = 1;
+                col.style.flexShrink = 0;
+                col.tooltip = $"第 {e.EpisodeNo} 话 · {e.Viewers:N0} 人 · 点击查看口碑";
                 VisualElement bar = new VisualElement();
-                bar.style.width = 22;
-                bar.style.height = (float)(60.0 * e.Viewers / peak) + 2;
+                bar.style.width = 32;
+                bar.style.height = (float)(94.0 * e.Viewers / peak) + 2;
                 bar.style.backgroundColor = e.ViewerChange >= 0 ? new UnityEngine.Color(0.36f, 0.66f, 0.45f) : new UnityEngine.Color(0.75f, 0.42f, 0.38f);
                 col.Add(bar);
                 col.Add(Label($"{e.Viewers / 10000}", "small"));
@@ -213,7 +216,11 @@ namespace AnimeStudio.Unity
                 chart.Add(col);
             }
 
-            return chart;
+            var viewport = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
+            viewport.style.height = 182;
+            viewport.style.flexShrink = 0;
+            viewport.Add(chart);
+            return viewport;
         }
 
         private VisualElement BuildReport()
@@ -221,19 +228,34 @@ namespace AnimeStudio.Unity
             GameState s = _session.State;
             VisualElement page = Col();
             page.Add(Label("报表", "h1"));
-            VisualElement money = Panel("收支");
-            money.Add(Label($"资金 ¥{s.Funds:N0}万 · 每周工资合计 {s.Employees.Sum(e => (long)e.WeeklySalary)}万"));
+            VisualElement summary = Row("wrap");
+            summary.Add(Readout("可用资金", $"¥{s.Funds:N0}万", s.Funds < 0 ? "bad" : "good"));
+            summary.Add(Readout("每周工资", $"{s.Employees.Sum(employee => (long)employee.WeeklySalary):N0}万", ""));
+            summary.Add(Readout("作品到账合计", $"{s.Works.Sum(work => work.Revenue):N0}万", "good"));
+            summary.Add(Readout("完结作品", $"{s.Works.Count(work => work.Evaluated)} / {s.Works.Count}", ""));
+            page.Add(summary);
+            VisualElement credit = Panel("信贷与周转");
             string bank = EventText.Bank(s); // v0.29：信用评级 = 工作室星级
             if (bank.Length > 0)
             {
-                money.Add(Label(bank, BankSystem.OverLimit(s) ? "warn" : "dim", "wrap-text"));
-                money.Add(Label("钱不够时自动向银行透支（有钱进账先还）；欠款超出额度就不能立项、招人、下单，连续超额 " +
+                credit.Add(Label(bank, BankSystem.OverLimit(s) ? "warn" : "dim", "wrap-text"));
+                credit.Add(Label("钱不够时自动向银行透支（有钱进账先还）；欠款超出额度就不能立项、招人、下单，连续超额 " +
                     $"{s.Data.Balance.Bank.BankruptWeeks} 周破产。额度 = 资产（现金 + 待回款 + 在制作品投入 + 房间设施）× 星级比例。", "dim", "small", "wrap-text"));
             }
+            if (bank.Length > 0) page.Add(credit);
+            if (s.Works.Count == 0) page.Add(Label("立项后，这里会显示每部作品的投入、回款和收视表现。", "dim", "wrap-text"));
             foreach (AnimeWork w in s.Works)
             {
-                money.Add(Label($"《{w.Title}》 成本 {w.Cost}万 · 已到账 {w.Revenue}万 · 完结收益 {w.CompletionRevenueTotal}万（已到 {w.CompletionRevenuePaid}）· 预计利润 {EconomySystem.ProjectedProfit(w)}万" +
-                    (w.Evaluated ? $" · 评价 {EventText.Grade(w.Evaluation)}（{w.Evaluation}）" : "")));
+                VisualElement money = Panel($"《{w.Title}》" + (w.Evaluated ? $"    评价 {EventText.Grade(w.Evaluation)}（{w.Evaluation}）" : ""));
+                page.Add(money);
+                long profit = EconomySystem.ProjectedProfit(w);
+                long scale = Math.Max(1L, Math.Max(w.Cost, w.Revenue));
+                VisualElement finances = Row("wrap");
+                finances.Add(Readout("累计成本", $"{w.Cost:N0}万", "", w.Cost, scale));
+                finances.Add(Readout("实际到账", $"{w.Revenue:N0}万", "good", w.Revenue, scale));
+                finances.Add(Readout("预计利润", $"{profit:N0}万", profit < 0 ? "bad" : "good"));
+                money.Add(finances);
+                money.Add(Label($"完结收益 {w.CompletionRevenueTotal:N0}万 · 已到 {w.CompletionRevenuePaid:N0}万", "dim", "wrap-text"));
                 string heat = ScoreText.Heat(s, w);
                 if (heat.Length > 0)
                 {
@@ -241,7 +263,7 @@ namespace AnimeStudio.Unity
                     VisualElement block = HeatBlock(s, w);
                     block.style.marginLeft = 16;
                     money.Add(block);
-                    money.Add(Label("　" + ScoreText.Channels(w), "dim"));
+                    money.Add(Label("　" + ScoreText.Channels(w), "dim", "wrap-text"));
                     string audience = ScoreText.Audience(s, w); // v0.22
                     if (audience.Length > 0)
                     {
@@ -252,21 +274,22 @@ namespace AnimeStudio.Unity
                     List<Episode> aired = w.Episodes.Where(e => e.Viewers > 0).OrderBy(e => e.AirSlot).ToList();
                     if (aired.Count > 0)
                     {
+                        money.Add(Label("分话观众（万人）    /    点选柱子查看口碑变化", "plot-key"));
                         money.Add(HeatCurve(aired));
                     }
                 }
             }
 
-            page.Add(money);
-
-            VisualElement debug = Panel("调试：每话每工序 已做/总量（点数）· 质量");
+            var details = new Foldout { text = "制作明细与指纹验证", value = _reportDetails };
+            details.RegisterValueChangedCallback(change => _reportDetails = change.newValue);
+            VisualElement debug = Panel("每话每工序 已做/总量（点数）· 质量");
             foreach (AnimeWork w in s.Works.Where(w => !w.Evaluated))
             {
                 debug.Add(Label($"《{w.Title}》", "panel-title"));
                 foreach (Episode ep in w.Episodes.OrderBy(e => e.AirSlot))
                 {
                     string cells = string.Join("  ", ep.Processes.Select(p => $"{s.Data.GetProcess(p.ProcessId)?.Name} 工作量 {p.WorkloadDone}/{p.WorkloadTotal} · 质量 {(p.IsCompleted ? p.Quality.ToString() : "－")}"));
-                    debug.Add(Label($"#{ep.EpisodeNo} {cells}", "small"));
+                    debug.Add(Label($"#{ep.EpisodeNo} {cells}", "small", "wrap-text"));
                 }
             }
 
@@ -278,8 +301,20 @@ namespace AnimeStudio.Unity
             }));
             if (_fingerprint.Length > 0) debug.Add(Label(_fingerprint, "dim", "small"));
             debug.Add(Label($"种子 {s.WorldSeed} · 存档 {GameSession.SavePath}", "dim", "small"));
-            page.Add(debug);
+            details.Add(debug);
+            page.Add(details);
             return page;
+        }
+
+        private bool _reportDetails;
+
+        private static VisualElement Readout(string title, string value, string tone, long amount = 0, long scale = 0)
+        {
+            VisualElement tile = Col("readout");
+            tile.Add(Label(title, "dim", "small"));
+            tile.Add(Label(value, "readout-number", tone, "wrap-text"));
+            if (scale > 0) tile.Add(Bar((int)(1000.0 * amount / scale), 150, tone == "good" ? "fill-good" : "fill-warn"));
+            return tile;
         }
     }
 }

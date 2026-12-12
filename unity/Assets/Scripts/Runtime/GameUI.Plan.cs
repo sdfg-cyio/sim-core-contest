@@ -514,10 +514,10 @@ namespace AnimeStudio.Unity
             for (int i = 0; i < p.Episodes.Count; i++)
             {
                 int at = i;
-                VisualElement slot = Col();
-                slot.style.width = 210;
+                VisualElement slot = Col("story-cell");
+                slot.style.width = 248;
                 slot.style.marginRight = 6;
-                slot.Add(Label($"第 {i + 1} 话", "dim", "small"));
+                slot.Add(Label($"CUT   /   {i + 1:00}      第 {i + 1} 话", "plot-key"));
                 if (MechanismSystem.IsFixed(d, resolved[at]))
                 {
                     slot.Add(Label($"{d.GetEpisodeType(resolved[at])!.Name}（技法固定）", "good"));

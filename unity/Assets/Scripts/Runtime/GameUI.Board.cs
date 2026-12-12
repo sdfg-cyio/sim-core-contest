@@ -78,6 +78,20 @@ namespace AnimeStudio.Unity
             }
 
             page.Add(head);
+            VisualElement pipeline = Row("wrap", "pipeline");
+            foreach (ProcessDef process in s.Data.Processes)
+            {
+                var steps = work.Episodes.SelectMany(episode => episode.Processes).Where(step => step.ProcessId == process.Id).ToList();
+                if (steps.Count == 0) continue;
+                int done = steps.Count(step => step.IsCompleted);
+                VisualElement station = Col("station");
+                station.EnableInClassList("station-done", done == steps.Count);
+                station.Add(Label(process.Name, "profile-skill", "wrap-text"));
+                station.Add(Bar(done * 1000 / steps.Count, 85, "fill-good"));
+                station.Add(Label($"完成 {done} / {steps.Count} 话", "dim", "small"));
+                pipeline.Add(station);
+            }
+            page.Add(pipeline);
             page.Add(BuildQualitySummary(s, work));
             page.Add(BuildGrid(s, work));
             Episode? selected = work.Episodes.Find(e => e.EpisodeId == _boardEpisodeId);

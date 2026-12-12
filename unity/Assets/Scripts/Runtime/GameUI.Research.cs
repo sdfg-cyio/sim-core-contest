@@ -84,7 +84,14 @@ namespace AnimeStudio.Unity
             {
                 string? invalid = ResearchSystem.CanResearch(s, item.Id);
                 bool queued = r.Queue.Contains(item.Id);
-                VisualElement row = Row();
+                VisualElement node = Col("research-node");
+                node.EnableInClassList("research-locked", invalid != null);
+                node.EnableInClassList("research-queued", queued);
+                panel.Add(node);
+                ResearchDef? previous = s.Data.Research.FirstOrDefault(entry => entry.Id == item.Previous);
+                if (previous != null)
+                    node.Add(Label($"{previous.Name}  →  {item.Name}", "plot-key", "wrap-text"));
+                VisualElement row = Row("wrap");
                 if (invalid != null) row.AddToClassList("dim");
                 string tag = ResearchSystem.IsPioneer(item, year) ? "先驱 " : "";
                 int cut = ResearchSystem.FollowCut(s, item);
@@ -98,10 +105,10 @@ namespace AnimeStudio.Unity
                 queue.SetEnabled(invalid == null && !queued);
                 row.Add(start);
                 row.Add(queue);
-                panel.Add(row);
+                node.Add(row);
                 string note = string.Join(" · ", new[] { invalid ?? "", item.EffectVersion.Length > 0 ? $"效果 {item.EffectVersion} 接入，现在只记已研究" : "", item.Note }
                     .Where(x => x.Length > 0));
-                if (note.Length > 0) panel.Add(Label("　　" + note, "dim", "small", "wrap-text"));
+                if (note.Length > 0) node.Add(Label(note, "dim", "small", "wrap-text"));
             }
 
             int done = s.Data.Research.Count(x => x.Group == group && r.Done.Contains(x.Id));

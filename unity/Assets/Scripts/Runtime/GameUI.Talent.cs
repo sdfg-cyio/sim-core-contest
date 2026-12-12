@@ -48,34 +48,31 @@ namespace AnimeStudio.Unity
         private VisualElement BuildCandidates(GameState s, Team target)
         {
             VisualElement panel = Panel($"候选人（{s.Candidates.Count}）");
-            VisualElement hdr = Row();
-            foreach ((string name, int width) in new[] { ("姓名", 110), ("职种", 80), ("档", 50), ("主技能", 120), ("印象", 50), ("周薪", 60), ("签约金", 70), ("挂到", 70), ("", 360) })
-            {
-                hdr.Add(Cell(name, width, "hdr"));
-            }
-
-            panel.Add(hdr);
+            VisualElement roster = Row("wrap", "roster");
+            panel.Add(roster);
             var tierOrder = s.Data.Balance.Talent.Tiers.Select(t => t.Id).ToList();
             foreach (TalentCandidate c in s.Candidates.OrderByDescending(c => tierOrder.IndexOf(c.TierId)).ThenBy(c => c.Employee.JobId).ThenBy(c => c.Id))
             {
                 Employee e = c.Employee;
                 string dim = TalentSystem.MainDimension(s, e.JobId);
                 int gap = TalentSystem.ReputationGap(s, c);
-                VisualElement row = Row();
-                if (gap == 2) row.AddToClassList("dim");
-                row.Add(Cell(e.Name + (e.Famous ? " ★" : ""), 110, "left", e.Famous ? "good" : ""));
-                row.Add(Cell(s.Data.GetJob(e.JobId)?.Name ?? e.JobId, 80));
-                row.Add(Cell(s.Data.Balance.Talent.Tiers.Find(t => t.Id == c.TierId)?.Name ?? c.TierId, 50));
+                VisualElement row = Col("candidate");
+                row.EnableInClassList("unavailable", gap == 2);
+                VisualElement identity = Row();
+                identity.Add(Portrait(c.Id));
+                VisualElement bio = Col("grow", "bio");
+                bio.Add(Label(e.Name + (e.Famous ? " ★" : ""), "profile-name", "wrap-text"));
+                string tier = s.Data.Balance.Talent.Tiers.Find(t => t.Id == c.TierId)?.Name ?? c.TierId;
+                bio.Add(Label($"{s.Data.GetJob(e.JobId)?.Name ?? e.JobId}   /   {tier}", "dim", "wrap-text"));
                 string dimName = DimensionName(dim);
-                row.Add(Cell(c.ShownMin == c.ShownMax ? $"{dimName} {c.ShownMin}" : $"{dimName} {c.ShownMin}～{c.ShownMax}", 120));
-                row.Add(Cell(c.Impression, 50));
-                row.Add(Cell(c.AskSalary + "万", 60));
+                bio.Add(Label(c.ShownMin == c.ShownMax ? $"{dimName} {c.ShownMin}" : $"{dimName} {c.ShownMin}～{c.ShownMax}", "profile-skill"));
+                identity.Add(bio);
+                row.Add(identity);
                 int fee = TalentSystem.SigningFee(s, c, false);
-                row.Add(Cell(fee > 0 ? fee + "万" : "－", 70));
-                row.Add(Cell($"W{c.ExpiresWeek}", 70, "small"));
+                row.Add(Label($"周薪 {c.AskSalary}万    签约金 {fee}万", "wrap-text"));
+                row.Add(Label($"印象 {c.Impression}    /    挂到 W{c.ExpiresWeek}", "dim", "small", "wrap-text"));
 
-                VisualElement act = Row();
-                act.style.width = 360;
+                VisualElement act = Col("hire-action");
                 int id = c.Id;
                 if (gap == 2)
                 {
@@ -92,15 +89,16 @@ namespace AnimeStudio.Unity
                     }, premium ? "" : "primary");
                     hire.SetEnabled(invalid == null);
                     act.Add(hire);
-                    if (invalid != null) act.Add(Label(invalid, "dim", "small"));
+                    if (invalid != null) act.Add(Label(invalid, "dim", "small", "wrap-text"));
                 }
 
-                row.Add(act);
-                panel.Add(row);
+                roster.Add(row);
                 // v0.40：人力部覆盖率 20% 起显示天赋上限区间；猎头找来的标「专属」。
                 string range = CoverageSystem.PotentialRange(s, c) is (int pmin, int pmax) ? $"天赋上限约 {pmin}～{pmax}" : "";
                 string notes = string.Join(" · ", new[] { c.Exclusive ? "猎头专属" : "", range, e.Credits.Count > 0 ? "履历：" + string.Join("、", e.Credits) : "", c.Hint }.Where(x => x.Length > 0));
-                if (notes.Length > 0) panel.Add(Label("　　" + notes, "dim", "small"));
+                if (notes.Length > 0) row.Add(Label(notes, "dim", "small", "wrap-text"));
+                row.Add(Spacer());
+                row.Add(act);
             }
 
             if (s.Candidates.Count == 0) panel.Add(Label("这一季的人都被签走了，等下次刷新。", "dim"));

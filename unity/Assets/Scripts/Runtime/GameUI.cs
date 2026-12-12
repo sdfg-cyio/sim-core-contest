@@ -236,6 +236,10 @@ namespace AnimeStudio.Unity
             {
                 Page target = page;
                 Button b = Button(name, () => Go(target));
+                VisualElement mark = El("nav-mark");
+                mark.pickingMode = PickingMode.Ignore;
+                mark.generateVisualContent += context => DrawMenuIcon(context, target);
+                b.Add(mark);
                 if (page == _page)
                 {
                     b.AddToClassList("nav-active");
@@ -245,6 +249,41 @@ namespace AnimeStudio.Unity
             }
 
             return nav;
+        }
+
+        private static void DrawMenuIcon(MeshGenerationContext context, Page page)
+        {
+            Painter2D pen = context.painter2D;
+            pen.strokeColor = context.visualElement.resolvedStyle.color;
+            pen.lineWidth = 1.6f;
+            void Line(params int[] points)
+            {
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(points[0], points[1]));
+                for (int index = 2; index < points.Length; index += 2)
+                    pen.LineTo(new Vector2(points[index], points[index + 1]));
+                pen.Stroke();
+            }
+            switch (page)
+            {
+                case Page.Dashboard: Line(1,8,9,1,17,8); Line(4,7,4,16,14,16,14,7); break;
+                case Page.Library: Line(2,2,2,16,16,16); Line(6,2,6,13); Line(10,2,14,13); break;
+                case Page.Plan: Line(2,12,13,1,17,5,6,16,2,16,2,12); Line(10,4,14,8); break;
+                case Page.Board: Line(2,2,2,16,17,16); Line(5,4,11,4); Line(8,8,15,8); Line(5,12,9,12); break;
+                case Page.Team: case Page.Talent:
+                    pen.BeginPath(); pen.Arc(new Vector2(7,5), 3, 0, 360); pen.Stroke();
+                    Line(1,16,2,12,7,10,12,12,13,16);
+                    if (page == Page.Talent) { Line(12,6,18,6); Line(15,3,15,9); }
+                    break;
+                case Page.Voice: Line(2,7,2,11); Line(6,3,6,15); Line(10,1,10,17); Line(14,5,14,13); break;
+                case Page.Promotion: Line(2,6,7,6,15,2,15,14,7,10,2,10,2,6); Line(5,10,7,16); break;
+                case Page.Research: Line(5,2,13,2); Line(7,2,7,7,2,16,16,16,11,7,11,2); Line(5,11,13,11); break;
+                case Page.Cilicili: Line(4,2,16,9,4,16,4,2); break;
+                case Page.Report: Line(2,16,16,16); Line(4,14,4,9); Line(9,14,9,3); Line(14,14,14,6); break;
+                case Page.Merch: Line(2,5,9,1,16,5,16,13,9,17,2,13,2,5,9,9,16,5); Line(9,9,9,16); break;
+                case Page.Department: Line(3,16,3,2,15,2,15,16,3,16); Line(6,6,12,6); Line(6,10,12,10); break;
+                case Page.Industry: Line(1,15,6,9,10,12,17,3); Line(11,3,17,3,17,9); break;
+            }
         }
 
         private VisualElement BuildLog()

@@ -3,6 +3,7 @@ using System.Linq;
 using AnimeStudio.Core.Data;
 using AnimeStudio.Core.Model;
 using AnimeStudio.Core.Sim;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static AnimeStudio.Unity.UiKit;
 
@@ -79,7 +80,7 @@ namespace AnimeStudio.Unity
             targetNames.Add("待命");
             foreach (Employee e in members)
             {
-                VisualElement row = Row();
+                VisualElement row = Row("crew-row");
                 row.Add(Cell(e.Name, 70, "left"));
                 row.Add(Cell(s.Data.GetJob(e.JobId)?.Name ?? e.JobId, 70));
                 // v0.33：员工卡只突出本职主属性，其余七项折叠（点「展开」看八项）。
@@ -178,10 +179,17 @@ namespace AnimeStudio.Unity
                 if (open)
                 {
                     // 展开：八项属性；当班长能给的加分。
-                    string all = string.Join("  ", Dimensions.AllEight.Select(d => $"{TalentSystem.DimensionName(d)} {e.Skills.Get(d)}"));
+                    VisualElement file = Row("staff-file", "wrap");
+                    file.Add(Portrait(e.Id));
+                    file.Add(SkillRadar(Dimensions.AllEight.Select(dim => e.Skills.Get(dim)).ToArray()));
+                    VisualElement skills = Col();
+                    foreach (string dimension in Dimensions.AllEight)
+                        skills.Add(Label($"{TalentSystem.DimensionName(dimension)}    {e.Skills.Get(dimension)}", "small"));
+                    file.Add(skills);
                     int bonus = QualitySystem.LeaderBonus(s.Data.Balance, e);
                     string lead = bonus > 0 ? $"　当班长：全组贡献分 +{bonus / 10.0:0.#}%" : "　当班长：没有超过 " + s.Data.Balance.LeaderBonusThreshold + " 的属性，不加分";
-                    panel.Add(Label(all + lead, "dim", "small", "wrap-text"));
+                    file.Add(Label(lead, "dim", "small", "wrap-text"));
+                    panel.Add(file);
                 }
             }
 
@@ -191,6 +199,52 @@ namespace AnimeStudio.Unity
             }
 
             return panel;
+        }
+
+        private static VisualElement Portrait(int id)
+        {
+            VisualElement portrait = El("portrait");
+            Art(portrait, $"char-{"abcd"[id & 3]}-stand");
+            return portrait;
+        }
+
+        private static VisualElement SkillRadar(int[] values)
+        {
+            VisualElement radar = El("radar");
+            radar.tooltip = "从正上方顺时针，与旁边的属性列表顺序一致";
+            radar.generateVisualContent += context =>
+            {
+                Painter2D pen = context.painter2D;
+                var center = new Vector2(80, 80);
+                float ceiling = Mathf.Max(100, values.Max());
+                Vector2 Vertex(int index, float factor)
+                {
+                    float angle = index * 2 * Mathf.PI / values.Length;
+                    return center + 70 * factor * new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle));
+                }
+                pen.lineWidth = 1;
+                pen.strokeColor = new Color32(68, 95, 126, 255);
+                for (int ring = 1; ring <= 5; ring++)
+                {
+                    bool profile = ring == 5;
+                    pen.BeginPath();
+                    for (int axis = 0; axis < values.Length; axis++)
+                    {
+                        Vector2 point = Vertex(axis, profile ? values[axis] / ceiling : ring / 4f);
+                        if (axis == 0) pen.MoveTo(point); else pen.LineTo(point);
+                    }
+                    pen.ClosePath();
+                    if (profile)
+                    {
+                        pen.fillColor = new Color32(55, 211, 198, 95);
+                        pen.Fill();
+                        pen.strokeColor = new Color32(98, 230, 223, 255);
+                        pen.lineWidth = 2;
+                    }
+                    pen.Stroke();
+                }
+            };
+            return radar;
         }
 
         private readonly Dictionary<int, string> _renameDraft = new Dictionary<int, string>();

@@ -45,7 +45,10 @@
     border-right-width: 1px;
     border-color: var(--line);
 }
-.nav Button { height: 34px; margin: 2px 0; -unity-text-align: middle-left; padding-left: 10px; padding-right: 4px; }
+.nav Button { height: 34px; margin: 2px 0; -unity-text-align: middle-left; padding-left: 32px; padding-right: 2px; border-color: transparent; background-color: transparent; transition-property: background-color; transition-duration: 120ms; }
+.nav-mark { width: 18px; height: 18px; position: absolute; left: 7px; top: 7px; color: #91a8c9; }
+.nav-active .nav-mark { color: var(--signal); }
+.nav-active { background-color: #214358; color: var(--signal); }
 .nav .nav-active { background-color: #214358; color: var(--signal); border-left-width: 3px; border-left-color: var(--signal); -unity-font-style: bold; }
 .nav Button:hover { background-color: #344760; }
 .nav Button:active { background-color: #192339; }
@@ -295,3 +298,38 @@ TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .advisor-panel .adv-obs { color: #009e73; margin-bottom: 2px; }
 .advisor-panel .adv-answer { color: #2d2a24; background-color: #fffaf0; border-width: 1px; border-color: #e0b85c; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
 .advisor-panel .adv-void { color: #b0392b; }
+
+.readout, .station, .story-cell, .candidate, .research-node, .staff-file {
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: #344968;
+    background-color: #142037;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+.readout { min-width: 182px; flex-grow: 1; flex-basis: 0; margin-right: 8px; border-top-color: #51899b; }
+.readout-number { font-size: 22px; -unity-font-style: bold; margin: 4px 0; }
+.plot-key { font-size: 13px; color: var(--signal); margin: 5px 0; -unity-font-style: bold; }
+.audience-plot { background-color: #101b2f; border-bottom-width: 2px; border-bottom-color: #40567b; }
+.audience-point { padding: 5px 0; }
+.audience-point:hover { background-color: #304968; }
+.roster { align-items: stretch; }
+.candidate { width: 32%; min-width: 280px; margin-right: 1%; border-top-width: 3px; border-top-color: var(--signal); }
+.candidate.unavailable { border-top-color: #627390; }
+.candidate:hover, .story-cell:hover { background-color: #233755; }
+.portrait { width: 75px; height: 94px; background-color: #293e5b; border-radius: 5px; -unity-background-scale-mode: scale-to-fit; margin: 0 12px 8px 0; }
+.bio { flex-shrink: 1; }
+.profile-name { font-size: 19px; -unity-font-style: bold; margin-bottom: 4px; }
+.profile-skill { color: var(--signal); -unity-font-style: bold; margin: 5px 0; }
+.hire-action { margin-top: 8px; }
+.crew-row:hover { background-color: #2b4160; }
+.staff-file { border-left-width: 3px; border-left-color: var(--signal); }
+.staff-file .portrait { width: 120px; height: 150px; }
+.radar { width: 160px; height: 160px; margin-right: 18px; }
+.station { flex-grow: 1; margin-right: 5px; border-top-color: var(--accent); }
+.station-done { border-top-color: var(--signal); }
+.station .bar { margin-bottom: 5px; }
+.story-cell { border-top-width: 3px; border-top-color: #607aa4; min-height: 98px; }
+.research-node { border-left-width: 3px; border-left-color: var(--signal); padding: 6px 4px; }
+.research-locked { border-left-color: #536882; }
+.research-queued { border-left-color: var(--accent); }
