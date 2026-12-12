@@ -8,6 +8,7 @@ namespace AnimeStudio.Unity
     {
         private bool _hideComments;
         private VisualElement? _frame;
+        private VisualElement? _train;
         private VisualElement? _progress;
         private float _shotTime;
 
@@ -18,7 +19,7 @@ namespace AnimeStudio.Unity
             slot.Add(player);
             _shotTime = 0;
             _frame = El("shot-frame");
-            Art(_frame, "aired-key");
+            _train = Coast(_frame, _ciliEpisodeId);
             screen.Add(_frame);
             screen.Add(Label("ON AIR", "air-light"));
             screen.RegisterCallback<GeometryChangedEvent>(evt =>
@@ -78,6 +79,7 @@ namespace AnimeStudio.Unity
             if (_frame == null || _progress == null) return;
             _shotTime = (_shotTime + dt) % 16;
             float phase = _shotTime * Mathf.PI / 8;
+            if (_train != null) MoveTrain(_train, _shotTime / 16);
             float zoom = 1.12f - .07f * Mathf.Cos(phase);
             _frame.style.scale = new Scale(new Vector3(zoom, zoom, 1));
             _frame.style.translate = new Translate(Length.Percent(2 * Mathf.Sin(phase)), 0);

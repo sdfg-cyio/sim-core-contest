@@ -235,20 +235,16 @@ namespace AnimeStudio.Unity
             if (_lastBroadcast != episodeId)
             {
                 _lastBroadcast = episodeId;
-                m.schedule.Execute(() => Cue(_root, "ON AIR    /    " + name, work.Title, 1f));
+                if (_timeline != null) m.schedule.Execute(() => Premiere(episodeId, name, work.Title));
             }
             m.Add(Label($"【播出】《{work.Title}》{name} 播出了", "modal-title"));
-            // 演示美术：左边主视觉，右边质量与因子；没有图时直接排在弹窗里
-            VisualElement info = m;
             VisualElement keyArt = El("aired-art");
-            if (Art(keyArt, "aired-key"))
-            {
-                VisualElement head = Row("aired-head");
-                head.Add(keyArt);
-                info = Col("grow");
-                head.Add(info);
-                m.Add(head);
-            }
+            Coast(keyArt, episodeId);
+            VisualElement head = Row("aired-head");
+            head.Add(keyArt);
+            VisualElement info = Col("grow");
+            head.Add(info);
+            m.Add(head);
 
             if (ep.QualitySettled && ep.Quality.Count == 5)
             {

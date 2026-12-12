@@ -78,6 +78,32 @@ namespace AnimeStudio.Unity
             }
         }
 
+        private void Premiere(int episode, string name, string title)
+        {
+            VisualElement curtain = Col("cue");
+            VisualElement vista = El("shot-frame");
+            VisualElement train = Coast(vista, episode);
+            curtain.Add(vista);
+            VisualElement band = Col("premiere-band");
+            band.Add(Label("ON AIR    /    " + name, "cue-signal", "wrap-text"));
+            Label caption = Label(title, "cue-caption", "wrap-text");
+            band.Add(caption);
+            curtain.Add(band);
+            curtain.RegisterCallback<PointerDownEvent>(evt => { evt.StopPropagation(); curtain.RemoveFromHierarchy(); });
+            _root.Add(curtain);
+            float start = Time.unscaledTime;
+            curtain.schedule.Execute(() =>
+            {
+                float progress = (Time.unscaledTime - start) / 1.15f;
+                if (progress >= 1) { curtain.RemoveFromHierarchy(); return; }
+                float enter = Mathf.SmoothStep(0, 1, progress * 4);
+                band.style.translate = new Translate(Length.Percent(100 * (enter - 1)), 0);
+                caption.style.translate = new Translate(160 * Mathf.Pow(1 - progress, 6), 0);
+                MoveTrain(train, .13f * progress);
+                curtain.style.opacity = Mathf.Clamp01(5 * (1 - progress));
+            }).Every(16);
+        }
+
         private void Cue(VisualElement host, string signal, string title, float duration)
         {
             if (_timeline == null) return;

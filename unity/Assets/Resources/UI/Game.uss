@@ -198,6 +198,8 @@ Button:disabled { color: #8894aa; }
 .cue, .cinema { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; align-items: center; justify-content: center; background-color: #090e1a; }
 .cue-blade { position: absolute; width: 75%; height: 240%; rotate: 19deg; background-color: #182944; border-left-width: 6px; border-left-color: var(--signal); border-right-width: 12px; border-right-color: #ff5367; }
 .cue-signal { font-size: 19px; color: var(--signal); letter-spacing: 4px; }
+.premiere-band { width: 100%; padding: 20px 6%; background-color: rgba(11,18,37,0.89); border-left-width: 12px; border-left-color: #ff5367; align-items: flex-start; }
+.premiere-band .cue-signal { color: #ff9ba5; }
 .cue-caption { font-size: 38px; color: #fff2d9; -unity-font-style: bold; margin-top: 8px; max-width: 88%; -unity-text-align: middle-center; }
 
 /* F1.5 占位演出：周进度、倍速、舞台（色块小人、方框房间） */
