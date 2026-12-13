@@ -74,7 +74,15 @@
     padding: 10px 12px;
     margin-bottom: 10px;
 }
-.panel-title { font-size: 16px; -unity-font-style: bold; margin-bottom: 6px; color: var(--accent); }
+.panel-title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+    padding-left: 9px;
+    border-left-width: 3px;
+    border-left-color: var(--signal);
+    color: var(--accent);
+}
 .h1 { font-size: 22px; -unity-font-style: bold; margin-bottom: 8px; }
 .dim { color: var(--dim); }
 .small { font-size: 12px; }
@@ -112,6 +120,20 @@ Button:disabled { color: #8894aa; }
     border-radius: 3px;
     font-size: 13px;
 }
+.panel > .row {
+    min-height: 30px;
+    padding: 2px 4px;
+    margin: 1px -4px;
+    border-bottom-width: 1px;
+    border-bottom-color: #2b3b57;
+}
+.panel > .row:hover { background-color: #202f49; }
+.panel > .row .cell { color: #d8e1f0; }
+.panel > .row .hdr { color: var(--dim); background-color: #131e32; }
+.panel > .row .good { color: var(--good); -unity-font-style: bold; }
+.panel > .row .warn { color: var(--warn); -unity-font-style: bold; }
+.panel > .row .bad { color: #ff8b91; -unity-font-style: bold; }
+.panel > .row Button { min-height: 26px; margin: 1px 3px; }
 .hdr { color: var(--dim); -unity-font-style: bold; }
 .left { -unity-text-align: middle-left; }
 .st-wait { background-color: #343844; color: var(--dim); }
