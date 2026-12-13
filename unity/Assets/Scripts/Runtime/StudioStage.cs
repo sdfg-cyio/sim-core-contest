@@ -22,6 +22,7 @@ namespace AnimeStudio.Unity
             public int TeamId;
             public VisualElement Seat = null!;
             public VisualElement Body = null!;
+            public VisualElement Glow = null!;
             public Label Tag = null!;
             public float SlumpUntil, NextRoll;
         }
@@ -137,7 +138,11 @@ namespace AnimeStudio.Unity
                     Employee e = members[i];
                     var actor = new Actor { EmployeeId = e.Id, TeamId = teamId, Seat = seat };
                     actor.Body = El("body");
-                    Color job = JobColors[Math.Abs(StableHash(e.JobId)) % JobColors.Length];
+                    int jobIndex = Math.Abs(StableHash(e.JobId)) % JobColors.Length;
+                    Color job = JobColors[jobIndex];
+                    actor.Body.AddToClassList($"job-tone-{jobIndex}");
+                    actor.Glow = El("actor-glow");
+                    actor.Body.Add(actor.Glow);
                     // 演示美术：四个借用人物按员工轮换坐姿立绘，职种色退成脚下一条色带；没有图时还是色块
                     if (Art(actor.Body, $"char-{"abcd"[e.Id % 4]}-sit"))
                     {
@@ -253,6 +258,9 @@ namespace AnimeStudio.Unity
             bool watch = _t.TvRemaining > 0 && _rooms.TryGetValue(a.TeamId, out Room r) && r.Tv.ClassListContains("tv-on");
             a.Body.style.translate = new Translate(new Length(watch ? 6f : 0f), new Length(bounce));
             a.Body.style.opacity = shown.y < c.MoraleLow ? 0.55f : 1f;
+            a.Glow.EnableInClassList("glow-active", presence == Presence.Working || presence == Presence.Polishing);
+            a.Glow.EnableInClassList("glow-overtime", week?.Overtime == true);
+            a.Glow.style.opacity = away ? 0f : 0.45f + Mathf.Abs(Mathf.Sin(_clock * 2.2f + a.EmployeeId)) * 0.45f;
         }
 
         private void SpawnPop(PopEvent e)

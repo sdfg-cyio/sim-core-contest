@@ -112,6 +112,8 @@ namespace AnimeStudio.Unity
             _aiStatusLabel = Label(run.Status, "dim", "small");
             page.Add(_aiStatusLabel);
 
+            page.Add(BuildAudienceSignal(s, work, episode));
+
             _aiThinkBox = Panel("AI 思考");
             page.Add(_aiThinkBox);
 
@@ -148,6 +150,31 @@ namespace AnimeStudio.Unity
             }
 
             return page;
+        }
+
+        private VisualElement BuildAudienceSignal(GameState s, AnimeWork work, Episode episode)
+        {
+            VisualElement panel = Panel("实时观众信号");
+            panel.AddToClassList("ai-signal-panel");
+            VisualElement cards = Row("wrap", "ai-signal-cards");
+            int viewers = Mathf.Clamp((int)Math.Min(episode.Viewers / 1000L, 1000L), 0, 1000);
+            int quality = Mathf.Clamp(episode.OverallQuality, 0, 100);
+            int hype = Mathf.Clamp(work.Hype / 10, 0, 100);
+            AddAudienceSignal(cards, "本话收视", episode.Viewers > 0 ? ScoreText.Viewers(episode.Viewers) : "等待播出", viewers, "fill-accent");
+            AddAudienceSignal(cards, "期待温度", $"{hype}%", hype, "fill-good");
+            AddAudienceSignal(cards, "制作质量", quality > 0 ? $"{quality} / 100" : "未结算", quality, quality >= 70 ? "fill-good" : "fill-warn");
+            panel.Add(cards);
+            panel.Add(Label("AI 会把这些信号与弹幕、热搜和剧情事实交叉比对，不直接修改模拟结果。", "dim", "small", "wrap-text"));
+            return panel;
+        }
+
+        private static void AddAudienceSignal(VisualElement parent, string title, string value, int amount, string fill)
+        {
+            VisualElement card = Col("ai-signal-card");
+            card.Add(Label(title, "dim", "small"));
+            card.Add(Label(value, "ai-signal-value", "wrap-text"));
+            card.Add(Bar(amount * 10, 180, fill));
+            parent.Add(card);
         }
 
         private void StartAi(GameState s, AnimeWork work, Episode episode)

@@ -258,6 +258,17 @@ Button:disabled { color: #8894aa; }
 .stage-art .room-night { background-color: rgba(14, 16, 34, 0.86); border-color: #f2b544; }
 .stage-art .seat-empty { border-color: rgba(255, 255, 255, 0.35); }
 .body-art { width: 50px; height: 56px; border-radius: 0; -unity-background-scale-mode: scale-to-fit; border-bottom-width: 3px; }
+.actor-glow { position: absolute; left: -5px; right: -5px; top: -4px; bottom: -2px; border-width: 2px; border-color: transparent; border-radius: 12px; opacity: 0; pointer-events: none; }
+.actor-glow.glow-active { border-color: rgba(117, 240, 224, 0.4); }
+.actor-glow.glow-overtime { border-color: rgba(255, 194, 104, 0.85); }
+.job-tone-0 .actor-glow { -unity-background-image-tint-color: rgba(86,180,233,0.55); }
+.job-tone-1 .actor-glow { -unity-background-image-tint-color: rgba(230,159,0,0.55); }
+.job-tone-2 .actor-glow { -unity-background-image-tint-color: rgba(79,199,154,0.55); }
+.job-tone-3 .actor-glow { -unity-background-image-tint-color: rgba(204,121,167,0.55); }
+.job-tone-4 .actor-glow { -unity-background-image-tint-color: rgba(240,228,66,0.5); }
+.job-tone-5 .actor-glow { -unity-background-image-tint-color: rgba(255,138,91,0.55); }
+.job-tone-6 .actor-glow { -unity-background-image-tint-color: rgba(154,143,224,0.55); }
+.job-tone-7 .actor-glow { -unity-background-image-tint-color: rgba(184,188,198,0.45); }
 .stage-art .actor-name { color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14161f; }
 .actor-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .actor-tag { font-size: 11px; color: #f2b544; height: 14px; white-space: normal; -unity-text-align: middle-center; }
@@ -305,6 +316,12 @@ TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .danmaku-fly { position: absolute; font-size: 18px; -unity-font-style: bold; white-space: nowrap; color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #000000; }
 .danmaku-fly-ai { color: #ffffff; }
 .danmaku-fly-template { color: #d8d6dc; font-size: 16px; }
+.ai-signal-panel { background-color: #101d32; border-color: #32657a; border-top-color: #75dcd5; }
+.ai-signal-panel > .panel-title { color: #75dcd5; }
+.ai-signal-cards { align-items: stretch; }
+.ai-signal-card { flex-grow: 1; flex-basis: 0; min-width: 180px; margin: 3px; padding: 8px 10px; background-color: #172a43; border-left-width: 3px; border-left-color: #4d759b; border-radius: 5px; }
+.ai-signal-value { font-size: 19px; -unity-font-style: bold; color: #f2f6ff; margin: 3px 0 6px; }
+.ai-signal-card .bar { width: 100%; height: 6px; }
 
 /* 演示美术：AI 制片顾问 = 原画纸主题，推理步骤一行行出现 */
 .advisor-panel { background-color: #f6f1e4; border-color: #d9cfb6; }
