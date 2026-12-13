@@ -21,8 +21,7 @@ namespace AnimeStudio.Unity
             public int EmployeeId;
             public int TeamId;
             public VisualElement Seat = null!;
-            public VisualElement Body = null!;
-            public VisualElement Glow = null!;
+            public DeskArtist Body = null!;
             public Label Tag = null!;
             public float SlumpUntil, NextRoll;
         }
@@ -132,28 +131,15 @@ namespace AnimeStudio.Unity
                 seat.style.width = _t.Config.SeatWidth + 8;
                 seat.Add(El("desk-light"));
                 seat.Add(El("desk-top"));
-                seat.Add(El("desk-monitor"));
                 if (i < members.Count)
                 {
                     Employee e = members[i];
                     var actor = new Actor { EmployeeId = e.Id, TeamId = teamId, Seat = seat };
-                    actor.Body = El("body");
                     int jobIndex = Math.Abs(StableHash(e.JobId)) % JobColors.Length;
                     Color job = JobColors[jobIndex];
-                    actor.Body.AddToClassList($"job-tone-{jobIndex}");
-                    actor.Glow = El("actor-glow");
-                    actor.Glow.pickingMode = PickingMode.Ignore;
-                    actor.Body.Add(actor.Glow);
-                    // 演示美术：四个借用人物按员工轮换坐姿立绘，职种色退成脚下一条色带；没有图时还是色块
-                    if (Art(actor.Body, $"char-{"abcd"[e.Id % 4]}-sit"))
-                    {
-                        actor.Body.AddToClassList("body-art");
-                        actor.Body.style.borderBottomColor = job;
-                    }
-                    else
-                    {
-                        actor.Body.style.backgroundColor = job;
-                    }
+                    actor.Body = new DeskArtist(e.Id, job);
+                    actor.Body.AddToClassList("desk-artist");
+                    seat.tooltip = $"{e.Name} · {_s.State.Data.GetJob(e.JobId)?.Name}";
 
                     seat.Add(actor.Body);
                     seat.Add(Label(ShortName(e.Name), "actor-name"));
@@ -165,6 +151,7 @@ namespace AnimeStudio.Unity
                 else
                 {
                     seat.AddToClassList("seat-empty");
+                    seat.Add(El("desk-monitor"));
                 }
 
                 desks.Add(seat);
@@ -251,17 +238,12 @@ namespace AnimeStudio.Unity
             }
 
             bool slump = _clock < a.SlumpUntil;
-            bool art = a.Body.ClassListContains("body-art");
-            if (!art) a.Body.style.height = slump ? 18 : 34; // 立绘不压扁：趴桌改成往下沉
             float bounce = shown.y > c.MoraleHigh && presence == Presence.Working ? Mathf.Abs(Mathf.Sin(_clock * 4f + a.EmployeeId)) * -4f : 0f;
-            if (art && presence == Presence.Working) bounce += 1.7f * Mathf.Sin(_clock * 3f + a.EmployeeId);
-            if (art && slump) bounce = 8f;
+            if (slump) bounce = 5f;
             bool watch = _t.TvRemaining > 0 && _rooms.TryGetValue(a.TeamId, out Room r) && r.Tv.ClassListContains("tv-on");
             a.Body.style.translate = new Translate(new Length(watch ? 6f : 0f), new Length(bounce));
             a.Body.style.opacity = shown.y < c.MoraleLow ? 0.55f : 1f;
-            a.Glow.EnableInClassList("glow-active", presence == Presence.Working || presence == Presence.Polishing);
-            a.Glow.EnableInClassList("glow-overtime", week?.Overtime == true);
-            a.Glow.style.opacity = away ? 0f : 0.45f + Mathf.Abs(Mathf.Sin(_clock * 2.2f + a.EmployeeId)) * 0.45f;
+            a.Body.Pose(_clock, !watch && !slump && (presence == Presence.Working || presence == Presence.Polishing), week?.Overtime == true);
         }
 
         private void SpawnPop(PopEvent e)

@@ -217,8 +217,7 @@ Button:disabled { color: #8894aa; }
 .title-art .game-title { font-size: 64px; color: #fff0ce; -unity-text-align: middle-left; -unity-font-style: bold; margin-top: 12px; letter-spacing: 3px; }
 .cover-caption { color: #e1eeff; font-size: 22px; letter-spacing: 7px; }
 .cover-crew { position: absolute; left: 3%; right: 3%; bottom: 15%; height: 26%; align-items: flex-end; justify-content: space-around; }
-.cover-artist { width: 20%; height: 100%; -unity-background-scale-mode: scale-to-fit; }
-.cover-monitor { width: 6%; height: 39%; background-color: #263955; border-width: 4px; border-color: #10172c; border-left-color: #8afff2; margin-left: -6%; margin-bottom: 3%; rotate: 7deg; }
+.cover-artist { width: 24%; height: 100%; }
 .cover-desk { position: absolute; left: 0; right: 0; bottom: 0; height: 16%; background-color: #101828; border-top-width: 8px; border-top-color: #bd8759; }
 .cue, .cinema { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; align-items: center; justify-content: center; background-color: #090e1a; }
 .cue-blade { position: absolute; width: 75%; height: 240%; rotate: 19deg; background-color: #182944; border-left-width: 6px; border-left-color: var(--signal); border-right-width: 12px; border-right-color: #ff5367; }
@@ -244,6 +243,8 @@ Button:disabled { color: #8894aa; }
 .room-info { font-size: 12px; color: var(--dim); white-space: normal; margin-bottom: 4px; margin-right: 52px; min-height: 30px; }
 .desks { align-items: flex-end; }
 .seat { height: 110px; align-items: center; justify-content: flex-end; }
+.desk-artist { position: absolute; bottom: 37px; width: 68px; height: 68px; }
+.seat:hover .desk-light { background-color: rgba(112,224,255,0.2); }
 .desk-light { position: absolute; left: 3px; right: 3px; top: 8px; bottom: 34px; background-color: rgba(107,183,219,0.09); border-top-width: 2px; border-top-color: #61829c; }
 .desk-top { position: absolute; left: 0; right: 0; bottom: 31px; height: 7px; background-color: #956749; border-top-width: 2px; border-top-color: #ffc57e; }
 .desk-monitor { position: absolute; right: 5px; bottom: 39px; width: 13px; height: 25px; rotate: 8deg; background-color: #223451; border-width: 2px; border-color: #0b1427; border-left-color: #70fff6; }
@@ -257,18 +258,6 @@ Button:disabled { color: #8894aa; }
 .stage-art .room { background-color: rgba(15, 25, 45, 0.86); border-color: #496687; border-top-width: 3px; border-top-color: #75dcd5; }
 .stage-art .room-night { background-color: rgba(14, 16, 34, 0.86); border-color: #f2b544; }
 .stage-art .seat-empty { border-color: rgba(255, 255, 255, 0.35); }
-.body-art { width: 50px; height: 56px; border-radius: 0; -unity-background-scale-mode: scale-to-fit; border-bottom-width: 3px; }
-.actor-glow { position: absolute; left: -5px; right: -5px; top: -4px; bottom: -2px; border-width: 2px; border-color: transparent; border-radius: 12px; opacity: 0; }
-.actor-glow.glow-active { border-color: rgba(117, 240, 224, 0.4); }
-.actor-glow.glow-overtime { border-color: rgba(255, 194, 104, 0.85); }
-.job-tone-0 .actor-glow { -unity-background-image-tint-color: rgba(86,180,233,0.55); }
-.job-tone-1 .actor-glow { -unity-background-image-tint-color: rgba(230,159,0,0.55); }
-.job-tone-2 .actor-glow { -unity-background-image-tint-color: rgba(79,199,154,0.55); }
-.job-tone-3 .actor-glow { -unity-background-image-tint-color: rgba(204,121,167,0.55); }
-.job-tone-4 .actor-glow { -unity-background-image-tint-color: rgba(240,228,66,0.5); }
-.job-tone-5 .actor-glow { -unity-background-image-tint-color: rgba(255,138,91,0.55); }
-.job-tone-6 .actor-glow { -unity-background-image-tint-color: rgba(154,143,224,0.55); }
-.job-tone-7 .actor-glow { -unity-background-image-tint-color: rgba(184,188,198,0.45); }
 .stage-art .actor-name { color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14161f; }
 .actor-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .actor-tag { font-size: 11px; color: #f2b544; height: 14px; white-space: normal; -unity-text-align: middle-center; }

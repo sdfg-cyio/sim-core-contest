@@ -17,12 +17,12 @@ namespace AnimeStudio.Unity
             cover.Add(Label("深夜放送室", "game-title"));
             cover.Add(Label("动画工作室经营模拟", "cover-caption"));
             VisualElement crew = Row("cover-crew");
-            foreach (char person in "acbd")
+            foreach (int person in new[] { 0, 7, 4, 6 })
             {
-                VisualElement artist = El("cover-artist");
-                Art(artist, $"char-{person}-sit");
+                var artist = new DeskArtist(person, Color.Lerp(new Color32(109,229,218,255), new Color32(255,161,100,255), person / 7f));
+                artist.AddToClassList("cover-artist");
+                artist.schedule.Execute(() => artist.Pose(Time.unscaledTime, true, false)).Every(100);
                 crew.Add(artist);
-                crew.Add(El("cover-monitor"));
             }
             cover.Add(crew);
             cover.Add(El("cover-desk"));
