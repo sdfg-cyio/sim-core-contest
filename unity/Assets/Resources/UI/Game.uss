@@ -383,3 +383,12 @@ TextField, DropdownField, SliderInt, Toggle { margin: 3px 0; }
 .research-node { border-left-width: 3px; border-left-color: var(--signal); padding: 6px 4px; }
 .research-locked { border-left-color: #536882; }
 .research-queued { border-left-color: var(--accent); }
+.audience-rail { width: 260px; margin-left: 10px; flex-shrink: 0; }
+.pulse-panel { background-color: #101d32; border-top-color: var(--signal); }
+.pulse-head { justify-content: space-around; margin-bottom: 8px; }
+.pulse-ring { width: 96px; height: 96px; align-items: center; justify-content: center; }
+.pulse-blue { color: #62e6df; }
+.pulse-gold { color: #ffc76b; }
+.pulse-purple { color: #c3a1ff; }
+.pulse-chip { white-space: normal; -unity-text-align: middle-left; margin: 3px 0; border-left-color: var(--signal); border-left-width: 3px; }
+.pulse-chip:hover { background-color: #26526a; }

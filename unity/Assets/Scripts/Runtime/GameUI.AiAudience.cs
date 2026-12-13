@@ -44,6 +44,8 @@ namespace AnimeStudio.Unity
         private VisualElement? _aiDanmakuBox;
         private VisualElement? _aiCommentBox;
         private VisualElement? _aiTrendBox;
+        private VisualElement? _aiPulse;
+        private bool _resultShown;
         private Label? _aiStatusLabel;
         private VisualElement? _aiThinkBox;
         private int _aiShownEpisode;
@@ -135,10 +137,8 @@ namespace AnimeStudio.Unity
             _aiCommentBox = Panel("评论");
             main.Add(_aiCommentBox);
             body.Add(main);
-            _aiTrendBox = Panel("热搜");
-            _aiTrendBox.style.width = 260;
-            _aiTrendBox.style.marginLeft = 10;
-            body.Add(_aiTrendBox);
+            _aiTrendBox = AudienceRail(body, out _aiPulse);
+            _resultShown = false;
             page.Add(body);
 
             foreach (AiLine line in run.Lines)
@@ -146,12 +146,24 @@ namespace AnimeStudio.Unity
                 AppendAiLine(line);
             }
 
-            if (run.Done)
-            {
-                ShowAiResult(run);
-            }
+            RefreshPulse(run);
 
             return page;
+        }
+
+        private void RefreshPulse(AiRun run)
+        {
+            if (_aiPulse == null) return;
+            if (run.Done && run.Incoming.IsEmpty && run.Result != null)
+            {
+                ShowAiResult(run);
+                _resultShown = true;
+                var feed = run.Result.Feed;
+                RenderPulse(_aiPulse, feed.All().Select(item => (item.Channel, item.Text, item.Facts)), feed.Comments.FirstOrDefault());
+                return;
+            }
+            RenderPulse(_aiPulse, run.Lines.Where(line => line.Channel != AiLine.Mood)
+                .Select(line => (line.Channel, line.Text, line.Refs)), null);
         }
 
         private VisualElement BuildAiPipeline()
@@ -261,7 +273,7 @@ namespace AnimeStudio.Unity
                 TickFlyingDanmaku(dt); // 模板页和 AI 页都飘
             }
 
-            if (!_aiRuns.TryGetValue(_aiShownEpisode, out AiRun? run) || _page != Page.Cilicili)
+            if (_aiPulse?.panel == null || !_aiRuns.TryGetValue(_aiShownEpisode, out AiRun? run) || _page != Page.Cilicili)
             {
                 return;
             }
@@ -274,11 +286,13 @@ namespace AnimeStudio.Unity
                 if (line.Channel == ResetMarker)
                 {
                     run.Lines.Clear();
+                    changed = true;
                     _aiThinkBox?.Clear();
                     _aiDanmakuBox?.Clear();
                     ClearFlyingDanmaku();
                     _aiCommentBox?.Clear();
                     _aiTrendBox?.Clear();
+                    _aiTrendBox?.Add(Label("热搜", "panel-title"));
                     _aiThinkBox?.Add(Label("（上一次输出被截断，正在重新生成）", "warn", "small"));
                     continue;
                 }
@@ -295,10 +309,7 @@ namespace AnimeStudio.Unity
                 run.Status = $"AI 观众正在看这一话…（{run.Elapsed:0.0} 秒，已收到 {run.Lines.Count} 条）";
                 if (_aiStatusLabel != null) _aiStatusLabel.text = run.Status;
             }
-            else if (run.Result != null && (changed || _aiStatusLabel?.text != run.Status))
-            {
-                ShowAiResult(run);
-            }
+            if (changed || (run.Done && !_resultShown)) RefreshPulse(run);
         }
 
         private void AppendAiLine(AiLine line)
@@ -343,6 +354,8 @@ namespace AnimeStudio.Unity
             _danmakuFlying.Clear();
             _danmakuWaiting.Clear();
             _danmakuGap = 0f;
+            _danmakuLane = 0;
+            _aiPulse = null;
             _danmakuSource = null;
             return _danmakuScreen;
         }
@@ -368,18 +381,21 @@ namespace AnimeStudio.Unity
             }
 
             PanShot(dt);
-            if (_danmakuWaiting.Count == 0 && _danmakuFlying.Count == 0 && _danmakuSource != null)
+            bool highlight = _shotTime < 2.5f || _shotTime > 14f;
+            if (_danmakuWaiting.Count == 0 && _danmakuSource != null &&
+                (_danmakuFlying.Count == 0 || (highlight && _danmakuSource.childCount >= 5 && _danmakuFlying.Count < _danmakuSource.childCount)))
             {
                 // 全部飘完：按列表再放一轮，画面一直有弹幕
                 foreach (VisualElement e in _danmakuSource.Children())
                 {
-                    if (e is Label d) _danmakuWaiting.Enqueue((d.text, d.ClassListContains("dim")));
+                    if (e is Label d && !_danmakuFlying.Any(active => active.Label.text == d.text))
+                        _danmakuWaiting.Enqueue((d.text, d.ClassListContains("dim")));
                 }
             }
 
             int lanes = Mathf.Clamp((int)(_danmakuScreen.layout.height - 60) / 33, 1, 12);
             bool firstFrame = _danmakuFlying.Count == 0 && _danmakuWaiting.Count >= 3;
-            int burst = firstFrame ? Mathf.Min(lanes, 5) : 1;
+            int burst = firstFrame ? Mathf.Min(lanes, highlight ? 5 : 3) : 1;
             _danmakuGap -= dt;
             for (int index = 0; index < burst && _danmakuWaiting.Count > 0 && _danmakuGap <= 0; index++)
             {
@@ -406,13 +422,13 @@ namespace AnimeStudio.Unity
                 l.style.left = start;
                 _danmakuScreen.Add(l);
                 _danmakuFlying.Add((l, start));
-                if (index == burst - 1 || _danmakuWaiting.Count == 0) _danmakuGap = DanmakuSpawnGap;
+                if (index == burst - 1 || _danmakuWaiting.Count == 0) _danmakuGap = highlight ? .16f : DanmakuSpawnGap;
             }
 
             for (int i = _danmakuFlying.Count - 1; i >= 0; i--)
             {
                 (Label l, float x) = _danmakuFlying[i];
-                x -= DanmakuSpeed * dt;
+                x -= (DanmakuSpeed + 12f * ((l.style.top.value.value - 40) / 33 % 3)) * dt;
                 float w = l.layout.width;
                 if (!float.IsNaN(w) && x < -w - 4)
                 {

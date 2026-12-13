@@ -90,17 +90,101 @@ namespace AnimeStudio.Unity
             main.Add(comments);
             body.Add(main);
 
-            VisualElement side = Panel("热搜");
-            side.style.width = 260;
-            side.style.marginLeft = 10;
+            VisualElement side = AudienceRail(body, out VisualElement pulse);
+            RenderPulse(pulse, feed.All().Select(item => (item.Channel, item.Text, item.Facts)), feed.Comments.FirstOrDefault());
             int rank = 1;
             foreach (Comment t in feed.Trends)
             {
                 side.Add(Label($"{rank++}  {t.Text}", "trend", "wrap-text"));
             }
 
-            body.Add(side);
             return body;
+        }
+
+        private static VisualElement AudienceRail(VisualElement body, out VisualElement pulse)
+        {
+            VisualElement rail = Col("audience-rail");
+            pulse = Col("panel", "pulse-panel");
+            rail.Add(pulse);
+            VisualElement trends = Panel("热搜");
+            rail.Add(trends);
+            body.Add(rail);
+            return trends;
+        }
+
+        private void RenderPulse(VisualElement panel, IEnumerable<(string Channel, string Text, List<string> Facts)> source, Comment? top)
+        {
+            var items = source.ToList();
+            panel.Clear();
+            panel.Add(Label("观众声场   /   反馈条数", "panel-title"));
+            var counts = new[] { 0, 0, 0 };
+            var topics = new Dictionary<string, List<string>>();
+            foreach (var item in items)
+            {
+                int channel = item.Channel switch { "danmaku" or "d" => 0, "comment" or "c" => 1, _ => 2 };
+                counts[channel]++;
+                foreach (string fact in item.Facts.Distinct())
+                {
+                    string name = RefLabel(fact);
+                    if (name == fact || name == "作品" || name == "本话") continue;
+                    if (!topics.TryGetValue(name, out var quotes)) topics[name] = quotes = new List<string>();
+                    quotes.Add(item.Text);
+                }
+            }
+
+            VisualElement header = Row("pulse-head");
+            VisualElement ring = Col("pulse-ring");
+            ring.Add(Label(items.Count.ToString(), "readout-number"));
+            ring.generateVisualContent += context =>
+            {
+                var pen = context.painter2D;
+                var center = new UnityEngine.Vector2(48, 48);
+                void Arc(float radius, float width, float start, float end, UnityEngine.Color color)
+                {
+                    pen.BeginPath();
+                    pen.strokeColor = color;
+                    pen.lineWidth = width;
+                    pen.Arc(center, radius, start, end);
+                    pen.Stroke();
+                }
+                Arc(36, 9, 0, 360, new UnityEngine.Color32(45, 68, 96, 255));
+                var colors = new UnityEngine.Color32[] { new(98,230,223,255), new(255,199,107,255), new(195,161,255,255) };
+                float start = 0;
+                for (int index = 0; index < counts.Length; index++)
+                {
+                    if (counts[index] == 0) continue;
+                    float span = 360f * counts[index] / items.Count;
+                    Arc(36, 9, start, start + span - Math.Min(3f, span / 4), colors[index]);
+                    start += span;
+                }
+                for (int tick = 0; tick < 36; tick++) Arc(45, 2, tick * 10, tick * 10 + 3, new UnityEngine.Color32(108,147,180,255));
+            };
+            header.Add(ring);
+            VisualElement legend = Col();
+            legend.Add(Label($"弹幕   {counts[0]}", "pulse-blue"));
+            legend.Add(Label($"评论   {counts[1]}", "pulse-gold"));
+            legend.Add(Label($"热搜   {counts[2]}", "pulse-purple"));
+            header.Add(legend);
+            panel.Add(header);
+
+            Label caption = Label(top != null && top.TemplateId != "ai" ? $"高赞评论   ▲ {top.Likes}" : "评论摘选", "plot-key");
+            Label quote = Label(top?.Text ?? items.FirstOrDefault(item => item.Channel == "c").Text ?? "等待评论…", "comment");
+            if (topics.Count > 0) panel.Add(Label("话题引用  /  点击切换原文", "small", "dim"));
+            foreach (var topic in topics.OrderByDescending(pair => pair.Value.Count).Take(3))
+            {
+                int next = 0;
+                var chip = new Button(() =>
+                {
+                    caption.text = $"{topic.Key}   {next + 1}/{topic.Value.Count}";
+                    quote.text = topic.Value[next];
+                    next = (next + 1) % topic.Value.Count;
+                }) { text = $"{topic.Key}  ×{topic.Value.Count}" };
+                chip.AddToClassList("pulse-chip");
+                panel.Add(chip);
+            }
+            caption.AddToClassList("wrap-text");
+            panel.Add(caption);
+            panel.Add(quote);
         }
 
         /// <summary>
