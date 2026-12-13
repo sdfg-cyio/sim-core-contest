@@ -46,6 +46,10 @@ namespace AnimeStudio.Unity
             {
                 _root.styleSheets.Add(sheet);
             }
+            else
+            {
+                Debug.LogError("未找到界面样式：Resources/UI/Game.uss；标题页将退回默认控件样式。");
+            }
         }
 
         public Page CurrentPage => _page;

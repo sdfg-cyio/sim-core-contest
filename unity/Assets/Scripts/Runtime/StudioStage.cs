@@ -142,6 +142,7 @@ namespace AnimeStudio.Unity
                     Color job = JobColors[jobIndex];
                     actor.Body.AddToClassList($"job-tone-{jobIndex}");
                     actor.Glow = El("actor-glow");
+                    actor.Glow.pickingMode = PickingMode.Ignore;
                     actor.Body.Add(actor.Glow);
                     // 演示美术：四个借用人物按员工轮换坐姿立绘，职种色退成脚下一条色带；没有图时还是色块
                     if (Art(actor.Body, $"char-{"abcd"[e.Id % 4]}-sit"))

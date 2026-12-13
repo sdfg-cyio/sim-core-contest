@@ -47,7 +47,7 @@ namespace AnimeStudio.Unity
         private Label? _aiStatusLabel;
         private VisualElement? _aiThinkBox;
         private int _aiShownEpisode;
-        private readonly List<VisualElement> _aiPhaseNodes = new List<VisualElement>();
+        private readonly List<(VisualElement Node, VisualElement? Link)> _aiPhaseNodes = new List<(VisualElement, VisualElement?)>();
 
         private void InitAi()
         {
@@ -166,12 +166,10 @@ namespace AnimeStudio.Unity
                 VisualElement node = Col("ai-phase");
                 node.Add(Label("●", "ai-phase-dot"));
                 node.Add(Label(phases[index], "ai-phase-label"));
-                _aiPhaseNodes.Add(node);
                 track.Add(node);
-                if (index < phases.Length - 1)
-                {
-                    track.Add(El("ai-phase-link"));
-                }
+                VisualElement? link = index < phases.Length - 1 ? El("ai-phase-link") : null;
+                if (link != null) track.Add(link);
+                _aiPhaseNodes.Add((node, link));
             }
 
             panel.Add(track);
@@ -190,8 +188,11 @@ namespace AnimeStudio.Unity
             int active = done ? 4 : lineCount == 0 ? 1 : lineCount < 3 ? 2 : 3;
             for (int i = 0; i < _aiPhaseNodes.Count; i++)
             {
-                _aiPhaseNodes[i].EnableInClassList("phase-done", i < active - 1 || done);
-                _aiPhaseNodes[i].EnableInClassList("phase-active", !done && i == active - 1);
+                var (node, link) = _aiPhaseNodes[i];
+                bool complete = i < active - 1 || done;
+                node.EnableInClassList("phase-done", complete);
+                link?.EnableInClassList("phase-done", complete);
+                node.EnableInClassList("phase-active", !done && i == active - 1);
             }
         }
 
