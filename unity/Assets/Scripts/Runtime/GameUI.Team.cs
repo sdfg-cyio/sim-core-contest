@@ -204,7 +204,7 @@ namespace AnimeStudio.Unity
         private static VisualElement Portrait(int id)
         {
             VisualElement portrait = El("portrait");
-            Art(portrait, $"char-{"abcd"[id & 3]}-stand");
+            Art(portrait, DeskArtist.PortraitName(id));
             return portrait;
         }
 

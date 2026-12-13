@@ -137,7 +137,8 @@ namespace AnimeStudio.Unity
                     var actor = new Actor { EmployeeId = e.Id, TeamId = teamId, Seat = seat };
                     int jobIndex = Math.Abs(StableHash(e.JobId)) % JobColors.Length;
                     Color job = JobColors[jobIndex];
-                    actor.Body = new DeskArtist(e.Id, job);
+                    actor.Body = new DeskArtist(e.Id);
+                    actor.Body.style.borderBottomColor = job;
                     actor.Body.AddToClassList("desk-artist");
                     seat.tooltip = $"{e.Name} · {_s.State.Data.GetJob(e.JobId)?.Name}";
 
