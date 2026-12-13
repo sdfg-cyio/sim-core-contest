@@ -47,6 +47,7 @@ namespace AnimeStudio.Unity
         private Label? _aiStatusLabel;
         private VisualElement? _aiThinkBox;
         private int _aiShownEpisode;
+        private readonly List<VisualElement> _aiPhaseNodes = new List<VisualElement>();
 
         private void InitAi()
         {
@@ -113,6 +114,7 @@ namespace AnimeStudio.Unity
             page.Add(_aiStatusLabel);
 
             page.Add(BuildAudienceSignal(s, work, episode));
+            page.Add(BuildAiPipeline());
 
             _aiThinkBox = Panel("AI 思考");
             page.Add(_aiThinkBox);
@@ -150,6 +152,47 @@ namespace AnimeStudio.Unity
             }
 
             return page;
+        }
+
+        private VisualElement BuildAiPipeline()
+        {
+            _aiPhaseNodes.Clear();
+            VisualElement panel = Panel("观众分析流程");
+            panel.AddToClassList("ai-pipeline-panel");
+            VisualElement track = Row("wrap", "ai-pipeline");
+            string[] phases = { "事实读取", "观众采样", "观点归纳", "结论生成" };
+            for (int index = 0; index < phases.Length; index++)
+            {
+                VisualElement node = Col("ai-phase");
+                node.Add(Label("●", "ai-phase-dot"));
+                node.Add(Label(phases[index], "ai-phase-label"));
+                _aiPhaseNodes.Add(node);
+                track.Add(node);
+                if (index < phases.Length - 1)
+                {
+                    track.Add(El("ai-phase-link"));
+                }
+            }
+
+            panel.Add(track);
+            panel.Add(Label("流式结果会按证据进入顺序点亮，不代表模型修改游戏数值。", "dim", "small"));
+            UpdateAiPipeline(0, false);
+            return panel;
+        }
+
+        private void UpdateAiPipeline(int lineCount, bool done)
+        {
+            if (_aiPhaseNodes.Count == 0)
+            {
+                return;
+            }
+
+            int active = done ? 4 : lineCount == 0 ? 1 : lineCount < 3 ? 2 : 3;
+            for (int i = 0; i < _aiPhaseNodes.Count; i++)
+            {
+                _aiPhaseNodes[i].EnableInClassList("phase-done", i < active - 1 || done);
+                _aiPhaseNodes[i].EnableInClassList("phase-active", !done && i == active - 1);
+            }
         }
 
         private VisualElement BuildAudienceSignal(GameState s, AnimeWork work, Episode episode)
@@ -222,6 +265,8 @@ namespace AnimeStudio.Unity
                 return;
             }
 
+            UpdateAiPipeline(run.Lines.Count, run.Done);
+
             bool changed = false;
             while (run.Incoming.TryDequeue(out AiLine? line))
             {
@@ -239,6 +284,7 @@ namespace AnimeStudio.Unity
 
                 run.Lines.Add(line);
                 AppendAiLine(line);
+                UpdateAiPipeline(run.Lines.Count, false);
                 changed = true;
             }
 
