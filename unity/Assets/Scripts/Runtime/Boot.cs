@@ -16,6 +16,7 @@ namespace AnimeStudio.Unity
     ///   -smoke 文件     跑黄金场景，把三层指纹写进文件后退出（Unity 冒烟：与控制台对照）
     ///   -autoshot 目录  自动玩一段并逐页截图 + 排版审计（layout.txt）后退出
     ///   -uitest 文件    点击测试：按文字点真实按钮走完主流程，结果写进文件
+    ///   -demo 文件      录屏演示：读演示存档，按视频脚本自动操作，每一步的时间点写进文件后退出
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class Boot : MonoBehaviour
@@ -48,11 +49,12 @@ namespace AnimeStudio.Unity
             string? uitest = Arg("-uitest");
             string? shots = Arg("-autoshot");
             string? timetest = Arg("-timetest");
+            string? demo = Arg("-demo");
 
             // 试玩日志（v0.27）：正常游玩写到 persistentDataPath/playlogs；-playlog 目录 可以改位置（测试用）；
-            // 点击测试、截图、时间线测试默认不写，免得把测试局混进玩家的日志
+            // 点击测试、截图、时间线测试、录屏演示默认不写，免得把测试局混进玩家的日志
             GameSession.PlayLogDir = Arg("-playlog")
-                ?? (uitest == null && shots == null && timetest == null ? Path.Combine(Application.persistentDataPath, "playlogs") : null);
+                ?? (uitest == null && shots == null && timetest == null && demo == null ? Path.Combine(Application.persistentDataPath, "playlogs") : null);
 
             // F1.5：正常游玩走时间线；点击测试、自动截图沿用 W9 的按钮推进（它们按固定步骤走，不能有时间自己流）
             if (uitest == null && shots == null)
@@ -81,6 +83,12 @@ namespace AnimeStudio.Unity
             if (shots != null)
             {
                 StartCoroutine(AutoShot(shots));
+                return;
+            }
+
+            if (demo != null)
+            {
+                StartCoroutine(_ui.RunDemo(demo));
             }
         }
 

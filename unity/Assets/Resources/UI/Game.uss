@@ -258,7 +258,7 @@ Button:disabled { color: #8894aa; }
 .stage-art .room { background-color: rgba(15, 25, 45, 0.86); border-color: #496687; border-top-width: 3px; border-top-color: #75dcd5; }
 .stage-art .room-night { background-color: rgba(14, 16, 34, 0.86); border-color: #f2b544; }
 .stage-art .seat-empty { border-color: rgba(255, 255, 255, 0.35); }
-.stage-art .actor-name { color: #ffffff; -unity-text-outline-width: 1px; -unity-text-outline-color: #14161f; }
+.stage-art .actor-name { color: #ffffff; font-size: 12px; -unity-font-style: bold; background-color: rgba(16, 18, 26, 0.78); border-radius: 3px; padding: 0 3px; margin-top: 1px; }
 .actor-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .actor-tag { font-size: 11px; color: #f2b544; height: 14px; white-space: normal; -unity-text-align: middle-center; }
 .tv { position: absolute; right: 6px; top: 6px; width: 46px; height: 28px; background-color: #0b0c10; border-radius: 3px; border-width: 1px; border-color: #3a3f4b; align-items: center; justify-content: center; }

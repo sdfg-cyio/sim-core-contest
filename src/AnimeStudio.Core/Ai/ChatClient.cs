@@ -188,6 +188,9 @@ public sealed class ReplayCache : IChatClient
 
     public static ReplayCache Record(string dir, IChatClient live) => new(dir, live);
 
+    /// <summary>回放时每块（≤24 字）之间停多久。录屏演示调慢，让流式过程看得清。</summary>
+    public static int ChunkDelayMs { get; set; } = 15;
+
     public string Source => _live is null ? "回放" : _live.Source + " · 录制中";
 
     public string PathFor(ChatRequest request) => Path.Combine(_dir, request.Key + ".json");
@@ -209,7 +212,7 @@ public sealed class ReplayCache : IChatClient
             {
                 ct.ThrowIfCancellationRequested();
                 onDelta?.Invoke(chunk);
-                await Task.Delay(15, ct).ConfigureAwait(false); // 回放也保留流式观感
+                await Task.Delay(ChunkDelayMs, ct).ConfigureAwait(false); // 回放也保留流式观感
             }
 
             return reply;
