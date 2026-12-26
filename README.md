@@ -16,7 +16,8 @@
 需要 [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0)（开发时用 8.0.412），Windows / macOS / Linux 都可以。
 
 ```bash
-git clone <本仓库地址> && cd sim-core-contest
+git clone https://github.com/sdfg-cyio/sim-core-contest.git
+cd sim-core-contest
 dotnet build                                    # 编译全部项目
 dotnet test --filter "Data!=Full"              # 651 项测试（含 AI 层 17 项）
 ```
@@ -35,9 +36,9 @@ dotnet run --project src/AnimeStudio.Tools -- ai-advisor
 
 ### B. 直接玩（Windows）
 
-从本仓库 Releases 下载 `StudioSim-win64.zip`，解压后双击 `StudioSim.exe`。
+从参赛材料取出 `StudioSim-win64.zip`，解压后双击 `StudioSim.exe`。
 
-- 播出几话后进 **cilicili** 页，点「让 AI 观众看这一话」。
+- 在标题页选「读取演示存档」，进入 **cilicili** 页，选「第6话」，点「让 AI 观众看这一话」。
 - 进 **业界** 页，在顶部「AI 制片顾问」里提问。
 
 没有 `.env` 时游戏默认读回放缓存；缓存里没有的话会明确提示，并换成模板评论，游戏照常进行。
@@ -84,10 +85,18 @@ AI 层的几个约束，都有测试守着：
 
 ## 关于美术
 
-本次提交的界面是功能性 UI 加一套临时演示美术：标题和主界面的侧视楼背景、播出主视觉、4 个员工坐姿立绘（`unity/Assets/Resources/Art/`）。这些图来自项目早期的画风样张，由 AI 生成或辅助绘制，正式美术还在制作中。去掉这个目录后游戏照常运行，人物会退回色块。
+标题、工作室和员工档案共用四位彩铅角色。`art/` 保留 SVG 原稿，`unity/Assets/Resources/Art/` 存放运行时贴图。海岸列车分层动画与弹幕叠加播放。演示存档中的 AI 回放逐条显示，流程节点表示展示进度。
+
+## 复现性声明
+
+- **原创**：本仓库从 2026-09-25 的第一个提交起逐步构建，不是已有开源项目的改造。运行时第三方依赖只有 Newtonsoft.Json，测试用 xUnit，其余代码均为本项目原创。
+- **过程可查**：提交历史细粒度保留，一个功能模块一次提交；`docs/prompt-chains/` 收录 4 段完整的开发者与 AI 对话（开发者原话保留原文）。
+- **结果可复现**：模拟内核是确定性的（禁用浮点，随机数按固定种子分流），同一个种子得到同一局；有守护测试和黄金指纹校验。
+- **AI 输出可复现**：AI 观众和制片顾问的输出录成了回放缓存，按「提示词 + 事实单」哈希命中，评委无需网络和密钥即可看到与录制时逐字一致的结果。
+- **环境**：.NET SDK 8；环境变量模板见 `.env.example`；依赖由 `dotnet build` 自动还原。
 
 ## 开发方式
 
-本项目从 2026-09-25 第一个提交起，就用 Claude Code 以意图驱动的方式开发：开发者负责定方向、做设计取舍、验收，代码由 AI 生成，每个功能模块一次提交。提交历史保留了完整的演进过程。
+本项目从 2026-09-25 第一个提交起，使用 Claude Code 和 Codex 以意图驱动的方式开发：开发者负责定方向、做设计取舍、验收，代码由 AI 生成，每个功能模块一次提交。提交历史保留了完整的演进过程。
 
 AI 协同过程的 Prompt 链见 `docs/prompt-chains/`，技术文档见 `docs/技术文档.pdf`。

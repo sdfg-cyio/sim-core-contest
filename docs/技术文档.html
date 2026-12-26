@@ -34,8 +34,8 @@
   <table>
     <tr><th>形态</th><td>PC 单机经营模拟（.NET 8 内核 + Unity 6 前端）</td></tr>
     <tr><th>AI 能力</th><td>AI 观众（流式弹幕 / 长评 / 热搜，逐条带事实依据）<br>AI 制片顾问（思考 → 调工具 → 回答的智能体）</td></tr>
-    <tr><th>开发方式</th><td>全程用 Claude Code 意图驱动开发，2026-09-25 起 116 次提交</td></tr>
-    <tr><th>规模</th><td>C# 约 7.6 万行（内核 4.8 万 / 测试 1.7 万 / Unity 0.76 万 / 工具 0.32 万），651 项自动化测试</td></tr>
+    <tr><th>开发方式</th><td>Claude Code 与 Codex 辅助开发，演进记录始于 2026-09-25</td></tr>
+    <tr><th>验证方式</th><td>规则测试、黄金场景指纹、Unity 点击测试与演示存档回放</td></tr>
     <tr><th>复现</th><td>只装 .NET SDK 8，无需网络与密钥，<code>dotnet test</code> + 两条回放命令即可</td></tr>
   </table>
 </section>
@@ -52,6 +52,7 @@
   <li>工程质量：测试、守护测试与黄金指纹</li>
   <li>可复现性：10 分钟跑通</li>
   <li>局限与后续</li>
+  <li>作品说明：AI 测试、第三方依赖、发表与获奖</li>
 </ol>
 <h2 class="page">1. 项目概述</h2>
 <p>Studio Sim 是一款动画工作室经营模拟。玩家立项、选题材、排工期、雇员工、选声优、做宣传；作品逐话播出，每一话的质量、观众数、口碑、收入由规则引擎按周结算。对手工作室同时在市场上抢档期、抢题材，题材风向随年代起落。</p>
@@ -82,7 +83,7 @@
 </ul>
 
 <h2 class="page">2. 意图驱动开发：开发者如何控制 AI</h2>
-<p>本项目的全部代码由 Claude Code 生成。开发者不逐行写代码，但对方向、规则和验收负全责。这一节说明开发者用了哪些手段让 AI 产出可控、可验证的结果。完整对话见仓库 <code>docs/prompt-chains/</code> 的 4 段 Prompt 链。</p>
+<p>开发者用 Claude Code 开发模拟内核和客户端，用 Codex 迭代表现层。开发者不逐行写代码，但对方向、规则和验收负全责。这一节说明开发者用了哪些手段让 AI 产出可控、可验证的结果。完整对话见仓库 <code>docs/prompt-chains/</code> 的 4 段 Prompt 链。</p>
 
 <h3>2.1 分工</h3>
 <table>
@@ -106,7 +107,7 @@
 <h3>2.3 两层意图控制</h3>
 <p>同样的思路在运行时又用了一次：开发者控制写代码的 AI，代码再控制游戏里的 AI。</p>
 <table>
-  <tr><th style="width:22%"></th><th>开发阶段（控制 Claude Code）</th><th>运行阶段（控制游戏内大模型）</th></tr>
+  <tr><th style="width:22%"></th><th>开发阶段（引导编程助手）</th><th>运行阶段（控制游戏内大模型）</th></tr>
   <tr><td>输入边界</td><td>版本目标、设计规则、「先测不改」</td><td>事实单 / 只读工具快照，模型看不到别的</td></tr>
   <tr><td>输出校验</td><td>全量测试、黄金指纹、Unity 点击测试</td><td>逐行校验 ref、长度、频道、去重</td></tr>
   <tr><td>出错处理</td><td>开发者质疑 → AI 拿数据重跑</td><td>丢弃该行 / 作废重答 / 退回模板</td></tr>
@@ -119,7 +120,7 @@
   <tr><td colspan="3" style="text-align:center;background:#fafbfc">↓ 同一份源码编译为 netstandard2.1，<code>sync-core.sh</code> 同步进工程 ↓</td></tr>
   <tr><td><b>AnimeStudio.Core</b><br>net8.0 / netstandard2.1</td><td><code>Sim/</code> 周循环：工序 → 质量 → 观众 → 口碑 → 市场 → 对手<br><code>Rules/</code> 条件规则引擎（评论模板、委托、事件共用条件原子）<br><code>Content/</code> 模板评论生成器（AI 的兜底）<br><code>Ai/</code> EpisodeBrief · AiAudience · AdvisorTools · AiAdvisor · ChatClient · ReplayCache · AiConfig</td><td>确定性、禁用浮点、同种子同结果；AI 层只读状态</td></tr>
   <tr><td><b>数据</b></td><td><code>data/*.json</code> 题材、工序、职种、对手、声优、评论模板、平衡参数<br><code>data/ai/</code> 系统提示词 + 回放缓存</td><td><code>validate</code> 校验引用与字段</td></tr>
-  <tr><td><b>工具与测试</b></td><td><code>AnimeStudio.Tools</code> 命令行：ai-audience · ai-advisor · batch · validate……<br><code>AnimeStudio.Console</code> 黄金场景指纹<br><code>tests/</code> xUnit 651 项</td><td>每次提交前全量通过</td></tr>
+  <tr><td><b>工具与测试</b></td><td><code>AnimeStudio.Tools</code> 命令行：ai-audience · ai-advisor · batch · validate……<br><code>AnimeStudio.Console</code> 黄金场景指纹<br><code>tests/</code> xUnit 651 项</td><td>分层验证规则和交互</td></tr>
 </table>
 
 <h3>3.1 确定性模拟内核</h3>
@@ -316,12 +317,13 @@
 <p>例：加 AI 观众入口后，点击测试报「找不到控件 Button」。原因是测试局里最后一部作品还没开播，cilicili 页默认显示它，自然没有入口按钮。AI 修正为先选中有已播出话的作品再检查，重跑 86/86 通过。</p>
 
 <h3>8.5 提交粒度</h3>
-<p>116 次提交，一个功能模块一次提交，提交信息写清做了什么。AI 层的演进可以直接从历史读出：AI 观众（事实单 + 流式解析 + 校验 + 模板兜底）→ 命令行工具与回放缓存 → Unity 接入 → 制片顾问 → 断流重试 → 演示存档 → 点击测试修正。</p>
+<p>按功能模块保留提交记录，提交信息写清做了什么。AI 层的演进可以直接从历史读出：AI 观众（事实单 + 流式解析 + 校验 + 模板兜底）→ 命令行工具与回放缓存 → Unity 接入 → 制片顾问 → 断流重试 → 演示存档 → 点击测试修正。</p>
 
 <h2 class="page">9. 可复现性：10 分钟跑通</h2>
 <h3>9.1 只装 .NET（约 5 分钟）</h3>
 <p>需要 .NET SDK 8（Windows / macOS / Linux 均可），不需要网络和密钥。</p>
-<pre>git clone &lt;仓库地址&gt; &amp;&amp; cd sim-core-contest
+<pre>git clone https://github.com/sdfg-cyio/sim-core-contest.git
+cd sim-core-contest
 dotnet build
 dotnet test --filter "Data!=Full"          # 651 项通过
 
@@ -339,7 +341,7 @@ STUDIO_AI_MODEL=…</pre>
 <p><code>.env</code> 已在 <code>.gitignore</code> 中。已设置的环境变量优先于 <code>.env</code>。<code>record</code> 模式会把新请求写进回放缓存。</p>
 
 <h3>9.3 直接玩（Windows）</h3>
-<p>从仓库 Releases 下载 <code>StudioSim-win64.zip</code>，解压运行 <code>StudioSim.exe</code>。播出几话后进 cilicili 页点「让 AI 观众看这一话」，或在业界页顶部向 AI 制片顾问提问。没有 <code>.env</code> 时默认读回放缓存。</p>
+<p>从参赛材料取出 <code>StudioSim-win64.zip</code>，解压运行 <code>StudioSim.exe</code>。在标题页选「读取演示存档」，进入 cilicili 页选「第6话」，点「让 AI 观众看这一话」，或在业界页顶部向 AI 制片顾问提问。没有 <code>.env</code> 时默认读回放缓存。</p>
 
 <h3>9.4 从 Unity 工程构建</h3>
 <p>Unity 6（6000.6.3f1）。先运行 <code>bash unity/sync-core.sh</code> 同步内核和数据，再用 Unity 打开 <code>unity/</code>。完整验证运行 <code>bash unity/check.sh</code>。</p>
@@ -350,8 +352,22 @@ STUDIO_AI_MODEL=…</pre>
   <li><b>回放只覆盖演示存档</b>。评委自己开新局时，事实单不同，回放没有命中就会退回模板（并明确提示）。要看新局的 AI 输出需要配置真实接口。</li>
   <li><b>顾问只读不写</b>。目前只给建议，不会替玩家立项。这是有意的：经营决策留给玩家，AI 只负责信息整理。</li>
   <li><b>成本</b>：每话一次请求（事实单平均约 1300 字，加系统提示），顾问每次提问 3～6 次请求。玩家手动点击才触发，不会自动刷。</li>
-  <li><b>美术是临时的</b>：界面以功能性 UI 为主，侧视楼背景、播出主视觉和 4 个员工立绘来自早期画风样张（AI 生成或辅助绘制），只用于演示。正式美术还在制作中，画面层通过 USS 和 Resources/Art 与逻辑分离，替换时不改代码。</li>
+  <li><b>角色与播出画面</b>：开发者先验收单个角色，反馈脸型过圆、下巴过尖，再以定稿统一四位角色。SVG 原稿在 <code>art/</code>。标题与工位复用贴图，海岸列车动画与评论分层显示。流程节点按输出进度点亮。</li>
   <li><b>换题材</b>：内核与 AI 层不依赖「动画」题材本身，换一套数据（题材、职种、评论模板）和提示词即可变成其他内容产业的经营模拟。</li>
+</ul>
+<h2 class="page">11. 作品说明</h2>
+<h3>11.1 AI 技术的落地与测试</h3>
+<ul>
+  <li><b>用在哪</b>：游戏内有两处大模型能力（AI 观众、AI 制片顾问，第 4、5 节）；开发过程使用 Claude Code 和 Codex（第 2 节，4 段 Prompt 链在 <code>docs/prompt-chains/</code>）。</li>
+  <li><b>怎么测</b>：AI 输出不可预测，所以测试不比对文字，而是验证约束。逐行校验 ref、长度、频道和去重（4.3）；AI 层前后做状态快照，证明不改任何数值（5.3、8.2）；断流、空帧、心跳行等异常流都有构造用例（7.2）；输出被录制成回放缓存，无密钥也能原样复现（7.4）。</li>
+  <li><b>规模</b>：651 项自动化测试（含守护测试和黄金指纹），Unity 点击测试 86 项，分层验证规则和交互。</li>
+</ul>
+<h3>11.2 第三方依赖</h3>
+<p>运行时第三方库只有 Newtonsoft.Json（JSON 读写），测试使用 xUnit。没有引用其他开源游戏框架或代码；界面由 Unity 6 自带的 UI Toolkit 实现。人物和播出画面独立于规则引擎（见第 10 节）。</p>
+<h3>11.3 是否发表或获奖，以及与其他项目的关系</h3>
+<ul>
+  <li><b>发表与获奖</b>：此前未公开发表，未参加其他比赛，没有获奖。</li>
+  <li><b>基于其他项目</b>：本仓库是开发者个人在做的动画工作室经营游戏的参赛版本，从 2026-09-25 的初始提交起独立维护，全部提交记录在本仓库内。参赛期间新增并完成的部分：AI 观众、AI 制片顾问、回放缓存、断流重试、演示存档、命令行工具和 Unity 点击测试。</li>
 </ul>
 <p class="small">附：Prompt 链目录 <code>docs/prompt-chains/</code>；本文档源文件 <code>docs/技术文档.html</code>，用浏览器打印即得 PDF。</p>
 </body>
